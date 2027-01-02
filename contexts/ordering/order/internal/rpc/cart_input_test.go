@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -166,6 +167,16 @@ func TestCartLineSetToZeroIsRemoved(t *testing.T) {
 	}
 }
 
+func wantListing(t *testing.T, err error, listingID string) {
+	t.Helper()
+	for _, d := range status.Convert(err).Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetMetadata()["listing_id"] == listingID {
+			return
+		}
+	}
+	t.Fatalf("no listing_id %s in %v", listingID, status.Convert(err).Details())
+}
+
 type variantListings struct{ *upstreamtest.Domain }
 
 func (variantListings) GetListing(_ context.Context, req *listingv1.GetListingRequest, _ ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
@@ -181,6 +192,7 @@ func TestAListingWithVariantsNeedsAVariant(t *testing.T) {
 	for variant, reason := range map[string]string{"": "VARIANT_REQUIRED", "var_gone": "VARIANT_UNKNOWN"} {
 		_, err := h.AddToCart(buyer, &orderv1.AddToCartRequest{ListingId: "lst_v", VariantId: variant, Quantity: 1})
 		wantReason(t, err, codes.InvalidArgument, reason)
+		wantListing(t, err, "lst_v")
 	}
 	if items, err := carts.GetCart(context.Background(), "buyer_1"); err != nil || len(items) != 0 {
 		t.Fatalf("cart = %v, %v, want it empty", items, err)

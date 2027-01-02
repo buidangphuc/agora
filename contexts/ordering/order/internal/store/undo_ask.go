@@ -21,6 +21,7 @@ type UndoQuestion struct {
 	Body            []byte
 	Ask             int32
 	MoneyState      orderv1.UndoMoneyState
+	CashRuled       bool
 	AskedAt         time.Time
 }
 
@@ -43,11 +44,11 @@ type askedUndo struct {
 	nextAsk                       *time.Time
 }
 
-const askedUndoSQL = `SELECT id, order_id, decided_event, ask_count, money_state, booking_state, borne_by, answer_code, next_ask_at
+const askedUndoSQL = `SELECT id, order_id, decided_event, ask_count, money_state, booking_state, borne_by, answer_code, next_ask_at, ruled_at IS NOT NULL
 	FROM order_undos WHERE id = $1`
 
 func scanAskedUndo(row pgx.Row, u *askedUndo) error {
-	if err := row.Scan(&u.question.UndoID, &u.question.OrderID, &u.question.Body, &u.question.Ask, &u.money, &u.booking, &u.borneBy, &u.code, &u.nextAsk); err != nil {
+	if err := row.Scan(&u.question.UndoID, &u.question.OrderID, &u.question.Body, &u.question.Ask, &u.money, &u.booking, &u.borneBy, &u.code, &u.nextAsk, &u.question.CashRuled); err != nil {
 		return err
 	}
 	u.question.MoneyState, _ = enumtext.Parse[orderv1.UndoMoneyState](u.money)
