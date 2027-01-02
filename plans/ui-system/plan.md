@@ -192,3 +192,35 @@ A code that the service can prove wrong for its case is refused with a reason. D
 **ADMIN-LISTS** (`admin-lists`): `FilterBar`, `Table`, `Pagination`, `StatusTag`, `ErrorState` and a loading state on every list and queue.
 **ERASE** (`erase-staff-notes`, decision 17): erasing an account empties staff notes about that person in orders, refunds, disputes, parcels and audit metadata; codes, actor and time stay. One merge commit.
 **CHECKS** (`ui-checks`): the web checks refuse raw palette classes, raw `textarea` and `select`, `window.confirm`, a hand-made `h1`, a second money formatter and a direct `next/link` outside `ui`, each proved with a wrong sample. Runs after the others.
+
+### 5.6 Packages between R1 and R2
+
+R1 was merged on 2027-01-02 with `origin/main` (PRs 252 and 253). Three packages close what lies between its branches. They start with the R2 shells; WORDS starts when they are merged, and R3 after that.
+
+**GLUE-REFUSALS** (`refusal-facts-and-limits`).
+1. `TestEveryStateOrLimitRefusalHasAReason` turns green by giving the last refusals a reason or an allowed line with its cause, and by removing the stale lines.
+2. Each row of `contracts/testdata/refusal-reasons.json` gets `metadata`, the list of the keys a client may see. A contract test reads the services and fails when a service sends a key the row does not name, or the row names a key no service sends. `publicMetadataKeys` of the gateway comes from this table or is tested against it in both directions: R1 sends many facts of order, payment, listing, promotion, referral, identity and verification that the gateway drops today. A key with an internal fact (an id of another person, a staff note) is never public; name each such key in the report.
+3. `contracts/testdata/field-limits.json` holds the limits that a form needs (`context.field`: min, max, unit characters, digits or VND), with one test per service that compares it with the Go constant, and `packages/web/contract` exports it as typed constants. It takes in `payment-limits.json`.
+4. The two copies of `textcheck` become one package in `packages/go/pkg`.
+
+**GLUE-MONEY** (`ruled-cash-and-cancel-words`).
+1. Task 2.10 of `order-causes-and-codes`: payment opens the cash debt on `UndoMoneyRepeated` with `SELLER_SAYS_PAID` and `cash_ruled`, and the nightly comparison expects the debt at `SELLER_OWES_RULED` and at `SELLER_SAYS_PAID` when `cash_ruled`. Tests, scenarios, `docs/runbooks/reconciliation.md`, and the delta of the requirement "The end of the cash closes the debt for good" with its property test.
+2. Finding `buyer-cancel-reason`: its own cancel reason for a wrong address, in the contract, the CHECK, the web words and the picker.
+3. The voucher quote of order passes the minimum spend of a refused voucher on to the buyer.
+
+**GLUE-UPLOADS** (`buyer-picture-uploads`). A buyer can upload review pictures and dispute evidence; today no upload route accepts a buyer. engagement answers a signed upload address per picture (JPEG, PNG or WebP, 5 MiB, at most 5 per form), by the pattern of verification for private documents and of shop for public pictures. Two buckets: review pictures are readable by object only, with no listing of the bucket; dispute evidence is private and is read through short signed links by the claimant and by staff with `dispute.view`, never by the seller (decision 11). A key is accepted only from the person who got it, for the purpose it was given for, and after the object exists with an allowed type and size. Erasing an account deletes the objects whose keys it empties today. Compose, the charts of every environment, the gateway route with its scope, limits and reasons come with it.
+
+### 5.7 Hand-over to R2 and R3
+
+What the reports of R1 leave to a later package. Each package does its own lines.
+
+- **WORDS**: every row of `refusal-reasons.json` with an app reader and no words, and the rows with audience `none` that `openspec/changes/listing-attributes-and-causes/design.md` gives to an app. `VOUCHER_NOT_DELETABLE` and `VOUCHER_NOT_SAVABLE` are gone: `apps/admin/src/lib/gateway/vouchers.ts` and `apps/buyer/src/features/voucher/actions.test.ts` still name them. `RETURN_WINDOW_CLOSED` has "15 ngày" typed in. The codes of 5.2, brands apart.
+- **BUYER-SHELL**: `BuyBar`, `MobileSummaryBar`, `ConsentBanner` and the header move to the layer scale of the tokens.
+- **SELLER-SHELL**: `WorkNav` needs `foldedFooter` (the small logout) and `countLabel: "chưa đọc"`.
+- **BUYER-FORMS**: dispute and review send keys and a reason code, show pictures by the addresses of GLUE-UPLOADS; a saved search keeps its filters; brand names come from `ListBrands`; address limits 80 and 200, mobile numbers only; a cart line whose variant is gone (`VARIANT_REQUIRED`, `VARIANT_UNKNOWN`) is marked by `cart_item_id`.
+- **SELLER-FORMS**: `UpdateListing` replaces brand, origin and weight, so the form always sends them. Voucher codes are `[A-Z0-9]{3,32}`.
+- **SELLER-MONEY**: `account_of_payout_id` and `last_account`; cash paid after a ruling.
+- **ADMIN-DECISIONS**: these calls are refused until the screen sends a code: hide and show a review, suspend a shop, goodwill refund, close a cash claim or a hold, refund paid by hand, reject an AI answer. The saga view reads `detail_code`. `ViewQuote` of admin lacks channel, shipping and the platform voucher. The voucher form allows `_` and `-`. The eval form reads `field` from the metadata. The e2e steps of these screens pick a code.
+- **All R3 packages with a form**: a screen that puts `ReasonField` into `ConfirmDialog` passes `disabled` until it is complete; `MoneyField` reports a pasted amount through `onValueChange` only, so the unsaved state reads that; limits come from the constants of GLUE-REFUSALS. Error toasts (`toast.error`, 78 lines) become a message in place.
+- **CHECKS**: the pattern `formatPrice` in `no-own-rules.test.ts` matches nothing any more.
+- **ERASE**: `provider_refunds.note` is not emptied today.
