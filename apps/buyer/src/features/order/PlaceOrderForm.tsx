@@ -15,7 +15,6 @@ import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/pa
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCheckoutPending } from "./CheckoutPending";
@@ -83,7 +82,6 @@ export function PlaceOrderForm({
   backHref,
 }: PlaceOrderFormProps) {
   const router = useRouter();
-  const toast = useToast();
   const { pending, setPending, setPlaced } = useCheckoutPending();
   const inFlight = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -94,6 +92,7 @@ export function PlaceOrderForm({
   const [phase, setPhase] = useState<"idle" | "pending" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [addressMissing, setAddressMissing] = useState(false);
+  const [goneItemId, setGoneItemId] = useState("");
 
   const valid = vouchers.filter((v) => v.valid);
   const shopVouchers = valid
@@ -159,8 +158,8 @@ export function PlaceOrderForm({
         if (res.priceChanged || res.addressChanged || res.quoteChanged)
           router.refresh();
         setAddressMissing(res.addressNotFound === true);
+        setGoneItemId(res.goneItemId ?? "");
         setError(res.error || "Đặt hàng thất bại.");
-        toast.error(res.error || "Đặt hàng thất bại.");
         return;
       }
       trackEcommerce("purchase", {
@@ -180,7 +179,6 @@ export function PlaceOrderForm({
       const message = GENERIC_ERROR_MESSAGE;
       release();
       setError(message);
-      toast.error(message);
     }
   }
 
@@ -231,7 +229,15 @@ export function PlaceOrderForm({
                     Chọn địa chỉ giao hàng
                   </Link>
                 )}
-                <Link href="/cart" variant="outline" size="xs">
+                <Link
+                  href={
+                    goneItemId
+                      ? `/cart?gone=${encodeURIComponent(goneItemId)}`
+                      : "/cart"
+                  }
+                  variant="outline"
+                  size="xs"
+                >
                   Quay lại giỏ hàng
                 </Link>
               </span>

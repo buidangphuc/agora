@@ -50,7 +50,7 @@ async function openDialog(method = PaymentMethod.MOCK_MOMO) {
   return { ...view, dialog: screen.getByRole("dialog") };
 }
 
-const confirm = () => screen.getByTestId("cancel-confirm");
+const confirm = () => screen.getByRole("button", { name: "Xác nhận hủy đơn" });
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -116,7 +116,7 @@ describe("CancelDialog", () => {
     await setupUser().click(confirm());
     await waitFor(() => expect(quoteUndoAction).toHaveBeenCalledTimes(2));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("no");
-    expect(toast.error).toHaveBeenCalledWith("no");
+    expect(screen.getByText("no")).toBeInTheDocument();
   });
 
   it("names a refusal once when the next quote is refused too", async () => {

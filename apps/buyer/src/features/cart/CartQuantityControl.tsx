@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import { useState } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -29,12 +31,15 @@ export function CartQuantityControl({
   const [pending, setPending] = useState<"update" | "remove" | null>(null);
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   async function run(
     kind: "update" | "remove",
     call: () => ReturnType<typeof updateCartItemAction>,
     successMessage?: string,
   ) {
     setPending(kind);
+    setFailure("");
     try {
       const res = await call();
       if (res.ok) {
@@ -42,10 +47,10 @@ export function CartQuantityControl({
           toast.info(BUNDLE_DROPPED_NOTICE);
         } else if (successMessage) toast.info(successMessage);
       } else {
-        toast.error(res.error);
+        setFailure(res.error);
       }
     } catch {
-      toast.error("Không thể cập nhật giỏ hàng. Vui lòng thử lại.");
+      setFailure("Không thể cập nhật giỏ hàng. Vui lòng thử lại.");
     } finally {
       setPending(null);
     }
@@ -53,7 +58,7 @@ export function CartQuantityControl({
 
   return (
     <div
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       aria-busy={pending ? "true" : undefined}
     >
       <QuantityPicker
@@ -90,6 +95,7 @@ export function CartQuantityControl({
       >
         Xóa
       </Button>
+      <ActionError message={failure} />
     </div>
   );
 }

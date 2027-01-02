@@ -30,7 +30,7 @@ import {
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { findCancelReason } from "./domain/cancelReasons";
 import { UNAVAILABLE_RETRY_MESSAGE } from "./domain/shippingCopy";
-import { buyerOrderError } from "./refusals";
+import { buyerOrderError, goneLine } from "./refusals";
 
 export interface CheckoutData {
   orderIds: string[];
@@ -63,6 +63,8 @@ export type CheckoutResult =
       addressNotFound?: boolean;
       /** The xu or the total changed: load the preview again. */
       quoteChanged?: boolean;
+      /** The cart line whose variant is gone. */
+      goneItemId?: string;
     };
 
 function nextPage(
@@ -124,8 +126,10 @@ export async function checkoutAction(
         return { ok: false, error, quoteChanged: true };
       case "ADDRESS_NOT_FOUND":
         return { ok: false, error, addressNotFound: true };
-      default:
-        return fail(error);
+      default: {
+        const goneItemId = goneLine(err);
+        return goneItemId ? { ok: false, error, goneItemId } : fail(error);
+      }
     }
   }
 }
@@ -143,7 +147,7 @@ export async function cancelOrderAction(
   const choice = findCancelReason(reason);
   if (!choice) return fail("Lý do hủy không hợp lệ.");
   try {
-    await cancelOrder(orderId, choice.label, choice.code);
+    await cancelOrder(orderId, "", choice.code);
     return ok();
   } catch (err: unknown) {
     return fail(buyerOrderError(err));

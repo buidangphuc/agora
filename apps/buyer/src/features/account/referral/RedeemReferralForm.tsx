@@ -9,14 +9,22 @@ import { Input } from "@fe-platform/ui/adapters/Input";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { redeemReferralAction } from "./actions";
 
-const RULE_TEXT =
-  "Chỉ nhập được trong 7 ngày đầu và khi bạn chưa có đơn hoàn thành.";
+function ruleText(maxAccountAgeSeconds: number): string {
+  const days = Math.floor(maxAccountAgeSeconds / 86400);
+  return days > 0
+    ? `Chỉ nhập được trong ${days} ngày đầu và khi bạn chưa có đơn hoàn thành.`
+    : "Chỉ nhập được với tài khoản mới và khi bạn chưa có đơn hoàn thành.";
+}
 
 /**
- * Redeem someone else's referral code. A rejected code is reported twice: as an
- * error toast and as the FormItem help text (aria-invalid) under the field.
+ * Redeem someone else's referral code. A rejected code is reported as the
+ * FormItem help text (aria-invalid) under the field.
  */
-export function RedeemReferralForm() {
+export function RedeemReferralForm({
+  maxAccountAgeSeconds = 0,
+}: {
+  maxAccountAgeSeconds?: number;
+}) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
@@ -33,7 +41,6 @@ export function RedeemReferralForm() {
         toast.success("Đã ghi nhận mã giới thiệu.");
       } else {
         setError(res.error);
-        toast.error(res.error);
       }
     });
   }
@@ -47,7 +54,7 @@ export function RedeemReferralForm() {
         <Input
           label="Mã của bạn bè"
           error={error || undefined}
-          helperText={error ? undefined : RULE_TEXT}
+          helperText={error ? undefined : ruleText(maxAccountAgeSeconds)}
           name="code"
           value={code}
           onChange={(e) => {

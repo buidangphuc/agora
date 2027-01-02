@@ -47,7 +47,7 @@ describe("FollowSellerButton loop events", () => {
     followSellerAction.mockResolvedValue({ ok: false, message: "no" });
     render(<FollowSellerButton sellerId="S1" initialFollowing={false} />);
     fireEvent.click(screen.getByRole("button", { name: "+ Theo dõi" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "+ Theo dõi" })).toBeTruthy();
     expect(trackEcommerce).not.toHaveBeenCalled();
   });
@@ -61,9 +61,9 @@ describe("FollowSellerButton size and words", () => {
     expect(button).toHaveClass("min-h-touch");
     fireEvent.click(button);
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
-      ),
+      expect(
+        screen.getByText("Có lỗi xảy ra. Vui lòng tải lại trang và thử lại."),
+      ).toBeInTheDocument(),
     );
   });
 });

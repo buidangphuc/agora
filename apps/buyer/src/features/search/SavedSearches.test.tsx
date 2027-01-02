@@ -62,7 +62,7 @@ describe("SavedSearches", () => {
     const button = screen.getByRole("button", { name: /Lưu tìm kiếm này/ });
     fireEvent.click(button);
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Lưu thất bại"),
+      expect(screen.getByText("Lưu thất bại")).toBeInTheDocument(),
     );
     expect(button).not.toBeDisabled();
     expect(screen.queryByRole("link", { name: "ao" })).toBeNull();
@@ -79,7 +79,7 @@ describe("SavedSearches", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Xóa tìm kiếm ao" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(screen.getByRole("link", { name: "ao" })).toBeInTheDocument();
   });
 });

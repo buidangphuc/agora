@@ -72,7 +72,7 @@ describe("AlertToggle loop events", () => {
     subscribeAlertAction.mockResolvedValue({ ok: false, message: "x" });
     render(<AlertToggle listingId="L1" initial={{}} loggedIn={true} />);
     fireEvent.click(toggle("price_drop"));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(trackEcommerce).not.toHaveBeenCalled();
   });
 

@@ -1,5 +1,8 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useState, useTransition } from "react";
 
 import type { ViewCollection } from "@/lib/gateway/engagement";
@@ -27,14 +30,17 @@ export function AddToCollectionButton({
   const [pending, start] = useTransition();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   function add(collectionId: string, label: string) {
+    setFailure("");
     start(async () => {
       const res = await addToCollectionAction(collectionId, listingId);
       if (res.ok) {
         toast.success(`✓ Đã thêm vào "${label}"`);
         setOpen(false);
       } else {
-        toast.error(res.message || "Thêm vào bộ sưu tập thất bại.");
+        setFailure(res.message || "Thêm vào bộ sưu tập thất bại.");
       }
     });
   }
@@ -43,6 +49,7 @@ export function AddToCollectionButton({
     e.preventDefault();
     const trimmed = newName.trim();
     if (!trimmed) return;
+    setFailure("");
     start(async () => {
       const res = await createCollectionAction(trimmed);
       if (res.ok && res.collection) {
@@ -50,7 +57,7 @@ export function AddToCollectionButton({
         setNewName("");
         add(res.collection.id, res.collection.name);
       } else {
-        toast.error(res.message || "Tạo bộ sưu tập thất bại.");
+        setFailure(res.message || "Tạo bộ sưu tập thất bại.");
       }
     });
   }
@@ -108,6 +115,7 @@ export function AddToCollectionButton({
             <input
               type="text"
               value={newName}
+              maxLength={FIELD_LIMITS["engagement.collection_name"].max}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Bộ sưu tập mới…"
               aria-label="Tên bộ sưu tập mới"
@@ -121,6 +129,7 @@ export function AddToCollectionButton({
               +
             </button>
           </form>
+          <ActionError message={failure} />
         </div>
       )}
     </div>

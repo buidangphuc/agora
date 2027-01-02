@@ -1,11 +1,9 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
-import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Input } from "@fe-platform/ui/adapters/Input";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { requestDeletionAction } from "./actions";
 
 export function DeleteAccountModal({
@@ -18,52 +16,29 @@ export function DeleteAccountModal({
   onScheduled: (eraseAfter?: string) => void;
 }) {
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
-
   useEffect(() => {
-    if (!isOpen) {
-      setPassword("");
-      setError("");
-    }
+    if (!isOpen) setPassword("");
   }, [isOpen]);
 
-  function submit() {
-    if (password === "") return;
-    void run(async () => {
-      setError("");
-      const res = await requestDeletionAction(password);
-      setPassword("");
-      if (res.ok) {
-        onScheduled(res.data?.eraseAfter);
-      } else {
-        setError(res.error);
-      }
-    });
+  async function submit() {
+    const res = await requestDeletionAction(password);
+    setPassword("");
+    if (!res.ok) return { ok: false as const, error: res.error };
+    onScheduled(res.data?.eraseAfter);
+    return { ok: true as const };
   }
 
   return (
-    <Modal
+    <ConfirmDialog
       isOpen={isOpen}
-      onClose={pending ? () => {} : onClose}
+      onClose={onClose}
       title="Xóa tài khoản?"
-      description="Nhập mật khẩu để xác nhận. Tài khoản sẽ bị xóa sau thời gian chờ và bạn có thể hủy trước đó."
-      size="sm"
-      footer={
-        <>
-          <Button variant="outline" disabled={pending} onClick={onClose}>
-            Đóng
-          </Button>
-          <Button
-            variant="danger"
-            isLoading={pending}
-            disabled={password === ""}
-            onClick={submit}
-          >
-            Xác nhận xóa
-          </Button>
-        </>
-      }
+      consequence="Nhập mật khẩu để xác nhận. Tài khoản sẽ bị xóa sau thời gian chờ và bạn có thể hủy trước đó."
+      confirmText="Xác nhận xóa"
+      cancelText="Đóng"
+      tone="danger"
+      disabled={password === ""}
+      onConfirm={submit}
     >
       <Input
         label="Mật khẩu"
@@ -71,8 +46,7 @@ export function DeleteAccountModal({
         autoComplete="current-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        error={error || undefined}
       />
-    </Modal>
+    </ConfirmDialog>
   );
 }

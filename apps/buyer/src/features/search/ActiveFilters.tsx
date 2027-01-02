@@ -28,11 +28,13 @@ export function ActiveFilters({
   facets = EMPTY_FACETS,
   categoryName,
   sellerName,
+  brandName,
 }: {
   state: SearchState;
   facets?: ViewFacets;
   categoryName?: string;
   sellerName?: string;
+  brandName?: string;
 }) {
   const tags: { key: string; label: string; href: string }[] = [];
   if (state.q) {
@@ -54,6 +56,13 @@ export function ActiveFilters({
       key: "seller",
       label: `Nơi bán: ${sellerName || state.seller}`,
       href: buildSearchHref(state, { seller: "" }),
+    });
+  }
+  if (state.brand) {
+    tags.push({
+      key: "brand",
+      label: `Thương hiệu: ${brandName || state.brand}`,
+      href: buildSearchHref(state, { brand: "" }),
     });
   }
   if (state.minPrice || state.maxPrice) {

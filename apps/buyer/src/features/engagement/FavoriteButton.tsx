@@ -1,8 +1,10 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { usePathname, useRouter } from "next/navigation";
-import { useContext, useEffect, useTransition } from "react";
+import { useContext, useEffect, useState, useTransition } from "react";
 
 import { trackEcommerce } from "@fe-platform/analytics";
 import { loginPath } from "@fe-platform/session/return-url";
@@ -28,6 +30,7 @@ export function FavoriteButton({
   const router = useRouter();
   const pathname = usePathname();
 
+  const [failure, setFailure] = useState("");
   const { seed } = store;
   useEffect(() => {
     if (start !== undefined) seed(id, start);
@@ -44,6 +47,7 @@ export function FavoriteButton({
     const before = store.changes[id];
     store.change(id, next);
     store.setPending(id, true);
+    setFailure("");
     startTransition(async () => {
       try {
         if (next) {
@@ -56,7 +60,7 @@ export function FavoriteButton({
         }
       } catch {
         store.change(id, before);
-        toast.error(GENERIC_ERROR_MESSAGE);
+        setFailure(GENERIC_ERROR_MESSAGE);
       } finally {
         store.setPending(id, false);
       }
@@ -64,23 +68,26 @@ export function FavoriteButton({
   }
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={store.pending[id] ?? false}
-      aria-label={saved ? "Bỏ thích" : "Yêu thích"}
-      aria-pressed={saved}
-      className="group/heart -m-2 grid h-11 w-11 place-items-center"
-    >
-      <span
-        className={`grid h-7 w-7 place-items-center rounded-full text-xs leading-none text-text-inverse transition shadow-xs ${
-          saved
-            ? "bg-action-danger"
-            : "bg-text-primary/30 backdrop-blur-xs group-hover/heart:bg-text-primary/50"
-        }`}
+    <span className="relative inline-block">
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={store.pending[id] ?? false}
+        aria-label={saved ? "Bỏ thích" : "Yêu thích"}
+        aria-pressed={saved}
+        className="group/heart -m-2 grid h-11 w-11 place-items-center"
       >
-        {saved ? "♥" : "♡"}
-      </span>
-    </button>
+        <span
+          className={`grid h-7 w-7 place-items-center rounded-full text-xs leading-none text-text-inverse transition shadow-xs ${
+            saved
+              ? "bg-action-danger"
+              : "bg-text-primary/30 backdrop-blur-xs group-hover/heart:bg-text-primary/50"
+          }`}
+        >
+          {saved ? "♥" : "♡"}
+        </span>
+      </button>
+      <ActionError message={failure} floating />
+    </span>
   );
 }

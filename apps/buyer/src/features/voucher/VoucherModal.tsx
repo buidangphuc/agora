@@ -91,7 +91,6 @@ export function VoucherModal({
         if (!res.valid) {
           const msg = voucherRefusalText(res.refusal);
           setError(msg);
-          toast.error(msg);
           return;
         }
         toast.success(
@@ -103,7 +102,6 @@ export function VoucherModal({
       } catch {
         const msg = "Không kiểm tra được mã giảm giá. Vui lòng thử lại.";
         setError(msg);
-        toast.error(msg);
       }
     });
   }

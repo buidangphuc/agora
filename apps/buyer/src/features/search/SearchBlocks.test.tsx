@@ -20,6 +20,7 @@ vi.mock("@/features/ads/data", () => ({ loadSponsored }));
 vi.mock("./data", () => ({
   loadSearch,
   loadCategories,
+  loadBrands: vi.fn().mockResolvedValue([]),
   searchKey: (s: unknown) => JSON.stringify(s),
 }));
 vi.mock("next/navigation", () => ({

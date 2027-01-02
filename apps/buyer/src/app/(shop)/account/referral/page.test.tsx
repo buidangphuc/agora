@@ -57,6 +57,7 @@ beforeEach(() => {
     rewardsTotal: 0,
     pendingXu: 0,
     releasedXu: 0,
+    redeemMaxAccountAgeSeconds: 604800,
   });
   vi.mocked(listReferralRewards).mockResolvedValue([]);
   vi.mocked(listMyShareLinks).mockResolvedValue({ links: [], nextCursor: "" });
@@ -130,7 +131,7 @@ describe("/account/referral", () => {
     await user.click(submit);
 
     expect(redeemReferralAction).toHaveBeenCalledWith("BAD");
-    expect(toast.error).toHaveBeenCalledWith("Mã giới thiệu không hợp lệ.");
+    expect(screen.getByText("Mã giới thiệu không hợp lệ.")).toBeInTheDocument();
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("Mã giới thiệu không hợp lệ.");
   });
@@ -203,9 +204,9 @@ describe("/account/referral invite link", () => {
     render(await ReferralPage({}));
     fireEvent.click(screen.getByRole("button", { name: "Chia sẻ link mời" }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "Không tạo được link mời. Vui lòng thử lại.",
-      ),
+      expect(
+        screen.getByText("Không tạo được link mời. Vui lòng thử lại."),
+      ).toBeInTheDocument(),
     );
     expect(writeText).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalledWith("Đã sao chép link mời.");
@@ -220,9 +221,9 @@ describe("/account/referral invite link", () => {
     render(await ReferralPage({}));
     fireEvent.click(screen.getByRole("button", { name: "Chia sẻ link mời" }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "Không tạo được link mời. Vui lòng thử lại.",
-      ),
+      expect(
+        screen.getByText("Không tạo được link mời. Vui lòng thử lại."),
+      ).toBeInTheDocument(),
     );
     expect(writeText).not.toHaveBeenCalled();
   });

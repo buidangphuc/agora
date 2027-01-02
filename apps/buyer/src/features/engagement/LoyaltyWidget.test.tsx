@@ -50,7 +50,9 @@ describe("LoyaltyWidget loop events", () => {
     checkInAction.mockResolvedValue({ ok: false, message: "already" });
     render(<LoyaltyWidget initial={initial} />);
     fireEvent.click(screen.getByRole("button", { name: "Điểm danh" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("already"));
+    await waitFor(() =>
+      expect(screen.getByText("already")).toBeInTheDocument(),
+    );
     expect(trackEcommerce).not.toHaveBeenCalled();
   });
 });

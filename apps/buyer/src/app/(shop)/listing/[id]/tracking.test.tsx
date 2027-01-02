@@ -37,6 +37,9 @@ vi.mock("@/lib/gateway/listings", () => ({
   getListing: vi.fn(),
   getCategory: vi.fn(),
 }));
+vi.mock("@/lib/gateway/orders", () => ({
+  calculateShippingFee: vi.fn().mockResolvedValue(null),
+}));
 vi.mock("@/lib/gateway/engagement", () => ({
   isFavorite: vi.fn().mockResolvedValue(false),
   listCollections: vi.fn().mockResolvedValue([]),

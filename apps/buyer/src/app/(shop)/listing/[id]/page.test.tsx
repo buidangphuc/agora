@@ -118,6 +118,15 @@ async function renderPage(
   );
 }
 
+const SHIPPING_RULE = {
+  shippingFee: 20000,
+  isFreeShipping: false,
+  estimatedDeliveryAt: null,
+  minFee: 20000,
+  maxFee: 35000,
+  freeShippingFrom: 500000,
+};
+
 function setup(
   over: {
     listing?: ReturnType<typeof makeListing> | null;
@@ -128,6 +137,7 @@ function setup(
   vi.mocked(getListing).mockResolvedValue(
     over.listing === undefined ? noVariantListing : over.listing,
   );
+  vi.mocked(calculateShippingFee).mockResolvedValue(SHIPPING_RULE);
   vi.mocked(getCategory).mockResolvedValue({
     id: "cat1",
     name: "Điện thoại",
@@ -189,7 +199,7 @@ describe("ProductDetailPage: only real data", () => {
     expect(container).toHaveTextContent("20.000");
     expect(container).toHaveTextContent("35.000");
     expect(listAddresses).not.toHaveBeenCalled();
-    expect(calculateShippingFee).not.toHaveBeenCalled();
+    expect(calculateShippingFee).toHaveBeenCalledWith(0, 0, 0);
     expect(container.querySelector('img[src*="unsplash"]')).toBeNull();
   });
 

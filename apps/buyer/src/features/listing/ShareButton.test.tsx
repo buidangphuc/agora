@@ -49,7 +49,7 @@ describe("ShareButton loop events", () => {
     createShareLinkAction.mockResolvedValue({ ok: false, message: "nope" });
     render(<ShareButton id="L1" />);
     fireEvent.click(screen.getByRole("button", { name: /Chia sẻ/ }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("nope"));
+    await waitFor(() => expect(screen.getByText("nope")).toBeInTheDocument());
     expect(trackEcommerce).not.toHaveBeenCalled();
   });
 
@@ -57,7 +57,7 @@ describe("ShareButton loop events", () => {
     createShareLinkAction.mockResolvedValue({ ok: true });
     render(<ShareButton id="L1" />);
     fireEvent.click(screen.getByRole("button", { name: /Chia sẻ/ }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(trackEcommerce).not.toHaveBeenCalled();
   });
 });

@@ -197,6 +197,7 @@ describe("searchListings dynamic facets", () => {
         ],
         ratings: [],
         sellers: [],
+        brands: [],
         tags: [
           {
             group: "connectivity",
@@ -226,6 +227,7 @@ describe("searchListings dynamic facets", () => {
         priceRanges: [],
         ratings: [],
         sellers: [],
+        brands: [],
         tags: [],
         skus: [],
       },

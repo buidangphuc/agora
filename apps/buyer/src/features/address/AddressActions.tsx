@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
@@ -51,6 +53,8 @@ export function AddressActions({ address }: { address: ViewAddress }) {
   const { isRunning: settingDefault, run: runDefault } = useAsyncAction();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   async function remove() {
     const res = await deleteAddressAction(address.id);
     if (res.ok) toast.success("Đã xóa địa chỉ.");
@@ -58,10 +62,11 @@ export function AddressActions({ address }: { address: ViewAddress }) {
   }
 
   function makeDefault() {
+    setFailure("");
     void runDefault(async () => {
       const res = await setDefaultAddressAction(address.id);
       if (res.ok) toast.success("Đã đặt làm địa chỉ mặc định.");
-      else toast.error(res.error);
+      else setFailure(res.error);
     });
   }
 
@@ -89,6 +94,8 @@ export function AddressActions({ address }: { address: ViewAddress }) {
           </Button>
         </>
       )}
+
+      <ActionError message={failure} />
 
       {editing && (
         <AddressModal address={address} onClose={() => setEditing(false)} />

@@ -119,6 +119,7 @@ describe("SearchPage", () => {
       q: "ao",
       category: "",
       seller: "",
+      brand: "",
       sort: "price_asc",
       attrs: {},
       page: 3,

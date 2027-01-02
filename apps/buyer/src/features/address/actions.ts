@@ -12,6 +12,7 @@ import {
   setDefaultAddress,
   updateAddress,
 } from "@/lib/gateway/addresses";
+import { validateAddress } from "./domain/validation";
 
 function readAddressInput(formData: FormData): AddressInput {
   return {
@@ -48,6 +49,8 @@ export async function createAddressAction(
   if (!isComplete(input)) {
     return fail("Vui lòng điền đầy đủ các trường bắt buộc.");
   }
+  const invalid = Object.values(validateAddress(formData))[0];
+  if (invalid) return fail(invalid);
   try {
     const address = await createAddress(input);
     revalidateAddresses();
@@ -65,6 +68,8 @@ export async function updateAddressAction(
   if (!isComplete(input)) {
     return fail("Vui lòng điền đầy đủ các trường bắt buộc.");
   }
+  const invalid = Object.values(validateAddress(formData))[0];
+  if (invalid) return fail(invalid);
   try {
     const address = await updateAddress(id, input);
     revalidateAddresses();

@@ -36,8 +36,13 @@ import {
   listCollections,
   recordView,
 } from "@/lib/gateway/engagement";
-import { type ViewListing, getCategory } from "@/lib/gateway/listings";
+import {
+  type ViewListing,
+  getCategory,
+  listBrands,
+} from "@/lib/gateway/listings";
 import { AlertType, listAlertSubscriptions } from "@/lib/gateway/notification";
+import { calculateShippingFee } from "@/lib/gateway/orders";
 import { getActiveFlashSale } from "@/lib/gateway/promotion";
 import {
   getListingRatingSummary,
@@ -119,6 +124,8 @@ export default async function ProductDetailPage(props: {
     favorited,
     ,
     shipFromName,
+    brands,
+    shippingRule,
   ] = await Promise.all([
     getActiveFlashSale(params.id),
     getListingRatingSummary(params.id),
@@ -134,6 +141,12 @@ export default async function ProductDetailPage(props: {
     // viewed). Never throws; its result is ignored.
     recordView(params.id),
     provinceName(listing.shipFromProvince),
+    listing.brandCode && !listing.brandOther
+      ? listBrands()
+      : Promise.resolve([]),
+    loggedIn
+      ? Promise.resolve(null)
+      : calculateShippingFee(listing.shipFromProvince, 0, 0),
   ]);
 
   const shop = (await shopsPromise).get(listing.sellerId) ?? null;
@@ -279,7 +292,10 @@ export default async function ProductDetailPage(props: {
                     />
                   </Suspense>
                 ) : (
-                  <ShippingInfoFallback shipFromName={shipFromName} />
+                  <ShippingInfoFallback
+                    shipFromName={shipFromName}
+                    quote={shippingRule}
+                  />
                 )}
 
                 <VariantSelector />
@@ -344,6 +360,12 @@ export default async function ProductDetailPage(props: {
           <PdpAnchorNav />
           <SpecsSection
             categoryName={category?.name}
+            brandName={
+              listing.brandOther ||
+              brands.find((b) => b.code === listing.brandCode)?.name
+            }
+            originCountry={listing.originCountry}
+            weightGrams={listing.weightGrams}
             hasSku={listing.variants.some((v) => v.sku !== "")}
             variants={listing.variants}
             description={listing.description}
