@@ -2,7 +2,7 @@
 
 ### Requirement: Referral codes are minted once per user and redeeming attributes the referee without crediting
 
-`CreateReferralCode` SHALL return the caller's code, minting `REF` followed by 8 characters of a UUID when none exists, and SHALL return the same code on every later call. `GetMyReferral` SHALL return the caller's code (minted on first read), `invited_count`, `pending_xu` (sum of the caller's `PENDING` rewards), `released_xu` (sum of the caller's `RELEASED` rewards) and `rewards_total` equal to `released_xu`. `RedeemReferral` SHALL attribute the caller as referee of the code's owner exactly as the `UserRegistered` consumer does (referral row with status `ATTRIBUTED`, outbox event `ReferralAttributed` in the same transaction) and SHALL NOT append any reward or credit anything. `RedeemReferral` SHALL return `InvalidArgument` for an empty code and `NotFound` for an unknown code, and SHALL return `FailedPrecondition` with an English message and the reason `SELF_REFERRAL`, `ALREADY_REDEEMED`, `NOT_ELIGIBLE` or `REFERRER_CAPPED` (domain `referral`) when the code is the caller's own, when the caller already has a referral, when the code owner has reached the lifetime cap, or when the caller is not eligible: eligible means a stored registration time (from `UserRegistered`) younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and no stored `OrderCompleted` for the caller. A failed redeem SHALL write no row.
+`CreateReferralCode` SHALL return the caller's code, minting `REF` followed by 8 characters of a UUID when none exists, and SHALL return the same code on every later call. `GetMyReferral` SHALL return the caller's code (minted on first read), `invited_count`, `pending_xu` (sum of the caller's `PENDING` rewards), `released_xu` (sum of the caller's `RELEASED` rewards) and `rewards_total` equal to `released_xu`. `RedeemReferral` SHALL attribute the caller as referee of the code's owner exactly as the `UserRegistered` consumer does (referral row with status `ATTRIBUTED`, outbox event `ReferralAttributed` in the same transaction) and SHALL NOT append any reward or credit anything. `RedeemReferral` SHALL return `InvalidArgument` for an empty code and `NotFound` for an unknown code, and SHALL return `FailedPrecondition` with an English message and the reason `SELF_REFERRAL`, `ALREADY_REDEEMED`, `NOT_ELIGIBLE`, `ALREADY_PURCHASED`, `REGISTRATION_PENDING` or `REFERRER_CAPPED` (domain `referral`) when the code is the caller's own, when the caller already has a referral, when the code owner has reached the lifetime cap, or when the caller is not eligible: eligible means a stored registration time (from `UserRegistered`) younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and no stored `OrderCompleted` for the caller. A failed redeem SHALL write no row.
 
 #### Scenario: Creating a code twice returns the same code
 - **WHEN** a user calls `CreateReferralCode` twice
@@ -56,12 +56,12 @@
 
 #### Scenario: An account with a completed order cannot redeem
 - **WHEN** `erin`, registered 1 hour ago, has a stored `OrderCompleted` and redeems a valid code
-- **THEN** the call returns `FailedPrecondition` with the reason `NOT_ELIGIBLE` and no referral row is written
+- **THEN** the call returns `FailedPrecondition` with the reason `ALREADY_PURCHASED` and no referral row is written
 - **VERIFIED BY**: `contexts/growth/referral/internal/referral` `TestRedeemRefusesAfterCompletedOrder`
 
 #### Scenario: An account with no stored registration cannot redeem
 - **WHEN** a buyer for whom no `UserRegistered` was ever consumed redeems a valid code
-- **THEN** the call returns `FailedPrecondition` and no row is written
+- **THEN** the call returns `FailedPrecondition` with the reason `REGISTRATION_PENDING` and no row is written
 - **VERIFIED BY**: `contexts/growth/referral/internal/referral` `TestRedeemRefusesUnknownRegistration`
 
 #### Scenario: A code owner at the lifetime cap refuses a manual redeem

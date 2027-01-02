@@ -2,7 +2,7 @@
 
 ### Requirement: Cancel is offered only where the backend allows it and sends a reason code
 
-The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID orders; a SHIPPED order SHALL offer "Yêu cầu trả hàng" and "Đã nhận được hàng" instead, and only once its parcel is delivered, and COMPLETED and CANCELLED orders SHALL offer no cancel. The cancel dialog SHALL send the label and a `CancelReason` code chosen from a fixed table (`changed_mind`, `wrong_item`, `damaged`, `delivery_delay`); the UI SHALL NOT be able to send `CANCEL_REASON_PAYMENT_EXPIRED` or `CANCEL_REASON_ADMIN_FORCE_FAIL`.
+The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID orders; a SHIPPED order SHALL offer "Yêu cầu trả hàng" and "Đã nhận được hàng" instead, and only once its parcel is delivered, and COMPLETED and CANCELLED orders SHALL offer no cancel. The cancel dialog SHALL send the label and a `CancelReason` code chosen from a fixed table (`changed_mind`, `wrong_address`, `wrong_item`, `damaged`, `delivery_delay`); the UI SHALL NOT be able to send `CANCEL_REASON_PAYMENT_EXPIRED` or `CANCEL_REASON_ADMIN_FORCE_FAIL`.
 
 #### Scenario: Order lifecycle: cancel is offered only for pending and paid orders
 - **WHEN** the buyer order detail is rendered for orders in PENDING, PAID, SHIPPED, COMPLETED and CANCELLED
@@ -26,7 +26,7 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code`
 
 #### Scenario: Order lifecycle: an unknown cancel reason is refused before any call
-- **WHEN** `cancelOrderAction` receives "payment_expired", "admin_force_fail" or any value outside the four options
+- **WHEN** `cancelOrderAction` receives "payment_expired", "admin_force_fail" or any value outside the five options
 - **THEN** it returns `{ ok: false, error: "Lý do hủy không hợp lệ." }` and `cancelOrder` is never called
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `unknown cancel reason is refused`
 
@@ -44,6 +44,11 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 - **WHEN** a buyer cancels a PAID order choosing "Sản phẩm bị lỗi / hư hỏng" in the dialog
 - **THEN** the detail shows "Đã hủy" and `GetOrder` returns `cancel_reason = CANCEL_REASON_DAMAGED`
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `the dialog sends the chosen option value, not the label (Order lifecycle: cancel sends the reason code with the label)`; `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code (Order lifecycle: cancel sends the reason code with the label)`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `cancel calls cancelOrderAction once and the badge follows the revalidated order`; `apps/buyer/src/lib/gateway/orders.test.ts` `Order lifecycle: cancel sends the reason code with the label`; `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_PaidOrderRestoresStock`; `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderStoresChosenReason`
+
+#### Scenario: Order lifecycle: a wrong address has its own reason
+- **WHEN** the buyer picks "Tôi nhập sai địa chỉ nhận hàng" and confirms
+- **THEN** `cancelOrder` is called with `CancelReason.WRONG_ADDRESS`, and the choice for a changed mind does not name the address
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code for`
 
 ### Requirement: Payment deadline and retry
 

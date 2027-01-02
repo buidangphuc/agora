@@ -6,4 +6,4 @@
 
 ## 2. Apps
 
-- [ ] 2.1 Seller payout form and admin refund dialog (wave R3 of `plans/ui-system`)
+- [x] 2.1 Seller payout form and admin refund dialog (wave R3 of `plans/ui-system`)

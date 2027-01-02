@@ -408,7 +408,7 @@ bid limit SHALL be typed in the app. `createAdCampaignAction` SHALL leave the li
 #### Scenario: Bid of exactly 500 is accepted
 
 - **WHEN** the seller submits a campaign with bid 500 and budget 5 000
-- **THEN** the campaign is created and appears in the list as "Đang chạy" with "₫500" bid
+- **THEN** the campaign is created and appears in the list as "Đang chạy" with "500đ" bid
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerForms.test.tsx` `accepts bid of exactly 500 and keeps no client-only list (Bid of exactly 500 is accepted)`
 
 #### Scenario: Ad form: budget below the bid is rejected
@@ -465,7 +465,7 @@ UI reports "Không tìm thấy chiến dịch.".
 
 #### Scenario: Budget-exhausted campaign cannot resume
 
-- **WHEN** a campaign has spent so that remaining budget (₫400) is below its bid (₫500 or more) and the seller opens `/seller/ads`
+- **WHEN** a campaign has spent so that remaining budget (400đ) is below its bid (500đ or more) and the seller opens `/seller/ads`
 - **THEN** the row shows "Hết ngân sách" and the resume button is disabled, and if the action is still forced an `Alert` reads "Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy." and the status is unchanged
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `resume maps FAILED_PRECONDITION to the budget message`
 
