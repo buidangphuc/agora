@@ -51,8 +51,8 @@ service VoucherService {
   // admin-only (staff permission `voucher.edit`): audited, audit action voucher.create.
   // The code is stored trimmed and upper-case and must then be 3 to 32 letters A-Z or digits.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): each cause of a refusal has
-  // its own reason (VOUCHER_CODE_INVALID, VOUCHER_CODE_TAKEN and one per wrong term), also
-  // AUDIT_UNAVAILABLE and PROMOTION_UNAVAILABLE.
+  // its own reason (VOUCHER_CODE_INVALID, one per wrong term, and ALREADY_EXISTS with
+  // VOUCHER_CODE_TAKEN when the code is taken), also AUDIT_UNAVAILABLE and PROMOTION_UNAVAILABLE.
   rpc CreateVoucher(CreateVoucherRequest) returns (CreateVoucherResponse);
   rpc GetVoucher(GetVoucherRequest) returns (GetVoucherResponse);
   rpc ListVouchers(ListVouchersRequest) returns (ListVouchersResponse);
@@ -70,12 +70,12 @@ service VoucherService {
   // admin-only (staff permission `voucher.edit`): audited first as
   // voucher.delete, fail closed. Only a voucher that is not of a shop, is not
   // bound to a buyer and is stopped or has ended; otherwise FAILED_PRECONDITION
-  // with reason VOUCHER_NOT_DELETABLE (of a shop or bound) or VOUCHER_STILL_RUNNING. A voucher without a reservation is
+  // with reason VOUCHER_OF_SHOP, VOUCHER_BOUND or VOUCHER_STILL_RUNNING. A voucher without a reservation is
   // removed and its code is free again; one with a reservation is archived: it
   // leaves the lists and the saves, takes no new reservation, and its code stays
   // taken. An unknown or archived voucher is NOT_FOUND.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
-  // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, VOUCHER_NOT_DELETABLE, VOUCHER_STILL_RUNNING.
+  // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, VOUCHER_OF_SHOP, VOUCHER_BOUND, VOUCHER_STILL_RUNNING.
   rpc DeleteVoucher(DeleteVoucherRequest) returns (DeleteVoucherResponse);
   // Idempotent on reservation_id: same id returns the same discount without
   // decrementing quota twice. Reject (valid=false + refusal) if expired,
@@ -113,7 +113,7 @@ service VoucherService {
   // field; no scope. Can be repeated. Reserves no quota. A voucher bound to
   // another buyer or an unknown id is NOT_FOUND. Errors carry
   // google.rpc.ErrorInfo (domain promotion.platform) with FAILED_PRECONDITION:
-  // reasons VOUCHER_NOT_SAVABLE (stopped or ended), VOUCHER_BOUND_TO_YOU and
+  // reasons VOUCHER_INACTIVE (stopped), VOUCHER_ENDED, VOUCHER_BOUND_TO_YOU and
   // VOUCHER_SAVE_LIMIT (100 saved vouchers that still run; metadata limit).
   rpc SaveVoucher(SaveVoucherRequest) returns (SaveVoucherResponse);
   // Removes a save of the calling USER principal. Can be repeated.

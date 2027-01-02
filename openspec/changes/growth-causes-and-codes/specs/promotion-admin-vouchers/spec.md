@@ -2,7 +2,7 @@
 
 ### Requirement: Admin can delete a finished platform voucher
 
-`VoucherService.DeleteVoucher(voucher_id)` SHALL require a user with `voucher.edit` and write the audit event `voucher.delete` first; when audit is down it SHALL answer `UNAVAILABLE` with `AUDIT_UNAVAILABLE` and change nothing. It SHALL accept only a voucher that is not of a shop, has no `owner_user_id`, and is stopped or has ended; otherwise it SHALL answer `FAILED_PRECONDITION` with the reason `VOUCHER_NOT_DELETABLE` and write no audit event. An unknown or archived voucher SHALL get `NOT_FOUND`.
+`VoucherService.DeleteVoucher(voucher_id)` SHALL require a user with `voucher.edit` and write the audit event `voucher.delete` first; when audit is down it SHALL answer `UNAVAILABLE` with `AUDIT_UNAVAILABLE` and change nothing. It SHALL accept only a voucher that is not of a shop, has no `owner_user_id`, and is stopped or has ended; otherwise it SHALL answer `FAILED_PRECONDITION` and write no audit event, with the reason `VOUCHER_OF_SHOP` for a voucher of a shop, `VOUCHER_BOUND` for a voucher with an owner and `VOUCHER_STILL_RUNNING` for one that runs or is still to start. An unknown or archived voucher SHALL get `NOT_FOUND`.
 
 A voucher without a reservation SHALL be removed and its code SHALL be free again. A voucher with one SHALL be archived: `archived_at` is set, `active` is false, `ListVouchers` and the saves of buyers no longer hold it, `GetVoucher` answers `NOT_FOUND`, and its code stays taken. The response SHALL tell with `archived` which of the two happened.
 
@@ -25,7 +25,7 @@ The event SHALL hold `used`, which is `true` exactly when the voucher is archive
 
 #### Scenario: Voucher delete: Only a finished platform voucher can be deleted
 - **WHEN** an admin tries to delete a running voucher, one that has not started, a stopped shop voucher, a stopped voucher of a buyer, an unknown id and an archived voucher
-- **THEN** the running and the upcoming voucher get `FAILED_PRECONDITION` with `VOUCHER_STILL_RUNNING`, the shop and the bound one with `VOUCHER_NOT_DELETABLE`, the others `NOT_FOUND`, no audit event is written and nothing changes
+- **THEN** the running and the upcoming voucher get `FAILED_PRECONDITION` with `VOUCHER_STILL_RUNNING`, the shop one with `VOUCHER_OF_SHOP`, the bound one with `VOUCHER_BOUND`, the others `NOT_FOUND`, no audit event is written and nothing changes
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestOnlyAFinishedPlatformVoucherCanBeDeleted`
 
 #### Scenario: Voucher delete: Only voucher.edit may delete

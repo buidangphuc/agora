@@ -294,7 +294,11 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 	})
 	if err != nil {
 		if errors.Is(err, store.ErrVoucherQuota) {
-			return store.Voucher{}, refusal.With(ErrQuotaBelowCurrent, map[string]string{"quota": refusal.Number(cur.Quota), "used": refusal.Number(cur.Used)})
+			latest, gerr := s.vouchers.GetByID(ctx, cur.ID)
+			if gerr != nil {
+				return store.Voucher{}, ErrQuotaBelowCurrent
+			}
+			return store.Voucher{}, refusal.With(ErrQuotaBelowCurrent, map[string]string{"quota": refusal.Number(latest.Quota), "used": refusal.Number(latest.Used)})
 		}
 		return store.Voucher{}, err
 	}

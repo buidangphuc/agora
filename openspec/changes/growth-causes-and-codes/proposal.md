@@ -10,8 +10,8 @@ initiative: ui-system
 - `ListMyAdCampaigns` sends the bid and budget limits, `GetMyReferral` the redeem age limit, a voucher preview below the minimum spend `min_spend`.
 - A voucher code is `[A-Z0-9]{3,32}` in the service and the table; the welcome code loses its hyphen.
 - A flash sale refuses a variant that is not of the listing.
-- Migration `0006` of promotion cleans the rows and adds the CHECKs.
-- **BREAKING**: `VOUCHER_NOT_SAVABLE`, `VOUCHER_NOT_DELETABLE` and `NOT_ELIGIBLE` no longer cover every cause they did.
+- Migration `0006` of promotion cleans the rows and adds the CHECKs. It changes stored codes: `NU-XXXX` becomes `NUXXXX` and `SUMMER-10` becomes `SUMMER10`, so the old text is then `CODE_NOT_FOUND`; codes that would collide (`SAVE-10` and `SAVE_10`), are too short or too long become `V` and a hash.
+- **BREAKING**: `VOUCHER_NOT_SAVABLE` and `VOUCHER_NOT_DELETABLE` are gone (`VOUCHER_INACTIVE`, `VOUCHER_ENDED`, `VOUCHER_OF_SHOP`, `VOUCHER_BOUND`), and `NOT_ELIGIBLE` covers only an account that is too old.
 
 ## Capabilities
 

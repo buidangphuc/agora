@@ -3,7 +3,6 @@ package voucher
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -107,9 +106,9 @@ func (s *Service) ListMyVouchers(ctx context.Context, userID string) ([]store.Vo
 	return s.vouchers.ListForUser(ctx, userID, s.nowFn(), myVouchersLimit)
 }
 
-var ErrNotSavable = errors.New("voucher cannot be saved")
+var ErrEnded = errors.New("voucher has ended")
 
-var ErrBoundToCaller = fmt.Errorf("%w: it already belongs to the caller", ErrNotSavable)
+var ErrBoundToCaller = errors.New("voucher already belongs to the caller")
 
 func (s *Service) SaveVoucher(ctx context.Context, userID, voucherID string) (store.Voucher, error) {
 	v, err := s.vouchers.GetByID(ctx, voucherID)
@@ -122,8 +121,10 @@ func (s *Service) SaveVoucher(ctx context.Context, userID, voucherID string) (st
 		return store.Voucher{}, store.ErrVoucherNotFound
 	case v.OwnerUserID != "":
 		return store.Voucher{}, ErrBoundToCaller
+	case !v.Active:
+		return store.Voucher{}, store.ErrVoucherInactive
 	case !v.Runs(now):
-		return store.Voucher{}, ErrNotSavable
+		return store.Voucher{}, ErrEnded
 	}
 	if err := s.vouchers.Save(ctx, userID, v.ID, now, maxSavedVouchers); err != nil {
 		if errors.Is(err, store.ErrSaveLimit) {

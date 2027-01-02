@@ -20,8 +20,8 @@ Every refusal of a voucher, a flash sale, an ad campaign or a subscription that 
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/refusal_causes_test.go` `TestTheSaveLimitAndAnOwnVoucherNameTheirCause`
 
 #### Scenario: Refusal causes: A deletion names its cause
-- **WHEN** staff delete a running voucher and a bound one
-- **THEN** the reasons are `VOUCHER_STILL_RUNNING` and `VOUCHER_NOT_DELETABLE`
+- **WHEN** staff delete a running voucher, a bound one and one of a shop
+- **THEN** the reasons are `VOUCHER_STILL_RUNNING`, `VOUCHER_BOUND` and `VOUCHER_OF_SHOP` for a shop voucher
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/refusal_causes_test.go` `TestAVoucherThatCannotBeDeletedNamesItsCause`
 
 #### Scenario: Refusal causes: Each flash sale term has its own reason
@@ -38,6 +38,20 @@ Every refusal of a voucher, a flash sale, an ad campaign or a subscription that 
 - **WHEN** a seller pauses an ended campaign or resumes one whose budget does not pay a click
 - **THEN** the reasons are `AD_CAMPAIGN_ENDED` and `AD_BUDGET_SPENT` with budget, spent and bid
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/refusal_causes_test.go` `TestAnAdStateRefusalNamesItsCause`
+
+#### Scenario: Refusal causes: A raced quota change reports the stored quota
+- **WHEN** another change raises the quota before a lower one is saved
+- **THEN** `VOUCHER_QUOTA_BELOW_CURRENT` carries the quota that is stored now
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/refusal_causes_test.go` `TestAQuotaRaisedMeanwhileIsTheOneReported`
+
+### Requirement: A flash sale variant belongs to the listing
+
+`CreateCampaign` SHALL accept a `variant_id`, after trimming, only when it is a variant of the listing, and SHALL refuse any other with `INVALID_ARGUMENT` and the reason `FLASH_SALE_VARIANT_UNKNOWN`.
+
+#### Scenario: Refusal causes: A flash sale takes a variant of its listing only
+- **WHEN** a seller creates a campaign with a variant of the listing, and one with a variant of another listing
+- **THEN** the first is stored with the trimmed id and the second is refused with `FLASH_SALE_VARIANT_UNKNOWN`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/refusal_causes_test.go` `TestAFlashSaleTakesAVariantOfItsListingOnly`
 
 ### Requirement: The limits that a form needs are sent
 
@@ -66,6 +80,11 @@ A voucher code SHALL be 3 to 32 letters A-Z or digits after trimming and upper-c
 - **WHEN** a row with another code is written
 - **THEN** the database refuses it
 - **VERIFIED BY**: `contexts/growth/promotion/internal/store/status_checks_pg_test.go` `TestTheVoucherTableKeepsOnlyCodesOfLettersAndDigits`
+
+#### Scenario: Refusal causes: Old rows are cleaned before the checks
+- **WHEN** the migration runs on codes with punctuation, twins, a short and a long code and unknown statuses
+- **THEN** a unique cleaned code keeps that form, every other bad code becomes `V` and a hash, and each status becomes an allowed one
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/migration_test.go` `TestTheCodeAndStatusMigrationCleansOldRows`
 
 #### Scenario: Refusal causes: The status checks follow the Go lists
 - **WHEN** the migrations are applied
