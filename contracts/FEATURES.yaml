@@ -12632,6 +12632,23 @@ features:
         - "contracts/refusal_without_reason_contract_test.go::TestTheScanFindsEveryShapeOfABareRefusal"
     notes: "comms-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
 
+  - id: contracts.refusal-contract-each-row-names-the-metadata-of-its-service
+    title: "Refusal contract: Each row names the metadata of its service"
+    persona: admin
+    priority: P2
+    summary: "Refusal contract: Each row names the metadata of its service (change refusal-facts-and-limits)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a service sends a metadata key that the row does not name, or the row names a key that the service does not send"
+      - "Then the contract test fails"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/refusal_metadata_contract_test.go::TestEveryRefusalRowNamesTheMetadataTheServiceSends"
+    notes: "refusal-facts-and-limits: VERIFIED BY the tests above; no e2e scenario."
+
   - id: contracts.typed-audit-constants
     title: "Typed values: No service writes a literal audit name"
     persona: admin
