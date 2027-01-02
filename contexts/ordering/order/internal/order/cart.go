@@ -84,6 +84,11 @@ func (s *CartService) GetCart(ctx context.Context, userID string) ([]store.CartI
 	return items, subtotal, nil
 }
 
+var (
+	ErrVariantRequired = errors.New("choose a variant of this listing")
+	ErrVariantUnknown  = errors.New("the listing has no such variant")
+)
+
 func listingReadError(listingID string, err error) error {
 	if status.Code(err) == codes.NotFound {
 		return fmt.Errorf("%w: listing %q: %w", ErrListingNotFound, listingID, err)
@@ -114,9 +119,14 @@ func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantI
 		imageURL = listing.GetImageKeys()[0]
 	}
 
+	if variantID == "" && len(listing.GetVariants()) > 0 {
+		return nil, 0, ErrVariantRequired
+	}
 	if variantID != "" {
+		known := false
 		for _, v := range listing.GetVariants() {
 			if v.GetId() == variantID {
+				known = true
 				variantName = v.GetName()
 				if v.GetPrice() > 0 {
 					unitPrice = v.GetPrice()
@@ -126,6 +136,9 @@ func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantI
 				}
 				break
 			}
+		}
+		if !known {
+			return nil, 0, ErrVariantUnknown
 		}
 	}
 

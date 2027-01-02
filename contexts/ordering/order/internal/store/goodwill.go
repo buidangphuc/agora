@@ -15,6 +15,7 @@ import (
 type Goodwill struct {
 	RefundID        string
 	Goods, Shipping int64
+	Reason          orderv1.GoodwillReason
 	Note            string
 	BorneBy         orderv1.UndoBearer
 }

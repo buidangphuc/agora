@@ -80,6 +80,7 @@ func TestAWrongAnswerIsRefused(t *testing.T) {
 	r.decide(rmaSeller(), t, money, refundNow)
 	gift, err := r.h.CreateGoodwillRefund(rmaSeller(), &orderv1.CreateGoodwillRefundRequest{
 		OrderId: r.soldTwoLines(t, false).ID, RefundId: "gift", GoodsAmount: 500, Note: "late",
+		ReasonCode: orderv1.GoodwillReason_GOODWILL_REASON_LATE_DELIVERY,
 	})
 	if err != nil {
 		t.Fatal(err)

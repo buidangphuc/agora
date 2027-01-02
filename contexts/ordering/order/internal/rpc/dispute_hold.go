@@ -13,13 +13,13 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
 	holdOpenScope = "order.dispute_hold"
 	holdIDLimit   = 64
-	holdNoteLimit = 500
 )
 
 func (h *OrderHandler) OpenDisputeHold(ctx context.Context, req *orderv1.OpenDisputeHoldRequest) (*orderv1.OpenDisputeHoldResponse, error) {
@@ -48,11 +48,8 @@ func (h *OrderHandler) CloseDisputeHold(ctx context.Context, req *orderv1.CloseD
 		return nil, status.Error(codes.InvalidArgument, "return_id is required")
 	}
 	note := strings.TrimSpace(req.GetNote())
-	if note == "" {
-		return nil, status.Error(codes.InvalidArgument, "note takes 1 to 500 characters")
-	}
-	if utf8.RuneCountInString(note) > holdNoteLimit {
-		return nil, h.fail(ctx, errNoteTooLong, noteTooLongRefusal("note takes 1 to 500 characters", holdNoteLimit))
+	if err := h.checkStaffClose(ctx, req.GetReasonCode(), note); err != nil {
+		return nil, err
 	}
 	ret, err := h.loadReturn(ctx, req.GetReturnId())
 	if err != nil {
@@ -64,9 +61,9 @@ func (h *OrderHandler) CloseDisputeHold(ctx context.Context, req *orderv1.CloseD
 	}
 	err = h.gate.Do(ctx, auditx.Event{
 		ActorID: principal.ID, Action: auditx.ActionReturnDisputeHoldClose, TargetType: auditx.TargetReturnRequest, TargetID: ret.ID,
-		Metadata: map[string]string{"order_id": ret.OrderID, "dispute_id": open.DisputeID},
+		Metadata: map[string]string{"order_id": ret.OrderID, "dispute_id": open.DisputeID, "reason": enumtext.Of(req.GetReasonCode())},
 	}, func(ctx context.Context) error {
-		return h.svc.CloseDisputeHold(ctx, ret.ID, note)
+		return h.svc.CloseDisputeHold(ctx, ret.ID, req.GetReasonCode(), note)
 	})
 	if err != nil {
 		return nil, h.fail(ctx, err)

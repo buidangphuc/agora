@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -30,6 +31,8 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 		return nil, status.Error(codes.PermissionDenied, "only a user can place an order")
 	}
 
+	req.VoucherCode, req.PlatformVoucherCode = voucherCode(req.GetVoucherCode()), voucherCode(req.GetPlatformVoucherCode())
+	normaliseShopVouchers(req.GetShopVouchers())
 	if err := validateVouchers(req.GetVoucherCode(), req.GetPlatformVoucherCode(), req.GetShopVouchers(), true); err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -113,6 +116,16 @@ func validateVouchers(legacy, platform string, shop []*orderv1.ShopVoucher, crea
 	return nil
 }
 
+func voucherCode(typed string) string { return strings.ToUpper(strings.TrimSpace(typed)) }
+
+func normaliseShopVouchers(vouchers []*orderv1.ShopVoucher) {
+	for _, v := range vouchers {
+		if v != nil {
+			v.Code = voucherCode(v.GetCode())
+		}
+	}
+}
+
 // PreviewCheckout quotes a checkout without reserving anything. USER only.
 func (h *OrderHandler) PreviewCheckout(ctx context.Context, req *orderv1.PreviewCheckoutRequest) (*orderv1.PreviewCheckoutResponse, error) {
 	principal, err := auth.RequirePrincipal(ctx)
@@ -122,6 +135,8 @@ func (h *OrderHandler) PreviewCheckout(ctx context.Context, req *orderv1.Preview
 	if principal.Type != auth.TypeUser {
 		return nil, status.Error(codes.PermissionDenied, "only a user can preview a checkout")
 	}
+	req.PlatformVoucherCode = voucherCode(req.GetPlatformVoucherCode())
+	normaliseShopVouchers(req.GetShopVouchers())
 	if err := validateVouchers("", req.GetPlatformVoucherCode(), req.GetShopVouchers(), false); err != nil {
 		return nil, h.fail(ctx, err)
 	}

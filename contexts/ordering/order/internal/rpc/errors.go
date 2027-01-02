@@ -133,6 +133,8 @@ func errorRules() []grpcx.Rule {
 		refusal(order.ErrShipFromUnknown, codes.FailedPrecondition, "", "SHIP_FROM_UNKNOWN"),
 		refusal(store.ErrOrderNotDelivered, codes.FailedPrecondition, "", "ORDER_NOT_DELIVERED"),
 
+		refusal(order.ErrVariantRequired, codes.InvalidArgument, "", "VARIANT_REQUIRED"),
+		refusal(order.ErrVariantUnknown, codes.InvalidArgument, "", "VARIANT_UNKNOWN"),
 		refusal(errCheckoutDisabled, codes.FailedPrecondition, "", "CHECKOUT_DISABLED"),
 		refusal(errVoucherFieldsMixed, codes.InvalidArgument, "", reasonVoucherCombination),
 		refusal(errShopVoucherPerSeller, codes.InvalidArgument, "", "SHOP_VOUCHER_PER_SELLER"),

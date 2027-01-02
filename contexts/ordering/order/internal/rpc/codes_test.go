@@ -10,6 +10,8 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
@@ -63,8 +65,8 @@ func TestTheShippingFeeAnswerIsCodesAndNumbers(t *testing.T) {
 			if res.GetMinFee() != 20000 || res.GetMaxFee() != 35000 || res.GetFreeShippingFrom() != 500000 {
 				t.Errorf("range %d to %d, free from %d", res.GetMinFee(), res.GetMaxFee(), res.GetFreeShippingFrom())
 			}
-			if res.GetMessage() != "" {
-				t.Errorf("message = %q, want none", res.GetMessage())
+			if textOf(res, "message") != "" {
+				t.Errorf("message = %q, want none", textOf(res, "message"))
 			}
 		})
 	}
@@ -76,12 +78,12 @@ func TestTheSagaViewIsCodes(t *testing.T) {
 		t.Helper()
 		got := steps(res)
 		for name, detail := range want {
-			if got[name].GetDetailCode() != detail || got[name].GetDetail() != "" {
-				t.Errorf("%s: detail code %v text %q, want %v and no text", name, got[name].GetDetailCode(), got[name].GetDetail(), detail)
+			if got[name].GetDetailCode() != detail || textOf(got[name], "detail") != "" {
+				t.Errorf("%s: detail code %v text %q, want %v and no text", name, got[name].GetDetailCode(), textOf(got[name], "detail"), detail)
 			}
 		}
-		if res.GetCurrentStep() != "" || res.GetCompensationReason() != "" {
-			t.Errorf("current_step %q compensation_reason %q, want none", res.GetCurrentStep(), res.GetCompensationReason())
+		if textOf(res, "current_step") != "" || textOf(res, "compensation_reason") != "" {
+			t.Errorf("current_step %q compensation_reason %q, want none", textOf(res, "current_step"), textOf(res, "compensation_reason"))
 		}
 	}
 	check(r.view(t), map[string]orderv1.SagaStepDetail{
@@ -149,11 +151,11 @@ func TestNotesOfStaffThatAreTooLongCarryTheLimit(t *testing.T) {
 	_, cash := h.CloseCashClaim(staff, &orderv1.CloseCashClaimRequest{ReturnId: "r", Note: long(501)})
 	_, flag := h.ResolveSellerCodFlag(staff, &orderv1.ResolveSellerCodFlagRequest{Id: "f", Outcome: orderv1.SellerCodFlagOutcome_SELLER_COD_FLAG_OUTCOME_DISMISSED, Note: long(501)})
 	_, hold := h.CloseDisputeHold(staff, &orderv1.CloseDisputeHoldRequest{ReturnId: "r", Note: long(501)})
-	_, goodwill := h.CreateGoodwillRefund(staff, &orderv1.CreateGoodwillRefundRequest{OrderId: "o", RefundId: "g", GoodsAmount: 1, Note: long(201)})
+	_, goodwill := h.CreateGoodwillRefund(staff, &orderv1.CreateGoodwillRefundRequest{OrderId: "o", RefundId: "g", GoodsAmount: 1, Note: long(501)})
 	for name, tc := range map[string]struct {
 		err error
 		max string
-	}{"cash claim": {cash, "500"}, "cod flag": {flag, "500"}, "dispute hold": {hold, "500"}, "goodwill": {goodwill, "200"}} {
+	}{"cash claim": {cash, "500"}, "cod flag": {flag, "500"}, "dispute hold": {hold, "500"}, "goodwill": {goodwill, "500"}} {
 		t.Run(name, func(t *testing.T) {
 			wantNumbers(t, tc.err, codes.InvalidArgument, "NOTE_TOO_LONG", map[string]string{"max": tc.max})
 		})
@@ -168,4 +170,9 @@ func TestBundleRefusalsCarryTheNumbers(t *testing.T) {
 	wantNumbers(t, short, codes.FailedPrecondition, "BUNDLE_OUT_OF_STOCK", map[string]string{"quantity_left": "2"})
 	_, many := r.h.AddBundleToCart(buyer, &orderv1.AddBundleToCartRequest{BundleId: "bnd_ab", Quantity: 100})
 	wantNumbers(t, many, codes.InvalidArgument, "BUNDLE_QUANTITY_INVALID", map[string]string{"min": "1", "max": "99"})
+}
+
+func textOf(m proto.Message, field protoreflect.Name) string {
+	r := m.ProtoReflect()
+	return r.Get(r.Descriptor().Fields().ByName(field)).String()
 }

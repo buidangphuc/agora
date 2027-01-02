@@ -63,7 +63,7 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 			return s.ConfirmCashReceived(ctx, id, store.By{})
 		}, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE},
 		"staff close": {func(s *order.OrderService, id string) (store.OrderReturn, error) {
-			return s.CloseCashClaim(ctx, id, "the seller cannot be reached", store.By{})
+			return s.CloseCashClaim(ctx, id, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "the seller cannot be reached", store.By{})
 		}, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED},
 	} {
 		t.Run(name, func(t *testing.T) {

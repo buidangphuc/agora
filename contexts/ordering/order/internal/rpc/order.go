@@ -318,6 +318,7 @@ func toWireOrder(o store.Order, returnWindow time.Duration) *orderv1.Order {
 		TrackingNumber:         o.TrackingNumber,
 		CreatedAt:              timestamppb.New(o.CreatedAt),
 		UpdatedAt:              timestamppb.New(o.UpdatedAt),
+		BuyerErased:            o.BuyerErased,
 		VoucherCode:            o.VoucherCode,
 		DiscountAmount:         o.DiscountAmount,
 		CheckoutId:             o.CheckoutID,

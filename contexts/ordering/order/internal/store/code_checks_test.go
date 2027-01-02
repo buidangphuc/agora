@@ -48,15 +48,15 @@ func TestTheCheckListsAreTheGoLists(t *testing.T) {
 		list []string
 		word bool
 	}{
-		"order_returns_reason_code_check":    {enumWords(orderv1.ReturnReason(0)), true},
-		"order_returns_reject_code_check":    {enumWords(orderv1.ReturnRejectReason(0)), true},
-		"order_undos_answer_code_check":      {enumWords(paymentv1.UndoRefusal(0)), true},
-		"order_undos_goodwill_reason_check":  {enumWords(orderv1.GoodwillReason(0)), true},
-		"order_undos_close_reason_check":     {enumWords(orderv1.CaseCloseReason(0)), true},
+		"order_returns_reason_code_check":        {enumWords(orderv1.ReturnReason(0)), true},
+		"order_returns_reject_code_check":        {enumWords(orderv1.ReturnRejectReason(0)), true},
+		"order_undos_answer_code_check":          {enumWords(paymentv1.UndoRefusal(0)), true},
+		"order_undos_goodwill_reason_check":      {enumWords(orderv1.GoodwillReason(0)), true},
+		"order_undos_close_reason_check":         {enumWords(orderv1.CaseCloseReason(0)), true},
 		"order_dispute_holds_staff_reason_check": {enumWords(orderv1.CaseCloseReason(0)), true},
-		"orders_cancel_reason_check":         {enumNumbers(orderv1.CancelReason(0).Descriptor()), false},
-		"orders_payment_method_check":        {enumNumbers(paymentv1.PaymentMethod(0).Descriptor()), false},
-		"orders_voucher_settle_state_check":  {numbers(store.VoucherSettleNone, store.VoucherSettleCommit, store.VoucherSettleRelease), false},
+		"orders_cancel_reason_check":             {enumNumbers(orderv1.CancelReason(0).Descriptor()), false},
+		"orders_payment_method_check":            {enumNumbers(paymentv1.PaymentMethod(0).Descriptor()), false},
+		"orders_voucher_settle_state_check":      {numbers(store.VoucherSettleNone, store.VoucherSettleCommit, store.VoucherSettleRelease), false},
 		"order_returns_status_check": {numbers(store.ReturnStatusPending, store.ReturnStatusApproved, store.ReturnStatusRejected,
 			store.ReturnStatusRefundDecided, store.ReturnStatusClosed), false},
 		"order_sagas_status_check": {numbers(store.SagaStatusPending, store.SagaStatusCompleted, store.SagaStatusCompensated, store.SagaStatusFailed), false},

@@ -37,7 +37,7 @@ func (r *undoViewRig) openHolds(t *testing.T, returnID string) int {
 }
 
 func (r *undoViewRig) closeHold(ctx context.Context, returnID, note string) error {
-	_, err := r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReturnId: returnID, Note: note})
+	_, err := r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: returnID, Note: note})
 	return err
 }
 
@@ -117,7 +117,7 @@ func TestTheCloseOfAHoldIsAuditedFirst(t *testing.T) {
 	if err := e.closeHold(decider, first, "secret words"); err != nil {
 		t.Fatal(err)
 	}
-	wantAudit(t, e.audit, auditCall{"adm-1", "return.dispute_hold_close", "return_request", first, map[string]string{"order_id": orderID, "dispute_id": "d-1"}})
+	wantAudit(t, e.audit, auditCall{"adm-1", "return.dispute_hold_close", "return_request", first, map[string]string{"order_id": orderID, "dispute_id": "d-1", "reason": "agreed"}})
 	e.audit.err = errAuditDown
 	err := e.closeHold(decider, second, "n")
 	wantCode(t, err, codes.Unavailable)
@@ -125,9 +125,7 @@ func TestTheCloseOfAHoldIsAuditedFirst(t *testing.T) {
 		t.Errorf("message = %q", msg)
 	}
 	e.audit.err = nil
-	for _, note := range []string{"  ", strings.Repeat("a", 501)} {
-		wantCode(t, e.closeHold(decider, second, note), codes.InvalidArgument)
-	}
+	wantCode(t, e.closeHold(decider, second, strings.Repeat("a", 501)), codes.InvalidArgument)
 	if n := e.openHolds(t, second); n != 1 {
 		t.Fatalf("%d open holds", n)
 	}
@@ -222,6 +220,6 @@ func TestTheSellerReportsDuringTheDispute(t *testing.T) {
 		t.Errorf("%d UndoProgressed, want %d", n, told)
 	}
 	_, err := e.h.CloseCashClaim(scopedUser("adm-2", staffperm.ReturnView, staffperm.ReturnDecide),
-		&orderv1.CloseCashClaimRequest{ReturnId: other, Note: "n"})
+		&orderv1.CloseCashClaimRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: other, Note: "n"})
 	wantReason(t, err, codes.FailedPrecondition, "RETURN_STATUS_NOT_ALLOWED")
 }

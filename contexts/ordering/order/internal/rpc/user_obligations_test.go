@@ -75,7 +75,7 @@ func TestGetUserObligationsClosedAreNotCounted(t *testing.T) {
 	r.order("o-1", "u-1", "s-1", 4)
 	r.order("o-2", "u-1", "s-1", 5)
 	r.ret("ret-1", "o-1", "u-1", "s-1", 3)
-	r.ret("ret-2", "o-2", "u-1", "s-1", 4)
+	r.ret("ret-2", "o-2", "u-1", "s-1", 7)
 	res, err := r.h.GetUserObligations(serviceCtx("order.internal.read"), &orderv1.GetUserObligationsRequest{UserId: "u-1"})
 	if err != nil {
 		t.Fatalf("OBL-2 unexpected error: %v", err)

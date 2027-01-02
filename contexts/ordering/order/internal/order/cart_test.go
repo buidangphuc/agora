@@ -21,7 +21,8 @@ import (
 // listing priced by listing_id so the re-add path (AddToCart) can resolve a
 // current price; ReserveStock/ReleaseStock are unused by Reorder.
 type reorderFakeDomain struct {
-	price int64
+	variants map[string][]*listingv1.Variant
+	price    int64
 }
 
 func (f *reorderFakeDomain) GetListing(_ context.Context, req *listingv1.GetListingRequest, _ ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
@@ -31,6 +32,7 @@ func (f *reorderFakeDomain) GetListing(_ context.Context, req *listingv1.GetList
 			Title:    "Sản phẩm " + req.GetId(),
 			Price:    f.price,
 			SellerId: "seller_1",
+			Variants: f.variants[req.GetId()],
 		},
 	}, nil
 }
@@ -51,7 +53,7 @@ func newReorderCartService(t *testing.T, orders map[string]store.Order) *order.C
 	t.Helper()
 	orderRepo := &mockOrderServiceRepo{orders: orders}
 	cartRepo := fake.NewInMemoryCartRepository()
-	return newCart(t, cartRepo, orderRepo, &reorderFakeDomain{price: 99000}, nil)
+	return newCart(t, cartRepo, orderRepo, &reorderFakeDomain{price: 99000, variants: map[string][]*listingv1.Variant{"lst_b": {{Id: "v1"}}}}, nil)
 }
 
 func TestCartService_Reorder_ReAddsItems(t *testing.T) {

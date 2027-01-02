@@ -120,7 +120,7 @@ func TestASecondClickChangesNothing(t *testing.T) {
 func TestACloseKeepsItsFirstNote(t *testing.T) {
 	r, ret := newCashRig(t)
 	for _, note := range []string{"the seller is gone", "a second note"} {
-		if _, err := r.returns.CloseCash(t.Context(), ret.ID, note, store.By{}); err != nil {
+		if _, err := r.returns.CloseCash(t.Context(), ret.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, note, store.By{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -162,7 +162,7 @@ func TestEachMoveOfTheCashIsToldOnce(t *testing.T) {
 	if _, err := r.returns.FinishReportedCash(t.Context(), second.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.CloseCash(t.Context(), third.ID, "n", store.By{}); err != nil {
+	if _, err := r.returns.CloseCash(t.Context(), third.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "n", store.By{}); err != nil {
 		t.Fatal(err)
 	}
 

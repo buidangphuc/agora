@@ -38,7 +38,7 @@ func (h *OrderHandler) GetDeliveryDetails(ctx context.Context, req *orderv1.GetD
 }
 
 func toWireDeliveryDetails(o store.Order) *orderv1.GetDeliveryDetailsResponse {
-	out := &orderv1.GetDeliveryDetailsResponse{Erased: o.ShippingAddress.Erased()}
+	out := &orderv1.GetDeliveryDetailsResponse{Erased: o.BuyerErased}
 	for _, item := range o.Items {
 		out.Items = append(out.Items, &orderv1.DeliveryItem{
 			Title: item.Title, VariantName: item.VariantName, Quantity: item.Quantity,

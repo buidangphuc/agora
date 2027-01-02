@@ -107,7 +107,7 @@ func (r *InMemoryReturnRepository) ConfirmDispute(ctx context.Context, n store.D
 	return nil
 }
 
-func (r *InMemoryReturnRepository) CloseDisputeHold(ctx context.Context, returnID, _ string, now time.Time) error {
+func (r *InMemoryReturnRepository) CloseDisputeHold(ctx context.Context, returnID string, _ orderv1.CaseCloseReason, _ string, now time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	in, err := r.holdInput(ctx, returnID)
