@@ -6432,6 +6432,24 @@ features:
         - "contexts/identity/verification/internal/store/kyc_list_paging_test.go::TestPendingQueueIsPagedOldestFirstWithoutGaps"
         - "apps/admin/src/features/admin/KycQueueView.test.tsx::renders rows in the given order with user id, count and UTC+07:00 time (KYC queue: Pending submissions are listed oldest first)"
         - "apps/admin/src/lib/gateway/kyc.contract.test.ts::listKycSubmissions reads a generated response"
+  - id: admin.kyc-queue-documents-clear-of-actions
+    title: "KYC queue: The documents come before the time and the status"
+    persona: admin
+    priority: P2
+    summary: "The action column covers no document button"
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the queue on a screen that is not wide enough for the table"
+      - "Then the column of the documents comes before the time and the status"
+    tags: [admin, kyc_queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::puts the documents before the time and the status"
+    notes: "seen-on-a-running-system: VERIFIED BY the test above; no e2e scenario."
   - id: admin.kyc-queue-page-boundary
     title: "KYC queue: Page boundary at 20 rows"
     persona: admin

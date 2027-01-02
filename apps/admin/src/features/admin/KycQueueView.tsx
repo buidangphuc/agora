@@ -52,20 +52,6 @@ const columns = (
     render: (it) => <KycDocumentTypeText type={it.documentType} />,
   },
   {
-    key: "created",
-    title: "Gửi lúc",
-    render: (it) => (
-      <span className="text-sm text-text-secondary">
-        {formatVnSeconds(it.createdAt)}
-      </span>
-    ),
-  },
-  {
-    key: "status",
-    title: "Trạng thái",
-    render: (it) => <KycStatusText item={it} />,
-  },
-  {
     key: "docs",
     title: "Tài liệu",
     render: (it) =>
@@ -79,6 +65,20 @@ const columns = (
       ) : (
         <KycDocumentCount item={it} changedError={changed[it.id]} />
       ),
+  },
+  {
+    key: "created",
+    title: "Gửi lúc",
+    render: (it) => (
+      <span className="text-sm text-text-secondary">
+        {formatVnSeconds(it.createdAt)}
+      </span>
+    ),
+  },
+  {
+    key: "status",
+    title: "Trạng thái",
+    render: (it) => <KycStatusText item={it} />,
   },
   ...(canDecide ? [actions(changed, onChanged, opened)] : []),
 ];
