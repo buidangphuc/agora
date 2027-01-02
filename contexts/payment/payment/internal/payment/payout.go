@@ -84,6 +84,14 @@ func (s *Service) RequestPayout(
 	if !KnownBank(bankCode) {
 		return store.PayoutRequest{}, ErrUnknownBank
 	}
+	accountNumber, err := AccountNumber(accountNumber)
+	if err != nil {
+		return store.PayoutRequest{}, err
+	}
+	accountName, err = AccountName(accountName)
+	if err != nil {
+		return store.PayoutRequest{}, err
+	}
 	if s.walletRepo == nil {
 		return store.PayoutRequest{}, errors.New("wallet repository not configured")
 	}
@@ -192,4 +200,37 @@ func (s *Service) ListPayoutHistory(ctx context.Context, sellerID string) ([]sto
 		return nil, errors.New("wallet repository not configured")
 	}
 	return s.walletRepo.ListPayoutRequestsBySellerID(ctx, sellerID)
+}
+
+// LastPayout is the newest payout of the seller whose account can be offered again.
+func (s *Service) LastPayout(ctx context.Context, sellerID string) (store.PayoutRequest, bool, error) {
+	payouts, err := s.ListPayoutHistory(ctx, sellerID)
+	if err != nil {
+		return store.PayoutRequest{}, false, err
+	}
+	var last store.PayoutRequest
+	for _, p := range payouts {
+		if p.AccountNumber == "" || p.Status == store.PayoutStatusFailed || p.Status == store.PayoutStatusRejected {
+			continue
+		}
+		if last.ID == "" || p.CreatedAt.After(last.CreatedAt) {
+			last = p
+		}
+	}
+	return last, last.ID != "", nil
+}
+
+// PayoutOfSeller is a payout of that seller; one of another seller is not found.
+func (s *Service) PayoutOfSeller(ctx context.Context, sellerID, payoutID string) (store.PayoutRequest, error) {
+	p, err := s.GetPayout(ctx, payoutID)
+	if err != nil {
+		return store.PayoutRequest{}, err
+	}
+	if p.SellerID != sellerID {
+		return store.PayoutRequest{}, ErrPayoutNotFound
+	}
+	if p.AccountNumber == "" {
+		return store.PayoutRequest{}, ErrPayoutAccountErased
+	}
+	return p, nil
 }

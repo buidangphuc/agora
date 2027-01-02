@@ -82,6 +82,11 @@ func TestEachRefusedPaymentSaysWhy(t *testing.T) {
 	} {
 		res, err := h.StartPayment(buyer, &paymentv1.StartPaymentRequest{OrderIds: c.orders})
 		wantRefusal(t, what, err, codes.FailedPrecondition, c.reason)
+		if c.reason == "PAYMENT_DEADLINE_PASSED" {
+			if _, perr := time.Parse(time.RFC3339, factsOf(err)["payment_due_at"]); perr != nil {
+				t.Errorf("%s: payment_due_at: %v", what, perr)
+			}
+		}
 		if res.GetAttempt() != nil {
 			t.Errorf("%s: an attempt was answered", what)
 		}

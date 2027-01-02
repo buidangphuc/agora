@@ -212,7 +212,7 @@ func TestStorePayoutKeyIsUniquePerSeller(t *testing.T) {
 	pool := migratedPool(t)
 	insert := func(id, seller string, key any) error {
 		_, err := pool.Exec(t.Context(), `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, idempotency_key)
-			VALUES ($1, $2, 1, 'VCB', '1', 'A', 1, $3)`, id, seller, key)
+			VALUES ($1, $2, 1, 'VCB', '100001', 'A', 1, $3)`, id, seller, key)
 		return err
 	}
 	if err := insert("a", "sa", "k"); err != nil {
@@ -254,8 +254,8 @@ func TestARefundPaidByHandNamesItsTransfer(t *testing.T) {
 	pool := migratedPool(t)
 	mustExec(t, pool, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at)
 		VALUES ('mock', 'txn', 'a', 100, now(), now())`)
-	const insert = `INSERT INTO provider_refunds (id, provider, provider_txn_id, amount, next_try_at, paid_by_hand, bank_reference)
-		VALUES ($1, 'mock', 'txn', 1, now(), $2, $3)`
+	const insert = `INSERT INTO provider_refunds (id, provider, provider_txn_id, amount, next_try_at, paid_by_hand, bank_reference, by_hand_reason)
+		VALUES ($1, 'mock', 'txn', 1, now(), $2, $3, CASE WHEN $2 THEN 'account_closed' ELSE '' END)`
 	wantCode(t, pool, "23514", "by hand without a reference", insert, "bad", true, "")
 	mustExec(t, pool, insert, "by-hand", true, "FT1")
 	mustExec(t, pool, insert, "sent", false, "")
@@ -397,7 +397,7 @@ func TestAPayoutRowHoldsItsFacts(t *testing.T) {
 	pool := migratedPool(t)
 	const insert = `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status,
 		transfer_code, approved_at, paid_at, failure, reject_reason, unclaimed)
-		VALUES ($1, 's', $2, 'VCB', '1', 'A', $3, $4, CASE WHEN $5 THEN now() END, CASE WHEN $6 THEN now() END, $7, $8, $9)`
+		VALUES ($1, 's', $2, 'VCB', '100001', 'A', $3, $4, CASE WHEN $5 THEN now() END, CASE WHEN $6 THEN now() END, $7, $8, $9)`
 	type row struct {
 		amount, status  int
 		code            string

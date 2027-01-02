@@ -45,8 +45,8 @@ func (r *InMemoryLedgerRepository) ChargeFee(_ context.Context, sellerID string,
 		}
 		return batch.ID, false, nil
 	}
-	if r.fundsLocked(sellerID, nil).Balance < amount {
-		return "", false, store.ErrInsufficientBalance
+	if funds := r.fundsLocked(sellerID, nil).Balance; funds < amount {
+		return "", false, refused(store.ErrInsufficientBalance, "balance", funds)
 	}
 	if _, err := r.books.write(batch); err != nil {
 		return "", false, err

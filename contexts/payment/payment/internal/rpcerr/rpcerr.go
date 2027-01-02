@@ -29,6 +29,9 @@ const (
 	ReasonPayoutKeyTaken       = "PAYOUT_KEY_TAKEN"
 	ReasonPayoutNotBooked      = "PAYOUT_NOT_BOOKED"
 	ReasonFeeReferenceTaken    = "FEE_REFERENCE_TAKEN"
+	ReasonBankReferenceTaken   = "BANK_REFERENCE_TAKEN"
+	ReasonAccountNumberInvalid = "PAYOUT_ACCOUNT_NUMBER_INVALID"
+	ReasonAccountNameInvalid   = "PAYOUT_ACCOUNT_NAME_INVALID"
 )
 
 func New(code codes.Code, msg, reason string) error {

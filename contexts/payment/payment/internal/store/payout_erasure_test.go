@@ -233,13 +233,13 @@ func TestATypedTextDoesNotEraseAnAccount(t *testing.T) {
 		ctx := context.Background()
 		releasedSaleOf(t, s, "S", "o-1", 1000)
 		req := payoutReq("S", "k", 1000)
-		req.AccountNumber, req.AccountName = "Đã xóa", "Đã xóa"
+		req.AccountNumber, req.AccountName = "000000", "DA XOA"
 		p, err := s.wallets.RequestPayoutTx(ctx, req)
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, err := s.wallets.ResolvePayoutTx(ctx, p.ID, approves())
-		if err != nil || got.AccountErased || got.AccountName != "Đã xóa" {
+		if err != nil || got.AccountErased || got.AccountName != "DA XOA" {
 			t.Fatalf("approval = %+v, %v", got, err)
 		}
 	})

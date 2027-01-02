@@ -78,14 +78,14 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string,
 	}
 	switch next.Status {
 	case store.PayoutStatusProcessing:
-		if cur.AccountErased {
+		if cur.AccountErased || cur.AccountNumber == "" {
 			return store.PayoutResolution{}, store.ErrPayoutAccountErased
 		}
 		if !d.ReleaseBanned && r.bannedLocked(cur.SellerID) {
 			return store.PayoutResolution{}, store.ErrSellerBanned
 		}
-		if l.fundsLocked(cur.SellerID, &cur.CreatedAt).Short() {
-			return store.PayoutResolution{}, store.ErrSellerBalanceShort
+		if funds := l.fundsLocked(cur.SellerID, &cur.CreatedAt); funds.Short() {
+			return store.PayoutResolution{}, refused(store.ErrSellerBalanceShort, "balance", funds.Balance)
 		}
 	case store.PayoutStatusRejected, store.PayoutStatusFailed:
 		if _, requested := l.books.batches[books.PayoutBatch(cur.ID, cur.SellerID, cur.Amount).ID]; !requested {

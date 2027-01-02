@@ -132,7 +132,7 @@ func TestRequestPayoutTxConcurrentSameKeyDebitsOnce(t *testing.T) {
 func TestRequestPayoutTxRollsBackDebitWhenInsertFails(t *testing.T) {
 	pool := payoutPool(t)
 	mustExec(t, pool, `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
-		VALUES ('taken', 'other', 1, 'VCB', '1', 'A', 1)`)
+		VALUES ('taken', 'other', 1, 'VCB', '100001', 'A', 1)`)
 	before := ledgerBalance(t, pool, payoutSeller)
 	req := payoutReq(payoutSeller, "k-1", 200000)
 	req.ID = "taken"

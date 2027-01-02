@@ -167,6 +167,16 @@ enum ProviderRefundResolution {
   PROVIDER_REFUND_RESOLUTION_PAID_BY_HAND = 2;
 }
 
+// Why staff paid a refund by hand.
+enum RefundByHandReason {
+  REFUND_BY_HAND_REASON_UNSPECIFIED = 0;
+  REFUND_BY_HAND_REASON_PROVIDER_REJECTED = 1;
+  REFUND_BY_HAND_REASON_PROVIDER_EXPIRED = 2;
+  REFUND_BY_HAND_REASON_ACCOUNT_CLOSED = 3;
+  REFUND_BY_HAND_REASON_PROVIDER_OUTAGE = 4;
+  REFUND_BY_HAND_REASON_OTHER = 5; // needs a note
+}
+
 enum UndoBookingState {
   UNDO_BOOKING_STATE_UNSPECIFIED = 0;
   UNDO_BOOKING_STATE_WAITING = 1; // only in order: no answer yet, or asked again
@@ -277,6 +287,7 @@ message ProviderRefund {
   google.protobuf.Timestamp created_at = 12;
   string bank_reference = 13; // of a refund that was paid by hand
   ProviderRefundError last_error = 14;
+  RefundByHandReason by_hand_reason = 15; // of a refund that was paid by hand
 }
 
 // One try to pay one or more orders of a checkout through the provider.
@@ -411,7 +422,7 @@ service PaymentService {
   // fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT, while the seller balance, plus
   // the plan fees taken since the request, minus the money on hold is below 0, with reason SELLER_BANNED
   // for a banned seller unless release_banned is set, and with reason PAYOUT_ACCOUNT_ERASED for an erased
-  // account. REJECTED and FAILED give the amount back once, in the same transaction, and fail with reason
+  // or empty account. REJECTED and FAILED give the amount back once, in the same transaction, and fail with reason
   // PAYOUT_NOT_BOOKED for a payout without its batch. A repeated step returns the payout unchanged and sets
   // already_resolved. A payout that is in another state fails with FAILED_PRECONDITION, ErrorInfo reason
   // PAYOUT_STATE_CHANGED, and COMPLETED for a payout that is FAILED with another failure than
@@ -645,8 +656,11 @@ message ListProviderRefundsResponse {
 message ResolveProviderRefundRequest {
   string id = 1;
   ProviderRefundResolution resolution = 2;
-  string note = 3; // required for PAID_BY_HAND, at most 200 characters
-  string bank_reference = 4; // required for PAID_BY_HAND, 1 to 64 characters
+  string note = 3; // at most 200 characters; required for PAID_BY_HAND with the reason OTHER
+  // Required for PAID_BY_HAND, 1 to 64 of A-Z and 0-9 after spaces and punctuation are removed and it is upper-cased.
+  // A reference that another refund has is refused with BANK_REFERENCE_TAKEN.
+  string bank_reference = 4;
+  RefundByHandReason reason = 5; // required for PAID_BY_HAND, unset for RETRY
 }
 
 message ResolveProviderRefundResponse {
@@ -657,8 +671,17 @@ message GetSellerWalletRequest {
   string seller_id = 1;
 }
 
+// The account of the newest payout of the seller that was neither failed nor rejected.
+message PayoutAccount {
+  string payout_id = 1;
+  string bank_code = 2;
+  string account_number = 3; // all but the last 4 digits are masked
+  string account_name = 4;
+}
+
 message GetSellerWalletResponse {
   SellerWallet wallet = 1;
+  PayoutAccount last_account = 2; // only for the seller; unset when there is none
 }
 
 message RequestPayoutRequest {
@@ -670,6 +693,9 @@ message RequestPayoutRequest {
   // Required. Idempotency key of this payout: 1-64 chars of [A-Za-z0-9._:-]. A repeated key
   // returns the first payout and debits the seller once.
   string idempotency_key = 6;
+  // Pay to the account of this payout of the same seller. bank_code, account_number and account_name
+  // are then empty.
+  string account_of_payout_id = 7;
 }
 
 message RequestPayoutResponse {

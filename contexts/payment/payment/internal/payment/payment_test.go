@@ -356,7 +356,7 @@ func TestService_GetSellerWallet(t *testing.T) {
 		credit(ctx, t, ledger, "seller-existing", 1500000)
 		credit(ctx, t, ledger, "seller-existing", 250000)
 		credit(ctx, t, ledger, "other-seller", 999)
-		if _, err := svc.RequestPayout(ctx, "seller-existing", 100000, "VCB", "1", "A", "k-exist"); err != nil {
+		if _, err := svc.RequestPayout(ctx, "seller-existing", 100000, "VCB", "100001", "A", "k-exist"); err != nil {
 			t.Fatalf("payout: %v", err)
 		}
 
@@ -449,7 +449,7 @@ func TestService_RequestPayout(t *testing.T) {
 			wg.Add(1)
 			go func(i int) {
 				defer wg.Done()
-				_, err := svc.RequestPayout(ctx, "seller-race", 100, "VCB", "123", "ACC", fmt.Sprintf("k-race-%d", i))
+				_, err := svc.RequestPayout(ctx, "seller-race", 100, "VCB", "100123", "ACC", fmt.Sprintf("k-race-%d", i))
 				if err == nil {
 					atomic.AddInt32(&ok, 1)
 				} else if !errors.Is(err, store.ErrInsufficientBalance) {
@@ -479,7 +479,7 @@ func TestService_RequestPayout(t *testing.T) {
 	t.Run("missing bank info error", func(t *testing.T) {
 		svc, _, ledger := setupWalletService()
 		credit(ctx, t, ledger, "seller-payout-4", 1000000)
-		for _, c := range [][3]string{{"", "1", "A"}, {"VCB", "", "A"}, {"VCB", "1", ""}} {
+		for _, c := range [][3]string{{"", "1", "A"}, {"VCB", "", "A"}, {"VCB", "100001", ""}} {
 			if _, err := svc.RequestPayout(ctx, "seller-payout-4", 100000, c[0], c[1], c[2], "k-7"); err == nil {
 				t.Fatalf("expected error for %v", c)
 			}
@@ -504,10 +504,10 @@ func TestService_ListPayoutHistory(t *testing.T) {
 		svc, _, ledger := setupWalletService()
 		credit(ctx, t, ledger, "seller-hist", 2000000)
 
-		if _, err := svc.RequestPayout(ctx, "seller-hist", 300000, "VCB", "111", "ACC 1", "k-9"); err != nil {
+		if _, err := svc.RequestPayout(ctx, "seller-hist", 300000, "VCB", "100111", "ACC 1", "k-9"); err != nil {
 			t.Fatalf("payout 1 failed: %v", err)
 		}
-		if _, err := svc.RequestPayout(ctx, "seller-hist", 500000, "TCB", "222", "ACC 2", "k-10"); err != nil {
+		if _, err := svc.RequestPayout(ctx, "seller-hist", 500000, "TCB", "100222", "ACC 2", "k-10"); err != nil {
 			t.Fatalf("payout 2 failed: %v", err)
 		}
 		history, err := svc.ListPayoutHistory(ctx, "seller-hist")

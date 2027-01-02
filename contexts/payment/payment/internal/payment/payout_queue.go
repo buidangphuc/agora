@@ -95,7 +95,7 @@ func (s *Service) ListPayouts(ctx context.Context, f store.PayoutFilter, cursor 
 		rows = append(rows, QueuedPayout{
 			Payout:        p,
 			SellerBalance: money.Balance,
-			CanApprove:    p.Status == store.PayoutStatusPending && !p.AccountErased && !money.Short(),
+			CanApprove:    p.Status == store.PayoutStatusPending && !p.AccountErased && p.AccountNumber != "" && !money.Short(),
 			MoneyShort:    p.Status == store.PayoutStatusProcessing && money.Short(),
 			XuIncome:      income.Xu,
 			XuShareBps:    share,

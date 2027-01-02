@@ -2,6 +2,7 @@ package store
 
 import (
 	"errors"
+	"strconv"
 	"time"
 )
 
@@ -28,10 +29,10 @@ func (w Withdrawal) HeldForRulingsOfBalance() int64 { return min(w.HeldForRuling
 
 func CheckWithdrawable(w Withdrawal, amount int64) error {
 	if w.Balance < amount {
-		return ErrInsufficientBalance
+		return &Refused{Cause: ErrInsufficientBalance, Facts: map[string]string{"balance": strconv.FormatInt(w.Balance, 10)}}
 	}
 	if w.Withdrawable < amount {
-		return ErrFundsOnHold
+		return &Refused{Cause: ErrFundsOnHold, Facts: map[string]string{"withdrawable": strconv.FormatInt(max(w.Withdrawable, 0), 10)}}
 	}
 	return nil
 }

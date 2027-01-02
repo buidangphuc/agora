@@ -71,7 +71,7 @@ func TestOnlyTheBannedStatusHoldsAPayout(t *testing.T) {
 	ctx := context.Background()
 	payout := func(user, key string) error {
 		_, err := r.w.RequestPayoutTx(ctx, store.PayoutRequest{
-			SellerID: user, Amount: 1, BankCode: "VCB", AccountNumber: "1", AccountName: "A", IdempotencyKey: key,
+			SellerID: user, Amount: 1, BankCode: "VCB", AccountNumber: "100001", AccountName: "A", IdempotencyKey: key,
 		})
 		return err
 	}

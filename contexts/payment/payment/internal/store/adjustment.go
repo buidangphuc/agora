@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -236,7 +237,7 @@ func (c *PostgresCorrections) guard(ctx context.Context, tx pgx.Tx, in Adjustmen
 		return target, "", fmt.Errorf("sum the balance: %w", err)
 	}
 	if balance != in.ExpectedBalance {
-		return target, "", ErrAdjustmentBalanceChanged
+		return target, "", &Refused{Cause: ErrAdjustmentBalanceChanged, Facts: map[string]string{"balance": strconv.FormatInt(balance, 10)}}
 	}
 	debtID := ""
 	if in.Reason != paymentv1.AdjustmentReason_ADJUSTMENT_REASON_WRONG_BOOKING {
@@ -249,7 +250,7 @@ func (c *PostgresCorrections) guard(ctx context.Context, tx pgx.Tx, in Adjustmen
 		}
 		switch {
 		case in.Reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_WRITTEN_OFF && !WithinDebt(balance, in.Amount):
-			return target, "", ErrAdjustmentAboveDebt
+			return target, "", &Refused{Cause: ErrAdjustmentAboveDebt, Facts: map[string]string{"debt": strconv.FormatInt(max(-balance, 0), 10)}}
 		case in.Reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_REPAID && erased && !WithinDebt(balance, in.Amount):
 			return target, "", ErrAdjustmentSellerErased
 		}

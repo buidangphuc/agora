@@ -278,7 +278,7 @@ type payoutRequester interface {
 func askPayout(t *testing.T, wallet payoutRequester, sellerID string, amount int64) string {
 	t.Helper()
 	p, err := wallet.RequestPayoutTx(context.Background(), store.PayoutRequest{
-		ID: uuid.NewString(), SellerID: sellerID, Amount: amount, BankCode: "VCB", AccountNumber: "1", AccountName: "A",
+		ID: uuid.NewString(), SellerID: sellerID, Amount: amount, BankCode: "VCB", AccountNumber: "100001", AccountName: "A",
 		Status: store.PayoutStatusPending, CreatedAt: time.Now(), IdempotencyKey: uuid.NewString(),
 	})
 	if err != nil {
@@ -539,12 +539,27 @@ func TestOrderZeroComesLast(t *testing.T) {
 	})
 }
 
+func (r correctionRig) says(t *testing.T, in store.AdjustmentAsked, key, want string) {
+	t.Helper()
+	_, err := r.CreateAdjustment(t.Context(), in)
+	wantFact(t, err, key, want)
+}
+
+func wantFact(t *testing.T, err error, key, want string) {
+	t.Helper()
+	var refused *store.Refused
+	if !errors.As(err, &refused) || refused.Facts[key] != want {
+		t.Errorf("err = %v, want the %s %s", err, key, want)
+	}
+}
+
 func TestTheBalanceThatStaffSawIsTheLastCheck(t *testing.T) {
 	forBoth(t, func(t *testing.T, r correctionRig) {
 		r.seed(t, storetest.Sale("o1", "S", 5000))
 		r.refused(t, store.ErrAdjustmentBalanceChanged, ofBatch("wrong", "S", "sale:o1", -1, 4999))
 		r.refused(t, store.ErrAdjustmentBalanceChanged, ofMoney("repaid", "S", debtRepaid, 1, 0))
 		r.refused(t, store.ErrAdjustmentBalanceChanged, ofMoney("off", "S", writtenOff, 1, 4999))
+		r.says(t, ofMoney("stale", "S", writtenOff, 1, 4999), "balance", "5000")
 		r.refused(t, store.ErrAdjustmentTarget, ofBatch("no-target", "S", "sale:none", -1, 1))
 		r.booked(t, ofBatch("k1", "S", "sale:o1", -1, 5000))
 		r.refused(t, store.ErrAdjustmentAlreadyMade, ofBatch("k2", "S", "sale:o1", -1, 1))
@@ -558,6 +573,7 @@ func TestARepaymentAndAWriteOff(t *testing.T) {
 	forBoth(t, func(t *testing.T, r correctionRig) {
 		r.seed(t, took("u1", "S", "o1", 300))
 		r.refused(t, store.ErrAdjustmentAboveDebt, ofMoney("too-much", "S", writtenOff, 301, -300))
+		r.says(t, ofMoney("too-much-2", "S", writtenOff, 301, -300), "debt", "300")
 		if rows := r.debts(t, "S"); len(rows) != 0 {
 			t.Errorf("a refusal left the row %+v", rows)
 		}
