@@ -1,6 +1,7 @@
 "use server";
 
 import { read, wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { isReason, noteError } from "@/domain/reasonCodes";
@@ -20,7 +21,7 @@ export type ResolveRefundActionResult =
   | { ok: false; error: string; handled?: true };
 
 const PATH = "/admin/payouts/refunds";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const REFUSED = "Dữ liệu không hợp lệ; khoản hoàn tiền không thay đổi.";
 
 const DONE: Record<RefundResolutionName, string> = {

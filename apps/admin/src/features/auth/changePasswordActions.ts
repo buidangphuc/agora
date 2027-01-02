@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -32,7 +33,7 @@ export interface ChangePasswordInput {
   confirmPassword: string;
 }
 
-const FORBIDDEN = "Không có quyền";
+const FORBIDDEN = NO_PERMISSION;
 const GENERAL_ERROR = "Không đổi được mật khẩu";
 
 const fieldFail = (

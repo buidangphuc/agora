@@ -151,3 +151,12 @@ Each app SHALL turn a refusal into words through the contract package and SHALL 
 - **WHEN** a refusal reaches a screen without words for its domain and reason
 - **THEN** the screen does not show it as another refusal
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`
+
+### Requirement: Permission, session and connection sentences have one place
+
+The apps SHALL take the sentences about missing permission, an ended session, a locked account, an incomplete sign-in and a failed connection to the sign-in server from `@fe-platform/contract/views/access`, and MUST NOT write their own copy.
+
+#### Scenario: Refusal words: access sentences are written once
+- **WHEN** an app says that permission is missing, that the session ended or that the sign-in server was not reached
+- **THEN** it shows the shared sentence and no source file of an app holds a copy
+- **VERIFIED BY**: `packages/web/contract/src/views/access.test.ts` `are written in no app`

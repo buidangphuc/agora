@@ -1,5 +1,6 @@
 "use client";
 
+import { SESSION_OR_PERMISSION } from "@fe-platform/contract/views/access";
 import { formatMoney } from "@fe-platform/ui";
 import React, { type ReactNode } from "react";
 
@@ -125,7 +126,7 @@ export function CockpitView({
 
   const banner =
     status === "denied"
-      ? "Phiên đăng nhập hết hạn hoặc tài khoản không có quyền."
+      ? SESSION_OR_PERMISSION
       : status === "failed"
         ? "Không kết nối được gateway — chưa có số liệu."
         : loaded && data && data.prometheus_available === false

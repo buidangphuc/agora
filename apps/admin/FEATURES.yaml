@@ -2,6 +2,42 @@ repo: admin
 owner: frontend-team
 
 features:
+  - id: ui-controls.fields.admin-shared-controls
+    title: "Entry fields: The admin forms use the shared select and text area"
+    persona: admin
+    priority: P1
+    summary: "Entry fields: The admin forms use the shared select and text area (change ui-controls)."
+    entry_route: /admin/reviews
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Entry fields: The admin forms use the shared select and text area"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/no-raw-controls.test.ts::is the shared component"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: refusal-words.access.one-place
+    title: "Refusal words: access sentences are written once"
+    persona: admin
+    priority: P1
+    summary: "Refusal words: access sentences are written once (change refusal-words)."
+    entry_route: /forbidden
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Refusal words: access sentences are written once"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/access.test.ts::are written in no app"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: admin.cockpit-radar
     title: Admin telemetry and microservices health radar
     persona: admin

@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -27,7 +28,7 @@ export type StaffActionResult<T = null> =
 
 const STAFF_PATH = "/admin/staff";
 const GROUPS_PATH = "/admin/staff/groups";
-const DENIED = "Không có quyền";
+const DENIED = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ";
 const UNAVAILABLE = "Chưa lưu được. Vui lòng thử lại.";
 

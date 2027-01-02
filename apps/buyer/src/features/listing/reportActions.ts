@@ -2,6 +2,10 @@
 
 import { createReport } from "@/lib/gateway/reports";
 import type { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import {
+  NO_PERMISSION,
+  SESSION_EXPIRED,
+} from "@fe-platform/contract/views/access";
 import { REPORT_REASONS } from "@fe-platform/contract/views/moderation";
 
 export type ReportListingActionResult =
@@ -39,13 +43,13 @@ export async function reportListingAction(
     case "failed_precondition":
       return fail("Bạn không thể báo cáo tin đăng của chính mình.");
     case "forbidden":
-      return fail("Bạn không có quyền thực hiện thao tác này.");
+      return fail(NO_PERMISSION);
     case "resource_exhausted":
       return fail(
         "Bạn đang có quá nhiều báo cáo chờ xử lý. Vui lòng thử lại sau khi các báo cáo được xử lý.",
       );
     case "unauthenticated":
-      return fail("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+      return fail(SESSION_EXPIRED);
     case "invalid":
       return fail("Dữ liệu không hợp lệ; báo cáo chưa được gửi.");
     default:

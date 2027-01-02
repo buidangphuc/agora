@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { isReason, noteError } from "@/domain/reasonCodes";
@@ -14,7 +15,7 @@ export type ResolveReviewItemActionResult =
   | { ok: false; error: string };
 
 const PATH = "/admin/listings";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 
 const fail = (error: string): ResolveReviewItemActionResult => ({
   ok: false,

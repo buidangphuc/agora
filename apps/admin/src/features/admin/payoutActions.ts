@@ -1,6 +1,7 @@
 "use server";
 
 import { read, wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -38,7 +39,7 @@ export interface PayoutSearchState {
 }
 
 const PATH = "/admin/payouts";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const REFUSED = "Dữ liệu không hợp lệ; yêu cầu rút tiền không thay đổi.";
 
 const FAILURES = [

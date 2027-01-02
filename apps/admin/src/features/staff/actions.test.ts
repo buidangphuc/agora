@@ -86,7 +86,10 @@ describe("staff actions", () => {
       scopes: ["voucher.view", "voucher.edit", "admin"],
     });
     for (const res of await Promise.all(calls())) {
-      expect(res).toEqual({ ok: false, error: "Không có quyền" });
+      expect(res).toEqual({
+        ok: false,
+        error: "Bạn không có quyền thực hiện thao tác này.",
+      });
     }
     expect(createStaff).not.toHaveBeenCalled();
     expect(createStaffGroup).not.toHaveBeenCalled();

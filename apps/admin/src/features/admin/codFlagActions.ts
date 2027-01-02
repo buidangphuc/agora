@@ -1,6 +1,7 @@
 "use server";
 
 import { read, wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -18,7 +19,7 @@ export type ResolveCodFlagActionResult =
   | { ok: false; error: string; handled?: true };
 
 const PATH = "/admin/cod-flags";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const REFUSED = "Dữ liệu không hợp lệ; cảnh báo không thay đổi.";
 
 const DONE: Record<CodFlagOutcomeName, string> = {

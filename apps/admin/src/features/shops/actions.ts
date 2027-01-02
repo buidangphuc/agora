@@ -1,6 +1,7 @@
 "use server";
 
 import { read } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { isReason, noteError } from "@/domain/reasonCodes";
@@ -20,7 +21,7 @@ export type ShopActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
 
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ; cửa hàng không thay đổi.";
 
 const FAILED: Record<

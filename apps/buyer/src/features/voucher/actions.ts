@@ -10,6 +10,7 @@ import {
 import { Code } from "@connectrpc/connect";
 import { codeOf } from "@fe-platform/contract/errors";
 import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
+import { SESSION_EXPIRED } from "@fe-platform/contract/views/access";
 import { refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
@@ -23,7 +24,7 @@ function saveError(err: unknown): string {
     case Code.NotFound:
       return "Voucher này không còn áp dụng nên không lưu được.";
     case Code.Unauthenticated:
-      return "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.";
+      return SESSION_EXPIRED;
     default:
       return "Chưa cập nhật được voucher đã lưu. Vui lòng thử lại.";
   }

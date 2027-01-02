@@ -1,4 +1,8 @@
 import { ReadFailure } from "@/features/undos/ReadFailure";
+import {
+  NO_PAGE_PERMISSION,
+  NO_PERMISSION_TITLE,
+} from "@fe-platform/contract/views/access";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -7,8 +11,8 @@ export function OrderForbidden() {
   return (
     <Result
       status="403"
-      title="Không có quyền"
-      subTitle="Tài khoản của bạn không có quyền xem trang này."
+      title={NO_PERMISSION_TITLE}
+      subTitle={NO_PAGE_PERMISSION}
       extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
     />
   );
