@@ -108,7 +108,7 @@ export function NotificationsView({
                         <Tag>{groupLabel(groupOf(n.type))}</Tag>
                       </div>
                       <p className="text-sm text-text-secondary">{text.body}</p>
-                      <p className="text-xs text-text-disabled">
+                      <p className="text-xs text-text-secondary">
                         {n.createdAt}
                       </p>
                     </div>

@@ -36,7 +36,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={cx(
         button.base,
-        button.variant[variant],
+        inactive ? button.resting[variant] : button.variant[variant],
         button.size[size],
         fullWidth === "mobile"
           ? button.fullWidthMobile

@@ -184,14 +184,15 @@ export namespace semantic {
 }
 export namespace components {
     export namespace button {
-        let base: string;
-        namespace variant {
+        export let base: string;
+        export namespace variant {
             let primary: string;
             let secondary: string;
             let ghost: string;
             let danger: string;
         }
-        namespace size {
+        export { buttonLook as resting };
+        export namespace size {
             export let xs: string;
             let sm_1: string;
             export { sm_1 as sm };
@@ -200,14 +201,14 @@ export namespace components {
             let lg_1: string;
             export { lg_1 as lg };
         }
-        let disabled: string;
-        let fullWidth: string;
-        let fullWidthMobile: string;
-        let icon: string;
-        let content: string;
-        let contentLoading: string;
-        let spinnerSlot: string;
-        let spinner: string;
+        export let disabled: string;
+        export let fullWidth: string;
+        export let fullWidthMobile: string;
+        export let icon: string;
+        export let content: string;
+        export let contentLoading: string;
+        export let spinnerSlot: string;
+        export let spinner: string;
     }
     export namespace field {
         let label: string;
@@ -218,9 +219,16 @@ export namespace components {
     export namespace input {
         let base_1: string;
         export { base_1 as base };
-        export let invalid: string;
-        let disabled_1: string;
-        export { disabled_1 as disabled };
+        export namespace border {
+            let normal: string;
+            let invalid: string;
+        }
+        export namespace fill {
+            let normal_1: string;
+            export { normal_1 as normal };
+            let disabled_1: string;
+            export { disabled_1 as disabled };
+        }
     }
     export namespace select {
         export let trigger: string;
@@ -388,9 +396,11 @@ export namespace components {
             export { md_5 as md };
         }
         export { size_2 as size };
-        export let fill: string;
+        let fill_1: string;
+        export { fill_1 as fill };
         export namespace status {
-            export let normal: string;
+            let normal_2: string;
+            export { normal_2 as normal };
             let success_3: string;
             export { success_3 as success };
             let danger_4: string;
@@ -825,3 +835,14 @@ export namespace components {
         export { extra_1 as extra };
     }
 }
+declare namespace buttonLook {
+    let primary_5: string;
+    export { primary_5 as primary };
+    let secondary_1: string;
+    export { secondary_1 as secondary };
+    let ghost_1: string;
+    export { ghost_1 as ghost };
+    let danger_10: string;
+    export { danger_10 as danger };
+}
+export {};

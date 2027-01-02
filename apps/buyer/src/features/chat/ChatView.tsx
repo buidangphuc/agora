@@ -139,12 +139,12 @@ export function ChatView({
         <div className="flex-1 overflow-y-auto divide-y divide-border-subtle">
           {isSearching ? (
             searching ? (
-              <div className="p-8 text-center text-xs text-text-disabled flex flex-col items-center justify-center gap-2">
+              <div className="p-8 text-center text-xs text-text-secondary flex flex-col items-center justify-center gap-2">
                 <span className="text-2xl">🔎</span>
                 <span>Đang tìm tin nhắn...</span>
               </div>
             ) : searchResults.length === 0 ? (
-              <div className="p-8 text-center text-xs text-text-disabled flex flex-col items-center justify-center gap-2">
+              <div className="p-8 text-center text-xs text-text-secondary flex flex-col items-center justify-center gap-2">
                 <span className="text-2xl">📭</span>
                 <span>Không tìm thấy tin nhắn nào.</span>
               </div>
@@ -165,7 +165,7 @@ export function ChatView({
                         {senderName(m)}
                       </p>
                       {m.createdAt && (
-                        <span className="text-xs text-text-disabled font-normal">
+                        <span className="text-xs text-text-secondary font-normal">
                           {m.createdAt}
                         </span>
                       )}
@@ -178,7 +178,7 @@ export function ChatView({
               ))
             )
           ) : threads.length === 0 ? (
-            <div className="p-8 text-center text-xs text-text-disabled flex flex-col items-center justify-center gap-2">
+            <div className="p-8 text-center text-xs text-text-secondary flex flex-col items-center justify-center gap-2">
               <span className="text-2xl">📭</span>
               <span>Không tìm thấy cuộc trò chuyện nào.</span>
             </div>
@@ -217,7 +217,7 @@ export function ChatView({
                         {partner}
                       </p>
                       {t.lastMessageAt && (
-                        <span className="text-xs text-text-disabled font-normal">
+                        <span className="text-xs text-text-secondary font-normal">
                           {t.lastMessageAt}
                         </span>
                       )}
@@ -289,7 +289,7 @@ export function ChatView({
                         </Link>
                       </span>
                     ) : (
-                      <span className="text-xs text-text-disabled">
+                      <span className="text-xs text-text-secondary">
                         Cuộc trò chuyện trực tiếp 1:1
                       </span>
                     )}
@@ -393,7 +393,7 @@ export function ChatView({
                           </p>
                         </div>
                       )}
-                      <span className="mt-1 text-xs text-text-disabled px-1 font-medium">
+                      <span className="mt-1 text-xs text-text-secondary px-1 font-medium">
                         {m.createdAt}
                       </span>
                     </div>
@@ -480,13 +480,13 @@ export function ChatView({
             </form>
           </>
         ) : (
-          <div className="grid h-full place-items-center text-center text-xs text-text-disabled p-8">
+          <div className="grid h-full place-items-center text-center text-xs text-text-secondary p-8">
             <div className="flex flex-col items-center gap-2">
               <span className="text-3xl">💬</span>
               <p className="font-semibold text-text-secondary">
                 Hộp thư trò chuyện trực tiếp
               </p>
-              <p className="text-text-disabled max-w-xs">
+              <p className="text-text-secondary max-w-xs">
                 Chọn một cuộc hội thoại từ danh sách bên trái để bắt đầu nhắn
                 tin trao đổi.
               </p>

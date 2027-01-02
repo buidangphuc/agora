@@ -42,7 +42,7 @@ export function AddBundleButton({
   }
 
   if (unavailable) {
-    return <p className="mt-2 text-text-disabled">Combo tạm không khả dụng</p>;
+    return <p className="mt-2 text-text-secondary">Combo tạm không khả dụng</p>;
   }
 
   return (

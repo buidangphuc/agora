@@ -193,7 +193,7 @@ export function AssistantChatView({
                   </div>
                 )}
 
-                <div className="text-xs text-text-disabled mt-2 text-right">
+                <div className="text-xs text-text-secondary mt-2 text-right">
                   {msg.time}
                 </div>
               </div>
@@ -242,7 +242,7 @@ export function AssistantChatView({
         ))}
 
         {loading && (
-          <div className="flex items-center gap-2 text-text-disabled text-xs italic pl-10">
+          <div className="flex items-center gap-2 text-text-secondary text-xs italic pl-10">
             <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce" />
             <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce [animation-delay:0.2s]" />
             <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce [animation-delay:0.4s]" />

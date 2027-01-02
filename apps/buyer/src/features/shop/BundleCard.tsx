@@ -19,7 +19,7 @@ export function BundleCard({
   return (
     <li className="rounded-xs border border-border-subtle p-3 text-xs">
       <p className="font-semibold text-text-primary">{bundle.title}</p>
-      <p className="mt-0.5 text-text-disabled">
+      <p className="mt-0.5 text-text-secondary">
         {bundle.listingIds.length} sản phẩm
       </p>
       {availability.available ? (
@@ -42,7 +42,7 @@ export function BundleCard({
           <AddBundleButton bundleId={bundle.id} shopId={shopId} />
         </>
       ) : (
-        <p className="mt-2 text-text-disabled">Combo tạm không khả dụng</p>
+        <p className="mt-2 text-text-secondary">Combo tạm không khả dụng</p>
       )}
     </li>
   );
