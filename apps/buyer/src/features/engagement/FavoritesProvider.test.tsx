@@ -147,6 +147,23 @@ describe("saved hearts", () => {
     expect(toast.error).toHaveBeenCalledTimes(1);
   });
 
+  it("puts back what the heart was, so that later ids still decide", async () => {
+    const ids = deferred<string[]>();
+    const answer = deferred<void>();
+    savedListingIdsAction.mockReturnValue(ids.promise);
+    addFavoriteAction.mockReturnValue(answer.promise);
+    render(
+      <FavoritesProvider userId="u1">
+        <FavoriteButton id="L1" />
+      </FavoritesProvider>,
+    );
+    fireEvent.click(hearts()[0]);
+    await act(async () => answer.reject(new Error("boom")));
+    expect(pressed()).toEqual([null]);
+    await act(async () => ids.resolve(["L1"]));
+    expect(names()).toEqual(["Bỏ thích"]);
+  });
+
   it("starts the product page from its server value and shares it", async () => {
     savedListingIdsAction.mockResolvedValue([]);
     render(
@@ -183,6 +200,27 @@ describe("saved hearts", () => {
     expect(names()).toEqual(["Bỏ thích"]);
     view.rerender(tree(null));
     expect(names()).toEqual(["Yêu thích"]);
+  });
+
+  it("drops a late answer of the account that left", async () => {
+    const answer = deferred<void>();
+    savedListingIdsAction.mockResolvedValueOnce([]);
+    savedListingIdsAction.mockResolvedValueOnce(["L2"]);
+    addFavoriteAction.mockReturnValue(answer.promise);
+    const tree = (userId: string) => (
+      <FavoritesProvider userId={userId}>
+        <FavoriteButton id="L1" />
+        <FavoriteButton id="L2" />
+      </FavoritesProvider>
+    );
+    const view = render(tree("u1"));
+    await flush();
+    fireEvent.click(hearts()[0]);
+    view.rerender(tree("u2"));
+    await flush();
+    expect(names()).toEqual(["Yêu thích", "Bỏ thích"]);
+    await act(async () => answer.reject(new Error("boom")));
+    expect(names()).toEqual(["Yêu thích", "Bỏ thích"]);
   });
 
   it("is at least 44 px to touch", () => {
