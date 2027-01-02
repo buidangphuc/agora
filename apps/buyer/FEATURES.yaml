@@ -547,6 +547,29 @@ features:
         - "apps/buyer/src/features/search/SavedSearches.test.tsx::tells apart the rows and delete buttons of one keyword by their filters"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: buyer-picture-uploads.page-drops-an-ended-link
+    title: "Picture uploads: A page does not keep a picture whose link has ended"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A page does not keep a picture whose link has ended (change buyer-picture-uploads)."
+    entry_route: /account/orders
+    services: [buyer, admin]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Picture uploads: A page does not keep a picture whose link has ended"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ExpiringLink.test.tsx::removes a signed picture when its link ends and asks for a new one"
+        - "packages/web/ui/src/adapters/ExpiringLink.test.tsx::removes a signed picture that the store no longer answers"
+        - "packages/web/ui/src/adapters/ExpiringLink.test.tsx::keeps a public picture"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::removes a picture of the evidence when its link has ended"
+        - "apps/admin/src/features/blockingDecisions.test.tsx::removes a picture of the evidence on the staff page when its link has ended"
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::removes the link of a hidden picture when it has ended"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: buyer-forms.forms.errors-in-place
     title: "Buyer forms: An error is a message in place"
     persona: buyer

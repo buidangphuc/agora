@@ -2100,6 +2100,29 @@
       ]
     },
     {
+      "name": "ExpiringLink",
+      "from": "@fe-platform/ui/adapters/ExpiringLink",
+      "kind": "component",
+      "purpose": "A link to a signed object in a new tab. When the signature ends, or the store no longer answers, the link and its picture are replaced by a button that reads the page again. A link without a signature stays.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "href",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true
+        }
+      ]
+    },
+    {
       "name": "FileUpload",
       "from": "@fe-platform/ui/adapters/FileUpload",
       "kind": "component",

@@ -44,7 +44,7 @@ A periodic sweep SHALL delete the object and then the grant of every address tha
 
 ### Requirement: Pictures are read by their bucket rules
 
-Pictures of shown reviews SHALL be readable by object with no listing of the bucket; those of hidden reviews SHALL be private. Dispute evidence SHALL be private and read through signed links by the claimant and `dispute.view`, never by the seller.
+Pictures of shown reviews SHALL be readable by object with no listing of the bucket; those of hidden reviews SHALL be private. Dispute evidence SHALL be private and read through signed links by the claimant and `dispute.view`, never by the seller. A signed read link, of evidence or of a hidden review, SHALL ask the store to answer `Cache-Control: no-store`, and a page that shows it SHALL replace the picture with a button that reads the page again when the link has ended.
 
 #### Scenario: Picture uploads: A review shows its pictures
 - **WHEN** a review whose pictures are public is read
@@ -60,6 +60,16 @@ Pictures of shown reviews SHALL be readable by object with no listing of the buc
 - **WHEN** the policies of compose and of the cluster are read
 - **THEN** review-pictures allows only s3:GetObject and no listing, and dispute-evidence and hidden-pictures are encrypted and not readable without a signed link
 - **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_review_pictures_are_read_by_object_and_evidence_is_private`
+
+#### Scenario: Picture uploads: A signed picture is not stored
+- **WHEN** a signed read link is made
+- **THEN** it asks the store to answer `no-store`
+- **VERIFIED BY**: `contexts/community/engagement/internal/objects/minio_test.go` `TestSignedAndPublicAddressesNameTheBucketAndThePublicHost`
+
+#### Scenario: Picture uploads: A page does not keep a picture whose link has ended
+- **WHEN** the signed link of a shown picture ends, or the store no longer answers it
+- **THEN** the picture is replaced by a button that reads the page again, and a public picture stays
+- **VERIFIED BY**: `packages/web/ui/src/adapters/ExpiringLink.test.tsx` `removes a signed picture when its link ends and asks for a new one`, `packages/web/ui/src/adapters/ExpiringLink.test.tsx` `removes a signed picture that the store no longer answers`, `packages/web/ui/src/adapters/ExpiringLink.test.tsx` `keeps a public picture`, `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `removes a picture of the evidence when its link has ended`, `apps/admin/src/features/blockingDecisions.test.tsx` `removes a picture of the evidence on the staff page when its link has ended`, `apps/admin/src/features/admin/ReviewsView.test.tsx` `removes the link of a hidden picture when it has ended`
 
 ### Requirement: Pictures of a hidden review are private
 

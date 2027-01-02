@@ -3,6 +3,7 @@ import { ReviewRejectReason } from "@fe-platform/contract/platform/eval/v1/eval_
 import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { ShopSuspensionReason } from "@fe-platform/contract/platform/shop/v1/shop_pb";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -334,4 +335,42 @@ describe("case facts", () => {
     ).toHaveAttribute("src", "https://files.test/x?sig=1");
     expect(screen.queryByText("evidence/b1/x")).toBeNull();
   });
+});
+
+it("removes a picture of the evidence on the staff page when its link has ended", () => {
+  vi.useFakeTimers();
+  shown(
+    <DisputeCasesPanel
+      disputes={[
+        {
+          id: "d1",
+          orderId: "o1",
+          claimantId: "b1",
+          defendantId: "s1",
+          reason: "hỏng",
+          resolution: "",
+          status: "OPEN",
+          ruling: "",
+          createdAt: "2026-12-01T00:00:00Z",
+          awardLimit: 0,
+          awardFixed: false,
+          evidenceUrls: ["evidence/b1/x"],
+          evidenceLinks: ["https://files.test/x?X-Amz-Expires=300"],
+        } as never,
+      ]}
+      nextCursor=""
+      status="open"
+      canDecide={false}
+      now={Date.parse("2026-12-02T00:00:00Z")}
+    />,
+  );
+  expect(
+    screen.getByRole("img", { name: "Ảnh bằng chứng 1" }),
+  ).toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(300_000));
+  expect(screen.queryByRole("img", { name: "Ảnh bằng chứng 1" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Ảnh đã hết hạn xem. Tải lại" }),
+  ).toBeInTheDocument();
+  vi.useRealTimers();
 });

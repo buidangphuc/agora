@@ -3,6 +3,7 @@ import {
   UnhideReviewReason,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -17,6 +18,9 @@ import type { ReviewRow } from "@/lib/gateway/reviews";
 import { ReviewsView } from "./ReviewsView";
 import { hideReviewAction, unhideReviewAction } from "./reviewActions";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("./reviewActions", () => ({
   hideReviewAction: vi.fn(),
   unhideReviewAction: vi.fn(),
@@ -303,4 +307,16 @@ describe("ReviewsView hidden view", () => {
       error,
     );
   });
+});
+
+it("removes the link of a hidden picture when it has ended", () => {
+  vi.useFakeTimers();
+  show([row({ photos: ["https://s.test/e?X-Amz-Expires=300"] })]);
+  expect(screen.getByRole("link", { name: "Ảnh 1" })).toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(300_000));
+  expect(screen.queryByRole("link", { name: "Ảnh 1" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Ảnh đã hết hạn xem. Tải lại" }),
+  ).toBeInTheDocument();
+  vi.useRealTimers();
 });

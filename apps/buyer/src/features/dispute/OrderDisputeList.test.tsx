@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -134,4 +134,24 @@ describe("OrderDisputeList", () => {
       "https://s.test/e?sig=1",
     );
   });
+});
+
+it("removes a picture of the evidence when its link has ended", () => {
+  vi.useFakeTimers();
+  render(
+    <OrderDisputeList
+      disputes={[
+        { ...base, evidenceLinks: ["https://s.test/e?X-Amz-Expires=300"] },
+      ]}
+    />,
+  );
+  expect(
+    screen.getByRole("img", { name: "Ảnh bằng chứng 1" }),
+  ).toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(300_000));
+  expect(screen.queryByRole("img", { name: "Ảnh bằng chứng 1" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Ảnh đã hết hạn xem. Tải lại" }),
+  ).toBeInTheDocument();
+  vi.useRealTimers();
 });

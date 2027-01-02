@@ -1,4 +1,5 @@
 import { labelOf } from "@fe-platform/contract/views/labels";
+import { ExpiringLink } from "@fe-platform/ui/adapters/ExpiringLink";
 import {
   type StatusMeaning,
   StatusTag,
@@ -45,10 +46,8 @@ export function DisputeItem({ dispute }: { dispute: ViewDispute }) {
         <ul className="flex flex-wrap gap-2">
           {dispute.evidenceLinks.map((link, index) => (
             <li key={link}>
-              <a
+              <ExpiringLink
                 href={link}
-                target="_blank"
-                rel="noreferrer"
                 className="block h-14 w-14 rounded-lg focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <img
@@ -56,7 +55,7 @@ export function DisputeItem({ dispute }: { dispute: ViewDispute }) {
                   alt={`Ảnh bằng chứng ${index + 1}`}
                   className="h-14 w-14 rounded-lg object-cover"
                 />
-              </a>
+              </ExpiringLink>
             </li>
           ))}
         </ul>

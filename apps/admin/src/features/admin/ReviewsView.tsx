@@ -2,6 +2,7 @@ import { formatVnMinutes } from "@/domain/dateTime";
 import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { ReviewRow } from "@/lib/gateway/reviews";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { ExpiringLink } from "@fe-platform/ui/adapters/ExpiringLink";
 import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
@@ -35,15 +36,13 @@ const REVIEW_COLUMNS: TableColumn<ReviewRow>[] = [
     render: (r) => (
       <div className="flex flex-col gap-1">
         {r.photos.map((url, i) => (
-          <a
+          <ExpiringLink
             key={url}
             href={url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="whitespace-nowrap underline"
           >
             {`Ảnh ${i + 1}`}
-          </a>
+          </ExpiringLink>
         ))}
       </div>
     ),
