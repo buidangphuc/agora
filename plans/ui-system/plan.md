@@ -40,7 +40,7 @@ Rules for every wave:
 
 | Wave | Content | Done when |
 |---|---|---|
-| 0 | nine harmful faults, section 4 | each has a test that was red first |
+| 0 (built, `run/wave-0.md`) | nine harmful faults, section 4 | each has a test that was red first |
 | 1 | disabled `Button`, invalid `Input` and `Select`, label size of `FormItem`, one money format | the winning style is checked on compiled CSS; one money formatter is left |
 | 2 | buyer on a phone: header, `BottomBar`, order of floating layers, notice and cookie box | at 375x812 on a first visit at least 487 px are content; nothing covers the buy button |
 | 3 | `ConfirmDialog`, `RefundQuote`, `Toast`, `UndoCard` | no action of decision 3 runs without a confirmation; a failed one keeps the dialog |

@@ -261,9 +261,13 @@ shipment tab SHALL read `LogisticsService.GetTracking` by order id, only when th
 tracking number, and SHALL show the parcel to the buyer with "Chuồn Chuồn", its code, its state and its steps.
 A missing parcel of a shipped order that is not delivered SHALL read "Đang chờ tạo kiện", a missing parcel of any
 other order "Chưa có thông tin vận chuyển", and a failed read "Chưa tải được hành trình". A cancelled order SHALL
-be explained by the seller words of its cancel reason. "In phiếu" SHALL print only the packing-slip region. "Giao
-cho Chuồn Chuồn" SHALL open a confirm `Modal` without any field and call `shipOrderAction` (pending, disabled,
-toast with the tracking code, `revalidatePath`), and SHALL be shown only while the order is shippable. An unknown
+be explained by the seller words of its cancel reason. "In phiếu" SHALL print only the packing slip: every element that is not the slip SHALL be
+hidden in print, on the order page and on the print page, and so SHALL the returns tab inside it. The slip SHALL
+hold no commission, net amount or wallet entry. "Giao cho Chuồn Chuồn", on the order page and in a row of the
+order list, SHALL open a confirm `Modal` that names the order and has no field, and only its confirmation SHALL
+call `shipOrderAction` (pending, disabled, toast with the tracking code, `revalidatePath`). A failure SHALL stay
+in the dialog as an `Alert` without a toast, and a call without an answer is a failure with "Chưa nhận được kết
+quả. Vui lòng thử lại.". The button SHALL be shown only for a paid order or a cash order that waits. An unknown
 order or one not belonging to the seller SHALL show `not-found.tsx`.
 
 #### Scenario: Detail shows the real order
@@ -283,7 +287,7 @@ order or one not belonging to the seller SHALL show `not-found.tsx`.
 #### Scenario: Shipping failure is reported
 
 - **WHEN** `shipOrderAction` returns `{ ok: false, error }`
-- **THEN** an error toast and an `Alert` with the error are shown and the order status is unchanged
+- **THEN** an `Alert` with the error stands in the dialog, no toast appears and the order status is unchanged
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShipOrderButton.test.tsx` `a failure keeps the Modal open with an Alert and no toast`, `contexts/ordering/order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`
 
 #### Scenario: Unknown order is a not-found state
@@ -295,8 +299,8 @@ order or one not belonging to the seller SHALL show `not-found.tsx`.
 #### Scenario: Print hides chrome
 
 - **WHEN** the seller activates "In phiếu"
-- **THEN** the print stylesheet hides the sidebar, header actions and toasts and prints the packing slip only
-- **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `hides the sidebar and the mobile top bar when printing`
+- **THEN** only the packing slip is printed, without the settlement card, the header actions or a toast
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `hides the sidebar and the mobile top bar when printing`, `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `prints the packing slip and nothing outside it`, `e2e/tests/e2e/features/seller/seller_cockpit.feature` `Order detail shows the real order and shipping gives feedback`
 
 #### Scenario: The hand-over asks for no code
 
@@ -333,6 +337,30 @@ order or one not belonging to the seller SHALL show `not-found.tsx`.
 - **WHEN** a seller opens an order that was cancelled because its parcel was lost
 - **THEN** the page says that the stock was not added back
 - **VERIFIED BY**: `apps/seller/src/features/seller/OrderDetailView.test.tsx` `a lost parcel does not say that stock went back`
+
+#### Scenario: The returns are not printed
+
+- **WHEN** the seller prints from the returns tab
+- **THEN** no return and no wallet amount of it is printed
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `prints no return with what the wallet paid`
+
+#### Scenario: The list asks before it hands over
+
+- **WHEN** the seller presses "Giao cho Chuồn Chuồn" in a row
+- **THEN** a dialog names the order and nothing is sent until it is confirmed
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/seller_cockpit.feature` `The order list asks before it hands an order over`, `apps/seller/src/features/seller/SellerOrdersTable.test.tsx` `offers the hand-over only for an order to ship, and asks first`
+
+#### Scenario: Only an order to ship offers the hand-over
+
+- **WHEN** an online order waits for its payment, and another order is paid or cash on delivery
+- **THEN** only the paid and the cash order offer the hand-over, in the list and on the page
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerOrdersTable.test.tsx` `offers the hand-over only for an order to ship, and asks first`, `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `offers no hand-over for an order that waits for its payment`, `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `offers the hand-over for a cash order`
+
+#### Scenario: A hand-over without an answer
+
+- **WHEN** the hand-over call throws, or its gateway call brings no answer
+- **THEN** the dialog stays open and says that no result came
+- **VERIFIED BY**: `apps/seller/src/features/seller/ShipOrderButton.test.tsx` `a call that throws is a failure in the Modal`, `apps/seller/src/features/order/actions.test.ts` `says that no result came: %s`
 
 ### Requirement: Analysis page shows KPIs, funnel and revenue with a URL range
 

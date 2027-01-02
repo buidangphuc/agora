@@ -24,7 +24,10 @@ Before `Duyệt` the row SHALL name the shipping fee when it is part of the amou
 
 Each action SHALL call only `DecideReturn`, `ReportCashPaid` or `RecordGoodsBack` through the gateway. The storefront SHALL NOT call `CreateGoodwillRefund`
 for a return, and no storefront code SHALL report a refund as done without a gateway call. When an action fails, the
-page SHALL show the error and the stage as the gateway reports it.
+page SHALL show the error and the stage as the gateway reports it. The dialog of `Từ chối`, `Hoàn tiền`, `Đã trả` or
+`Nhập lại kho` SHALL close only on success: on a failure it SHALL stay open with its input and show the error inside.
+The error of `Duyệt` SHALL stand in the card of that return until the next action. No error toast SHALL appear. A call
+that throws, and a gateway call that brings no answer, is a failure with "Chưa nhận được kết quả. Vui lòng thử lại.". A known reason of `order` comes first.
 
 #### Scenario: The seller approves a return from the order page
 
@@ -103,6 +106,24 @@ page SHALL show the error and the stage as the gateway reports it.
 - **WHEN** the list is rendered with each action that `order` can offer a seller, in every stage of a decided return
 - **THEN** each has one button, and a claim without goods and a goodwill refund never have `Nhập lại kho`
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `every offered action has a button`
+
+#### Scenario: A refused action keeps its dialog
+
+- **WHEN** `Từ chối`, `Hoàn tiền` or `Đã trả` is refused
+- **THEN** the dialog stays open with its input and shows the error inside, and no error toast appears; a success closes it
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `keeps the refund dialog open with the refusal inside`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `keeps the chosen reason of a rejection that was refused`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `reports the cash only after the confirmation, and shows a refusal`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `closes the dialog on success`
+
+#### Scenario: A refused approval stands in its card
+
+- **WHEN** `Duyệt` is refused or brings no answer
+- **THEN** the card of that return shows the error until the next action
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `shows the refusal of an approval in its card until the next action`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `reads a call that throws as a failure`
+
+#### Scenario: A return action without an answer
+
+- **WHEN** the gateway call of `Duyệt`, `Từ chối`, `Hoàn tiền` or `Đã trả` brings no answer
+- **THEN** the seller reads "Chưa nhận được kết quả. Vui lòng thử lại.", and a known reason of `order` shows its own text instead
+- **VERIFIED BY**: `apps/seller/src/features/seller/returnActions.test.ts` `says that no result came: %s`, `apps/seller/src/features/seller/returnActions.test.ts` `reads a known reason first`
 
 ### Requirement: The buyer follows a return without a refund control
 
