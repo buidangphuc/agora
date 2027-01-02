@@ -87,3 +87,18 @@ func TestParseRefusesABrokenList(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryCategoryHasASizeList(t *testing.T) {
+	list := variantoptions.List()
+	for category, slug := range map[string]string{
+		"cat-electronics": "256gb", "cat-fashion": "l", "cat-home": "160x200cm", "cat-beauty": "100ml",
+		"cat-sports": "39", "cat-books": "a5", "cat-appliances": "5l", "cat-food": "500g",
+	} {
+		if !list.Allows("size", slug, category) {
+			t.Errorf("size %s is not listed for %s", slug, category)
+		}
+	}
+	if !list.Allows("color", "do", "cat-food") {
+		t.Error("food has no colour list")
+	}
+}

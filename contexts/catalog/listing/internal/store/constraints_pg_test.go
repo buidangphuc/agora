@@ -9,6 +9,7 @@ import (
 
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
@@ -140,5 +141,57 @@ func TestMigrationCleansRowsBeforeTheChecks(t *testing.T) {
 	const want = "200,5000,VND,;3,0,VND,cat-books|A,,s-1;,,s-1;,,s-1|120;5"
 	if got != want {
 		t.Fatalf("after the migration = %s, want %s", got, want)
+	}
+}
+
+func TestAttributesAreStoredAndTheBrandIsKnown(t *testing.T) {
+	ctx := t.Context()
+	repo, pool := newPGRepo(ctx, t)
+	storetest.SeedShops(t, pool, "s-1")
+	l := skuListing("l-1", "s-1")
+	l.BrandCode = "NOPE"
+	if _, err := repo.Create(ctx, l); !errors.Is(err, store.ErrBrandUnknown) {
+		t.Fatalf("create = %v, want ErrBrandUnknown", err)
+	}
+	l.BrandCode, l.BrandOther, l.OriginCountry, l.WeightGrams = "SAMSUNG", "x", "VN", 10
+	stored, err := repo.Create(ctx, l)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.BrandCode != "SAMSUNG" || stored.BrandOther != "x" || stored.OriginCountry != "VN" || stored.WeightGrams != 10 {
+		t.Fatalf("stored %+v", stored)
+	}
+	stored.BrandCode = "NOPE"
+	if _, err := repo.Update(ctx, stored); !errors.Is(err, store.ErrBrandUnknown) {
+		t.Fatalf("update = %v, want ErrBrandUnknown", err)
+	}
+	stored.BrandCode, stored.BrandOther, stored.OriginCountry, stored.WeightGrams = "", "", "", 0
+	cleared, err := repo.Update(ctx, stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cleared.BrandCode != "" || cleared.OriginCountry != "" || cleared.WeightGrams != 0 {
+		t.Fatalf("cleared %+v", cleared)
+	}
+}
+
+func TestBrandsAreSeeded(t *testing.T) {
+	ctx := t.Context()
+	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
+	var n, none int
+	if err := pool.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE code = 'NO_BRAND') FROM brands`).Scan(&n, &none); err != nil {
+		t.Fatal(err)
+	}
+	if n < 61 || none != 1 {
+		t.Errorf("brands = %d with %d NO_BRAND, want at least 61 and one", n, none)
+	}
+	var def string
+	if err := pool.QueryRow(ctx, `SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'listings_origin_check'`).Scan(&def); err != nil {
+		t.Fatal(err)
+	}
+	want := append([]string{""}, strings.Fields(listing.CountryCodes)...)
+	slices.Sort(want)
+	if got := checkedWords(t, def); !slices.Equal(got, want) {
+		t.Errorf("listings_origin_check lists %d codes, want the %d of the Go list", len(got), len(want))
 	}
 }

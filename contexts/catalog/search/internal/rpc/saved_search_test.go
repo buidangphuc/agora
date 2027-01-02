@@ -2,7 +2,10 @@ package rpc_test
 
 import (
 	"context"
+	"strings"
 	"testing"
+
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -162,5 +165,35 @@ func TestSavedSearchAuth(t *testing.T) {
 	rw := userCtx("buyer_1", "search:read", "search:write")
 	if _, err := h.SaveSearch(rw, &searchv1.SaveSearchRequest{}); status.Code(err) != codes.InvalidArgument {
 		t.Errorf("empty save: expected InvalidArgument, got %v", err)
+	}
+}
+
+func TestSaveSearchTrimsAndLimitsTheWords(t *testing.T) {
+	h := newSavedHandler(t)
+	ctx := userCtx("buyer_1", "search:read", "search:write")
+	saved, err := h.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: "  sofa  ", FiltersJson: `{"brand_code":"SONY","origin_country":"VN"}`})
+	if err != nil {
+		t.Fatalf("SaveSearch: %v", err)
+	}
+	if got := saved.GetSavedSearch().GetQuery(); got != "sofa" {
+		t.Errorf("query = %q, want sofa", got)
+	}
+	if _, err := h.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: strings.Repeat("ă", 200)}); err != nil {
+		t.Fatalf("200 characters: %v", err)
+	}
+	_, err = h.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: strings.Repeat("ă", 201)})
+	if status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("201 characters = %v, want InvalidArgument", err)
+	}
+	details := status.Convert(err).Details()
+	if len(details) != 1 {
+		t.Fatalf("details = %v, want one ErrorInfo", details)
+	}
+	info := details[0].(*errdetails.ErrorInfo)
+	if info.GetReason() != "SAVED_SEARCH_TOO_LONG" || info.GetDomain() != "search" || info.GetMetadata()["max"] != "200" {
+		t.Errorf("info = %v", info)
+	}
+	if _, err := h.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: "   "}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("blank words without filters = %v, want InvalidArgument", err)
 	}
 }

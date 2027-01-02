@@ -57,3 +57,24 @@ func TestIT_PriceFacetCountsFollowTheFilteredSet(t *testing.T) {
 	}
 	wantBuckets(t, "narrowed price ranges", narrowed.Facets.PriceRanges, buckets(0, 3, 0, 0)...)
 }
+
+func TestIT_BrandAndOriginFilterAndBrandCounts(t *testing.T) {
+	idx, _, _ := readyIndex(t)
+	for id, attrs := range map[string][2]string{"l-1": {"SAMSUNG", "VN"}, "l-2": {"SAMSUNG", "KR"}, "l-3": {"SONY", "VN"}, "l-4": {"", ""}} {
+		d := liveDoc(id, "numbat", 100)
+		d.BrandCode, d.OriginCountry = attrs[0], attrs[1]
+		upsert(t, idx, d)
+	}
+	search := func(filters map[string]string) index.SearchResult {
+		res, err := idx.Search(t.Context(), "numbat", filters, "", 0, 0, 0, searchv1.SortBy_SORT_BY_PRICE_ASC, 0, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	wantBuckets(t, "brands", search(nil).Facets.Brands, index.FacetBucket{Key: "SAMSUNG", Count: 2}, index.FacetBucket{Key: "SONY", Count: 1})
+	got := hitIDs(search(map[string]string{"brand_code": "SAMSUNG", "origin_country": "VN"}))
+	if !slices.Equal(got, []string{"l-1"}) {
+		t.Errorf("filtered = %v, want l-1", got)
+	}
+}

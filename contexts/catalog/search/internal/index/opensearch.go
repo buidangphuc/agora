@@ -23,16 +23,18 @@ import (
 // out-of-order events cannot overwrite newer state. Rating is not written: no
 // listing event carries one (D9); the mapping keeps the field.
 type ListingDoc struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Status      string `json:"status"`
-	Currency    string `json:"currency"`
-	Price       int64  `json:"price"`
-	CategoryID  string `json:"category_id"`
-	SellerID    string `json:"seller_id"`
-	ShopID      string `json:"shop_id,omitempty"`
-	Version     int64  `json:"version"`
+	ID            string `json:"id"`
+	Title         string `json:"title"`
+	Description   string `json:"description"`
+	Status        string `json:"status"`
+	Currency      string `json:"currency"`
+	Price         int64  `json:"price"`
+	CategoryID    string `json:"category_id"`
+	SellerID      string `json:"seller_id"`
+	BrandCode     string `json:"brand_code,omitempty"`
+	OriginCountry string `json:"origin_country,omitempty"`
+	ShopID        string `json:"shop_id,omitempty"`
+	Version       int64  `json:"version"`
 	// Stock is Listing.stock from the event; nil when the doc holds none. It is
 	// written under its own stock_version guard (D2), never with the base fields.
 	Stock *int32 `json:"stock,omitempty"`
@@ -97,6 +99,7 @@ type Facets struct {
 	PriceRanges []FacetBucket
 	Ratings     []FacetBucket
 	Sellers     []FacetBucket
+	Brands      []FacetBucket
 	// Tags are the SPU-level canonical tag facets by group and SKUs the variant
 	// (nested) facets by group; both non-nil (attributes.go).
 	Tags []AttributeFacet

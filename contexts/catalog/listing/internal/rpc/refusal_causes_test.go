@@ -202,3 +202,61 @@ func TestBundleRefusalsNameTheirCause(t *testing.T) {
 func TestUnknownCategoryNamesItsCause(t *testing.T) {
 	requireRefusal(t, getListingErr(t, store.ErrCategoryUnknown), codes.InvalidArgument, "CATEGORY_UNKNOWN", nil)
 }
+
+func TestAttributeRefusalsNameTheirCause(t *testing.T) {
+	cases := map[string]struct {
+		change func(*listingv1.Listing)
+		reason string
+		meta   map[string]string
+	}{
+		"long brand text": {func(l *listingv1.Listing) { l.BrandOther = strings.Repeat("ă", 51) }, "BRAND_OTHER_TOO_LONG", map[string]string{"max": "50"}},
+		"origin unknown":  {func(l *listingv1.Listing) { l.OriginCountry = "ZZ" }, "ORIGIN_COUNTRY_INVALID", nil},
+		"origin case":     {func(l *listingv1.Listing) { l.OriginCountry = "vn" }, "ORIGIN_COUNTRY_INVALID", nil},
+		"weight negative": {func(l *listingv1.Listing) { l.WeightGrams = -1 }, "WEIGHT_OUT_OF_RANGE", map[string]string{"min": "1", "max": "1000000"}},
+		"weight heavy":    {func(l *listingv1.Listing) { l.WeightGrams = 1_000_001 }, "WEIGHT_OUT_OF_RANGE", nil},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			h, _ := newCausesHandler(t)
+			l := draft()
+			tc.change(l)
+			_, err := h.CreateListing(ownerCtx(), &listingv1.CreateListingRequest{Listing: l})
+			requireRefusal(t, err, codes.InvalidArgument, tc.reason, tc.meta)
+		})
+	}
+}
+
+func TestUnknownBrandNamesItsCause(t *testing.T) {
+	requireRefusal(t, getListingErr(t, store.ErrBrandUnknown), codes.InvalidArgument, "BRAND_UNKNOWN", nil)
+}
+
+func TestCreateKeepsTheAttributes(t *testing.T) {
+	h, _ := newCausesHandler(t)
+	l := draft()
+	l.BrandCode, l.BrandOther, l.OriginCountry, l.WeightGrams = "NO_BRAND", " Xuong may A ", "VN", 250
+	got, err := h.CreateListing(ownerCtx(), &listingv1.CreateListingRequest{Listing: l})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := got.GetListing()
+	if c.GetBrandCode() != "NO_BRAND" || c.GetBrandOther() != "Xuong may A" || c.GetOriginCountry() != "VN" || c.GetWeightGrams() != 250 {
+		t.Fatalf("stored %q %q %q %d", c.GetBrandCode(), c.GetBrandOther(), c.GetOriginCountry(), c.GetWeightGrams())
+	}
+}
+
+func TestScreenReadsTheBrandText(t *testing.T) {
+	kw, err := screen.New("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, repo := newCausesHandler(t, store.Listing{ID: "L-1", Title: "Ao thun", Currency: "VND", Price: 100, Status: store.StatusPublished, SellerID: "seller-a"})
+	l := draft()
+	l.Id, l.BrandOther = "L-1", kw.Terms()[0]
+	if _, err := h.UpdateListing(ownerCtx(), &listingv1.UpdateListingRequest{Listing: l}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := repo.Get(context.Background(), "L-1")
+	if got.Status != store.StatusPendingReview || len(got.ScreenFlags) == 0 {
+		t.Fatalf("status = %q flags %v, want pending_review with a flag", got.Status, got.ScreenFlags)
+	}
+}

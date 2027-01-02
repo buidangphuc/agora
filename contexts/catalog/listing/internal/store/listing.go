@@ -89,19 +89,23 @@ type VariantStockDelta struct {
 // from the generated protobuf Listing: the handler maps between wire and domain
 // so the contract and the storage model can evolve independently.
 type Listing struct {
-	ID          string
-	Title       string
-	Description string
-	Price       int64  // minor units (e.g. VND), integer to avoid float money
-	Currency    string // ISO 4217
-	Status      ListingStatus
-	SellerID    string // owner Principal id (server-assigned on create)
-	ShopID      string
-	ShipFrom    string
-	ImageKeys   []string  // storage keys in object store
-	CategoryID  string    // category ID
-	Stock       int32     // base stock if no variants
-	Variants    []Variant // product variants
+	ID            string
+	Title         string
+	Description   string
+	Price         int64  // minor units (e.g. VND), integer to avoid float money
+	Currency      string // ISO 4217
+	Status        ListingStatus
+	SellerID      string // owner Principal id (server-assigned on create)
+	ShopID        string
+	ShipFrom      string
+	ImageKeys     []string // storage keys in object store
+	CategoryID    string   // category ID
+	Stock         int32    // base stock if no variants
+	BrandCode     string
+	BrandOther    string
+	OriginCountry string
+	WeightGrams   int32
+	Variants      []Variant // product variants
 
 	StockDelta         int32
 	VariantStockDeltas []VariantStockDelta

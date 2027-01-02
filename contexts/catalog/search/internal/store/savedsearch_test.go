@@ -211,3 +211,24 @@ func TestDeleteByUserKeepsOtherUsers_Postgres(t *testing.T) {
 		t.Fatalf("user b after erasing a = %d items, total %d, err %v", len(items), total, err)
 	}
 }
+
+func TestTheSameSearchIsSavedOnce(t *testing.T) {
+	ctx := t.Context()
+	s, _ := openStore(ctx, t, migratedDSN(t))
+	first, err := s.Create(ctx, store.SavedSearch{UserID: "u1", Query: "Áo thun", FiltersJSON: `{"a":"1","b":"2"}`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := s.Create(ctx, store.SavedSearch{UserID: "u1", Query: "áo THUN", FiltersJSON: `{"b": "2", "a": "1"}`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.ID != first.ID || again.Query != "Áo thun" {
+		t.Errorf("again = %+v, want the stored row %s", again, first.ID)
+	}
+	for _, other := range []store.SavedSearch{{UserID: "u1", Query: "Áo thun"}, {UserID: "u2", Query: "Áo thun", FiltersJSON: `{"a":"1","b":"2"}`}} {
+		if got, err := s.Create(ctx, other); err != nil || got.ID == first.ID {
+			t.Errorf("another search = %+v, %v, want a new row", got, err)
+		}
+	}
+}
