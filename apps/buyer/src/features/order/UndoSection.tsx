@@ -8,11 +8,10 @@ import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/pa
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { isKnownStage } from "@fe-platform/contract/views/undos";
-import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { UndoCard } from "@fe-platform/ui/adapters/UndoCard";
 import React, { useState } from "react";
@@ -53,48 +52,22 @@ function ConfirmCashModal({
   onClose: () => void;
 }) {
   const toast = useToast();
-  const { isRunning: pending, run } = useAsyncAction();
 
-  function close() {
-    if (!pending) onClose();
-  }
-
-  function confirm() {
-    if (pending) return;
-    void run(async () => {
-      const res = await confirmCashReceivedAction(undo.orderId, undo.returnId);
-      if (res.ok) toast.success("Đã xác nhận bạn đã nhận tiền.");
-      else toast.error(res.error);
-      onClose();
-    });
+  async function confirm() {
+    const res = await confirmCashReceivedAction(undo.orderId, undo.returnId);
+    if (res.ok) toast.success("Đã xác nhận bạn đã nhận tiền.");
+    return res;
   }
 
   return (
-    <Modal
+    <ConfirmDialog
       isOpen
-      onClose={close}
-      size="sm"
+      onClose={onClose}
       title="Xác nhận đã nhận tiền?"
-      description={`Chỉ xác nhận khi bạn đã nhận đủ ${formatMoney(undo.money)}.`}
-      footer={
-        <>
-          <Button variant="outline" disabled={pending} onClick={close}>
-            Huỷ
-          </Button>
-          <Button
-            data-testid="undo-action-confirm-cash-confirm"
-            isLoading={pending}
-            onClick={confirm}
-          >
-            Xác nhận đã nhận
-          </Button>
-        </>
-      }
-    >
-      <p className="text-sm text-text-secondary">
-        Thao tác này không thể hoàn tác.
-      </p>
-    </Modal>
+      consequence={`Chỉ xác nhận khi bạn đã nhận đủ ${formatMoney(undo.money)}. Thao tác này không thể hoàn tác.`}
+      confirmText="Xác nhận đã nhận"
+      onConfirm={confirm}
+    />
   );
 }
 

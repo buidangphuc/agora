@@ -1,10 +1,9 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { revokeSessionAction } from "./actions";
@@ -23,20 +22,15 @@ export function RevokeSessionButton({
 }) {
   const [open, setOpen] = useState(false);
   const [revoked, setRevoked] = useState(false);
-  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
-  function revoke() {
-    void run(async () => {
-      const res = await revokeSessionAction(sessionId);
-      if (res.ok) {
-        setRevoked(true);
-        setOpen(false);
-        toast.success("Đã thu hồi phiên đăng nhập.");
-      } else {
-        toast.error(res.error);
-      }
-    });
+  async function revoke() {
+    const res = await revokeSessionAction(sessionId);
+    if (res.ok) {
+      setRevoked(true);
+      toast.success("Đã thu hồi phiên đăng nhập.");
+    }
+    return res;
   }
 
   if (revoked) return <Tag>Đã thu hồi</Tag>;
@@ -46,35 +40,15 @@ export function RevokeSessionButton({
       <Button size="sm" variant="danger" onClick={() => setOpen(true)}>
         Thu hồi
       </Button>
-      <Modal
+      <ConfirmDialog
         isOpen={open}
-        onClose={pending ? () => {} : () => setOpen(false)}
+        onClose={() => setOpen(false)}
         title="Thu hồi phiên đăng nhập?"
-        description={
-          device
-            ? `Thiết bị ${device} sẽ bị đăng xuất khỏi tài khoản.`
-            : "Thiết bị này sẽ bị đăng xuất khỏi tài khoản."
-        }
-        size="sm"
-        footer={
-          <>
-            <Button
-              variant="outline"
-              disabled={pending}
-              onClick={() => setOpen(false)}
-            >
-              Hủy
-            </Button>
-            <Button variant="danger" isLoading={pending} onClick={revoke}>
-              Thu hồi phiên
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm text-text-secondary">
-          Người dùng trên thiết bị này cần đăng nhập lại để tiếp tục.
-        </p>
-      </Modal>
+        consequence={`${device ? `Thiết bị ${device}` : "Thiết bị này"} sẽ bị đăng xuất khỏi tài khoản và phải đăng nhập lại để tiếp tục.`}
+        confirmText="Thu hồi phiên"
+        tone="danger"
+        onConfirm={revoke}
+      />
     </>
   );
 }
