@@ -260,3 +260,13 @@ WORDS, BUYER-SCREENS and ADMIN-LISTS were merged on 2027-01-02. ERASE is approve
 - **ADMIN-DECISIONS**: the sections of the customer detail page offer a retry on a failed read; the duplicate staff account shows the words of the contract; the next link of the moderation queue keeps the answer cursor when the read of answers failed.
 - **SELLER-MONEY**: states of wallet entries are tags.
 - **CHECKS**: one place for the sentences about permission, session and connection, which the apps still copy (msgweb-10, msgweb-11).
+
+### 5.11 Notes about a reporter (ERASE, part 2)
+
+Owner decision of 2027-01-02: when a reporter deletes the account, the note of staff on that report is emptied in the audit log too, as decision 17 says. The audit log may keep the id of the reporter for this purpose alone. This changes the rule of `report-resolution` that no `reporter_id` is in the audit metadata.
+
+1. `report.resolve` names the reporter for the erasure, apart from the seller, so that a reader of the code sees the purpose.
+2. Nobody can read it: no answer of the audit service, no admin screen, no export and no log shows that id or that an entry holds one. The seller never learns who reported.
+3. The erasure of the reporter empties the note and removes that id from the entry. Code, actor, time and the seller stay. The erasure of the seller works as before.
+4. The id lives no longer in the audit log than in `reports`: what the sweep of closed reports removes after its term, a job of audit removes after the same term.
+5. The spec, the data classification, the audit key table and the questions to the DPO say so.
