@@ -149,7 +149,7 @@ func TestAPendingPayoutMustCoverTheCashDebt(t *testing.T) {
 		}
 		openDebt(t, s, seller, seller, 75290)
 		covered := seller == "covered"
-		if got := canComplete(t, s, p); got != covered {
+		if got := canApprove(t, s, p); got != covered {
 			t.Fatalf("%s: covered = %v", seller, got)
 		}
 		_, err = wallets.ResolvePayoutTx(ctx, p.ID, approves())

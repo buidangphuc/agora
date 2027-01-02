@@ -317,8 +317,8 @@ message PayoutRequest {
   string account_name = 6;
   PayoutStatus status = 7;
   google.protobuf.Timestamp created_at = 8;
-  // Why the payout was resolved this way. The seller reads it. Empty while the payout is not resolved.
-  string resolution_reason = 9;
+  reserved 9;
+  reserved "resolution_reason";
   // Unset while the payout is not resolved.
   google.protobuf.Timestamp resolved_at = 10;
   // Made by payment at the approval, the content of the bank transfer; empty before it and for a
@@ -337,31 +337,6 @@ enum SellerFeeKind {
   SELLER_FEE_KIND_SUBSCRIPTION = 1;
   // Reserved: rejected in v1.
   SELLER_FEE_KIND_AD_SPEND = 2;
-}
-
-message GetOrderSettlementRequest {
-  string order_id = 1;
-}
-
-message GetOrderSettlementResponse {
-  string order_id = 1;
-  int64 credited = 2;
-  int64 commission = 3;
-  int64 commission_reversed = 4;
-  int64 refund_deducted = 5;
-  // net = credited - commission + commission_reversed - refund_deducted
-  // - platform_voucher_clawback - xu_clawback + compensation.
-  int64 net = 6;
-  int32 commission_rate_bps = 7;
-  // Total platform voucher share clawed back from the seller over all refunds of the order.
-  // Positive integer VND or 0.
-  int64 platform_voucher_clawback = 8;
-  // The part of credited that the buyer paid with xu and the platform pays.
-  int64 xu_credited = 9;
-  // Total xu part taken back from the seller over all refunds of the order. Positive integer VND or 0.
-  int64 xu_clawback = 10;
-  // What Agora paid the seller back for undos of the order, less what it took back. May be 0.
-  int64 compensation = 11;
 }
 
 message ChargeSellerFeeRequest {
@@ -476,12 +451,6 @@ service PaymentService {
   // PERMISSION_DENIED, enforced by the service itself. NOT routed at the
   // gateway.
   rpc GetPayoutObligations(GetPayoutObligationsRequest) returns (GetPayoutObligationsResponse);
-  // GetOrderSettlement returns the settlement of one order: net = credited - commission +
-  // commission_reversed - refund_deducted - platform_voucher_clawback - xu_clawback + compensation.
-  // Every amount is a positive integer VND or 0.
-  // Callable by the seller who owns the order and by a user with the permission `wallet.view`. It returns NOT_FOUND for an
-  // order of another seller and for an unsettled order, and does not reveal which case applies.
-  rpc GetOrderSettlement(GetOrderSettlementRequest) returns (GetOrderSettlementResponse);
   // ChargeSellerFee books a fee against the seller's wallet. It is service-to-service only,
   // not exposed by gateway: no end-user principal or scope may call it, so a seller
   // cannot charge another seller's wallet. A replay of the same key returns created = false
@@ -710,7 +679,8 @@ message RequestPayoutResponse {
 message ResolvePayoutRequest {
   string payout_id = 1;
   PayoutOutcome outcome = 2;
-  string reason = 3;
+  reserved 3;
+  reserved "reason";
   // Pay out although the seller is banned. Only a user with the staff permission payout.decide may set it
   // (PERMISSION_DENIED for a service), only with APPROVED, and it is audited. Without
   // it APPROVED fails for a banned seller with FAILED_PRECONDITION, reason
@@ -744,9 +714,8 @@ message PayoutQueueRow {
   PayoutRequest payout = 1;
   // Ledger balance of the seller, money on hold included. It may be negative.
   int64 seller_balance = 2;
-  // True when the payout is PENDING and ResolvePayout would accept APPROVED now. It has the same value as
-  // can_approve until it is removed.
-  bool can_complete = 3;
+  reserved 3;
+  reserved "can_complete";
   // What the platform paid the seller for xu in the last 30 days, online and cash on delivery, less
   // what refunds took back. Integer VND.
   int64 xu_income = 4;

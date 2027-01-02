@@ -40,7 +40,6 @@ func (h *Handler) ListPayouts(ctx context.Context, req *paymentv1.ListPayoutsReq
 		wire = append(wire, &paymentv1.PayoutQueueRow{
 			Payout:        toAdminPayout(r.Payout),
 			SellerBalance: r.SellerBalance,
-			CanComplete:   r.CanApprove,
 			CanApprove:    r.CanApprove,
 			MoneyShort:    r.MoneyShort,
 			XuIncome:      r.XuIncome,

@@ -95,6 +95,7 @@ func TestTheStatementReachesPaymentWithTheCaller(t *testing.T) {
 	}{
 		{nil, http.StatusOK, `"s-3"]`},
 		{status.Error(codes.NotFound, "statement not found"), http.StatusNotFound, "statement not found"},
+		{status.Error(codes.InvalidArgument, "order_id is required"), http.StatusBadRequest, "order_id is required"},
 		{status.Error(codes.Unauthenticated, "sign in first"), http.StatusUnauthorized, "sign in first"},
 	}
 	callers := []struct{ name, token, id, ptype string }{

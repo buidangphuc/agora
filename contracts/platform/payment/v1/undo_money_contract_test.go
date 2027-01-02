@@ -100,8 +100,6 @@ func TestTheFieldsOfTheNewBooksHaveFixedNumbers(t *testing.T) {
 		{"ProviderRefund", 13, "string bank_reference"},
 		{"ResolveProviderRefundRequest", 3, "string note"},
 		{"ResolveProviderRefundRequest", 4, "string bank_reference"},
-		{"GetOrderSettlementResponse", 10, "int64 xu_clawback"},
-		{"GetOrderSettlementResponse", 11, "int64 compensation"},
 	} {
 		if got := umFields(t, f.message)[f.number]; got != f.want {
 			t.Errorf("%s field %d is %q, want %q", f.message, f.number, got, f.want)

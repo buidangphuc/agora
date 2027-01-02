@@ -1,7 +1,7 @@
 package paymentv1_test
 
 // Tests for change monetization-contract, capabilities "Fee and commission
-// ledger types", "Order settlement lookup RPC" and "Seller fee charge RPC".
+// ledger types" and "Seller fee charge RPC".
 // Baselines are pinned from origin/main.
 
 import (
@@ -272,51 +272,15 @@ func TestMonetization_AdSpendDocumentedReserved(t *testing.T) {
 	monHas(t, "AD_SPEND", monComment(fd, v), "reserved", "not written in v1", "campaign counter")
 }
 
-func TestMonetization_GetOrderSettlementShape(t *testing.T) {
-	fd, _ := monFile(t)
-	m := monMethod(t, fd, "GetOrderSettlement")
-	if m.Input().Name() != "GetOrderSettlementRequest" || m.Output().Name() != "GetOrderSettlementResponse" {
-		t.Errorf("GetOrderSettlement types = %s -> %s", m.Input().Name(), m.Output().Name())
-	}
-	monShape(t, fd, "GetOrderSettlementRequest", map[string]string{"order_id": "1 string"})
-	monShape(t, fd, "GetOrderSettlementResponse", map[string]string{
-		"order_id": "1 string", "credited": "2 int64", "commission": "3 int64", "commission_reversed": "4 int64",
-		"refund_deducted": "5 int64", "net": "6 int64", "commission_rate_bps": "7 int32",
-		"platform_voucher_clawback": "8 int64", "xu_credited": "9 int64", "xu_clawback": "10 int64", "compensation": "11 int64",
-	})
-}
-
-func TestMonetization_SettlementSemanticsDocumented(t *testing.T) {
-	fd, _ := monFile(t)
-	rpc := monComment(fd, monMethod(t, fd, "GetOrderSettlement"))
-	net := monFieldComment(t, fd, "GetOrderSettlementResponse", "net")
-	formula := "credited - commission + commission_reversed - refund_deducted"
-	monHas(t, "GetOrderSettlement rpc", rpc, formula, "seller", "wallet.view", "NOT_FOUND", "positive integer VND")
-	monHas(t, "net", net, formula)
-}
-
-func TestMonetization_SettlementNotFoundDocumented(t *testing.T) {
-	fd, _ := monFile(t)
-	rpc := monComment(fd, monMethod(t, fd, "GetOrderSettlement"))
-	monHas(t, "GetOrderSettlement rpc", rpc, "NOT_FOUND", "another seller", "unsettled", "does not reveal")
-}
-
 func TestMonetization_NoFloatMoney(t *testing.T) {
 	fd, _ := monFile(t)
-	for _, name := range []string{"GetOrderSettlementRequest", "GetOrderSettlementResponse", "ChargeSellerFeeRequest", "ChargeSellerFeeResponse"} {
+	for _, name := range []string{"ChargeSellerFeeRequest", "ChargeSellerFeeResponse"} {
 		md := monMsg(t, fd, name)
 		for i := 0; i < md.Fields().Len(); i++ {
 			k := md.Fields().Get(i).Kind()
 			if k == protoreflect.DoubleKind || k == protoreflect.FloatKind {
 				t.Errorf("%s.%s is %s", name, md.Fields().Get(i).Name(), k)
 			}
-		}
-	}
-	md := monMsg(t, fd, "GetOrderSettlementResponse")
-	for _, n := range []string{"credited", "commission", "commission_reversed", "refund_deducted", "net"} {
-		f := md.Fields().ByName(protoreflect.Name(n))
-		if f == nil || f.Kind() != protoreflect.Int64Kind {
-			t.Errorf("GetOrderSettlementResponse.%s is not int64", n)
 		}
 	}
 }
