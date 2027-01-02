@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
@@ -111,6 +112,9 @@ func (s *ReviewService) CreateReview(
 	}
 
 	saved, err := s.repo.CreateReview(ctx, review)
+	if errors.Is(err, store.ErrPictureTaken) {
+		return store.Review{}, ErrPictureNotYours
+	}
 	if err != nil {
 		return store.Review{}, fmt.Errorf("create review: %w", err)
 	}
@@ -188,17 +192,33 @@ func (s *ReviewService) ReplyToReview(ctx context.Context, sellerID, reviewID, b
 // already-hidden review is a no-op. The reason is never logged.
 func (s *ReviewService) HideReview(ctx context.Context, adminID, reviewID string, reason engagementv1.HideReviewReason, note string) error {
 	return s.moderate(ctx, adminID, reviewID, code(reason), note, auditx.ActionReviewHide, true, func(ctx context.Context, note string) error {
-		_, err := s.repo.HideReview(ctx, reviewID, adminID, code(reason), note)
-		return err
+		if _, err := s.repo.HideReview(ctx, reviewID, adminID, code(reason), note); err != nil {
+			return err
+		}
+		s.movePictures(ctx, reviewID)
+		return nil
 	})
 }
 
 // UnhideReview shows a hidden review again, under the rules of HideReview.
 func (s *ReviewService) UnhideReview(ctx context.Context, adminID, reviewID string, reason engagementv1.UnhideReviewReason, note string) error {
 	return s.moderate(ctx, adminID, reviewID, code(reason), note, auditx.ActionReviewUnhide, false, func(ctx context.Context, _ string) error {
-		_, err := s.repo.UnhideReview(ctx, reviewID)
-		return err
+		if _, err := s.repo.UnhideReview(ctx, reviewID); err != nil {
+			return err
+		}
+		s.movePictures(ctx, reviewID)
+		return nil
 	})
+}
+
+const pictureMoveTimeout = 2 * time.Second
+
+func (s *ReviewService) movePictures(ctx context.Context, reviewID string) {
+	moveCtx, cancel := context.WithTimeout(ctx, pictureMoveTimeout)
+	defer cancel()
+	if err := s.pictures.Move(moveCtx, reviewID); err != nil {
+		s.logger.WarnContext(ctx, "move review pictures failed, the job repeats it", "review_id", reviewID, "err", err)
+	}
 }
 
 func (s *ReviewService) moderate(ctx context.Context, adminID, reviewID, reasonCode, note, action string, hide bool, change func(ctx context.Context, note string) error) error {

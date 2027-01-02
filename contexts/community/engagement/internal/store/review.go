@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,6 +26,9 @@ var ErrReviewNotFound = errors.New("review not found")
 // ErrDuplicateReview is returned when a verified review already exists for the
 // same (order, listing).
 var ErrDuplicateReview = errors.New("review already exists for this order and listing")
+
+// ErrPictureTaken is returned when another review already holds a picture key.
+var ErrPictureTaken = errors.New("another review holds the picture")
 
 // ErrReplyExists is returned for a second reply to a review.
 var ErrReplyExists = errors.New("review already has a reply")
@@ -51,6 +55,7 @@ type Review struct {
 	HideReasonCode   string
 	ReplyBody        string
 	ReplyAt          *time.Time
+	PictureLocation  string
 }
 
 type RatingBreakdown struct {
@@ -111,7 +116,7 @@ func NewPostgresReviewRepository(pool *pgxpool.Pool, ob *outbox.Store) *Postgres
 	return &PostgresReviewRepository{pool: pool, outbox: ob}
 }
 
-const reviewColumns = `id, listing_id, user_id, user_name, order_id, rating, comment, media_urls, helpful_count, verified_purchase, seller_id, created_at, hidden_at, hidden_by, hide_reason, hide_reason_code, COALESCE(reply_body, ''), reply_at`
+const reviewColumns = `id, listing_id, user_id, user_name, order_id, rating, comment, media_urls, helpful_count, verified_purchase, seller_id, created_at, hidden_at, hidden_by, hide_reason, hide_reason_code, COALESCE(reply_body, ''), reply_at, picture_location`
 
 const reviewTable = `reviews LEFT JOIN (SELECT review_id, body AS reply_body, created_at AS reply_at FROM review_replies) replies ON replies.review_id = reviews.id`
 
@@ -119,7 +124,7 @@ func scanReview(row pgx.Row, rev *Review) error {
 	return row.Scan(&rev.ID, &rev.ListingID, &rev.UserID, &rev.UserName, &rev.OrderID,
 		&rev.Rating, &rev.Comment, &rev.MediaURLs, &rev.HelpfulCount, &rev.VerifiedPurchase,
 		&rev.SellerID, &rev.CreatedAt, &rev.HiddenAt, &rev.HiddenBy, &rev.HideReason, &rev.HideReasonCode,
-		&rev.ReplyBody, &rev.ReplyAt)
+		&rev.ReplyBody, &rev.ReplyAt, &rev.PictureLocation)
 }
 
 func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Review) (Review, error) {
@@ -127,6 +132,7 @@ func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Revi
 		review.ID = uuid.NewString()
 	}
 	review.CreatedAt = time.Now()
+	review.PictureLocation = PicturesPublic
 	if review.MediaURLs == nil {
 		review.MediaURLs = []string{}
 	}
@@ -145,6 +151,9 @@ func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Revi
 				return ErrDuplicateReview
 			}
 			return fmt.Errorf("insert review: %w", err)
+		}
+		if err := claimPictures(ctx, tx, review.ID, review.MediaURLs); err != nil {
+			return err
 		}
 		// Seller comes from the verified order; else from our own seller_listings
 		// projection; empty when unknown. No review text travels in the fact.
@@ -263,6 +272,26 @@ func (r *PostgresReviewRepository) enqueueRatingChanged(ctx context.Context, tx 
 		ListingId: listingID, AverageRating: sum.AverageRating, ReviewCount: sum.ReviewCount,
 		ChangedAt: timestamppb.Now(),
 	})
+}
+
+func claimPictures(ctx context.Context, tx pgx.Tx, reviewID string, keys []string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	for _, key := range slices.Sorted(slices.Values(keys)) {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, "review_picture:"+key); err != nil {
+			return fmt.Errorf("lock review picture: %w", err)
+		}
+	}
+	var taken bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reviews WHERE media_urls && $2 AND id <> $1)`,
+		reviewID, keys).Scan(&taken); err != nil {
+		return fmt.Errorf("look for the holder of a review picture: %w", err)
+	}
+	if taken {
+		return ErrPictureTaken
+	}
+	return nil
 }
 
 func lockListingRating(ctx context.Context, tx pgx.Tx, listingID string) error {

@@ -19,6 +19,7 @@ const (
 	MaxOpenPictureUploads = 30
 	PictureUploadTTL      = 10 * time.Minute
 	EvidenceLinkTTL       = 5 * time.Minute
+	HiddenPictureLinkTTL  = 5 * time.Minute
 	PictureAttachWindow   = 30 * time.Minute
 	PictureSweepAfter     = time.Hour
 	pictureSweepBatch     = 100
@@ -44,11 +45,12 @@ type Pictures struct {
 	repo     store.UploadRepository
 	review   objects.Store
 	evidence objects.Store
+	hidden   objects.Store
 	now      func() time.Time
 }
 
-func NewPictures(repo store.UploadRepository, review, evidence objects.Store) *Pictures {
-	return &Pictures{repo: repo, review: review, evidence: evidence, now: time.Now}
+func NewPictures(repo store.UploadRepository, review, evidence, hidden objects.Store) *Pictures {
+	return &Pictures{repo: repo, review: review, evidence: evidence, hidden: hidden, now: time.Now}
 }
 
 var pictureExtensions = map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
@@ -133,24 +135,39 @@ func (p *Pictures) Check(ctx context.Context, userID, purpose string, keys []str
 	return nil
 }
 
-func (p *Pictures) ReviewLinks(keys []string) []string {
-	if p == nil || len(keys) == 0 {
+func (p *Pictures) ReviewLinks(r store.Review) []string {
+	if p == nil || len(r.MediaURLs) == 0 ||
+		(r.PictureLocation != store.PicturesPublic && r.PictureLocation != store.PicturesClearing) {
 		return nil
 	}
-	out := make([]string, len(keys))
-	for i, key := range keys {
+	out := make([]string, len(r.MediaURLs))
+	for i, key := range r.MediaURLs {
 		out[i] = p.review.PublicURL(key)
 	}
 	return out
 }
 
+func (p *Pictures) HiddenReviewLinks(ctx context.Context, r store.Review) ([]string, error) {
+	if p == nil || r.PictureLocation != store.PicturesPrivate {
+		return p.ReviewLinks(r), nil
+	}
+	return signedLinks(ctx, p.hidden, r.MediaURLs, HiddenPictureLinkTTL)
+}
+
 func (p *Pictures) EvidenceLinks(ctx context.Context, keys []string) ([]string, error) {
-	if p == nil || len(keys) == 0 {
+	if p == nil {
+		return nil, nil
+	}
+	return signedLinks(ctx, p.evidence, keys, EvidenceLinkTTL)
+}
+
+func signedLinks(ctx context.Context, bucket objects.Store, keys []string, ttl time.Duration) ([]string, error) {
+	if len(keys) == 0 {
 		return nil, nil
 	}
 	out := make([]string, len(keys))
 	for i, key := range keys {
-		url, err := p.evidence.PresignGet(ctx, key, EvidenceLinkTTL)
+		url, err := bucket.PresignGet(ctx, key, ttl)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", ErrPictureStorage, err)
 		}
@@ -172,6 +189,9 @@ func (p *Pictures) Sweep(ctx context.Context, now time.Time) (int, error) {
 		}
 		for _, up := range due {
 			after = up.Key
+			if up.Unsettled {
+				continue
+			}
 			if err := p.sweepOne(ctx, up); err != nil {
 				errs = append(errs, err)
 				continue
@@ -189,11 +209,24 @@ func (p *Pictures) sweepOne(ctx context.Context, up store.ExpiredUpload) error {
 		if err := p.bucket(up.Purpose).Delete(ctx, up.Key); err != nil {
 			return fmt.Errorf("delete abandoned picture: %w", err)
 		}
+	} else if up.PrivateReview != "" {
+		if err := p.deleteRefilled(ctx, up.PrivateReview, up.Key); err != nil {
+			return fmt.Errorf("delete picture of a hidden review: %w", err)
+		}
 	}
 	if err := p.repo.DeleteUpload(ctx, up.Key); err != nil {
 		return fmt.Errorf("forget picture upload: %w", err)
 	}
 	return nil
+}
+
+func (p *Pictures) deleteRefilled(ctx context.Context, reviewID, key string) error {
+	return p.repo.WithReviewPictures(ctx, reviewID, func(r store.ReviewPictures, _ func(string) error) error {
+		if r.Location != store.PicturesPrivate {
+			return nil
+		}
+		return p.review.Delete(ctx, key)
+	})
 }
 
 type UserEraser interface {
@@ -212,7 +245,7 @@ func (e pictureEraser) Erase(ctx context.Context, userID string) (int64, error) 
 	if err != nil {
 		return 0, fmt.Errorf("pictures to erase: %w", err)
 	}
-	for bucket, keys := range map[objects.Store][]string{e.pictures.evidence: evidence, e.pictures.review: review} {
+	for bucket, keys := range map[objects.Store][]string{e.pictures.evidence: evidence, e.pictures.review: review, e.pictures.hidden: review} {
 		for _, key := range keys {
 			if err := bucket.Delete(ctx, key); err != nil {
 				return 0, fmt.Errorf("delete picture: %w", err)

@@ -19,12 +19,13 @@ type pictureWorld struct {
 	repo     *storetest.FakeUploadRepository
 	review   *objects.Fake
 	evidence *objects.Fake
+	hidden   *objects.Fake
 	pictures *engagement.Pictures
 }
 
 func newPictureWorld() pictureWorld {
-	w := pictureWorld{repo: storetest.NewFakeUploadRepository(), review: objects.NewFake("review-pictures"), evidence: objects.NewFake("dispute-evidence")}
-	w.pictures = engagement.NewPictures(w.repo, w.review, w.evidence)
+	w := pictureWorld{repo: storetest.NewFakeUploadRepository(), review: objects.NewFake("review-pictures"), evidence: objects.NewFake("dispute-evidence"), hidden: objects.NewFake("hidden-pictures")}
+	w.pictures = engagement.NewPictures(w.repo, w.review, w.evidence, w.hidden)
 	return w
 }
 

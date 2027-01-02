@@ -21,12 +21,12 @@
 
 ### Requirement: Only an own uploaded key is accepted
 
-`CreateReview` and `CreateDispute` SHALL accept at most 5 keys, each given to the caller for that purpose, whose object exists with the type and size asked for, no later than 30 minutes after the address expired.
+`CreateReview` and `CreateDispute` SHALL accept at most 5 keys, each given to the caller for that purpose and, for a review, held by no other review, whose object exists with the type and size asked for, no later than 30 minutes after the address expired.
 
 #### Scenario: Picture uploads: A key needs its owner, purpose and object
-- **WHEN** a key is sent by another user, for another purpose, without an object or with an object that differs
+- **WHEN** a key is sent by another user, for another purpose, without an object, with an object that differs or, for a review, when another review holds it
 - **THEN** it is refused with its reason, and no money is held for a dispute
-- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/pictures_test.go` `TestAKeyIsAcceptedOnlyFromItsOwnerForItsPurposeOnceTheObjectIsThere`, `contexts/community/engagement/internal/rpc/pictures_test.go` `TestADisputeTakesOnlyTheCallersEvidenceAndHoldsNoMoneyOtherwise`
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/pictures_test.go` `TestAKeyIsAcceptedOnlyFromItsOwnerForItsPurposeOnceTheObjectIsThere`, `contexts/community/engagement/internal/rpc/pictures_test.go` `TestADisputeTakesOnlyTheCallersEvidenceAndHoldsNoMoneyOtherwise`, `contexts/community/engagement/internal/rpc/pictures_hidden_test.go` `TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks`, `contexts/community/engagement/internal/store/picture_moves_pg_test.go` `TestOneOfTwoReviewsThatTakeAKeyAtOnceGetsIt`, `contexts/community/engagement/internal/store/picture_moves_pg_test.go` `TestTheHoldersOfAPictureAreFoundThroughTheIndex`
 
 #### Scenario: Picture uploads: A late key is refused
 - **WHEN** a key is sent more than 30 minutes after its address expired
@@ -44,10 +44,10 @@ A periodic sweep SHALL delete the object and then the grant of every address tha
 
 ### Requirement: Pictures are read by their bucket rules
 
-Review pictures SHALL be readable by object with no listing of the bucket. Dispute evidence SHALL be private and read through signed links by the claimant and `dispute.view`, never by the seller.
+Pictures of shown reviews SHALL be readable by object with no listing of the bucket; those of hidden reviews SHALL be private. Dispute evidence SHALL be private and read through signed links by the claimant and `dispute.view`, never by the seller.
 
 #### Scenario: Picture uploads: A review shows its pictures
-- **WHEN** a review with pictures is read
+- **WHEN** a review whose pictures are public is read
 - **THEN** it carries the public address of each key
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/pictures_test.go` `TestAReviewCarriesThePublicAddressOfItsPictures`
 
@@ -58,14 +58,38 @@ Review pictures SHALL be readable by object with no listing of the bucket. Dispu
 
 #### Scenario: Picture uploads: Review pictures are read by object and evidence is private
 - **WHEN** the policies of compose and of the cluster are read
-- **THEN** review-pictures allows only s3:GetObject and no listing, and dispute-evidence is encrypted and not readable without a signed link
+- **THEN** review-pictures allows only s3:GetObject and no listing, and dispute-evidence and hidden-pictures are encrypted and not readable without a signed link
 - **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_review_pictures_are_read_by_object_and_evidence_is_private`
+
+### Requirement: Pictures of a hidden review are private
+
+Hiding a review SHALL move its pictures to a private, encrypted bucket and showing it SHALL move them back. The database SHALL decide where they belong and keep where they are, a move that fails SHALL NOT undo the decision, and no step SHALL delete the only copy.
+
+#### Scenario: Picture uploads: Hiding a review moves its pictures
+- **WHEN** a review with pictures is hidden, and later shown again
+- **THEN** each object is copied to the private bucket and the public one is deleted before the review is recorded as private, and showing copies back before the private one is deleted
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestHidingAReviewMovesItsPicturesAndShowingMovesThemBack`, `contexts/community/engagement/internal/objects/minio_test.go` `TestCopyAsksTheStoreToCopyFromTheOtherBucket`
+
+#### Scenario: Picture uploads: A move that stops is finished
+- **WHEN** the store fails at any step of a move, or the decision of staff turns round before it ends
+- **THEN** the hide or show stays, a copy of each object is kept, the review stays marked as unfinished and a job that runs every minute finishes the move; a missing bucket is a fault and not a missing picture; a hide or show waits at most 2 seconds for the store; two moves of one review do not run at once
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestAMoveThatFailsAtAnyStepKeepsACopyAndIsRepeated`, `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestTheJobMovesEveryReviewWhosePicturesAreElsewhere`, `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestAMissingDestinationBucketKeepsTheOnlyCopy`, `contexts/community/engagement/internal/objects/minio_test.go` `TestCopyAsksTheStoreToCopyFromTheOtherBucket`, `contexts/community/engagement/internal/rpc/pictures_hidden_test.go` `TestAStoreThatDoesNotAnswerDoesNotHoldUpAHide`, `contexts/community/engagement/internal/store/picture_moves_pg_test.go` `TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer`
+
+#### Scenario: Picture uploads: A new upload does not replace a hidden picture
+- **WHEN** the owner writes the public key again with an address that still lives, after the review was hidden
+- **THEN** the private original is not overwritten, showing restores it, and the sweep of the expired grant deletes the new public object; a grant whose review is not moved yet is kept
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestAPrivateCopyIsNotOverwrittenByANewUploadUnderItsKey`, `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestTheSweepDeletesANewUploadUnderTheKeyOfAPrivatePicture`
+
+#### Scenario: Picture uploads: Staff read hidden pictures through signed links
+- **WHEN** ListHiddenReviews and ListReviews are read around a hide and a show
+- **THEN** staff get signed links of 5 minutes for private pictures and none while the move is not finished, a shown review carries no link until its pictures are public, and no signed link is logged
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/pictures_hidden_test.go` `TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks`
 
 ### Requirement: Erasure removes pictures
 
-Erasing an account SHALL delete the objects whose keys it empties and its uploads that no review holds, and SHALL keep their grants without the user id for the sweep.
+Erasing an account SHALL delete the objects whose keys it empties and its uploads that no review holds, in every bucket that can hold them, and SHALL keep their grants without the user id for the sweep.
 
 #### Scenario: Picture uploads: Erasure deletes the objects
 - **WHEN** an account that uploaded pictures is erased
 - **THEN** its evidence and unused uploads are deleted before the keys are emptied and pictures of reviews stay, a grant that is live at erasure is still swept, and when a deletion fails nothing is emptied and the event is retried
-- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/pictures_test.go` `TestErasingAnAccountDeletesItsObjectsBeforeItsKeys`, `contexts/community/engagement/internal/store/uploads_pg_test.go` `TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure`
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/pictures_test.go` `TestErasingAnAccountDeletesItsObjectsBeforeItsKeys`, `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestErasureDeletesAnUnusedReviewPictureFromBothBuckets`, `contexts/community/engagement/internal/store/uploads_pg_test.go` `TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure`

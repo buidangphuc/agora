@@ -153,6 +153,10 @@ class StoresChart(unittest.TestCase):
                 self.assertIn("mc mb --ignore-existing local/dispute-evidence", lines)
                 self.assertEqual([line for line in lines if "dispute-evidence" in line and not line.startswith("mc mb")],
                                  ["mc anonymous set none local/dispute-evidence", "mc encrypt set sse-s3 local/dispute-evidence"])
+                self.assertIn("mc mb --ignore-existing local/hidden-pictures", lines)
+                self.assertEqual([line for line in lines if "hidden-pictures" in line and not line.startswith("mc mb")],
+                                 ["mc anonymous set none local/hidden-pictures",
+                                  "mc encrypt set sse-s3 local/hidden-pictures"])
 
 
 if __name__ == "__main__":

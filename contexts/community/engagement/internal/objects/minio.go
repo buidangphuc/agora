@@ -1,12 +1,14 @@
 package objects
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"sort"
@@ -111,10 +113,39 @@ func (m *Minio) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
-func (m *Minio) do(ctx context.Context, method, path string, q url.Values) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, method, m.presign(m.scheme, m.host, method, path, q, nil, time.Minute), nil)
+func (m *Minio) Name() string { return m.bucket }
+
+func (m *Minio) Copy(ctx context.Context, from Store, key string) error {
+	resp, err := m.do(ctx, http.MethodPut, "/"+m.bucket+"/"+escapeKey(key), map[string]string{
+		"x-amz-copy-source": "/" + from.Name() + "/" + escapeKey(key),
+	})
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+	if err != nil {
+		return fmt.Errorf("copy object into %s: %w", m.bucket, err)
+	}
+	switch {
+	case resp.StatusCode == http.StatusNotFound && bytes.Contains(body, []byte("<Code>NoSuchKey</Code>")):
+		return ErrNotFound
+	case resp.StatusCode/100 != 2:
+		return fmt.Errorf("copy object into %s: status %d", m.bucket, resp.StatusCode)
+	}
+	if !bytes.Contains(body, []byte("<CopyObjectResult")) {
+		return fmt.Errorf("copy object into %s: no result in the answer", m.bucket)
+	}
+	return nil
+}
+
+func (m *Minio) do(ctx context.Context, method, path string, headers map[string]string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, m.presign(m.scheme, m.host, method, path, nil, headers, time.Minute), nil)
 	if err != nil {
 		return nil, unsigned(method, m.bucket, err)
+	}
+	for name, value := range headers {
+		req.Header.Set(name, value)
 	}
 	resp, err := m.http.Do(req)
 	if err != nil {

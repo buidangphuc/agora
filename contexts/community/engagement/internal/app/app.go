@@ -35,6 +35,7 @@ const (
 	publishedRetention = 7 * 24 * time.Hour
 	purgeInterval      = time.Hour
 	pictureSweepEvery  = 10 * time.Minute
+	pictureMoveEvery   = time.Minute
 	closeGrace         = 2 * time.Second
 )
 
@@ -135,7 +136,11 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 	if err != nil {
 		return fmt.Errorf("storage: %w", err)
 	}
-	pictures := engagement.NewPictures(repo, reviewPictures, evidencePictures)
+	hiddenPictures, err := objects.NewMinio(s.Storage, s.Storage.HiddenReviewBucket)
+	if err != nil {
+		return fmt.Errorf("storage: %w", err)
+	}
+	pictures := engagement.NewPictures(repo, reviewPictures, evidencePictures, hiddenPictures)
 	h, err := rpc.NewHandler(
 		repo,
 		engagement.NewReviewService(store.NewPostgresReviewRepository(pool, outStore), orderClient, gate, logger).WithPictures(pictures),
@@ -204,6 +209,17 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		return err
 	}
 
+	pictureMover, err := lifecycle.Every(pictureMoveEvery, func(ctx context.Context) error {
+		n, err := pictures.MoveDue(ctx)
+		if n > 0 {
+			logger.InfoContext(ctx, "review pictures moved", "reviews", n)
+		}
+		return err
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
 	var fp *kafkax.Fingerprinter
 	if s.LogKeyFP.Secret != "" {
 		if fp, err = kafkax.NewFingerprinter(s.LogKeyFP.Secret); err != nil {
@@ -246,5 +262,5 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweeper, pictureSweeper, consumer, erasureConsumer))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweeper, pictureSweeper, pictureMover, consumer, erasureConsumer))
 }

@@ -34,7 +34,7 @@ func uploadedPictures(t *testing.T, user, purpose string, keys ...string) *engag
 		}
 		bucket.Put(key, "image/jpeg", 10)
 	}
-	return engagement.NewPictures(repo, review, evidence)
+	return engagement.NewPictures(repo, review, evidence, objects.NewFake("hidden-pictures"))
 }
 
 func TestCreatePictureUploadAnswersAnAddressOrSaysWhy(t *testing.T) {

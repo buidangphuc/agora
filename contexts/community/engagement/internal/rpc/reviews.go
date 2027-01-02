@@ -235,8 +235,12 @@ func (h *Handler) ListHiddenReviews(
 	}
 	hidden := make([]*engagementv1.HiddenReview, 0, len(revs))
 	for _, r := range revs {
+		wire, err := h.hiddenReviewMessage(ctx, r)
+		if err != nil {
+			return nil, err
+		}
 		hidden = append(hidden, &engagementv1.HiddenReview{
-			Review: h.reviewMessage(r), HiddenAt: timestamppb.New(*r.HiddenAt), Reason: r.HideReason,
+			Review: wire, HiddenAt: timestamppb.New(*r.HiddenAt), Reason: r.HideReason,
 			ReasonCode: wireStatus[engagementv1.HideReviewReason](r.HideReasonCode),
 		})
 	}

@@ -29,9 +29,11 @@ type Upload struct {
 }
 
 type ExpiredUpload struct {
-	Key      string
-	Purpose  string
-	Attached bool
+	Key           string
+	Purpose       string
+	Attached      bool
+	Unsettled     bool
+	PrivateReview string
 }
 
 type UploadRepository interface {
@@ -40,6 +42,8 @@ type UploadRepository interface {
 	PicturesToErase(ctx context.Context, userID string) (evidence, review []string, err error)
 	ExpiredUploads(ctx context.Context, before time.Time, afterKey string, limit int) ([]ExpiredUpload, error)
 	DeleteUpload(ctx context.Context, key string) error
+	WithReviewPictures(ctx context.Context, reviewID string, move func(ReviewPictures, func(location string) error) error) error
+	UnsettledReviewPictures(ctx context.Context, afterID string, limit int) ([]string, error)
 }
 
 func (r *PostgresRepository) CreateUpload(ctx context.Context, u Upload, limit int) error {
@@ -101,8 +105,11 @@ func (r *PostgresRepository) PicturesToErase(ctx context.Context, userID string)
 
 func (r *PostgresRepository) ExpiredUploads(ctx context.Context, before time.Time, afterKey string, limit int) ([]ExpiredUpload, error) {
 	rows, err := r.pool.Query(ctx, `SELECT object_key, purpose,
-			EXISTS (SELECT 1 FROM reviews WHERE u.object_key = ANY(media_urls))
-			OR EXISTS (SELECT 1 FROM disputes WHERE u.object_key = ANY(evidence_urls))
+			EXISTS (SELECT 1 FROM reviews WHERE media_urls @> ARRAY[u.object_key::text])
+			OR EXISTS (SELECT 1 FROM disputes WHERE u.object_key = ANY(evidence_urls)),
+			EXISTS (SELECT 1 FROM reviews WHERE media_urls @> ARRAY[u.object_key::text] AND `+unsettledPictures+`),
+			COALESCE((SELECT CASE WHEN bool_and(picture_location = 'PRIVATE') THEN min(id) END
+				FROM reviews WHERE media_urls @> ARRAY[u.object_key::text]), '')
 		FROM picture_uploads u WHERE expires_at < $1 AND object_key > $2 ORDER BY object_key LIMIT $3`, before, afterKey, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list expired picture uploads: %w", err)

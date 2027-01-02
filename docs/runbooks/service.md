@@ -29,6 +29,13 @@ No pod at all in `agora-<env>`: the environment is off. `envs/<env>/state.yaml` 
    `search` has a second Deployment, `search-indexer`: when new listings are not found, look at that one.
 4. Recent change? `kubectl -n argocd get application dev-$SVC -o wide`, and the history of the release file in `ci/gitops`.
 
+## Pictures of a hidden review
+
+A hidden review keeps its pictures in the private bucket `hidden-pictures`. A move that fails leaves the hide or show in place: `engagement` logs
+`move review pictures failed, the job repeats it` with the `review_id`, and a job repeats it every minute until the object store answers. Until then
+`reviews.picture_location` is `MOVING`: a hidden review can still be read at its public address, and a shown one carries no picture. `CLEARING`
+means the pictures are public again and only the private copies are left to delete. Repair `minio` and its buckets; do not move objects or change the column by hand.
+
 ## Find one request or one order in the logs
 
 Local stack only, with the profile `observability`: open Grafana (`http://localhost:3003`), Explore, data source `Loki`. The lines of the last 24 hours
