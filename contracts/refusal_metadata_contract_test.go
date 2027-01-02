@@ -18,7 +18,12 @@ var metadataWithoutAnchor = map[string][]string{
 	"catalog/listing/internal/rpc.withDetail sku": {"SKU_TAKEN"},
 }
 
-var passedThrough = map[string]bool{}
+var passedThrough = map[string]bool{
+	"catalog/listing/internal/listing.limitError": true,
+	"shop/shop/internal/rpc.refusal":              true,
+	"ai/eval/internal/rpc.refuse":                 true,
+	"identity/identity/internal/rpc.backoffRule":  true,
+}
 
 var pythonMetadata = regexp.MustCompile(`ErrorInfo\(\s*reason=([A-Z_]+),\s*domain=\w+,\s*metadata=\{([^}]*)\}`)
 
@@ -132,6 +137,19 @@ func (s *metadataScan) keys(pkg sourcePackage, file *ast.File, fn ast.Node, e as
 		})
 	}
 	return out
+}
+
+func (s *metadataScan) read(pkg sourcePackage, file *ast.File, name string, decl ast.Node, e ast.Expr) set {
+	if id, ok := e.(*ast.Ident); ok && id.Name == "nil" {
+		return set{}
+	}
+	keys := s.keys(pkg, file, decl, e)
+	lit, literal := e.(*ast.CompositeLit)
+	if keys[""] || len(keys) == 0 && !(literal && len(lit.Elts) == 0) {
+		s.opaque.add(pkg.dir + "." + name)
+		delete(keys, "")
+	}
+	return keys
 }
 
 func into(m map[string]set, at string, values set) {
@@ -281,12 +299,18 @@ func (s *metadataScan) sites(pkg sourcePackage, file *ast.File, name string, dec
 				for sentinel := range guarded[n] {
 					into(s.links, sentinel, set{reason: true})
 				}
-				if f["Metadata"] != nil && s.reasons[reason] {
-					into(s.facts, reason, s.keys(pkg, file, decl, f["Metadata"]))
+				if f["Metadata"] != nil {
+					keys := s.read(pkg, file, name, decl, f["Metadata"])
+					if s.reasons[reason] {
+						into(s.facts, reason, keys)
+					}
 				}
 			}
 			if f["Cause"] != nil && f["Facts"] != nil {
-				attach(node, f["Cause"], s.keys(pkg, file, decl, f["Facts"]))
+				attach(node, f["Cause"], s.read(pkg, file, name, decl, f["Facts"]))
+			}
+			if f["Err"] != nil && f["Meta"] != nil {
+				attach(node, f["Err"], s.read(pkg, file, name, decl, f["Meta"]))
 			}
 		case *ast.CallExpr:
 			called := calledName(file, node)
@@ -304,9 +328,19 @@ func (s *metadataScan) sites(pkg sourcePackage, file *ast.File, name string, dec
 				}
 			}
 			maps.Copy(keys, s.writers[called])
+			if local, ok := node.Fun.(*ast.Ident); ok && passedThrough[strings.TrimPrefix(pkg.dir, "../contexts/")+"."+local.Name] {
+				last := node.Args[len(node.Args)-1]
+				if local.Name == "limitError" {
+					if s.text(pkg, node.Args[1]) == "" {
+						s.opaque.add(pkg.dir + "." + name)
+					}
+				} else {
+					s.read(pkg, file, name, decl, last)
+				}
+			}
 			switch {
 			case called == "refusal.With":
-				attach(node, node.Args[0], s.keys(pkg, file, decl, node.Args[1]))
+				attach(node, node.Args[0], s.read(pkg, file, name, decl, node.Args[1]))
 			case strings.HasSuffix(called, ".limitError"):
 				if key := s.text(pkg, node.Args[1]); key != "" {
 					attach(node, node.Args[0], set{key: true})
