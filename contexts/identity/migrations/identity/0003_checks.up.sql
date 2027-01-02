@@ -4,11 +4,15 @@ UPDATE users SET status_reason = 'other'
 WHERE status_reason NOT IN ('policy_violation', 'fraud', 'counterfeit', 'abuse', 'scam', 'spam', 'other', 'employment_ended', 'employment_restored', 'suspension_expired');
 UPDATE users SET display_name = left(display_name, 100) WHERE char_length(display_name) > 100;
 
-UPDATE user_addresses SET phone = regexp_replace(phone, '[ .()-]', '', 'g');
-UPDATE user_addresses SET phone = regexp_replace(phone, '^(\+84|0084|84|0)([0-9]{9})$', '+84\2');
+UPDATE user_addresses SET phone = regexp_replace(phone, '[ .()-]', '', 'g')
+WHERE phone ~ '[ .()-]';
+UPDATE user_addresses SET phone = regexp_replace(phone, '^(\+84|0084|84|0)([0-9]{9})$', '+84\2')
+WHERE phone ~ '^(0084|84|0)[0-9]{9}$';
 UPDATE user_addresses SET
     recipient_name = btrim(left(btrim(regexp_replace(recipient_name, '[[:cntrl:]]', ' ', 'g')), 80)),
-    street = btrim(left(btrim(regexp_replace(street, '[[:cntrl:]]', ' ', 'g')), 200));
+    street = btrim(left(btrim(regexp_replace(street, '[[:cntrl:]]', ' ', 'g')), 200))
+WHERE recipient_name <> btrim(left(btrim(regexp_replace(recipient_name, '[[:cntrl:]]', ' ', 'g')), 80))
+   OR street <> btrim(left(btrim(regexp_replace(street, '[[:cntrl:]]', ' ', 'g')), 200));
 DELETE FROM user_addresses WHERE phone !~ '^\+84[35789][0-9]{8}$' OR recipient_name = '' OR street = '';
 
 DELETE FROM consents
