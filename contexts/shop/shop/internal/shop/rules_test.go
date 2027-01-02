@@ -92,8 +92,8 @@ func TestTheRulesOfAShop(t *testing.T) {
 		t.Errorf("long tagline = %v", err)
 	}
 	for _, r := range []string{"", "  ", strings.Repeat("a", 501)} {
-		if _, err := shop.SuspendReason(r); !errors.Is(err, shop.ErrInvalid) {
-			t.Errorf("SuspendReason(%d chars) = %v, want ErrInvalid", len(r), err)
+		if _, err := shop.Suspension(shop.SuspendOther, r); !errors.Is(err, shop.ErrInvalid) {
+			t.Errorf("Suspension(%d chars) = %v, want ErrInvalid", len(r), err)
 		}
 	}
 	if err := shop.CheckBannerKey(id, id+"/a.png"); err != nil {

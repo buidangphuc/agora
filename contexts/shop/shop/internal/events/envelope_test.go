@@ -42,7 +42,9 @@ func TestEveryChangeIsAnnouncedOnce(t *testing.T) {
 		func(x *shop.Shop) { x.Tagline = "Sách hay" },
 		func(x *shop.Shop) { x.ClosedByOwner = true },
 		func(x *shop.Shop) { x.ClosedByOwner = true },
-		func(x *shop.Shop) { x.Suspended, x.SuspendReason = true, "hàng giả" },
+		func(x *shop.Shop) {
+			x.Suspended, x.SuspendCode, x.SuspendReason = true, shop.SuspendOther, "hàng giả"
+		},
 	} {
 		if _, err := s.Change(ctx, v.ID, func(x *shop.Shop) error { change(x); return nil }); err != nil {
 			t.Fatal(err)

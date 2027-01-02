@@ -21,8 +21,8 @@ func TestTheStaffListUsesItsIndexes(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO shops (shop_id, owner_id, name, slug, closed_by_owner, suspended, province_code, ward_code, version, created_at, updated_at)
-		SELECT 'id-' || i, 'owner-' || i, 'Cua hang ' || i, 'slug-' || i, i % 3 = 0, i % 5 = 0, 1, '00004', 1,
+		INSERT INTO shops (shop_id, owner_id, name, slug, closed_by_owner, suspended, suspend_reason_code, province_code, ward_code, version, created_at, updated_at)
+		SELECT 'id-' || i, 'owner-' || i, 'Cua hang ' || i, 'slug-' || i, i % 3 = 0, i % 5 = 0, CASE WHEN i % 5 = 0 THEN 'fraud' ELSE '' END, 1, '00004', 1,
 			now() - i * interval '1 second', now()
 		FROM generate_series(1, 3000) AS i`); err != nil {
 		t.Fatal(err)

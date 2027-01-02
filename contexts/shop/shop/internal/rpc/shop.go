@@ -34,21 +34,51 @@ const (
 	batchLimit      = 100
 	defaultPageSize = 20
 	maxPageSize     = 100
-	maxImageBytes   = 10 << 20
 
 	characterNotInRepertoire = "22021"
 )
+
+const refusalDomain = "shop"
 
 var imageExtensions = map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 var errTable = mustErrorTable()
 
+func refusal(target error, code codes.Code, reason string, metadata map[string]string) grpcx.Rule {
+	return grpcx.Rule{Target: target, Code: code, Reason: reason, Domain: refusalDomain, Metadata: metadata}
+}
+
 func mustErrorTable() grpcx.ErrorTable {
+	var (
+		name    = map[string]string{"min": "1", "max": strconv.Itoa(shop.MaxName)}
+		tagline = map[string]string{"max": strconv.Itoa(shop.MaxTagline)}
+		slug    = map[string]string{"min": strconv.Itoa(shop.MinSlug), "max": strconv.Itoa(shop.MaxSlug)}
+		note    = map[string]string{"max": strconv.Itoa(shop.MaxSuspendNote)}
+		banner  = map[string]string{"max_bytes": strconv.Itoa(shop.MaxBannerBytes)}
+	)
 	t, err := grpcx.NewErrorTable(
 		grpcx.Rule{Target: store.ErrNotFound, Code: codes.NotFound},
-		grpcx.Rule{Target: store.ErrSlugTaken, Code: codes.AlreadyExists},
-		grpcx.Rule{Target: store.ErrVersion, Code: codes.Aborted},
 		grpcx.Rule{Target: store.ErrOwnerErased, Code: codes.PermissionDenied},
+		refusal(store.ErrSlugTaken, codes.AlreadyExists, "SLUG_TAKEN", nil),
+		refusal(store.ErrVersion, codes.Aborted, "SHOP_CHANGED", nil),
+		refusal(shop.ErrNameLength, codes.InvalidArgument, "SHOP_NAME_LENGTH", name),
+		refusal(shop.ErrNameCharacters, codes.InvalidArgument, "SHOP_NAME_CHARACTERS", nil),
+		refusal(shop.ErrNameRefused, codes.InvalidArgument, "SHOP_NAME_REFUSED", nil),
+		refusal(shop.ErrTaglineLength, codes.InvalidArgument, "SHOP_TAGLINE_LENGTH", tagline),
+		refusal(shop.ErrTaglineCharacters, codes.InvalidArgument, "SHOP_TAGLINE_CHARACTERS", nil),
+		refusal(shop.ErrTaglineRefused, codes.InvalidArgument, "SHOP_TAGLINE_REFUSED", nil),
+		refusal(shop.ErrSlugForm, codes.InvalidArgument, "SLUG_INVALID", slug),
+		refusal(shop.ErrSlugLikeID, codes.InvalidArgument, "SLUG_LIKE_ID", nil),
+		refusal(shop.ErrSlugReserved, codes.InvalidArgument, "SLUG_RESERVED", nil),
+		refusal(shop.ErrProvinceUnknown, codes.InvalidArgument, "PROVINCE_UNKNOWN", nil),
+		refusal(shop.ErrWardNotInProvince, codes.InvalidArgument, "WARD_NOT_IN_PROVINCE", nil),
+		refusal(shop.ErrBannerNotOfShop, codes.InvalidArgument, "BANNER_NOT_OF_SHOP", nil),
+		refusal(shop.ErrBannerType, codes.InvalidArgument, "BANNER_TYPE", nil),
+		refusal(shop.ErrBannerSize, codes.InvalidArgument, "BANNER_SIZE", banner),
+		refusal(shop.ErrSuspendCodeRequired, codes.InvalidArgument, "SUSPEND_REASON_REQUIRED", nil),
+		refusal(shop.ErrSuspendNoteRequired, codes.InvalidArgument, "SUSPEND_NOTE_REQUIRED", nil),
+		refusal(shop.ErrSuspendNoteLength, codes.InvalidArgument, "SUSPEND_NOTE_LENGTH", note),
+		refusal(shop.ErrSuspendNoteCharacters, codes.InvalidArgument, "SUSPEND_NOTE_CHARACTERS", nil),
 	)
 	if err != nil {
 		panic(err)
@@ -69,9 +99,6 @@ func NewHandler(s *store.Postgres, o objects.Store, audit auditx.Writer, logger 
 }
 
 func (h *Handler) fail(ctx context.Context, err error) error {
-	if errors.Is(err, shop.ErrInvalid) {
-		return status.Error(codes.InvalidArgument, err.Error())
-	}
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == characterNotInRepertoire {
 		return status.Error(codes.InvalidArgument, "a text must not contain the NUL character")
@@ -223,8 +250,11 @@ func (h *Handler) GetShopImageUploadUrl(ctx context.Context, req *shopv1.GetShop
 		return nil, errNotAllowed
 	}
 	ext, known := imageExtensions[req.GetContentType()]
-	if size := req.GetSizeBytes(); !known || size < 1 || size > maxImageBytes {
-		return nil, status.Error(codes.InvalidArgument, "a banner is a JPEG, PNG or WebP image of at most 10 MiB")
+	if !known {
+		return nil, h.fail(ctx, shop.ErrBannerType)
+	}
+	if size := req.GetSizeBytes(); size < 1 || size > shop.MaxBannerBytes {
+		return nil, h.fail(ctx, shop.ErrBannerSize)
 	}
 	res := &shopv1.GetShopImageUploadUrlResponse{ImageKey: s.ID + "/" + uuid.NewString() + ext}
 	err = h.store.WithLiveOwner(ctx, s.OwnerID, func(ctx context.Context) error {
@@ -349,19 +379,39 @@ func (h *Handler) ListShopsForStaff(ctx context.Context, req *shopv1.ListShopsFo
 	return res, nil
 }
 
+var suspendCodes = map[shopv1.ShopSuspensionReason]shop.SuspendCode{
+	shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_PROHIBITED_GOODS:    shop.SuspendProhibitedGoods,
+	shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_COUNTERFEIT:         shop.SuspendCounterfeit,
+	shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_FRAUD:               shop.SuspendFraud,
+	shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_UNDELIVERED_ORDERS:  shop.SuspendUndeliveredOrders,
+	shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_COMPLAINTS:          shop.SuspendComplaints,
+	shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_IDENTITY_UNVERIFIED: shop.SuspendIdentityUnverified,
+	shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_OTHER:               shop.SuspendOther,
+}
+
+func suspendCodeMessage(code shop.SuspendCode) shopv1.ShopSuspensionReason {
+	for k, v := range suspendCodes {
+		if v == code {
+			return k
+		}
+	}
+	return shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_UNSPECIFIED
+}
+
 func (h *Handler) SetShopSuspension(ctx context.Context, req *shopv1.SetShopSuspensionRequest) (*shopv1.SetShopSuspensionResponse, error) {
 	p, err := requireUser(ctx, staffperm.ShopSuspend)
 	if err != nil {
 		return nil, err
 	}
-	reason := ""
+	code, reason := shop.SuspendCode(""), ""
 	if req.GetSuspended() {
-		if reason, err = shop.SuspendReason(req.GetReason()); err != nil {
+		code = suspendCodes[req.GetReasonCode()]
+		if reason, err = shop.Suspension(code, req.GetReason()); err != nil {
 			return nil, h.fail(ctx, err)
 		}
 	}
 	s, err := h.store.Change(ctx, req.GetShopId(), func(s *shop.Shop) error {
-		s.Suspended, s.SuspendReason = req.GetSuspended(), reason
+		s.Suspended, s.SuspendCode, s.SuspendReason = req.GetSuspended(), code, reason
 		return h.gate.Do(ctx, auditx.Event{
 			ActorID:    p.ID,
 			Action:     auditx.ActionShopSetSuspension,
@@ -369,6 +419,7 @@ func (h *Handler) SetShopSuspension(ctx context.Context, req *shopv1.SetShopSusp
 			TargetID:   s.ID,
 			Metadata: map[string]string{
 				"suspended":     strconv.FormatBool(req.GetSuspended()),
+				"reason_code":   string(code),
 				"reason_length": strconv.Itoa(utf8.RuneCountInString(reason)),
 			},
 		}, func(context.Context) error { return nil })

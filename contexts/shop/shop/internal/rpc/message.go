@@ -44,6 +44,7 @@ func (h *Handler) message(p auth.Principal, s shop.Shop) *shopv1.Shop {
 		m.WardCode = s.WardCode
 		if s.Suspended {
 			m.SuspendReason = s.SuspendReason
+			m.SuspendReasonCode = suspendCodeMessage(s.SuspendCode)
 		}
 	}
 	return m

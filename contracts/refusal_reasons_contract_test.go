@@ -232,6 +232,7 @@ var refusingServices = map[string]string{
 	"payment":            "../contexts/payment/payment",
 	"promotion.platform": "../contexts/growth/promotion",
 	"referral":           "../contexts/growth/referral",
+	"shop":               "../contexts/shop/shop",
 	"verification":       "../contexts/identity/verification",
 }
 
