@@ -822,6 +822,60 @@ features:
         - "apps/admin/src/app/failedReads.test.tsx::keeps its one title"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
+  - id: admin.lists-one-page
+    title: "Admin lists: One page has no pager"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One page has no pager (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a list has no other page"
+      - "Then it is drawn without a pager"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::offers no pager without another page"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-one-order
+    title: "Admin lists: One order marks no filter"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One order marks no filter (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the refunds are narrowed to one order"
+      - "Then a status filter is not marked"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::marks no status filter"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-unknown-state
+    title: "Admin lists: An unknown state is not done"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: An unknown state is not done (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an account has a state the app does not know"
+      - "Then the tag is not drawn as done"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::does not tag an unknown account state as done"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.lists-go-back
     title: "Admin lists: A later page leads back"
     persona: admin

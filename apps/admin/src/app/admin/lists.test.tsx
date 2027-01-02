@@ -162,6 +162,13 @@ describe("a list can go back", () => {
   });
 });
 
+describe("a list with one page", () => {
+  it("offers no pager without another page", () => {
+    render(orders());
+    expect(screen.queryByRole("navigation", { name: "Phân trang" })).toBeNull();
+  });
+});
+
 describe("the chosen filter is visible", () => {
   it.each([
     ["returns", returns(), "Trạng thái trả hàng", "Chờ duyệt"],
@@ -178,6 +185,14 @@ describe("the chosen filter is visible", () => {
     expect(chosen).toHaveLength(1);
     const other = links.find((a) => a !== chosen[0]) as HTMLElement;
     expect(chosen[0]?.className).not.toBe(other.className);
+  });
+});
+
+describe("a list narrowed to one order", () => {
+  it("marks no status filter", () => {
+    render(refunds({ order: "o-1" }));
+    const nav = screen.getByRole("navigation", { name: "Lọc khoản hoàn tiền" });
+    expect(nav.querySelector("[aria-current]")).toBeNull();
   });
 });
 
@@ -294,6 +309,28 @@ describe("a status is a tag with one tone per meaning", () => {
       ?.firstElementChild?.className;
     cleanup();
     expect(name).toBe(toneClass("refused"));
+  });
+
+  it("does not tag an unknown account state as done", () => {
+    render(
+      users({
+        users: [
+          {
+            id: "u-9",
+            displayName: "An",
+            loginHint: "09*",
+            roles: ["buyer"],
+            status: "unknown",
+            statusReason: "",
+            statusUntil: "",
+          } as unknown as Parameters<typeof UsersView>[0]["users"][number],
+        ],
+      }),
+    );
+    const name = screen.getByTestId("users-row").querySelectorAll("td")[4]
+      ?.firstElementChild?.className;
+    cleanup();
+    expect(name).toBe(toneClass("stopped"));
   });
 
   it("tags the status of a payment", () => {

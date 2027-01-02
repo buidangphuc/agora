@@ -9,6 +9,11 @@ A list of the admin app that pages by cursor SHALL offer "Trang đầu", "Trang 
 - **THEN** the previous page, the next page and the first page are linked with the same filter
 - **VERIFIED BY**: `apps/admin/src/app/admin/lists.test.tsx` `offers first, previous and next on %s`
 
+#### Scenario: Admin lists: One page has no pager
+- **WHEN** a list has no other page
+- **THEN** it is drawn without a pager
+- **VERIFIED BY**: `apps/admin/src/app/admin/lists.test.tsx` `offers no pager without another page`
+
 ### Requirement: The chosen filter is visible
 
 A status filter of a list SHALL be the shared filter bar, which SHALL draw the chosen value differently and mark it with `aria-current`.
@@ -17,6 +22,11 @@ A status filter of a list SHALL be the shared filter bar, which SHALL draw the c
 - **WHEN** a member of staff opens returns, refunds or disputes
 - **THEN** one value is marked and looks different from the others
 - **VERIFIED BY**: `apps/admin/src/app/admin/lists.test.tsx` `marks it on %s`
+
+#### Scenario: Admin lists: One order marks no filter
+- **WHEN** the refunds are narrowed to one order
+- **THEN** a status filter is not marked
+- **VERIFIED BY**: `apps/admin/src/app/admin/lists.test.tsx` `marks no status filter`
 
 ### Requirement: A failed read offers a retry
 
@@ -36,11 +46,16 @@ The state of an order, a payment, a refund, a dispute and an account SHALL be dr
 - **THEN** the state is a tag with the tone of its meaning
 - **VERIFIED BY**: `apps/admin/src/app/admin/lists.test.tsx` `tags the status of an order`; `apps/admin/src/app/admin/lists.test.tsx` `tags the status of a refund`; `apps/admin/src/app/admin/lists.test.tsx` `tags the status of a dispute`; `apps/admin/src/app/admin/lists.test.tsx` `tags the status of an account`; `apps/admin/src/app/admin/lists.test.tsx` `tags the status of a payment`
 
+#### Scenario: Admin lists: An unknown state is not done
+- **WHEN** an account has a state the app does not know
+- **THEN** the tag is not drawn as done
+- **VERIFIED BY**: `apps/admin/src/app/admin/lists.test.tsx` `does not tag an unknown account state as done`
+
 ### Requirement: A list shows that it is loading
 
 The route of a list SHALL have a loading state.
 
 #### Scenario: Admin lists: Loading is shown
 - **WHEN** a list is still being read
-- **THEN** the page shows the shared skeleton
+- **THEN** the page shows the shared skeleton and does not stay blank
 - **VERIFIED BY**: `apps/admin/src/app/admin/lists.test.tsx` `has a loading state: %s`
