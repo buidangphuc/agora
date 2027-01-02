@@ -1,8 +1,6 @@
 package payment_test
 
 import (
-	"encoding/json"
-	"os"
 	"strings"
 	"testing"
 
@@ -52,30 +50,6 @@ func TestABankReferenceHasOneSpelling(t *testing.T) {
 	for _, in := range []string{"---", "Đ1", "FT１"} {
 		if got, err := payment.BankReference(in); err == nil {
 			t.Errorf("BankReference(%q) = %q, want a refusal", in, got)
-		}
-	}
-}
-
-func TestTheLimitsOfTheFormsAreTheLimitsOfTheService(t *testing.T) {
-	raw, err := os.ReadFile("../../../../../contracts/testdata/payment-limits.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got map[string]int
-	if err := json.Unmarshal(raw, &got); err != nil {
-		t.Fatal(err)
-	}
-	want := map[string]int{
-		"accountNumberMinDigits": payment.MinAccountDigits, "accountNumberMaxDigits": payment.MaxAccountDigits,
-		"accountNameMaxLength": payment.MaxAccountName, "bankReferenceMaxLength": payment.MaxBankReference,
-		"refundNoteMaxLength": payment.MaxRefundNote,
-	}
-	if len(got) != len(want) {
-		t.Fatalf("limits = %v, want %v", got, want)
-	}
-	for name, limit := range want {
-		if got[name] != limit {
-			t.Errorf("%s = %d in the file, %d in the service", name, got[name], limit)
 		}
 	}
 }

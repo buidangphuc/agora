@@ -98,7 +98,7 @@ their own copy with it.
 | `undo-series.json` | `order` (writes), `payment` |
 | `return-asks.json` | `contracts` (`return_lines_contract_test.go`), `packages/web/contract` |
 | `payout-banks.json` | `payment`, `packages/web/contract` |
-| `payment-limits.json` | `payment` |
+| `field-limits.json` | the services with a form limit (`testkit.CheckFieldLimits`, `ai` by pytest), `packages/web/contract` |
 | `facet-groups.json` | the tag classifier of `ai`, the buyer app |
 | `listing-events.json` | the consumers of `listing.events` |
 | `categories.json` | `listing` (category table), `ai` (Magic Listing) |

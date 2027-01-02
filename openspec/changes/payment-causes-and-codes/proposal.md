@@ -25,7 +25,7 @@ None.
 
 ## Impact
 
-`contexts/payment`, `contracts` (additive fields of `payment.proto`, `refusal-reasons.json`, `payment-limits.json`). The admin app sends no cause yet: recording a payment by hand is refused until the screen of wave R3 of the UI plan, in the same pull request.
+`contexts/payment`, `contracts` (additive fields of `payment.proto`, `refusal-reasons.json`, `field-limits.json`). The admin app sends no cause yet: recording a payment by hand is refused until the screen of wave R3 of the UI plan, in the same pull request.
 
 ## Non-goals
 

@@ -77,6 +77,40 @@ features:
         - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestUnknownBrandNamesItsCause"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.form-limits-a-service-with-another-limit-fails
+    title: "Form limits: A service with another limit fails"
+    persona: seller
+    priority: P2
+    summary: "Form limits: A service with another limit fails (change refusal-facts-and-limits)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a service has another limit than the shared file, or a field the file lacks"
+      - "Then the test of that service fails"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/field_limits_test.go::TestTheFieldLimitsOfTheFileAreTheLimitsOfTheService"
+    notes: "refusal-facts-and-limits: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.form-limits-the-web-reads-the-same-limits
+    title: "Form limits: The web reads the same limits"
+    persona: seller
+    priority: P2
+    summary: "Form limits: The web reads the same limits (change refusal-facts-and-limits)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the constant of the web differs from the shared file"
+      - "Then the web test fails"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/field-limits.test.ts"
+    notes: "refusal-facts-and-limits: VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.brands-are-listed
     title: "The brand list is readable"
     persona: seller

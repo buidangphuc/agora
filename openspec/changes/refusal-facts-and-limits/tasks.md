@@ -6,8 +6,8 @@
 
 ## 2. Field limits
 
-- [ ] 2.1 `field-limits.json`, one test per service, typed constants in `packages/web/contract`, without `payment-limits.json`, delta and FEATURES entries
+- [x] 2.1 `field-limits.json`, one test per service, typed constants in `packages/web/contract`, which takes in `payment-limits.json`, delta and FEATURES entries
 
 ## 3. Text check
 
-- [ ] 3.1 One `textcheck` package in `packages/go/pkg`
+- [x] 3.1 One `textcheck` package in `packages/go/pkg`

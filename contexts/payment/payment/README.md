@@ -224,7 +224,7 @@ domain `payment` and a reason of `contracts/testdata/refusal-reasons.json`. All 
 Some reasons carry their numbers as `ErrorInfo` metadata: `INSUFFICIENT_BALANCE`, `SELLER_BALANCE_SHORT` and
 `ADJUSTMENT_BALANCE_CHANGED` `balance`, `FUNDS_ON_HOLD` `withdrawable`, `ADJUSTMENT_ABOVE_DEBT` `debt`,
 `PAYMENT_DEADLINE_PASSED` `payment_due_at` (RFC 3339), the account reasons `min_digits`, `max_digits` or `max_length`. The limits
-that a form needs are in `contracts/testdata/payment-limits.json`.
+that a form needs are in `contracts/testdata/field-limits.json`.
 
 ### Refunds through the provider (`provider_refunds`)
 

@@ -177,7 +177,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/payment/account_test.go::TestTheLimitsOfTheFormsAreTheLimitsOfTheService"
+        - "contexts/payment/payment/internal/payment/field_limits_test.go::TestTheFieldLimitsOfTheFileAreTheLimitsOfTheService"
     notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout

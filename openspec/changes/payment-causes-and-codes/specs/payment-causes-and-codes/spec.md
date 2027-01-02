@@ -48,7 +48,7 @@ Recording a refund as paid by hand SHALL need a reason of `RefundByHandReason`, 
 
 ### Requirement: A limit refusal says its numbers
 
-A refusal for a balance, a hold, a debt or a deadline SHALL carry it as `ErrorInfo` metadata, and the limits a form needs SHALL be in `contracts/testdata/payment-limits.json`.
+A refusal for a balance, a hold, a debt or a deadline SHALL carry it as `ErrorInfo` metadata, and the limits a form needs SHALL be in `contracts/testdata/field-limits.json`.
 
 #### Scenario: A payout above the balance
 - **WHEN** a seller asks for more than the wallet holds
@@ -63,7 +63,7 @@ A refusal for a balance, a hold, a debt or a deadline SHALL carry it as `ErrorIn
 #### Scenario: The published limits
 - **WHEN** the limits file is read
 - **THEN** it holds the limits of the service
-- **VERIFIED BY**: `contexts/payment/payment/internal/payment/account_test.go` `TestTheLimitsOfTheFormsAreTheLimitsOfTheService`
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/field_limits_test.go` `TestTheFieldLimitsOfTheFileAreTheLimitsOfTheService`
 
 ### Requirement: Code columns take only known codes
 
