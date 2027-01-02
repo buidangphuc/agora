@@ -33,7 +33,7 @@ describe("ReviewReplyForm", () => {
     expect(
       screen.getByText("Sau khi gửi, bạn không thể sửa phản hồi."),
     ).toBeInTheDocument();
-    expect(field()).toHaveAttribute("maxlength", "500");
+    expect(screen.getByText("0/500")).toBeInTheDocument();
   });
 
   it("sends one trimmed reply", async () => {

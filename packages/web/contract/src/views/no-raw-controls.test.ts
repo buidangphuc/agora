@@ -5,14 +5,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(__dirname, "../../../../..");
 const APPS = ["buyer", "seller", "admin", "shipping"];
 const RAW = /<(textarea|select)(\s|>|\/|$)/m;
-const NOT_YET = [
-  "apps/admin/src/features/admin/AuditLogView.tsx",
-  "apps/admin/src/features/admin/CloseReportDialog.tsx",
-  "apps/admin/src/features/vouchers/CreateVoucherForm.tsx",
-  "apps/buyer/src/features/listing/ReportListingButton.tsx",
-  "apps/buyer/src/features/order/ReturnRequestModal.tsx",
-  "apps/seller/src/features/reviews/ReviewReplyForm.tsx",
-];
+const NOT_YET: string[] = [];
 
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

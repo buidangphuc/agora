@@ -327,7 +327,7 @@ describe("ReturnRequestModal", () => {
     await user.click(submit());
     expect(screen.getByText("Vui lòng mô tả lý do.")).toBeInTheDocument();
     expect(note()).toHaveFocus();
-    expect(note()).toHaveAttribute("maxlength", "500");
+    expect(screen.getByText("0/500")).toBeInTheDocument();
 
     await user.click(moneyChoice());
     await user.selectOptions(reason(), "DAMAGED");
