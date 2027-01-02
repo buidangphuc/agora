@@ -466,6 +466,11 @@ describe("DisputeCasesPanel", () => {
       change();
       expect(screen.queryByRole("alertdialog")).toBeNull();
     }
+    pickRuling("");
+    click("Từ chối");
+    click("Giải quyết");
+    expect(screen.getByText("Vui lòng chọn phán quyết.")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
   });
 
