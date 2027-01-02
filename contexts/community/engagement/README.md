@@ -36,7 +36,7 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `UnhideReview` | `review.hide` | Shows a hidden review again, with a reason (audited first as `review.unhide`; idempotent). |
 | `ListHiddenReviews` | `review.view` | Hidden reviews of one listing, latest hide first, with time and reason; not who hid them. |
 | `CreateReport` | authenticated, `engagement:write` | Reports a listing with a `listing.v1.ModerationReason` (not `DUPLICATE`, `SELLER_ENFORCEMENT` or `SHOP_NOT_ACTIVE`); idempotent per (reporter, target) while `OPEN`; 20 `OPEN` reports per reporter cap. |
-| `ListReports`, `ResolveReport` | `report.view`, `report.decide` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
+| `ListReports`, `ResolveReport` | `report.view`, `report.decide` | `ResolveReport` writes a `report.resolve` audit entry first (it names the reporter in `erasure_reporter_id`, for the erasure alone) and moves the report to `ACTIONED` or `DISMISSED`. |
 | `FollowSeller`, `UnfollowSeller` | `engagement:write` | Cannot follow yourself. |
 | `ListFollowedSellers`, `IsFollowing`, `ListFollowedListings` | `engagement:read` | The feed is newest first (`created_at` then listing id, descending) with an opaque keyset cursor; a malformed cursor is `InvalidArgument`. Needs the listing consumer (see Events). |
 

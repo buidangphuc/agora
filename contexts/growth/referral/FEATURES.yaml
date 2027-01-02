@@ -1475,6 +1475,23 @@ features:
     unit:
       - "contexts/growth/referral/internal/rpc/review_test.go::TestADecisionIsAuditedFirst"
   notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: erase-staff-notes.referral-names-accounts
+  title: "Audit notes: A referral decision names its accounts"
+  persona: admin
+  priority: P1
+  summary: "Audit notes: A referral decision names its accounts (change erase-staff-notes)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When staff resolve a held reward"
+    - "Then the audit event names referrer, referee and seller"
+  tags: [user-erasure]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/review_test.go::TestADecisionIsAuditedFirst"
+  notes: "VERIFIED BY the test above; no e2e scenario."
+
 - id: referral-review.an-invalid-decision-is-refused
   title: "Referral review: An invalid decision is refused"
   persona: admin

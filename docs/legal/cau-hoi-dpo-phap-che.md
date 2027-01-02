@@ -333,7 +333,7 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 | **Xóa hẳn** | Email, số điện thoại đăng nhập, tên hiển thị, mật khẩu, sổ địa chỉ, phiên đăng nhập, lịch sử đăng nhập; giỏ hàng; thông báo; sản phẩm yêu thích, bộ sưu tập, shop theo dõi, lịch sử xem, mã giảm giá đã lưu, điểm danh và xu; báo cáo vi phạm do người đó gửi; tìm kiếm đã lưu; giấy tờ xác minh; tin đăng và trang shop; mã mời; gợi ý sản phẩm; hội thoại tạm với trợ lý |
 | **Thay mã tài khoản bằng một tên ngẫu nhiên** | Lượt xem, nhấp, tìm kiếm và số liệu đơn hàng trong kho số liệu |
 | **Thay mã tài khoản bằng chữ chung "erased" (đã xóa)** | Đánh giá, câu hỏi, câu trả lời: **nội dung, số sao và liên kết ảnh vẫn hiển thị**. Khiếu nại: nếu người đó là bên khiếu nại thì lý do và bằng chứng bị xóa; phần kết luận do quản trị viên viết cũng bị xóa, kể cả khi người đó là bên bị khiếu nại. |
-| **Xóa nội dung, giữ mã tài khoản ban đầu** | Ghi chú tự do của nhân viên về người đó trong khiếu nại, báo cáo tin đăng, duyệt thưởng, vận chuyển, hoàn tiền và nhật ký quản trị (ngoại lệ trong nhật ký: xem DL-19). Tin nhắn: nội dung và tên người gửi bị thay, cuộc trò chuyện còn. Đơn hàng, trả hàng, rút tiền: xem PL-4. |
+| **Xóa nội dung, giữ mã tài khoản ban đầu** | Ghi chú tự do của nhân viên về người đó trong khiếu nại, báo cáo tin đăng, duyệt thưởng, vận chuyển, hoàn tiền và nhật ký quản trị (mã người gửi báo cáo trong nhật ký: xem DL-19). Tin nhắn: nội dung và tên người gửi bị thay, cuộc trò chuyện còn. Đơn hàng, trả hàng, rút tiền: xem PL-4. |
 | **Giữ nguyên mã tài khoản ban đầu** | Thanh toán, sổ ví, mã giảm giá và lần dùng, gói dịch vụ người bán, chiến dịch quảng cáo, lịch sử đồng ý, quan hệ giới thiệu và phần thưởng, nhật ký quản trị (DL-19). Hồ sơ tài khoản còn một bản ghi không có tên, gồm mã tài khoản, ngày tạo, phiên bản điều khoản người bán đã đồng ý. |
 
 Ngoài ra:
@@ -627,7 +627,7 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 
 #### DL-19. Nhật ký thao tác của quản trị viên (mức C)
 
-**Hiện nay:** Các thao tác quan trọng của quản trị viên được ghi lại: ai làm, làm gì, với tài khoản hoặc đơn hàng nào, lúc nào. Ví dụ: khóa tài khoản, xem giấy tờ, hoàn tiền, ẩn đánh giá, xử lý khiếu nại. Một số bản ghi có **lý do viết tự do**, có thể nhắc đến thông tin cá nhân. Chỉ quản trị viên đọc được. Nhật ký **không bị xóa khi tài khoản liên quan bị xóa và không có thời hạn**; riêng phần viết tự do về tài khoản đó bị xóa, còn người làm, thao tác, đối tượng, thời gian và mã lý do vẫn giữ. Ngoại lệ: khi xóa tài khoản người gửi báo cáo tin đăng, kết luận viết tự do của báo cáo đó vẫn còn trong nhật ký, vì nhật ký không lưu mã người gửi.
+**Hiện nay:** Các thao tác quan trọng của quản trị viên được ghi lại: ai làm, làm gì, với tài khoản hoặc đơn hàng nào, lúc nào. Ví dụ: khóa tài khoản, xem giấy tờ, hoàn tiền, ẩn đánh giá, xử lý khiếu nại. Một số bản ghi có **lý do viết tự do**, có thể nhắc đến thông tin cá nhân. Chỉ quản trị viên đọc được. Nhật ký **không bị xóa khi tài khoản liên quan bị xóa và không có thời hạn**; riêng phần viết tự do về tài khoản đó bị xóa, còn người làm, thao tác, đối tượng, thời gian và mã lý do vẫn giữ. Khi quản trị viên xử lý một báo cáo tin đăng, nhật ký lưu thêm mã tài khoản người gửi báo cáo, chỉ để xóa phần viết tự do khi người đó xóa tài khoản. Mã này không hiển thị cho ai, kể cả quản trị viên, được gỡ khi người gửi xóa tài khoản, và tự gỡ sau 2 năm, cùng thời hạn với báo cáo đã đóng. Sau thời hạn đó, xóa tài khoản người gửi không còn xóa được kết luận của báo cáo trong nhật ký.
 
 **Câu hỏi:** Có được giữ nhật ký sau khi tài khoản bị xóa không, và trong bao lâu?
 
@@ -650,7 +650,7 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 - Khi hạn chế, tạm khóa hoặc cấm một tài khoản, hệ thống lưu trạng thái, mã lý do và thời hạn trên tài khoản. Ghi chú tự do của quản trị viên nằm trong nhật ký (DL-19).
 - Tài khoản bị tạm khóa tự mở lại khi hết hạn.
 - Khiếu nại lưu: hai bên, lý do và bằng chứng của người khiếu nại, kết luận do quản trị viên viết.
-- Khi xóa tài khoản, trạng thái và mã lý do khóa trên tài khoản bị xóa; nhật ký thì còn, nhưng ghi chú tự do về tài khoản đó bị xóa (ngoại lệ nêu ở DL-19). Khiếu nại được xử lý như ở DL-5.
+- Khi xóa tài khoản, trạng thái và mã lý do khóa trên tài khoản bị xóa; nhật ký thì còn, nhưng ghi chú tự do về tài khoản đó bị xóa (mã người gửi báo cáo: xem DL-19). Khiếu nại được xử lý như ở DL-5.
 - Người bị tạm khóa hoặc bị cấm không đăng nhập được, nên **không tự tải hoặc xóa dữ liệu của mình được**. Hiện chưa có cách khác để họ gửi yêu cầu.
 
 **Câu hỏi:** Căn cứ và thời hạn cho các hồ sơ này là gì? Người bị khóa có quyền xem ghi chú của quản trị viên về mình không? Người bị khóa phải gửi yêu cầu tải hoặc xóa dữ liệu bằng cách nào?

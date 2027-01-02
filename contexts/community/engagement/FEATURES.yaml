@@ -2857,7 +2857,25 @@ features:
       - "Listing reports: Audit event carries the required fields"
     tags: [listing-reports, unit]
     status: not-testable
-    notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/rpc` `TestResolveReportAuditEventFields`"
+    notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/rpc` `TestResolveReportAuditEventFields`, `internal/engagement` `TestResolveReportAuditEventFields_Service`"
+
+  - id: erase-staff-notes.engagement-names-accounts
+    title: "Audit notes: Engagement decisions name their accounts"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: Engagement decisions name their accounts (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When staff hide a review, resolve a dispute and resolve a report"
+      - "Then each audit event names the accounts it is about"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/gates_test.go::TestGateWritesAuditBeforeStateChange"
+        - "contexts/community/engagement/internal/engagement/report_test.go::TestResolveReportAuditEventFields_Service"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-audit-is-called-as-the-service-principal
     title: "Listing reports: Audit is called as the service principal"

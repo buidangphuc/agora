@@ -21,7 +21,7 @@ Consumes: nothing (no upstream RPCs).
 
 | Direction | Topic | Type | Notes |
 |---|---|---|---|
-| Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | Group `audit.erasure`; poison records go to `identity.events.audit.dlq`. Sets the typed-text key of the events about the user to the empty string (`EraseNotes` in `internal/store`): `note` of `user.set_status` and `listing.moderate`, `reason` of `review.hide` and `review.unhide`, `resolution` of `dispute.resolve`, `resolution_note` of `report.resolve`, `note` of `referral.reward_resolve`. Producers of the last five name the accounts in `about_user_ids` (comma separated). A new action with typed text needs its line there. |
+| Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | Group `audit.erasure`; poison records go to `identity.events.audit.dlq`. Sets the typed-text key of the events about the user to the empty string (`EraseNotes` in `internal/store`): `note` of `user.set_status` and `listing.moderate`, `reason` of `review.hide` and `review.unhide`, `resolution` of `dispute.resolve`, `resolution_note` of `report.resolve`, `note` of `referral.reward_resolve`. Producers of the last five name the accounts in `about_user_ids` (comma separated). `report.resolve` also names the reporter in `erasure_reporter_id`: for that user the note is emptied and the key removed. No answer of `QueryAuditLog` holds the key, and it is removed from events older than `REPORT_RETENTION_DAYS`. A new action with typed text needs its line there. |
 
 ## Data
 
@@ -36,13 +36,13 @@ Database `audit_db` (role `audit_app`, which reads and writes rows only) on the 
 | `metadata` | `JSONB` not null, default `{}` |
 | `created_at` | `TIMESTAMPTZ` not null, default `NOW()` (the service writes `NOW()`) |
 
-Indexes: `(actor_id, created_at DESC)`, `(target_type, target_id, created_at DESC)` and `(action, created_at DESC)`. Rows are immutable but for the erasure of typed text about an erased account (see Events): the code issues no other `UPDATE` and no `DELETE`, and there is no such RPC.
+Indexes: `(actor_id, created_at DESC)`, `(target_type, target_id, created_at DESC)` and `(action, created_at DESC)`. Rows are immutable but for the erasure of typed text about an erased account and the removal of `erasure_reporter_id` (see Events): the code issues no other `UPDATE` and no `DELETE`, and there is no such RPC.
 
 The service holds no migration. The SQL is in `contexts/audit/migrations/audit`; the image `agora-audit-migrations` (`infra/docker/migrations.Dockerfile`) applies it as the role `audit_owner`, and exits non-zero on failure or a dirty state. `app.Run` never migrates and fails boot when Postgres is unreachable.
 
 ## Configuration
 
-Loaded by the `packages/go` config (`internal/config/config.go`): `GRPC_PORT` (required; compose and the chart set `50066`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `GRPC_REFLECTION_ENABLED` (default `false`), `KAFKA_BROKERS` (required), `IDENTITY_EVENTS_TOPIC` (default `identity.events`), `AUDIT_ERASURE_CONSUMER_GROUP` (default `audit.erasure`), `AUDIT_ERASURE_DLQ_TOPIC` (default `identity.events.audit.dlq`), `DATABASE_URL` (required), `DB_MAX_CONNS` (default `10`), `ENV` (required) and the `LOG_*` and `OTEL_*` groups. Health is served as `""` (readiness, follows Postgres) and `liveness`; shutdown drains health first.
+Loaded by the `packages/go` config (`internal/config/config.go`): `GRPC_PORT` (required; compose and the chart set `50066`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `GRPC_REFLECTION_ENABLED` (default `false`), `KAFKA_BROKERS` (required), `IDENTITY_EVENTS_TOPIC` (default `identity.events`), `AUDIT_ERASURE_CONSUMER_GROUP` (default `audit.erasure`), `AUDIT_ERASURE_DLQ_TOPIC` (default `identity.events.audit.dlq`), `REPORT_RETENTION_DAYS` (default `730`, the same value as `engagement`), `REPORT_SWEEP_INTERVAL` (default `24h`), `DATABASE_URL` (required), `DB_MAX_CONNS` (default `10`), `ENV` (required) and the `LOG_*` and `OTEL_*` groups. Health is served as `""` (readiness, follows Postgres) and `liveness`; shutdown drains health first.
 
 ## Run locally
 

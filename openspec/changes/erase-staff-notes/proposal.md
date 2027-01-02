@@ -10,6 +10,7 @@ initiative: ui-system (wave R3, ERASE)
 - `audit` consumes `identity.events` and empties the note keys of the audit metadata about the account.
 - `engagement` keeps the seller of each published listing in `listing_owners`, which a take-down does not delete.
 - `engagement` and `referral` write `about_user_ids` into the audit metadata of decisions that carry a note.
+- `report.resolve` also writes `erasure_reporter_id`. `audit` shows it to no reader, removes it when the reporter is erased, and removes it after the term of closed reports. This changes `report-resolution`, which kept the reporter id out of the audit metadata (owner decision of 2027-01-02).
 
 ## Text typed about an account that can be erased
 
@@ -57,7 +58,7 @@ initiative: ui-system (wave R3, ERASE)
 | `listing.moderate` | `note` | **emptied now**, `seller_id` |
 | `review.hide`, `review.unhide` | `reason` | **emptied now**, the author (`about_user_ids`) |
 | `dispute.resolve` | `resolution` | **emptied now**, claimant or defendant (`about_user_ids`) |
-| `report.resolve` | `resolution_note` | **emptied now**, the seller of the listing (`about_user_ids`); kept when the reporter is erased (see Non-goals) |
+| `report.resolve` | `resolution_note` | **emptied now**, the seller of the listing (`about_user_ids`) or the reporter (`erasure_reporter_id`, removed with it) |
 | `referral.reward_resolve` | `note` | **emptied now**, referrer, referee or seller (`about_user_ids`) |
 
 The other keys of every action hold codes, numbers and ids. `shop.set_suspension` holds the length of the note only; `reason` of the order, payment and parcel actions and `resolution` of a referral or provider refund are codes.
@@ -71,17 +72,18 @@ The other keys of every action hold codes, numbers and ids. `shop.set_suspension
 ### Modified Capabilities
 
 - `engagement-user-erasure`: the resolution of a dispute is emptied.
+- `report-resolution`: the audit metadata of a decision names the reporter for the erasure.
 
 ## Impact
 
-`contexts/audit` (first consumer: `KAFKA_BROKERS`, `IDENTITY_EVENTS_TOPIC`, `AUDIT_ERASURE_CONSUMER_GROUP`, `AUDIT_ERASURE_DLQ_TOPIC`), `contexts/community/engagement` (migration `0005`), `contexts/growth/referral` (migration `0003`), `contexts/logistics`, `contexts/payment` (migration `0016`), `infra` (topic, compose).
+`contexts/audit` (first consumer: `KAFKA_BROKERS`, `IDENTITY_EVENTS_TOPIC`, `AUDIT_ERASURE_CONSUMER_GROUP`, `AUDIT_ERASURE_DLQ_TOPIC`; first job: `REPORT_RETENTION_DAYS`, `REPORT_SWEEP_INTERVAL`, which must match `engagement`), `packages/go/pkg/auditx` (the key name), `contexts/community/engagement` (migration `0005`), `contexts/growth/referral` (migration `0003`), `contexts/logistics`, `contexts/payment` (migration `0016`), `infra` (topic, compose).
 
 ## Non-goals
 
 - Text that another person typed in their own name, and content that the product keeps on purpose.
 - A note typed after the account was erased.
 - A report about a listing that `engagement` never saw as published when the note is typed has no seller in the audit log.
-- The audit copy of `report.resolve` `resolution_note` when the reporter is erased. `report-resolution` keeps the reporter id out of the audit metadata, so no audit row names the reporter. `engagement` deletes the report with the note; the audit copy stays, also if staff typed about the reporter in it.
+- The audit copy of a `report.resolve` note about a reporter whose account is erased after the term: the log no longer names the reporter then, as `reports` does not.
 - A `listing.events` record published before the seller's erasure and applied after it. It stores the seller in `seller_listings` and `listing_owners` again; the later `DELETED` event clears only `seller_listings`, so the internal seller id, with no note, stays in `listing_owners`.
 - Audit rows written before this change, which have no `about_user_ids`. There is no production data.
 
@@ -92,7 +94,7 @@ The other keys of every action hold codes, numbers and ids. `shop.set_suspension
 
 ## Data classification
 
-Personal data: free text about a person (staff notes), removed on erasure. `about_user_ids` is a new audit key with internal user ids (pseudonymous personal data), readable only with `audit.view`, which is what lets the erasure find a row. No log line holds a user id; the consumer logs a fingerprint.
+Personal data: free text about a person (staff notes), removed on erasure. `about_user_ids` is a new audit key with internal user ids (pseudonymous personal data), readable only with `audit.view`, which is what lets the erasure find a row. `erasure_reporter_id` is the internal id of a reporter (pseudonymous personal data): stored only for the erasure, answered to no reader, removed on erasure of the reporter or after the term of closed reports. No log line holds a user id; the consumer logs a fingerprint.
 
 ## Threat model
 
@@ -101,9 +103,12 @@ Personal data: free text about a person (staff notes), removed on erasure. `abou
 | The audit trail | Tampering: a forged `UserErased` removes the notes of staff | Only `identity` may produce to `identity.events`; codes, actor and time are never changed |
 | A decision | Repudiation: staff deny a decision after the note is gone | Action, actor, target, time and reason code stay |
 | Staff notes | Information disclosure: a note about an erased person stays readable | Emptied in the owning store and in the audit log |
+| The identity of a reporter | Information disclosure: staff or the seller learn who reported from the audit log | `audit` drops the key from every answer; only `engagement` writes it |
 
 ## Rollout and rollback
 
 Released once with the pull request. Emptied text does not come back.
 
 A database that ran this change is at payment version 16, engagement version 5 and referral version 3, and the migrator only goes up: an image without those files cannot start from that version. A revert of the merge commit therefore keeps `0016_erased_refund_notes`, `0005_listing_owners` and `0003_referee_note_index`; the old code runs on that schema. With the kept migrations, the revert also keeps the expected file list in `engagement` `migrations_pg_test.go`, the schema version 3 in `referral` `sharelinks_pg_test.go` and the READMEs that describe the migrations, or those tests fail. If the schema has to go as well, a new forward migration carries the SQL of the down file.
+
+After a revert, the old `audit` would answer `erasure_reporter_id` of the events already written. Remove it in the same step: `UPDATE audit_events SET metadata = metadata - 'erasure_reporter_id' WHERE action = 'report.resolve'` (role `audit_app`).
