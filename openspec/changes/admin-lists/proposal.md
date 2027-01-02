@@ -12,7 +12,8 @@ initiative: ui-system (round R3, ADMIN-LISTS)
 - A failed read is the shared error state with a retry.
 - Every list has a loading state.
 - Hand-made tables become the shared table.
-- The first step covers orders, payment lookup, provider refunds, returns, disputes and accounts. The other lists and queues follow.
+- The overview description says goods value. A parcel of the shipping app keeps the place it was opened from.
+- The shared pager takes a key prefix for a second list of one page.
 
 ## Capabilities
 
@@ -22,11 +23,11 @@ initiative: ui-system (round R3, ADMIN-LISTS)
 
 ### Modified Capabilities
 
-None.
+- `shipping-app`: a parcel keeps the place it was opened from.
 
 ## Impact
 
-`apps/admin`. No service, no contract.
+`apps/admin`, `apps/shipping`, and the pager and filter bar of `packages/web/ui`. No service, no contract.
 
 ## Non-goals
 

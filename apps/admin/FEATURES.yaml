@@ -876,6 +876,42 @@ features:
       unit:
         - "apps/admin/src/app/admin/lists.test.tsx::does not tag an unknown account state as done"
     notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-two-pagers
+    title: "Admin lists: One list pages and the other stays"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One list pages and the other stays (change admin-lists)."
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff pages one list of the wallet adjustments"
+      - "Then the other list keeps its page"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/queues.test.tsx::pages the two lists of the adjustments apart"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-goods-value
+    title: "Admin lists: The overview says goods value"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: The overview says goods value (change admin-lists)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff opens the overview"
+      - "Then its description says goods value"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/queues.test.tsx::calls its money goods value, not revenue"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.lists-go-back
     title: "Admin lists: A later page leads back"
     persona: admin
@@ -893,6 +929,7 @@ features:
     tests:
       unit:
         - "apps/admin/src/app/admin/lists.test.tsx::offers first, previous and next on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::offers first, previous and next on %s"
     notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.lists-chosen-filter
     title: "Admin lists: The chosen filter stands out"
@@ -911,6 +948,7 @@ features:
     tests:
       unit:
         - "apps/admin/src/app/admin/lists.test.tsx::marks it on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::marks it on %s"
     notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.lists-retry
     title: "Admin lists: A failed list is read again"
@@ -929,6 +967,7 @@ features:
     tests:
       unit:
         - "apps/admin/src/app/admin/lists.test.tsx::reads again on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::reads again on %s"
     notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.lists-states
     title: "Admin lists: States look alike"
@@ -947,6 +986,8 @@ features:
     tests:
       unit:
         - "apps/admin/src/app/admin/lists.test.tsx::tags the status of an order"
+        - "apps/admin/src/app/admin/queues.test.tsx::tags a shop"
+        - "apps/admin/src/app/admin/queues.test.tsx::tags a report"
         - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a refund"
         - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a dispute"
         - "apps/admin/src/app/admin/lists.test.tsx::tags the status of an account"
