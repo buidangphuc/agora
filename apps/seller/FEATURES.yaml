@@ -399,7 +399,7 @@ features:
       login: seller
     acceptance:
       - "When `saveListingAction` returns `{ ok: false, message }`"
-      - "Then an `Alert` at the top of the form shows the message, an error toast appears, the entered values are preserved and the submit button is enabled"
+      - "Then an `Alert` at the top of the form shows the message, no toast appears, the entered values are preserved and the submit button is enabled"
     tags: [seller]
     status: not-testable
     tests:
@@ -459,7 +459,7 @@ features:
       login: seller
     acceptance:
       - "When `magicListingAction` returns `{ ok: false, error }`"
-      - "Then an `Alert` with \"Thử lại\" and an error toast are shown, and the seller can still submit manually"
+      - "Then an `Alert` with \"Thử lại\" is shown without a toast, and the seller can still submit manually"
     tags: [seller, destructive]
     status: not-testable
     tests:
@@ -963,13 +963,13 @@ features:
       login: seller
     acceptance:
       - "When `createBundleAction` returns `{ ok: false, error: \"Chọn ít nhất 2 sản phẩm cho combo.\" }`"
-      - "Then the field-level `FormItem` or an `Alert` shows that message and an error toast appears"
+      - "Then the field-level `FormItem` or an `Alert` shows that message and no toast appears"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the server error in an Alert and a toast"
-        - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the field error and an error toast, and sends nothing when fewer than 2 are picked"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the server error in an Alert"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the field error, and sends nothing when fewer than 2 are picked"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.a-fraction-is-refused-before-any-call
@@ -2425,7 +2425,7 @@ features:
       - Given the seller submits the form with an empty title, then the title field shows an error linked by aria-describedby, the input has aria-invalid="true" and no request is sent
       - Given the seller submits a valid form, then the submit button shows a spinner with unchanged width and is disabled, and on success a toast "Đã lưu" appears
       - Given the seller creates a listing with valid data, then a success state offers "Xem danh sách" and the new listing appears on /seller
-      - Given saveListingAction returns an error, then an Alert at the top shows the message, an error toast appears, the entered values are preserved and submit is enabled
+      - Given saveListingAction returns an error, then an Alert at the top shows the message, no toast appears, the entered values are preserved and submit is enabled
       - Given a seller opens /seller/<id>/edit of a listing owned by another seller, then a 403 Result with a link back to /seller is shown and the form is not rendered
     tags: [seller]
     status: not-testable
@@ -2433,6 +2433,159 @@ features:
       unit:
         - "apps/seller/src/features/listing/ListingForm.test.tsx::announces a missing title and sends no request"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-keep-typed-work
+    title: "Leaving a form with work in it asks first"
+    persona: seller
+    priority: P2
+    summary: "Leaving a form with work in it asks first (change seller-forms)"
+    entry_route: /seller/shop
+    services: [seller]
+    acceptance:
+      - "When A seller types in a form and closes the tab"
+      - "Then The browser is asked to confirm"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::asks before the %s form is left with work in it"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-focus-first-wrong
+    title: "A refused submit focuses the first wrong field"
+    persona: seller
+    priority: P2
+    summary: "A refused submit focuses the first wrong field (change seller-forms)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When A seller submits a form with a wrong field"
+      - "Then That field has the focus"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::of the %s form gets the focus"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-money-grouped
+    title: "A typed amount is grouped"
+    persona: seller
+    priority: P2
+    summary: "A typed amount is grouped (change seller-forms)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When A seller types 1500000 in a money field"
+      - "Then It shows 1.500.000"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::groups the digits of the money field %#"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-wrong-code-named
+    title: "A wrong code or percent is named before any call"
+    persona: seller
+    priority: P2
+    summary: "A wrong code or percent is named before any call (change seller-forms)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When A seller submits the code \"a b\" with 10.5 percent"
+      - "Then Both fields are named and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::refuses a voucher code with another character and a part percent"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-combo-name-limit
+    title: "A combo name over its limit is named"
+    persona: seller
+    priority: P2
+    summary: "A combo name over its limit is named (change seller-forms)"
+    entry_route: /seller/bundles
+    services: [seller]
+    acceptance:
+      - "When A seller types a combo name of 121 characters"
+      - "Then The field shows the count and the limit"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::refuses a combo name over its limit and counts it"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-refusal-shown-once
+    title: "A refused save has no toast"
+    persona: seller
+    priority: P2
+    summary: "A refused save has no toast (change seller-forms)"
+    entry_route: /seller/shop
+    services: [seller]
+    acceptance:
+      - "When Saving the shop profile is refused"
+      - "Then The words stand in the form and no error toast appears"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::shows a refused save once, where the seller decided"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-voucher-confirmed
+    title: "A created voucher is confirmed"
+    persona: seller
+    priority: P2
+    summary: "A created voucher is confirmed (change seller-forms)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When A seller creates a voucher"
+      - "Then A success toast says so"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::confirms a created voucher"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-upload-error-text
+    title: "A thrown upload error has one text"
+    persona: seller
+    priority: P2
+    summary: "A thrown upload error has one text (change seller-forms)"
+    entry_route: /seller/shop
+    services: [seller]
+    acceptance:
+      - "When An upload throws"
+      - "Then One fixed sentence is shown"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::never shows the text of a thrown upload error"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.overview-products-link
+    title: "The product list is one tap away"
+    persona: seller
+    priority: P2
+    summary: "The product list is one tap away (change seller-forms)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When A seller opens the overview"
+      - "Then A quick action links to the product list"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::link to the product list"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.listing-attributes-sent
     title: "The picked attributes are sent"
@@ -2677,7 +2830,7 @@ features:
     acceptance:
       - Given the seller typed a title and a description and runs Magic Listing, then a suggestion card appears and the typed values are unchanged until "Áp dụng" is activated
       - Given the seller activates "Áp dụng tất cả", then the title, description and price fields show the suggestion values and submit sends them
-      - Given magicListingAction returns an error, then an Alert with "Thử lại" and an error toast are shown and the seller can still submit manually
+      - Given magicListingAction returns an error, then an Alert with "Thử lại" is shown without a toast and the seller can still submit manually
     tags: [seller, ai]
     status: not-testable
     tests:
@@ -7107,7 +7260,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/marketing/FlashSaleTab.test.tsx::Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Huỷ"
+        - "apps/seller/src/features/seller/marketing/FlashSaleTab.test.tsx::Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Hủy"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.cancelling-a-campaign-that-started-meanwhile-is-refused

@@ -6,7 +6,7 @@ import { updateShopAction } from "./actions";
 
 vi.mock("./actions", () => ({
   updateShopAction: vi.fn(),
-  searchMyListingsAction: vi.fn(),
+  searchMyListingsAction: vi.fn().mockResolvedValue({ ok: false, error: "x" }),
 }));
 vi.mock("@fe-platform/ui/adapters/AddressUnitFields", () => ({
   AddressUnitFields: () => null,

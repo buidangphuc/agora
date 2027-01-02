@@ -22,6 +22,8 @@ None.
 ### Modified Capabilities
 
 - `ui-seller`: the listing form and the other seller forms.
+- `seller-marketing-hub`: the confirmation dialog and its spelling.
+- `seller-shop-customisation-ui`: the featured limit of the plan.
 
 ## Impact
 

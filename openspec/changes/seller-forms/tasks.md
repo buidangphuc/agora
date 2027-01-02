@@ -6,11 +6,11 @@
 
 ## 2. Other forms
 
-- [ ] 2.1 Warning and focus in the shop profile, voucher, flash sale, ad and combo forms, with their deltas
-- [ ] 2.2 `MoneyField` for the other money fields, whole amounts only
-- [ ] 2.3 One listing picker
-- [ ] 2.4 Limits with counters and one rule for messages, also in the listing form
-- [ ] 2.5 Quick actions and unused icons (plan 5.8)
+- [x] 2.1 Warning and focus in the shop profile, voucher, flash sale, ad and combo forms, with their deltas
+- [x] 2.2 `MoneyField` for the other money fields, whole amounts only
+- [x] 2.3 One listing picker
+- [x] 2.4 Limits with counters and one rule for messages, also in the listing form
+- [x] 2.5 Quick actions and unused icons (plan 5.8)
 
 ## 3. Checks
 
