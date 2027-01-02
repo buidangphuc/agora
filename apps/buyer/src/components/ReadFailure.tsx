@@ -9,17 +9,20 @@ export function FailureState({
   title,
   message,
   onRetry,
+  retrying,
   className,
 }: {
   title?: string;
   message: string;
   onRetry: () => void;
+  retrying?: boolean;
   className?: string;
 }) {
   return (
     <ErrorState
       className={className}
       onRetry={onRetry}
+      retrying={retrying}
       error={
         title ? (
           <>
@@ -40,8 +43,12 @@ export function ReadFailure(props: {
   className?: string;
 }) {
   const router = useRouter();
-  const [, start] = useTransition();
+  const [pending, start] = useTransition();
   return (
-    <FailureState {...props} onRetry={() => start(() => router.refresh())} />
+    <FailureState
+      {...props}
+      retrying={pending}
+      onRetry={() => start(() => router.refresh())}
+    />
   );
 }

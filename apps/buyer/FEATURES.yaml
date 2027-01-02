@@ -160,6 +160,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/components/ReadFailure.test.tsx::shows what failed and reads again on Thử lại"
+        - "apps/buyer/src/components/ReadFailure.test.tsx::keeps Thử lại busy while the page is read again"
         - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::[Dispute list failure leaves the order page intact] shows only the error text when the load failed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -244,6 +245,24 @@ features:
     persona: buyer
     priority: P2
     summary: "The form goes while an order is placed (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::goes back to idle when the form is gone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.checkout.success-after-form-gone
+    title: "The order succeeds after the form went"
+    persona: buyer
+    priority: P2
+    summary: "The order succeeds after the form went (change buyer-screens)."
     entry_route: /
     services: [buyer]
     preconditions:
@@ -6961,6 +6980,7 @@ features:
     tests:
       unit:
         - "packages/web/ui/src/adapters/ErrorState.test.tsx::shows the words, the request id and a retry"
+        - "packages/web/ui/src/adapters/ErrorState.test.tsx::shows the retry as busy while it runs"
     notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
 
   - id: ui-frames.undo-card-speaks-to-its-reader
@@ -14002,6 +14022,22 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `confirm after auto-complete is explained`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.olc-a-refusal-stays-readable
+    title: "Order lifecycle: a refusal stays readable until the dialog is left"
+    persona: buyer
+    priority: P2
+    summary: "Unit-verified scenario of change buyer-screens."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "Order lifecycle: a refusal stays readable until the dialog is left"
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx::keeps a refusal readable and reads the order again only when the dialog is left"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-confirm-before-delivery-is-explained
     title: "Order lifecycle: a confirm before delivery is explained"

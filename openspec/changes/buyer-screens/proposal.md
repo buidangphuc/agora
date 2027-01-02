@@ -24,6 +24,7 @@ initiative: ui-system (round R3a, BUYER-SCREENS)
 ### Modified Capabilities
 
 - `dispute-cases-ui`: where the buyer reads a dispute and in which words.
+- `order-lifecycle-ui`: a refused receipt confirmation keeps its message; the order is read again when the dialog is left.
 
 ## Impact
 

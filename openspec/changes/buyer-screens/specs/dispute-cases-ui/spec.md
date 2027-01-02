@@ -131,8 +131,8 @@ A ruling SHALL be given only in the detail of a dispute; "Giải quyết" in a r
 
 #### Scenario: Seller-favour ruling in the browser
 - **WHEN** an admin opens an INVESTIGATING return-linked dispute at `/admin/disputes?dispute=<id>` and resolves it with "Người bán thắng" and "Xác nhận"
-- **THEN** the buyer's order shows the dispute "Đã giải quyết" with "Người bán thắng", and the card of the return shows the stage that `order` answers, without an amount of the ruling
-- **VERIFIED BY**: `apps/buyer/src/lib/gateway/disputes.test.ts` `maps SELLER_FAVOUR ruling text`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
+- **THEN** the buyer's order shows the dispute "Đã giải quyết" with "Agora đồng ý với người bán", and the card of the return shows the stage that `order` answers, without an amount of the ruling
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/disputes.test.ts` `maps SELLER_FAVOUR ruling text`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`, `words a ruling for the seller to the buyer`
 
 #### Scenario: Admin cannot skip investigation in the browser
 - **WHEN** an admin opens an OPEN dispute in the browser

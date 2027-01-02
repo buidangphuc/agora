@@ -102,7 +102,14 @@ export function PlaceOrderForm({
   const platformVoucherCode =
     valid.find((v) => v.scope === CheckoutVoucherScope.PLATFORM)?.code ?? "";
 
-  useEffect(() => () => setPending(false), [setPending]);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      setPending(false);
+    };
+  }, [setPending]);
 
   function release() {
     inFlight.current = false;
@@ -167,7 +174,7 @@ export function PlaceOrderForm({
       });
       attempt.current = null; // the next checkout is a new attempt
       setPhase("done");
-      setPlaced();
+      if (mounted.current) setPlaced();
       router.push(res.data?.nextUrl || "/account/orders?success=1");
     } catch {
       const message = GENERIC_ERROR_MESSAGE;

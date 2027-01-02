@@ -18,13 +18,13 @@ Clearing the cart, confirming the receipt of goods, confirming received cash, de
 
 ### Requirement: A failed read looks the same and can be tried again
 
-A read that failed on a buyer screen SHALL be drawn by the shared `ErrorState` with "Thử lại".
+A read that failed on a buyer screen SHALL be drawn by the shared `ErrorState` with "Thử lại", which is busy while the screen is read again. The search results, the home feed and the shop page are exceptions: they keep their own alert and retry through a link that works without JavaScript.
 
 #### Scenario: A failed read offers a retry
 
 - **WHEN** a read of a screen fails
 - **THEN** the screen names what failed and "Thử lại" reads again
-- **VERIFIED BY**: `apps/buyer/src/components/ReadFailure.test.tsx` `shows what failed and reads again on Thử lại`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `[Dispute list failure leaves the order page intact] shows only the error text when the load failed`
+- **VERIFIED BY**: `apps/buyer/src/components/ReadFailure.test.tsx` `shows what failed and reads again on Thử lại`, `keeps Thử lại busy while the page is read again`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `[Dispute list failure leaves the order page intact] shows only the error text when the load failed`
 
 ### Requirement: Buyer screens are readable and easy to touch
 
@@ -50,7 +50,7 @@ Chat messages, composers and inputs SHALL use the body size `text-base`, and the
 
 ### Requirement: A shopper reads plain words
 
-The buyer app SHALL name no technology to a shopper and SHALL use the shared generic error message where it has no words of its own.
+The screens of the buyer app SHALL name no technology to a shopper, except the notice banner of the shell, whose text belongs to the legal work, and SHALL use the shared generic error message where it has no words of its own.
 
 #### Scenario: No developer words or hand-typed generic sentence
 
@@ -66,4 +66,10 @@ The pending state of checkout SHALL end when the place-order form goes away.
 
 - **WHEN** the form unmounts while the order is pending
 - **THEN** the bar button is no longer busy
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `goes back to idle when the form is gone`
+
+#### Scenario: The order succeeds after the form went
+
+- **WHEN** the pending order succeeds after the form unmounted
+- **THEN** the bar button stays idle
 - **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `goes back to idle when the form is gone`
