@@ -1,4 +1,5 @@
 import { useAsyncAction } from "@fe-platform/ui";
+import { unstable_rethrow } from "next/navigation";
 import { useState } from "react";
 
 import { getUploadUrlAction } from "../actions";
@@ -48,6 +49,7 @@ export function useImageUpload(defaults: ListingDefaults) {
         }
         setImageKeys(newKeys);
       } catch (err: unknown) {
+        unstable_rethrow(err);
         console.error("useImageUpload: the upload threw", err);
         setUploadError(UPLOAD_FAILED);
       } finally {

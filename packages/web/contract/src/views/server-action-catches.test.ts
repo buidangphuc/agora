@@ -42,7 +42,8 @@ function swallowed(name: string, text: string): number[] {
       handler = node.arguments[0];
     }
     if (handler && !handler.getText().includes("unstable_rethrow(")) {
-      lines.push(file.getLineAndCharacterOfPosition(handler.getStart()).line + 1);
+      const { line } = file.getLineAndCharacterOfPosition(handler.getStart());
+      lines.push(line + 1);
     }
     ts.forEachChild(node, visit);
   };
@@ -57,6 +58,11 @@ describe("a caught server action", () => {
     ).flatMap((path) => {
       const text = readFileSync(path, "utf8");
       if (text.startsWith('"use server"')) return [];
+      if (
+        !text.startsWith('"use client"') &&
+        !/from "[^"]*\/actions"/.test(text)
+      )
+        return [];
       return swallowed(path, text).map(
         (line) => `${relative(ROOT, path)}:${line}`,
       );
