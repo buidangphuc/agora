@@ -47,6 +47,20 @@ describe("WorkNav", () => {
     expect(await violations(document.body)).toEqual([]);
   });
 
+  it("marks the link of the path the caller names", () => {
+    render(
+      <WorkNav
+        label="Quản trị"
+        title="Agora"
+        groups={groups}
+        pathname="/admin/refunds"
+      />,
+    );
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName(
+      "Hoàn tiền",
+    );
+  });
+
   it("matches whole segments and ignores a query", () => {
     const hrefs = ["/a", "/a/b?tab=1", "/ab"];
     expect(currentHref(hrefs, "/ab")).toBe("/ab");
