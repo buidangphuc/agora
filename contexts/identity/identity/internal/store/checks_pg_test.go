@@ -77,11 +77,11 @@ func TestTheChecksMigrationCleansOldRows(t *testing.T) {
 	long := strings.Repeat("a", 300)
 	execAll(t, owner, `INSERT INTO users (id, phone, password_hash, roles, status_reason, display_name) VALUES
 		('u', 'u', 'h', '{buyer,ghost}', 'free text', $1)`, long)
-	execAll(t, owner, `INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES
-		('a-ok', 'u', E'An\tBinh ' || $1, '091 234-5678', $1, 1, '00004'),
-		('a-country', 'u', 'An', '84912345678', 's', 1, '00004'),
-		('a-landline', 'u', 'An', '02412345678', 's', 1, '00004'),
-		('a-blank', 'u', '  ', '0912345678', 's', 1, '00004')`, long)
+	execAll(t, owner, `INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code, is_default, created_at) VALUES
+		('a-ok', 'u', E'An\tBinh ' || $1, '091 234-5678', $1, 1, '00004', false, now() - interval '2 days'),
+		('a-country', 'u', 'An', '84912345678', 's', 1, '00004', false, now() - interval '1 day'),
+		('a-landline', 'u', 'An', '02412345678', 's', 1, '00004', true, now() - interval '3 days'),
+		('a-blank', 'u', '  ', '0912345678', 's', 1, '00004', false, now())`, long)
 	execAll(t, owner, `INSERT INTO consents (user_id, purpose, granted, version, source) VALUES ('u', 'GHOST', true, '1', 'banner'), ('u', 'ANALYTICS', true, '1', 'ghost'), ('u', 'ANALYTICS', true, '1', 'banner')`)
 	execAll(t, owner, `INSERT INTO account_mails (id, user_id, purpose, created_at, expires_at) VALUES ('m', 'u', 'GHOST', now(), now())`)
 	execAll(t, owner, `INSERT INTO handoff_codes (code_hash, user_id, source_sid, target_app, expires_at) VALUES ('\x01', 'u', 's', 'GHOST', now())`)
@@ -93,13 +93,13 @@ func TestTheChecksMigrationCleansOldRows(t *testing.T) {
 	var got string
 	if err := owner.QueryRow(context.Background(), `SELECT concat_ws('|',
 		(SELECT concat_ws(',', array_to_string(roles, '+'), status_reason, char_length(display_name)) FROM users WHERE id = 'u'),
-		(SELECT string_agg(concat_ws(',', id, phone, char_length(recipient_name), char_length(street)), ';' ORDER BY id) FROM user_addresses),
+		(SELECT string_agg(concat_ws(',', id, phone, char_length(recipient_name), char_length(street), is_default), ';' ORDER BY id) FROM user_addresses),
 		(SELECT count(*) FROM consents), (SELECT count(*) FROM account_mails), (SELECT count(*) FROM handoff_codes),
 		(SELECT concat_ws(',', char_length(name), char_length(description)) FROM staff_groups),
 		(SELECT string_agg(permission, ',') FROM staff_group_permissions))`).Scan(&got); err != nil {
 		t.Fatal(err)
 	}
-	want := "buyer,other,100|a-country,+84912345678,2,1;a-ok,+84912345678,80,200|1|0|0|60,300|voucher.view"
+	want := "buyer,other,100|a-country,+84912345678,2,1,t;a-ok,+84912345678,80,200,f|1|0|0|60,300|voucher.view"
 	if got != want {
 		t.Errorf("after the migration:\n got %s\nwant %s", got, want)
 	}

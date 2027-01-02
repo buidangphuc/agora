@@ -161,7 +161,17 @@ func TestAccountEmailErrorCodes(t *testing.T) {
 	wantMailCode(t, "second address at once", set("binh@example.com", emailPassword), codes.ResourceExhausted)
 	_, err = e.auth.ResendEmailVerification(ctx, &identityv1.ResendEmailVerificationRequest{})
 	wantMailCode(t, "resend at once", err, codes.ResourceExhausted)
-	wantCause(t, err, codes.ResourceExhausted, "MAIL_LIMIT", map[string]string{"limit": "3", "window_seconds": "3600", "interval_seconds": "60"})
+	limit := map[string]string{"limit": "3", "window_seconds": "3600", "interval_seconds": "60", "retry_at": "2026-12-24T09:01:00Z"}
+	wantCause(t, err, codes.ResourceExhausted, "MAIL_LIMIT", limit)
+	for range 2 {
+		e.advance(time.Minute)
+		_, err = e.auth.ResendEmailVerification(ctx, &identityv1.ResendEmailVerificationRequest{})
+		wantMailCode(t, "resend a minute later", err, codes.OK)
+	}
+	e.advance(time.Minute)
+	_, err = e.auth.ResendEmailVerification(ctx, &identityv1.ResendEmailVerificationRequest{})
+	limit["retry_at"] = "2026-12-24T10:00:00Z"
+	wantCause(t, err, codes.ResourceExhausted, "MAIL_LIMIT", limit)
 }
 
 // Scenario: Account email: The confirmed address stays until the new one is confirmed

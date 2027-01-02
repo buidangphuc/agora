@@ -158,3 +158,18 @@ func TestStatusRefusalsNameTheTarget(t *testing.T) {
 	wantCause(t, set(work, ""), codes.FailedPrecondition, "WORK_ACCOUNT_TARGET", nil)
 	wantCause(t, set(work, strings.Repeat("a", 501)), codes.InvalidArgument, "STATUS_NOTE_TOO_LONG", map[string]string{"limit": "500"})
 }
+
+func TestAnEmptyRecipientFieldNamesItsCause(t *testing.T) {
+	h, ctx := addressCaller()
+	for _, c := range []struct {
+		name, phone, street, reason string
+		metadata                    map[string]string
+	}{
+		{"", "0912345678", "1 Le Loi", "RECIPIENT_NAME_INVALID", map[string]string{"limit": "80"}},
+		{"An", "", "1 Le Loi", "PHONE_INVALID", nil},
+		{"An", "0912345678", "", "STREET_INVALID", map[string]string{"limit": "200"}},
+	} {
+		_, err := h.CreateAddress(ctx, addressRequest(c.name, c.phone, c.street))
+		wantCause(t, err, codes.InvalidArgument, c.reason, c.metadata)
+	}
+}
