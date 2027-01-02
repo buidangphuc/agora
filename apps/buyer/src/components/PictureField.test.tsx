@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UploadRefused, uploadPicture } from "@/lib/upload/pictures";
+import { pickPng } from "@/test/pickFile";
 import { setupUser } from "@/test/user";
 
 import { PictureField } from "./PictureField";
@@ -12,13 +13,9 @@ vi.mock("@/lib/upload/pictures", async (original) => ({
   uploadPicture: vi.fn(),
 }));
 
-const png = () => new File(["abc"], "a.png", { type: "image/png" });
-
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  URL.createObjectURL = vi.fn(() => "blob:a");
-  URL.revokeObjectURL = vi.fn();
 });
 
 function setup() {
@@ -30,9 +27,7 @@ function setup() {
 describe("PictureField", () => {
   it("states the limits and takes the three picture types", async () => {
     setup();
-    expect(
-      screen.getByText("Tối đa 5 tệp, mỗi tệp 5 MB."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Tối đa 5 tệp, mỗi tệp 5 MB.")).toBeInTheDocument();
     expect(screen.getByLabelText("Ảnh")).toHaveAttribute(
       "accept",
       "image/jpeg,image/png,image/webp",
@@ -43,7 +38,7 @@ describe("PictureField", () => {
   it("uploads, reports the keys and drops a removed picture", async () => {
     vi.mocked(uploadPicture).mockResolvedValue("k1");
     const { onChange, user } = setup();
-    await user.upload(screen.getByLabelText("Ảnh"), png());
+    pickPng(screen.getByLabelText("Ảnh"));
     await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith(["k1"]));
     await user.click(screen.getByRole("button", { name: "Xóa a.png" }));
     expect(onChange).toHaveBeenLastCalledWith([]);
@@ -54,7 +49,7 @@ describe("PictureField", () => {
       .mockRejectedValueOnce(new Error("store"))
       .mockResolvedValueOnce("k2");
     const { onChange, user } = setup();
-    await user.upload(screen.getByLabelText("Ảnh"), png());
+    pickPng(screen.getByLabelText("Ảnh"));
     await user.click(
       await screen.findByRole("button", { name: "Thử lại a.png" }),
     );
@@ -66,7 +61,7 @@ describe("PictureField", () => {
       new UploadRefused("Bạn đã tải quá nhiều ảnh."),
     );
     const { user } = setup();
-    await user.upload(screen.getByLabelText("Ảnh"), png());
+    pickPng(screen.getByLabelText("Ảnh"));
     expect(
       await screen.findByText("Bạn đã tải quá nhiều ảnh."),
     ).toBeInTheDocument();

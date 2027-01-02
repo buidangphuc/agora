@@ -16,6 +16,7 @@ import { Code } from "@connectrpc/connect";
 
 import {
   CreateDisputeRequest,
+  DisputeReason,
   ListOrderDisputesRequest,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 
@@ -42,6 +43,8 @@ export async function createDispute(input: {
   orderId: string;
   returnId: string;
   reason: string;
+  reasonCode: string;
+  evidenceKeys: string[];
 }): Promise<CreateDisputeResult> {
   try {
     const res = await makeClients(getToken()).engagement.createDispute(
@@ -49,6 +52,9 @@ export async function createDispute(input: {
         orderId: input.orderId,
         returnId: input.returnId,
         reason: input.reason,
+        reasonCode:
+          DisputeReason[input.reasonCode as keyof typeof DisputeReason],
+        evidenceUrls: input.evidenceKeys,
       }),
       { timeoutMs: TIMEOUT_MS },
     );

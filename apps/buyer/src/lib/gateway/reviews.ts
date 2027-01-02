@@ -68,7 +68,7 @@ function mapReview(r: Review): ViewReview {
     rating: r.rating,
     comment: r.comment,
     createdAt: date(r.createdAt),
-    mediaUrls: r.mediaUrls ?? [],
+    mediaUrls: (r.mediaLinks ?? []).filter(Boolean),
     helpfulCount: Number(r.helpfulCount),
     verifiedPurchase: r.verifiedPurchase,
     ...(r.reply && {

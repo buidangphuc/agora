@@ -502,11 +502,15 @@ describe("UndoSection", () => {
       const { rerender } = render(section([rejected()]));
       const user = setupUser();
       await user.click(screen.getByRole("button", ESCALATE));
-      await user.type(screen.getByTestId("dispute-reason"), "Lý do");
+      await user.selectOptions(
+        screen.getByLabelText(/^Lý do khiếu nại/),
+        "OTHER",
+      );
+      await user.type(screen.getByLabelText(/^Mô tả/), "Lý do");
       await user.click(screen.getByTestId("dispute-submit"));
       expect(await screen.findByText("refused")).toBeInTheDocument();
       rerender(section([rejected({ actions: [] })]));
-      expect(screen.getByTestId("dispute-reason")).toHaveValue("Lý do");
+      expect(screen.getByLabelText(/^Mô tả/)).toHaveValue("Lý do");
       await user.click(screen.getByTestId("dispute-submit"));
       await waitFor(() => expect(createDisputeAction).toHaveBeenCalledTimes(2));
       expect(screen.getByText("refused")).toBeInTheDocument();

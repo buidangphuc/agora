@@ -21,6 +21,8 @@ export async function createDisputeAction(input: {
   orderId: string;
   returnId: string;
   reason: string;
+  reasonCode: string;
+  evidenceKeys: string[];
 }): Promise<ActionResult<ViewDispute>> {
   const orderPath = `/account/orders/${input.orderId}`;
   let res: Awaited<ReturnType<typeof createDispute>>;

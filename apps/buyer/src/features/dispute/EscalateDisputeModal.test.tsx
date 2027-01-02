@@ -4,11 +4,12 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
+import { pickPng } from "@/test/pickFile";
 import { setupUser } from "@/test/user";
 
+import { uploadPicture } from "@/lib/upload/pictures";
 import { EscalateDisputeModal } from "./EscalateDisputeModal";
 import { createDisputeAction } from "./actions";
-import { uploadPicture } from "@/lib/upload/pictures";
 
 vi.mock("@/lib/upload/pictures", async (original) => ({
   ...(await original<typeof import("@/lib/upload/pictures")>()),
@@ -146,8 +147,6 @@ describe("EscalateDisputeModal", () => {
   });
 
   it("sends a code without a note and the keys of the evidence", async () => {
-    URL.createObjectURL = vi.fn(() => "blob:a");
-    URL.revokeObjectURL = vi.fn();
     vi.mocked(uploadPicture).mockResolvedValue("dispute/k1");
     vi.mocked(createDisputeAction).mockResolvedValue({
       ok: true,
@@ -155,10 +154,7 @@ describe("EscalateDisputeModal", () => {
     });
     setup();
     const user = setupUser();
-    await user.upload(
-      screen.getByLabelText("Ảnh bằng chứng (tùy chọn)"),
-      new File(["abc"], "a.png", { type: "image/png" }),
-    );
+    pickPng(screen.getByLabelText("Ảnh bằng chứng (tùy chọn)"));
     await screen.findByRole("button", { name: "Xóa a.png" });
     choose("DAMAGED");
     await user.click(screen.getByTestId("dispute-submit"));
@@ -177,15 +173,10 @@ describe("EscalateDisputeModal", () => {
   });
 
   it("does not send while evidence is still uploading", async () => {
-    URL.createObjectURL = vi.fn(() => "blob:a");
-    URL.revokeObjectURL = vi.fn();
     vi.mocked(uploadPicture).mockReturnValue(new Promise(() => {}));
     setup();
     const user = setupUser();
-    await user.upload(
-      screen.getByLabelText("Ảnh bằng chứng (tùy chọn)"),
-      new File(["abc"], "a.png", { type: "image/png" }),
-    );
+    pickPng(screen.getByLabelText("Ảnh bằng chứng (tùy chọn)"));
     choose("DAMAGED");
     await user.click(screen.getByTestId("dispute-submit"));
     expect(screen.getByText("Đang tải tệp lên.")).toBeInTheDocument();

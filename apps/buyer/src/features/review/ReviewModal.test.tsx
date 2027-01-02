@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { uploadPicture } from "@/lib/upload/pictures";
+import { pickPng } from "@/test/pickFile";
 import { setupUser } from "@/test/user";
 import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
-import { uploadPicture } from "@/lib/upload/pictures";
 import { ReviewModal } from "./ReviewModal";
 import { createReviewAction } from "./actions";
 
@@ -168,15 +169,10 @@ describe("ReviewModal", () => {
 
   it("sends the keys of the uploaded pictures", async () => {
     const user = setupUser();
-    URL.createObjectURL = vi.fn(() => "blob:a");
-    URL.revokeObjectURL = vi.fn();
     vi.mocked(uploadPicture).mockResolvedValue("review/k1");
     vi.mocked(createReviewAction).mockResolvedValue({ ok: true });
     renderModal();
-    await user.upload(
-      screen.getByLabelText("Ảnh đánh giá (tùy chọn)"),
-      new File(["abc"], "a.png", { type: "image/png" }),
-    );
+    pickPng(screen.getByLabelText("Ảnh đánh giá (tùy chọn)"));
     await screen.findByRole("button", { name: "Xóa a.png" });
     await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
     await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
@@ -192,19 +188,12 @@ describe("ReviewModal", () => {
 
   it("does not send while a picture is still uploading", async () => {
     const user = setupUser();
-    URL.createObjectURL = vi.fn(() => "blob:a");
-    URL.revokeObjectURL = vi.fn();
     vi.mocked(uploadPicture).mockReturnValue(new Promise(() => {}));
     renderModal();
-    await user.upload(
-      screen.getByLabelText("Ảnh đánh giá (tùy chọn)"),
-      new File(["abc"], "a.png", { type: "image/png" }),
-    );
+    pickPng(screen.getByLabelText("Ảnh đánh giá (tùy chọn)"));
     await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
     await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
-    expect(
-      await screen.findByText("Đang tải tệp lên."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Đang tải tệp lên.")).toBeInTheDocument();
     expect(createReviewAction).not.toHaveBeenCalled();
   });
 

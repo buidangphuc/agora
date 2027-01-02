@@ -184,6 +184,8 @@ describe("refusal reasons the services send to a buyer", () => {
         orderId: "o1",
         returnId: "r1",
         reason: "Tốt",
+        reasonCode: "DAMAGED",
+        evidenceKeys: [],
       });
       expect(res).toEqual({ ok: false, error: row.text });
     },
