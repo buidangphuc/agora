@@ -15,12 +15,23 @@ import {
   CardTitle,
 } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
-import { Tag } from "@fe-platform/ui/adapters/Tag";
+import {
+  type StatusMeaning,
+  StatusTag,
+} from "@fe-platform/ui/adapters/StatusTag";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deactivateShopVoucherAction } from "../actions";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ShopVoucherForm } from "./ShopVoucherForm";
+
+const MEANINGS: Record<MyVoucherRow["state"], StatusMeaning> = {
+  upcoming: "waiting",
+  active: "running",
+  ended: "done",
+  exhausted: "done",
+  stopped: "stopped",
+};
 
 function discountText(r: MyVoucherRow): string {
   if (r.discountType === DiscountType.PERCENT) return `${r.discountValue}%`;
@@ -78,7 +89,9 @@ export function VoucherTab({ rows }: { rows: MyVoucherRow[] }) {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Tag>{voucherStateText(r.state)}</Tag>
+                <StatusTag meaning={MEANINGS[r.state]}>
+                  {voucherStateText(r.state)}
+                </StatusTag>
                 <span>{`${r.used}/${r.quota}`}</span>
                 {r.active && r.state !== "ended" && (
                   <Button variant="outline" onClick={() => setTarget(r.id)}>

@@ -218,9 +218,10 @@ describe("/seller/orders", () => {
     await renderList({ status: "bogus" });
     expect(lastRequest().statuses ?? []).toEqual([]);
     const tabs = screen.getByRole("navigation", { name: "Tabs" });
-    expect(
-      within(tabs).getByRole("link", { name: /Tất cả/ }),
-    ).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: /Tất cả/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("Status tab filters on the server: Chờ xử lý sends PENDING and PAID", async () => {

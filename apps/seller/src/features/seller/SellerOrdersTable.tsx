@@ -72,6 +72,7 @@ const columns: TableColumn<ViewOrder>[] = [
   {
     key: "actions",
     title: "Thao tác",
+    action: true,
     align: "right",
     render: (o) => (
       <div className="flex items-center justify-end gap-2">
@@ -92,6 +93,7 @@ export function SellerOrdersTable({ orders }: { orders: ViewOrder[] }) {
       columns={columns}
       dataSource={orders}
       rowKey="id"
+      stack
     />
   );
 }

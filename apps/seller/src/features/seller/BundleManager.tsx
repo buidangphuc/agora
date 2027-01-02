@@ -160,6 +160,7 @@ export function BundleManager({ bundles }: { bundles: ViewBundle[] }) {
             dataSource={bundles}
             rowKey="id"
             emptyText="Chưa có combo nào"
+            stack
           />
         </CardContent>
       </Card>

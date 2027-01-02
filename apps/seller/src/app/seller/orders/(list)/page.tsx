@@ -11,6 +11,7 @@ import { SellerPagination } from "@/features/seller/SellerPagination";
 import {
   type SearchParams,
   buildListHref,
+  cursorParams,
   parseListParams,
 } from "@/features/seller/domain/listParams";
 import {
@@ -135,6 +136,11 @@ export default async function SellerOrdersPage(props: {
                 label: orderStatusText(OrderStatus.COMPLETED),
                 badge: counts?.completed,
               },
+              {
+                id: "cancelled",
+                label: orderStatusText(OrderStatus.CANCELLED),
+                badge: counts?.cancelled,
+              },
             ]}
           />
           <SellerFilterBar
@@ -150,18 +156,12 @@ export default async function SellerOrdersPage(props: {
           {data !== null && (
             <SellerPagination
               mode="cursor"
-              current={params.page}
-              firstHref={here}
-              nextHref={
-                data.nextCursor
-                  ? buildListHref(BASE, {
-                      q: params.q,
-                      status: params.status,
-                      cursor: data.nextCursor,
-                      page: params.page + 1,
-                    })
-                  : null
-              }
+              pathname={BASE}
+              params={cursorParams(params, {
+                q: params.q,
+                status: params.status,
+              })}
+              nextCursor={data.nextCursor}
             />
           )}
         </div>

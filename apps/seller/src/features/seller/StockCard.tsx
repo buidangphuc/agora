@@ -119,6 +119,7 @@ export function StockCard({
               columns={columns}
               dataSource={report.items}
               rowKey={(i) => `${i.listingId}/${i.variantId}`}
+              stack
             />
             <h4 className="pt-4 font-semibold text-sm text-text-primary">
               {UNSOLD_TITLE}
@@ -137,6 +138,7 @@ export function StockCard({
                 columns={unitColumns}
                 dataSource={report.unsold}
                 rowKey={(i) => `${i.listingId}/${i.variantId}`}
+                stack
               />
             )}
           </div>

@@ -197,13 +197,12 @@ describe("Wallet ledger type labels", () => {
     expect(hrefs).toContain(
       "/seller/wallet?payouts=2&cursor=c3&back=c2&page=3",
     );
-    expect(hrefs).toContain(
-      "/seller/wallet?cursor=c2&page=2&payouts=3",
-    );
-    expect(link("Trang trước")).toHaveAttribute(
-      "href",
-      "/seller/wallet?payouts=2",
-    );
+    expect(hrefs).toContain("/seller/wallet?payouts=3&cursor=c2&page=2");
+    expect(
+      screen
+        .getAllByRole("link", { name: "Trang trước" })
+        .map((a) => a.getAttribute("href")),
+    ).toContain("/seller/wallet?payouts=2");
   });
 
   it("counts a page without a cursor as the first and says that a page behind one has no more", async () => {

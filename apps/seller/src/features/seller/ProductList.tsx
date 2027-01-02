@@ -7,7 +7,11 @@ import { ProductTable } from "./ProductTable";
 import { ProductTableEditor } from "./ProductTableEditor";
 import { SellerFilterBar } from "./SellerFilterBar";
 import { SellerPagination } from "./SellerPagination";
-import { type ListParams, buildListHref } from "./domain/listParams";
+import {
+  type ListParams,
+  buildListHref,
+  cursorParams,
+} from "./domain/listParams";
 import { LISTING_STATUS_OPTIONS } from "./domain/listingStatus";
 import { PRODUCTS_HREF } from "./nav";
 
@@ -23,18 +27,6 @@ export function ProductList({
     q: params.q,
     status: params.status,
   });
-  const firstHref = buildListHref(PRODUCTS_HREF, {
-    q: params.q,
-    status: params.status,
-  });
-  const nextHref =
-    listings && listings.nextCursor !== ""
-      ? buildListHref(PRODUCTS_HREF, {
-          ...params,
-          cursor: listings.nextCursor,
-          page: params.page + 1,
-        })
-      : null;
   const rows = listings ? listings.items : [];
   const filtering = params.q !== "" || params.status !== "all";
 
@@ -113,9 +105,12 @@ export function ProductList({
         <div className="empty:hidden border-t border-border-subtle px-4 py-4 sm:px-6">
           <SellerPagination
             mode="cursor"
-            current={params.page}
-            firstHref={firstHref}
-            nextHref={nextHref}
+            pathname={PRODUCTS_HREF}
+            params={cursorParams(params, {
+              q: params.q,
+              status: params.status,
+            })}
+            nextCursor={listings.nextCursor}
           />
         </div>
       )}

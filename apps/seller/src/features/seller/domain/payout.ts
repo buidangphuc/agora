@@ -4,6 +4,7 @@ import {
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { isPayoutBank } from "@fe-platform/contract/views/payout-banks";
+import type { StatusMeaning } from "@fe-platform/ui/adapters/StatusTag";
 
 export interface PayoutDetails {
   amount: number;
@@ -24,16 +25,13 @@ export type PayoutStatusName =
   | "FAILED"
   | "UNKNOWN";
 
-export const PAYOUT_STATUS_COLORS: Record<
-  PayoutStatusName,
-  "warning" | "info" | "success" | "danger" | "neutral"
-> = {
-  PENDING: "warning",
-  PROCESSING: "info",
-  COMPLETED: "success",
-  REJECTED: "danger",
-  FAILED: "danger",
-  UNKNOWN: "neutral",
+export const PAYOUT_STATUS_MEANINGS: Record<PayoutStatusName, StatusMeaning> = {
+  PENDING: "waiting",
+  PROCESSING: "running",
+  COMPLETED: "done",
+  REJECTED: "refused",
+  FAILED: "refused",
+  UNKNOWN: "stopped",
 };
 
 export function payoutReason(

@@ -5,10 +5,21 @@ import {
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import {
+  type StatusMeaning,
+  StatusTag,
+} from "@fe-platform/ui/adapters/StatusTag";
+import {
   rejectReasonText,
   verificationStatusLabel,
 } from "../domain/verificationStatus";
 import { KycUploadForm } from "./KycUploadForm";
+
+const MEANINGS: Partial<Record<VerificationStatus, StatusMeaning>> = {
+  [VerificationStatus.NOT_SUBMITTED]: "stopped",
+  [VerificationStatus.PENDING]: "waiting",
+  [VerificationStatus.VERIFIED]: "done",
+  [VerificationStatus.REJECTED]: "refused",
+};
 
 export function VerificationPanel({
   status,
@@ -24,8 +35,10 @@ export function VerificationPanel({
     <Card>
       <CardContent>
         <div className="space-y-4">
-          <p className="text-lg font-semibold">
-            {verificationStatusLabel(status)}
+          <p>
+            <StatusTag meaning={MEANINGS[status] ?? "stopped"}>
+              {verificationStatusLabel(status)}
+            </StatusTag>
           </p>
           {status === VerificationStatus.REJECTED && (
             <Alert type="error" description={rejectReasonText(rejectReason)} />

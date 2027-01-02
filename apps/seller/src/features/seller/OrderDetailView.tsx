@@ -85,6 +85,7 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
         columns={itemColumns}
         dataSource={order.items}
         rowKey="id"
+        stack
       />
       <Descriptions
         column={2}
