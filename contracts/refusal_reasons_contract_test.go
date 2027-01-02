@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"testing"
 )
@@ -226,6 +227,7 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 var refusingServices = map[string]string{
 	"chat":               "../contexts/messaging/chat",
 	"engagement":         "../contexts/community/engagement",
+	"eval":               "../contexts/ai/eval",
 	"identity":           "../contexts/identity/identity",
 	"identity.platform":  "../contexts/identity/identity",
 	"listing":            "../contexts/catalog/listing",
@@ -237,6 +239,36 @@ var refusingServices = map[string]string{
 	"referral":           "../contexts/growth/referral",
 	"shop":               "../contexts/shop/shop",
 	"verification":       "../contexts/identity/verification",
+}
+
+var pythonRefusingServices = map[string]string{
+	"ai": "../contexts/ai/ai/app/transport/grpc/errors.py",
+}
+
+var pythonReason = regexp.MustCompile(`(?m)^[A-Z_]+ = "([A-Z]+(?:_[A-Z]+)+)"$`)
+
+func TestTheReasonsOfThePythonServicesAreInTheTableTheAppsRead(t *testing.T) {
+	rows := sharedRefusals(t)
+	for domain, path := range pythonRefusingServices {
+		source, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var emitted, table []string
+		for _, m := range pythonReason.FindAllStringSubmatch(string(source), -1) {
+			emitted = append(emitted, m[1])
+		}
+		for _, row := range rows {
+			if row.Domain == domain {
+				table = append(table, row.Reason)
+			}
+		}
+		slices.Sort(emitted)
+		slices.Sort(table)
+		if !slices.Equal(emitted, table) {
+			t.Errorf("%s sends %v, refusal-reasons.json has %v", domain, emitted, table)
+		}
+	}
 }
 
 func TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead(t *testing.T) {
@@ -272,7 +304,7 @@ func TestEveryRefusalRowNamesAnAppThatShowsIt(t *testing.T) {
 	apps := []string{"admin", "buyer", "seller", "shipping"}
 	seen := map[string]bool{}
 	for _, row := range sharedRefusals(t) {
-		if refusingServices[row.Domain] == "" {
+		if refusingServices[row.Domain] == "" && pythonRefusingServices[row.Domain] == "" {
 			t.Errorf("%s has the domain %q, want one of %v", row.Reason, row.Domain, slices.Sorted(maps.Keys(refusingServices)))
 		}
 		if len(row.Audience) == 0 {

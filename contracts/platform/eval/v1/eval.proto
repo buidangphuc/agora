@@ -196,8 +196,8 @@ enum ReviewRejectReason {
 message ResolveReviewItemRequest {
   string item_id = 1;
   Verdict verdict = 2;
-  // The note of a rejection, at most 500 code points; required when reason_code
-  // is OTHER.
+  // The note of a rejection, at most 500 code points; required when the verdict
+  // is FAIL and reason_code is OTHER.
   string reason = 3;
   // Required when the verdict is FAIL; not allowed otherwise.
   ReviewRejectReason reason_code = 4;

@@ -6,6 +6,6 @@
 
 ## 2. eval, ai, contract
 
-- [ ] 2.1 Eval reasons with the field as metadata, AI rejection codes, eval CHECKs, FEATURES entries
-- [ ] 2.2 Assistant message limit and last 10 turns, FEATURES entries
-- [ ] 2.3 Contract test over all Go services with the list of unreachable cases, FEATURES entry
+- [x] 2.1 Eval reasons with the field as metadata, AI rejection codes, eval CHECKs, FEATURES entries
+- [x] 2.2 Assistant message limit and last 10 turns, FEATURES entries
+- [x] 2.3 Contract test over all Go services with the list of unreachable cases, FEATURES entry

@@ -12657,6 +12657,24 @@ features:
         - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: contracts.refusal-contract-a-refusal-without-a-reason-is-found
+    title: "Refusal contract: A refusal without a reason is found"
+    persona: admin
+    priority: P2
+    summary: "Refusal contract: A refusal without a reason is found (change comms-causes-and-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a service returns a state or limit status without ErrorInfo that is not listed"
+      - "Then the contract test fails"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/refusal_reasons_contract_test.go::TestTheReasonsOfThePythonServicesAreInTheTableTheAppsRead"
+        - "contracts/refusal_without_reason_contract_test.go::TestEveryStateOrLimitRefusalHasAReason"
+    notes: "comms-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
   - id: contracts.typed-audit-constants
     title: "Typed values: No service writes a literal audit name"
     persona: admin

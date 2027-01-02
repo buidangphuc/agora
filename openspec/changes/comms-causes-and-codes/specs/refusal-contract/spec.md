@@ -8,5 +8,5 @@ The contract test SHALL cover every Go service and SHALL fail for a state or lim
 
 - **WHEN** a service returns a state or limit status without ErrorInfo that is not listed
 - **THEN** the contract test fails
-- **VERIFIED BY**: `contracts/refusal_reasons_contract_test.go` `TestEveryStateOrLimitRefusalHasAReason`
+- **VERIFIED BY**: `contracts/refusal_without_reason_contract_test.go` `TestEveryStateOrLimitRefusalHasAReason`
 
