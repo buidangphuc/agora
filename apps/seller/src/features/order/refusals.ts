@@ -1,7 +1,10 @@
 import {
+  mayHaveArrived,
   orderErrorMessage,
   orderErrorReason,
 } from "@fe-platform/contract/order-errors";
+
+import { NO_ANSWER } from "@/lib/action-result";
 
 const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
   [
@@ -24,6 +27,12 @@ const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
 
 export function sellerOrderError(err: unknown): string {
   return orderErrorMessage(err, SELLER_REFUSALS);
+}
+
+export function sellerMoveError(err: unknown): string {
+  return !SELLER_REFUSALS.has(orderErrorReason(err)) && mayHaveArrived(err)
+    ? NO_ANSWER
+    : sellerOrderError(err);
 }
 
 export function sellerShipRefusal(err: unknown): string | undefined {

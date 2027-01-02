@@ -348,7 +348,7 @@ export function OrderDetailView({
                   awaitsParcel={texts.awaitsParcel}
                 />
               ) : tab === "returns" ? (
-                returnsPanel
+                <div data-print-hidden>{returnsPanel}</div>
               ) : (
                 <ItemsPanel order={order} />
               )}

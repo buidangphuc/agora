@@ -1,6 +1,6 @@
 "use client";
 
-import type { ActionResult } from "@/lib/action-result";
+import { type ActionResult, NO_ANSWER } from "@/lib/action-result";
 import type { UndoList } from "@/lib/gateway/undos";
 import {
   UndoAction,
@@ -70,7 +70,7 @@ export function SellerReturns({
   const { isRunning: pending, run } = useAsyncAction();
   const [busyKey, setBusyKey] = useState("");
   const [asking, setAsking] = useState<Asking | null>(null);
-  const [goodsBackError, setGoodsBackError] = useState("");
+  const [failed, setFailed] = useState({ key: "", error: "" });
 
   async function act(
     key: string,
@@ -79,12 +79,18 @@ export function SellerReturns({
   ) {
     if (pending) return;
     setBusyKey(key);
-    const ran = await run(call);
+    setFailed({ key: "", error: "" });
+    const ran = await run(() =>
+      call().catch(() => ({ ok: false as const, error: NO_ANSWER })),
+    );
     if (!ran.ok) return;
     setBusyKey("");
-    setAsking(null);
-    if (ran.value.ok) toast.success(success);
-    else toast.error(ran.value.error);
+    if (ran.value.ok) {
+      setAsking(null);
+      toast.success(success);
+    } else {
+      setFailed({ key, error: ran.value.error });
+    }
   }
 
   function press(action: UndoAction, undo: ViewUndo) {
@@ -93,37 +99,15 @@ export function SellerReturns({
         approveReturnAction(undo.returnId, orderId),
       );
     } else {
-      setGoodsBackError("");
+      setFailed({ key: "", error: "" });
       setAsking({ action, undo });
     }
   }
 
-  async function sayGoodsBack(
-    undo: ViewUndo,
-    lines: { orderItemId: string; quantity: number }[],
-  ) {
-    if (pending) return;
-    setBusyKey(undo.key);
-    setGoodsBackError("");
-    const ran = await run(() =>
-      recordGoodsBackAction(undo.returnId, orderId, lines).catch(() => ({
-        ok: false as const,
-        error: "Chưa nhận được kết quả. Vui lòng thử lại.",
-      })),
-    );
-    if (!ran.ok) return;
-    setBusyKey("");
-    if (ran.value.ok) {
-      setAsking(null);
-      toast.success("Đã ghi nhận số lượng bán lại.");
-    } else {
-      setGoodsBackError(ran.value.error);
-      toast.error(ran.value.error);
-    }
-  }
-
   const close = () => {
-    if (!pending) setAsking(null);
+    if (pending) return;
+    setAsking(null);
+    setFailed({ key: "", error: "" });
   };
 
   return (
@@ -166,6 +150,11 @@ export function SellerReturns({
                     ))
                   : null}
               </UndoCard>
+              {!asking && failed.key === undo.key && (
+                <p role="alert" className="mt-3 text-sm text-danger">
+                  {failed.error}
+                </p>
+              )}
             </div>
           );
         })
@@ -174,6 +163,7 @@ export function SellerReturns({
       {asking?.action === UndoAction.REJECT && (
         <RejectReturnDialog
           isRunning={pending}
+          error={failed.error}
           onClose={close}
           onConfirm={(reason) =>
             act(asking.undo.key, "Đã từ chối yêu cầu.", () =>
@@ -188,6 +178,7 @@ export function SellerReturns({
           orderId={orderId}
           returnId={asking.undo.returnId}
           isRunning={pending}
+          error={failed.error}
           onClose={close}
           onConfirm={() =>
             act(asking.undo.key, "Đã gửi yêu cầu hoàn tiền.", () =>
@@ -201,9 +192,13 @@ export function SellerReturns({
           key={asking.undo.key}
           lines={asking.undo.lines}
           isRunning={pending}
-          error={goodsBackError}
+          error={failed.error}
           onClose={close}
-          onConfirm={(lines) => sayGoodsBack(asking.undo, lines)}
+          onConfirm={(lines) =>
+            act(asking.undo.key, "Đã ghi nhận số lượng bán lại.", () =>
+              recordGoodsBackAction(asking.undo.returnId, orderId, lines),
+            )
+          }
         />
       )}
       {asking?.action === UndoAction.REPORT_CASH_PAID && (
@@ -235,6 +230,11 @@ export function SellerReturns({
           <p className="text-sm text-text-secondary">
             Thao tác này không thể hoàn tác.
           </p>
+          {failed.error && (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              {failed.error}
+            </p>
+          )}
         </Modal>
       )}
     </div>

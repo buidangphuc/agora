@@ -705,7 +705,7 @@ describe("SellerReturns acts", () => {
     expect(screen.getByRole("dialog")).not.toHaveTextContent("75.290đ");
   });
 
-  it("toasts the refusal of a refund", async () => {
+  it("keeps the refund dialog open with the refusal inside", async () => {
     quoted();
     vi.mocked(refundReturnAction).mockResolvedValue({
       ok: false,
@@ -717,8 +717,12 @@ describe("SellerReturns acts", () => {
     await waitFor(() => expect(confirmButton()).toBeEnabled());
     await user.click(confirmButton());
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("return is not approved"),
+      expect(
+        within(screen.getByRole("dialog")).getByRole("alert"),
+      ).toHaveTextContent("return is not approved"),
     );
+    expect(confirmButton()).toBeEnabled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("reports the cash only after the confirmation, and shows a refusal", async () => {
@@ -738,7 +742,71 @@ describe("SellerReturns acts", () => {
     await waitFor(() =>
       expect(reportCashPaidAction).toHaveBeenCalledWith("r1", "o1"),
     );
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("refused"));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("dialog")).getByRole("alert"),
+      ).toHaveTextContent("refused"),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Huỷ" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the chosen reason of a rejection that was refused", async () => {
+    vi.mocked(rejectReturnAction).mockResolvedValue({
+      ok: false,
+      error: "refused",
+    });
+    renderUndos([undo()]);
+    const user = setupUser();
+    await user.click(screen.getByTestId("undo-action-reject"));
+    const reason = String(ReturnRejectReason.GOODS_USED);
+    await user.selectOptions(screen.getByLabelText("Lý do từ chối"), reason);
+    await user.click(screen.getByTestId("return-reject-confirm"));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("dialog")).getByRole("alert"),
+      ).toHaveTextContent("refused"),
+    );
+    expect(screen.getByLabelText("Lý do từ chối")).toHaveValue(reason);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("closes the dialog on success", async () => {
+    vi.mocked(reportCashPaidAction).mockResolvedValue({ ok: true } as never);
+    renderUndos([owed()], PaymentMethod.COD);
+    const user = setupUser();
+    await user.click(screen.getByTestId("undo-action-cash-paid"));
+    await user.click(screen.getByTestId("return-cash-paid-confirm"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("shows the refusal of an approval in its card until the next action", async () => {
+    vi.mocked(approveReturnAction)
+      .mockResolvedValueOnce({ ok: false, error: "refused" })
+      .mockReturnValue(new Promise(() => {}) as never);
+    renderUndos([undo(), undo({ key: "r2", returnId: "r2" })]);
+    const user = setupUser();
+    const [first, second] = screen.getAllByTestId("seller-return");
+    await user.click(within(first).getByTestId("undo-action-approve"));
+    await waitFor(() =>
+      expect(within(first).getByRole("alert")).toHaveTextContent("refused"),
+    );
+    expect(within(second).queryByRole("alert")).toBeNull();
+    expect(toast.error).not.toHaveBeenCalled();
+    await user.click(within(second).getByTestId("undo-action-approve"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("reads a call that throws as a failure", async () => {
+    vi.mocked(approveReturnAction).mockRejectedValue(new Error("network"));
+    renderUndos([undo()]);
+    await setupUser().click(screen.getByTestId("undo-action-approve"));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Chưa nhận được kết quả. Vui lòng thử lại.",
+      ),
+    );
   });
 });
 

@@ -7,7 +7,7 @@ import { PrintStyles } from "@/features/seller/PrintStyles";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerReturns } from "@/features/seller/SellerReturns";
 import { ShipOrderButton } from "@/features/seller/ShipOrderButton";
-import { isShippable } from "@/features/seller/domain/orderStatus";
+import { isToShip } from "@/features/seller/domain/orderStatus";
 import { getTracking } from "@/lib/gateway/orders";
 import { getOrderStatement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -57,13 +57,8 @@ export default async function SellerOrderDetailPage(props: {
         action={
           <div className="flex flex-wrap items-center gap-3">
             <PrintButton />
-            {isShippable(order.status) && (
-              <ShipOrderButton
-                orderId={order.id}
-                variant="primary"
-                size="md"
-                withConfirm
-              />
+            {isToShip(order) && (
+              <ShipOrderButton orderId={order.id} variant="primary" size="md" />
             )}
           </div>
         }

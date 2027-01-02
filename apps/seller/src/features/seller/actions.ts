@@ -4,7 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
 import { imageSizeError } from "@/features/listing/domain/image";
-import { sellerOrderError } from "@/features/order/refusals";
+import { sellerMoveError, sellerOrderError } from "@/features/order/refusals";
 import {
   type ActionResult,
   GENERIC_ERROR_MESSAGE,
@@ -31,10 +31,7 @@ import {
   recordGoodsBack,
 } from "@/lib/gateway/undos";
 import { errorReason } from "@fe-platform/contract/errors";
-import {
-  mayHaveArrived,
-  orderErrorReason,
-} from "@fe-platform/contract/order-errors";
+import { orderErrorReason } from "@fe-platform/contract/order-errors";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import {
   ReturnDecision,
@@ -155,7 +152,6 @@ export async function requestPayoutAction(
 async function moveReturn<T>(
   orderId: string,
   move: () => Promise<T>,
-  failed: (err: unknown) => string = sellerOrderError,
 ): Promise<ActionResult<T>> {
   try {
     return ok(await move());
@@ -163,7 +159,7 @@ async function moveReturn<T>(
     if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
       return fail("Bạn không có quyền thực hiện thao tác này.");
     }
-    return fail(failed(err));
+    return fail(sellerMoveError(err));
   } finally {
     revalidatePath(`/seller/orders/${orderId}`);
     revalidatePath("/seller/orders");
@@ -233,14 +229,7 @@ export async function recordGoodsBackAction(
   orderId: string,
   lines: { orderItemId: string; quantity: number }[],
 ): Promise<ActionResult> {
-  const res = await moveReturn(
-    orderId,
-    () => recordGoodsBack(returnId, lines),
-    (err) =>
-      mayHaveArrived(err)
-        ? "Chưa nhận được kết quả. Vui lòng thử lại."
-        : sellerOrderError(err),
-  );
+  const res = await moveReturn(orderId, () => recordGoodsBack(returnId, lines));
   return res.ok ? ok() : res;
 }
 

@@ -7,7 +7,7 @@ import { OrderSelectCheckbox } from "./BulkShipSelection";
 import { ShipByLabel } from "./ShipByLabel";
 import { ShipOrderButton } from "./ShipOrderButton";
 import { OrderStatusTag } from "./StatusTag";
-import { isShippable, isToShip } from "./domain/orderStatus";
+import { isToShip } from "./domain/orderStatus";
 
 function itemsSummary(o: ViewOrder): string {
   const first = o.items[0]?.title ?? "";
@@ -78,7 +78,7 @@ const columns: TableColumn<ViewOrder>[] = [
         <Link href={`/seller/orders/${o.id}`} variant="ghost" size="xs">
           Chi tiết
         </Link>
-        {isShippable(o.status) && <ShipOrderButton orderId={o.id} />}
+        {isToShip(o) && <ShipOrderButton orderId={o.id} />}
       </div>
     ),
   },

@@ -18,6 +18,7 @@ import {
   UndoStockState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
+  PaymentMethod,
   UndoBookingState,
   UndoRefusal,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -133,6 +134,145 @@ describe("Order lifecycle: only the buyer view offers the receipt button", () =>
   });
 });
 
+const NO_UNDOS = {
+  status: "ok" as const,
+  undos: [],
+  canRequestReturn: false,
+  canCancel: false,
+};
+
+const claim = {
+  key: "r1",
+  undoId: "",
+  returnId: "r1",
+  orderId: "o1234567-aaaa",
+  kind: UndoKind.RETURN,
+  stage: UndoStage.REFUND_SCHEDULED,
+  channel: UndoChannel.SELLER_CASH,
+  borneBy: UndoBearer.SELLER,
+  actor: UndoActor.UNSPECIFIED,
+  openedAt: "",
+  stageAt: "",
+  deadlineAt: "",
+  asked: 200000,
+  money: 200000,
+  xu: 0,
+  estimated: true,
+  partsUnknown: false,
+  xuReturned: false,
+  paidByHand: false,
+  cancelReason: CancelReason.UNSPECIFIED,
+  returnReason: ReturnReason.DEFECTIVE,
+  rejectReason: ReturnRejectReason.UNSPECIFIED,
+  returnNote: "",
+  staffNote: "",
+  platformVoucher: 0,
+  sellerNet: 0,
+  bookingState: UndoBookingState.UNSPECIFIED,
+  refusal: UndoRefusal.UNSPECIFIED,
+  cashReported: false,
+  awarded: 0,
+  disputeId: "",
+  disputeOpenedAt: "",
+  disputeUnconfirmed: false,
+  orderMoneyHeld: false,
+  actions: [UndoAction.REFUND_NOW, UndoAction.REJECT],
+  returnKind: ReturnKind.GOODS,
+  lines: [],
+  stockState: UndoStockState.NONE,
+  shipping: 0,
+};
+
+function printed(): (element: Element) => boolean {
+  const css = [...document.querySelectorAll("style")]
+    .map((style) => style.textContent)
+    .join("");
+  const hidden = /@media print \{\s*([^{]+)\{\s*display: none !important/.exec(
+    css,
+  )?.[1];
+  expect(hidden).toBeDefined();
+  return (element) => {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      if (node.matches(hidden as string)) return false;
+    }
+    return true;
+  };
+}
+
+describe("Order page print", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "seller-1",
+      scopes: [],
+    } as never);
+    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
+    vi.mocked(getOrderStatement).mockResolvedValue({
+      status: "ok",
+      statement: {
+        entries: [],
+        totals: [],
+        net: 0,
+        commissionRatePercent: 5,
+        xuCredited: 0,
+        releasedAt: "",
+        cash: { received: 250000, givenBack: 0 },
+      },
+    });
+    vi.mocked(listOrderUndos).mockResolvedValue({
+      ...NO_UNDOS,
+      undos: [claim],
+    });
+  });
+
+  it("prints the packing slip and nothing outside it", async () => {
+    await renderPage();
+    const isPrinted = printed();
+    const slip = screen.getByTestId("packing-slip");
+    expect(isPrinted(slip)).toBe(true);
+    expect(isPrinted(screen.getByText("1 Lê Lợi"))).toBe(true);
+    expect(isPrinted(screen.getByTestId("order-statement-card"))).toBe(false);
+    expect(
+      [...document.body.querySelectorAll("*")].filter(
+        (node) =>
+          !slip.contains(node) && !node.contains(slip) && isPrinted(node),
+      ),
+    ).toEqual([]);
+  });
+
+  it("prints no return with what the wallet paid", async () => {
+    await renderPage("returns");
+    const isPrinted = printed();
+    expect(isPrinted(screen.getByTestId("seller-returns"))).toBe(false);
+  });
+
+  it("offers no hand-over for an order that waits for its payment", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(
+      shippedOrder({
+        status: OrderStatus.PENDING,
+        paymentMethod: PaymentMethod.MOCK_MOMO,
+      }) as never,
+    );
+    await renderPage();
+    expect(
+      screen.queryByRole("button", { name: "Giao cho Chuồn Chuồn" }),
+    ).toBeNull();
+  });
+
+  it("offers the hand-over for a cash order", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(
+      shippedOrder({
+        status: OrderStatus.PENDING,
+        paymentMethod: PaymentMethod.COD,
+      }) as never,
+    );
+    await renderPage();
+    expect(
+      screen.getByRole("button", { name: "Giao cho Chuồn Chuồn" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Order page statement card", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -197,55 +337,6 @@ describe("Order page statement card", () => {
     expect(getOrderStatement).not.toHaveBeenCalled();
   });
 });
-
-const NO_UNDOS = {
-  status: "ok" as const,
-  undos: [],
-  canRequestReturn: false,
-  canCancel: false,
-};
-
-const claim = {
-  key: "r1",
-  undoId: "",
-  returnId: "r1",
-  orderId: "o1234567-aaaa",
-  kind: UndoKind.RETURN,
-  stage: UndoStage.REFUND_SCHEDULED,
-  channel: UndoChannel.SELLER_CASH,
-  borneBy: UndoBearer.SELLER,
-  actor: UndoActor.UNSPECIFIED,
-  openedAt: "",
-  stageAt: "",
-  deadlineAt: "",
-  asked: 200000,
-  money: 200000,
-  xu: 0,
-  estimated: true,
-  partsUnknown: false,
-  xuReturned: false,
-  paidByHand: false,
-  cancelReason: CancelReason.UNSPECIFIED,
-  returnReason: ReturnReason.DEFECTIVE,
-  rejectReason: ReturnRejectReason.UNSPECIFIED,
-  returnNote: "",
-  staffNote: "",
-  platformVoucher: 0,
-  sellerNet: 0,
-  bookingState: UndoBookingState.UNSPECIFIED,
-  refusal: UndoRefusal.UNSPECIFIED,
-  cashReported: false,
-  awarded: 0,
-  disputeId: "",
-  disputeOpenedAt: "",
-  disputeUnconfirmed: false,
-  orderMoneyHeld: false,
-  actions: [UndoAction.REFUND_NOW, UndoAction.REJECT],
-  returnKind: ReturnKind.GOODS,
-  lines: [],
-  stockState: UndoStockState.NONE,
-  shipping: 0,
-};
 
 describe("Order page returns tab", () => {
   beforeEach(() => {
