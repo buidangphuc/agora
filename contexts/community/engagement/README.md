@@ -17,7 +17,7 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `RecordView` | public (anonymous allowed) | Increments `view_count`; writes `view_history` only when a user id is present. |
 | `GetListingStats` | public | |
 | `GetRecentlyViewed` | none (self-scoped) | Anonymous callers get an empty list, no error. |
-| `CreateReview` | `engagement:write` | Rating 1-5. `order_id` is required and the purchase must verify: see below. One verified review per (order, listing), else `AlreadyExists`. A comment with a phone number, a link, an email address or a word of `internal/textcheck/words.txt` is `InvalidArgument` with the reason `REVIEW_TEXT_REFUSED` (domain `engagement`); the text is never logged. No RPC changes a posted review. |
+| `CreateReview` | `engagement:write` | Rating 1-5. `order_id` is required and the purchase must verify: see below. One verified review per (order, listing), else `AlreadyExists`. A comment with a phone number, a link, an email address or a word of `packages/go/pkg/textcheck/words.txt` is `InvalidArgument` with the reason `REVIEW_TEXT_REFUSED` (domain `engagement`); the text is never logged. No RPC changes a posted review. |
 | `ReplyToReview` | `engagement:write` | One final reply of 1 to 500 characters by the seller stored on the review (`PermissionDenied` for others and for a review without a seller), with the same text check. Unknown or hidden review `NotFound`, second reply `AlreadyExists`. `ListReviews` returns it as `reply`. |
 | `ListReviews`, `GetListingRatingSummary`, `GetShopRatingSummary` | public | Shop summary aggregates by the denormalised `reviews.seller_id`. |
 | `MarkReviewHelpful` | `engagement:write` | Idempotent per `(review_id, user_id)`. |

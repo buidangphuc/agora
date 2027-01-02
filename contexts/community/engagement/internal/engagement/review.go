@@ -12,7 +12,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/textcheck"
+	"github.com/buidangphuc/agora/packages/go/pkg/textcheck"
 )
 
 var (

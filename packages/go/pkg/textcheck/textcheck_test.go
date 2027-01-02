@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/textcheck"
+	"github.com/buidangphuc/agora/packages/go/pkg/textcheck"
 )
 
 func TestRefusedTexts(t *testing.T) {
