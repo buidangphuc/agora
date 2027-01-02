@@ -1,14 +1,9 @@
-import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { ReadFailed } from "./ReadFailed";
 
 export function Problem({ kind }: { kind: string }) {
-  return (
-    <Alert
-      type="error"
-      description={
-        kind === "forbidden"
-          ? "Không có quyền"
-          : "Không tải được dữ liệu, vui lòng thử lại"
-      }
-    />
+  return kind === "forbidden" ? (
+    <ReadFailed text="Không có quyền" retry={false} />
+  ) : (
+    <ReadFailed text="Không tải được dữ liệu, vui lòng thử lại" />
   );
 }

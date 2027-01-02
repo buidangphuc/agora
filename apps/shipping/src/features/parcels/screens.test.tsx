@@ -4,6 +4,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("./actions", () => ({
   moveParcelAction: vi.fn(),
   moveParcelsAction: vi.fn(),
@@ -23,6 +26,7 @@ const row = (code: string, state: number, moves: number[]): ParcelRow => ({
   direction: 1,
   orderId: `order-${code}`,
   shopId: "shop-1",
+  shopName: "shop-1",
   state,
   version: 2,
   attempts: 1,
@@ -48,6 +52,7 @@ const list = (props: Partial<Parameters<typeof ParcelsView>[0]> = {}) => (
   <ParcelsView
     rows={[failed, picked]}
     filters={parseFilters({})}
+    params={{}}
     nextPageToken=""
     canEdit
     provinces={[{ code: 1, name: "Hà Nội" }]}
@@ -117,7 +122,7 @@ describe("parcel list", () => {
     render(list({ nextPageToken: "abc" }));
     expect(
       screen.getByRole("link", { name: "Trang sau" }).getAttribute("href"),
-    ).toBe("/parcels?page_token=abc");
+    ).toBe("/parcels?cursor=abc&page=2");
   });
 
   it("says when nothing matches", async () => {
