@@ -36,6 +36,7 @@ function cellClass<T>(base: string, c: TableColumn<T>, stack: boolean) {
     base,
     table.align[c.align ?? "left"],
     c.sticky && table.sticky,
+    c.action && table.pinned,
     !stack && c.hideBelow && table.hideBelow[c.hideBelow],
   );
 }

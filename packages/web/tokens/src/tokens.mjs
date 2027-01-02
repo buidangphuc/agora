@@ -338,6 +338,7 @@ export const components = {
       right: "text-right",
     },
     sticky: "sticky left-0 z-10 bg-surface-card md:static",
+    pinned: "lg:sticky lg:right-0 lg:z-10 lg:bg-surface-card",
     hideBelow: {
       sm: "hidden sm:table-cell",
       md: "hidden md:table-cell",
