@@ -19,4 +19,6 @@ type Store interface {
 	PublicURL(key string) string
 	Stat(ctx context.Context, key string) (Info, error)
 	Delete(ctx context.Context, key string) error
+	Name() string
+	Copy(ctx context.Context, from Store, key string) error
 }

@@ -89,14 +89,14 @@ func TestCopyAsksTheStoreToCopyFromTheOtherBucket(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	to, err := objects.NewMinio(cfg, "hidden-review-pictures")
+	to, err := objects.NewMinio(cfg, "hidden-pictures")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := to.Copy(context.Background(), from, "a.png"); err != nil {
 		t.Fatal(err)
 	}
-	if method != http.MethodPut || path != "/hidden-review-pictures/a.png" || source != "/review-pictures/a.png" {
+	if method != http.MethodPut || path != "/hidden-pictures/a.png" || source != "/review-pictures/a.png" {
 		t.Errorf("%s %s from %q", method, path, source)
 	}
 	if signed != "host;x-amz-copy-source" {

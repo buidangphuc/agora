@@ -62,6 +62,22 @@ func (f *Fake) Stat(_ context.Context, key string) (Info, error) {
 	return info, nil
 }
 
+func (f *Fake) Name() string { return f.Bucket }
+
+func (f *Fake) Copy(ctx context.Context, from Store, key string) error {
+	info, err := from.Stat(ctx, key)
+	if err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return f.err
+	}
+	f.objs[key] = info
+	return nil
+}
+
 func (f *Fake) Delete(_ context.Context, key string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

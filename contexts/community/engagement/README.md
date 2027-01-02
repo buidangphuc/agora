@@ -113,6 +113,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | required | S3 login; `minioadmin` is refused when `ENV` is staging or prod |
 | `STORAGE_REGION`, `STORAGE_USE_SSL` | `us-east-1`, `false` | Signing region; scheme of an endpoint without one |
 | `STORAGE_REVIEW_BUCKET`, `STORAGE_EVIDENCE_BUCKET` | `review-pictures`, `dispute-evidence` | Buckets of the two purposes |
+| `STORAGE_HIDDEN_REVIEW_BUCKET` | `hidden-pictures` | Private bucket of the pictures of hidden reviews |
 | `KAFKA_CONSUMER_GROUP` | `engagement.feed` | Consumer group |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | Topic; the DLQ is `<topic>.dlq` |
 | `ENGAGEMENT_EVENTS_TOPIC` | `engagement.events` | Topic the outbox relayer publishes facts to |

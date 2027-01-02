@@ -414,7 +414,7 @@ func TestStorageIsRequiredAndHasTheTwoBuckets(t *testing.T) {
 		t.Fatal(err)
 	}
 	if s.Storage.ReviewBucket != "review-pictures" || s.Storage.EvidenceBucket != "dispute-evidence" ||
-		s.Storage.HiddenReviewBucket != "hidden-review-pictures" {
+		s.Storage.HiddenReviewBucket != "hidden-pictures" {
 		t.Errorf("buckets = %q, %q", s.Storage.ReviewBucket, s.Storage.EvidenceBucket)
 	}
 	for _, key := range []string{"STORAGE_ENDPOINT", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"} {
