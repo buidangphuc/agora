@@ -1,6 +1,14 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: The phone bar says why it cannot buy and stays uncovered
+
+**Reason**: the chat bubble is drawn again, above the bar, since the bar publishes its height.
+
+**Migration**: "The phone bar says why it cannot buy and the bubble stands above it" replaces it.
+
+## ADDED Requirements
+
+### Requirement: The phone bar says why it cannot buy and the bubble stands above it
 
 Below `lg` the bar of the cart SHALL show above its buy button each notice that the summary card shows: checkout is off, nothing is chosen ("Hãy chọn sản phẩm để mua"), and that the discount is worked out at checkout. The end of the page SHALL stay clear of the taller bar. The chat bubble SHALL stand above the bar, by the measured height of the bar, and never over it.
 
