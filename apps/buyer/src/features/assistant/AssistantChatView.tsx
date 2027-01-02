@@ -54,7 +54,7 @@ export function AssistantChatView({
     position: number,
     provenance?: AiProvenance,
   ) => void;
-  buying: boolean;
+  buying?: { messageId: string; listingId: string };
   buyFailure?: { messageId: string; listingId: string; text: string };
   canVote?: boolean;
   votes?: Record<string, boolean>;
@@ -161,7 +161,11 @@ export function AssistantChatView({
                               variant="danger"
                               size="sm"
                               fullWidth
-                              isLoading={buying}
+                              isLoading={
+                                buying?.messageId === msg.id &&
+                                buying.listingId === p.listing_id
+                              }
+                              disabled={buying !== undefined}
                               onClick={() =>
                                 onBuy(
                                   msg.id,

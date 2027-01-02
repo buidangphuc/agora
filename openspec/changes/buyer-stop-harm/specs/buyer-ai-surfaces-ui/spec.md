@@ -23,12 +23,12 @@ When a buyer clicks "Xem Ngay" or "Mua Ngay" on a product card of a reply (a sec
 
 ### Requirement: Mua Ngay on an assistant card buys that card
 
-"Mua Ngay" SHALL put one unit of the listing of the card into the cart and open `/checkout?items=<line id of the answer>`, and SHALL send `add_to_cart` as the product page does. A listing with variants or without stock SHALL open `/listing/<id>` and add nothing. A guest SHALL go to the login with the listing as return address. A refusal SHALL be shown on the card. A second click while it runs SHALL do nothing.
+"Mua Ngay" SHALL put one unit of the listing of the card into the cart and open `/checkout?items=<line id of the answer>`, and SHALL send `add_to_cart` as the product page does. A listing with variants or without stock SHALL open `/listing/<id>` and add nothing. A guest SHALL go to the login with the listing as return address. A refusal SHALL be shown on the card. The line of the answer SHALL be the plain line of the listing, never a line of a combo. A second click while it runs or while the next page loads SHALL do nothing. While it runs only the clicked card SHALL show progress and the other buy buttons SHALL be disabled. After a refusal the buyer SHALL be able to click again.
 
 #### Scenario: Assistant buy now checks out the card only
 - **WHEN** a signed-in buyer clicks "Mua Ngay" on a card
-- **THEN** the cart gets one unit of that listing and the checkout of that line opens
-- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `buys one unit of the card and opens the checkout of that line`; `apps/buyer/src/features/assistant/actions.test.ts` `adds one unit and answers the line of the cart`; `e2e/tests/e2e/features/frontend/buyer_stop_harm.feature` `Assistant buy now checks out the card only`
+- **THEN** the cart gets one unit of that listing and the checkout of that line opens, also when a combo in the cart holds that listing
+- **VERIFIED BY**: `apps/buyer/src/features/cart/actions.test.ts` `returns the plain line, not a combo line of the same listing`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `buys one unit of the card and opens the checkout of that line`; `apps/buyer/src/features/assistant/actions.test.ts` `adds one unit and answers the line of the cart`; `e2e/tests/e2e/features/frontend/buyer_stop_harm.feature` `Assistant buy now checks out the card only`
 
 #### Scenario: Assistant buy now with a variant or no stock opens the listing
 - **WHEN** the listing has variants or no stock
@@ -43,9 +43,9 @@ When a buyer clicks "Xem Ngay" or "Mua Ngay" on a product card of a reply (a sec
 #### Scenario: Assistant buy now shows a refusal on the card
 - **WHEN** the cart refuses or the call throws
 - **THEN** the card shows the reason and the page stays
-- **VERIFIED BY**: `apps/buyer/src/features/assistant/actions.test.ts` `passes the refusal of the service on`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `shows the refusal on the card and stays`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `shows a failure when the call throws`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/actions.test.ts` `passes the refusal of the service on`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `shows the refusal on the card and stays`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `shows a failure when the call throws`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `can be tried again after a refusal`
 
 #### Scenario: Assistant buy now ignores a second click
-- **WHEN** the buyer clicks again while the purchase runs
+- **WHEN** the buyer clicks again while the purchase runs or while the next page loads
 - **THEN** no second call and no second event is made
-- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `ignores a second click while it runs`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `ignores a second click while it runs`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `stays locked while the next page loads`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `shows progress on the bought card only`

@@ -53,6 +53,7 @@ function line(id: string, listingId: string, variantId: string) {
     imageUrl: "",
     sellerId: "s",
     sellerDisplayName: "",
+    bundleId: "",
   };
 }
 
@@ -75,7 +76,7 @@ describe("addToCartAction", () => {
     vi.mocked(addToCart).mockResolvedValue(
       cartOf(
         { ...line("ci-combo", "L", ""), bundleId: "b1" },
-        { ...line("ci-plain", "L", ""), bundleId: "" },
+        line("ci-plain", "L", ""),
       ) as never,
     );
     const res = await addToCartAction("L");

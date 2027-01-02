@@ -219,7 +219,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - 'When the buyer clicks again while the purchase runs, no second call and no second event is made'
+      - 'When the buyer clicks again while the purchase runs or the next page loads, no second call and no second event is made'
     tags: [buyer]
     status: not-testable
     tests:
@@ -308,16 +308,17 @@ features:
     summary: "The chat bubble gives way to the cart bar (change buyer-stop-harm)."
     entry_route: /cart
     services: [buyer]
+    no_backend: true
     preconditions:
       login: buyer
     acceptance:
       - 'When a page below lg has the bar, the bubble is not drawn'
     tags: [buyer]
-    status: not-testable
+    status: automated
+    covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat off its bar"
     tests:
       unit:
         - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::gives way to the cart bar below lg, whatever its height"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: cart.item-management
     title: Cart quantity and item clearing

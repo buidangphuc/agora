@@ -61,6 +61,11 @@ export function AssistantChat({
   const ask = useAsyncAction();
   const router = useRouter();
   const buy = useAsyncAction();
+  const [buying, setBuying] = useState<{
+    messageId: string;
+    listingId: string;
+  }>();
+  const leaving = useRef(false);
   const [buyFailure, setBuyFailure] = useState<{
     messageId: string;
     listingId: string;
@@ -118,11 +123,19 @@ export function AssistantChat({
     position: number,
     provenance?: AiProvenance,
   ) => {
+    if (leaving.current) return;
     await buy.run(async () => {
+      setBuying({ messageId, listingId });
       setBuyFailure(undefined);
       reportCardClick(listingId, position, provenance);
-      const fail = (text: string) =>
+      const leave = (href: string) => {
+        leaving.current = true;
+        router.push(href);
+      };
+      const fail = (text: string) => {
+        setBuying(undefined);
         setBuyFailure({ messageId, listingId, text });
+      };
       try {
         const res = await buyNowFromAssistantAction(listingId);
         if (res.ok) {
@@ -139,11 +152,11 @@ export function AssistantChat({
               },
             ],
           });
-          router.push(`/checkout?items=${encodeURIComponent(res.itemId)}`);
+          leave(`/checkout?items=${encodeURIComponent(res.itemId)}`);
         } else if ("guest" in res) {
-          router.push(loginPath(`/listing/${listingId}`));
+          leave(loginPath(`/listing/${listingId}`));
         } else if ("openListing" in res) {
-          router.push(`/listing/${listingId}`);
+          leave(`/listing/${listingId}`);
         } else {
           fail(res.error);
         }
@@ -232,7 +245,7 @@ export function AssistantChat({
       onSend={handleSend}
       onProductOpen={reportCardClick}
       onBuy={handleBuy}
-      buying={buy.isRunning}
+      buying={buying}
       buyFailure={buyFailure}
       canVote={signedIn && consented}
       votes={votes}
