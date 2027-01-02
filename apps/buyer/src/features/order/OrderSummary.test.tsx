@@ -21,15 +21,15 @@ describe("OrderSummary", () => {
       />,
     );
     const card = screen.getByTestId("order-summary");
-    expect(within(card).getByText("₫300.000")).toBeInTheDocument();
+    expect(within(card).getByText("300.000đ")).toBeInTheDocument();
     expect(within(card).getByTestId("voucher-discount")).toHaveTextContent(
-      "-₫30.000",
+      "-30.000đ",
     );
-    expect(within(card).getByText("₫20.000")).toBeInTheDocument();
+    expect(within(card).getByText("20.000đ")).toBeInTheDocument();
     expect(within(card).getByTestId("order-total")).toHaveTextContent(
       "999.000",
     );
-    expect(within(card).queryByText("₫290.000")).toBeNull();
+    expect(within(card).queryByText("290.000đ")).toBeNull();
   });
 
   it("lists xu before the rest to pay and the rows add up", () => {
@@ -134,7 +134,7 @@ describe("OrderSummary", () => {
 
     await user.click(within(bar).getByRole("button", { name: "Chi tiết" }));
     const drawer = screen.getByRole("dialog");
-    expect(within(drawer).getByText("₫35.000")).toBeInTheDocument();
+    expect(within(drawer).getByText("35.000đ")).toBeInTheDocument();
     expect(within(drawer).getByText(/Tạm tính/)).toBeInTheDocument();
   });
 
@@ -176,7 +176,7 @@ describe("OrderSummary", () => {
     expect(dtText()).toEqual(["Giảm giá"]);
     expect(within(card).getByText("SAVE10").closest("dt")).toBeNull();
     expect(within(card).getByTestId("voucher-discount")).toHaveTextContent(
-      "-₫10.000",
+      "-10.000đ",
     );
   });
 });

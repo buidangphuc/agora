@@ -153,7 +153,7 @@ describe("listing generateMetadata", () => {
     const md = await metaFor(id);
     const d = descriptionOf(md) ?? "";
     expect(d.startsWith("Mua Áo thun giá ")).toBe(true);
-    expect(d.endsWith(" ₫ trên Agora.")).toBe(true);
+    expect(d.endsWith("đ trên Agora.")).toBe(true);
     expect(d).toMatch(/120[.,\s ]?000/);
   });
 

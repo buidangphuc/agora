@@ -44,7 +44,6 @@ import {
   Tag,
   Timeline,
   ToastProvider,
-  formatPrice,
   initials,
   useToast,
 } from "./index";
@@ -626,13 +625,9 @@ describe("Statistic", () => {
 });
 
 describe("PriceTag", () => {
-  it("formats dong with a leading symbol", () => {
-    expect(formatPrice(29990000)).toBe("₫29.990.000");
-  });
-
   it("shows the struck original price and the rounded discount", () => {
     render(<PriceTag price={75000} originalPrice={100000} />);
-    expect(screen.getByText("₫100.000").className).toContain("line-through");
+    expect(screen.getByText("100.000đ").className).toContain("line-through");
     expect(screen.getByText("-25%")).toBeTruthy();
   });
 

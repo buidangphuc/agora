@@ -300,7 +300,7 @@ describe("Order page statement card", () => {
     await renderPage();
     expect(getOrderStatement).toHaveBeenCalledWith("o1234567-aaaa");
     expect(screen.getByTestId("order-statement-card")).toHaveTextContent(
-      "Bạn đã nhận ₫250.000 tiền mặt của đơn này.",
+      "Bạn đã nhận 250.000đ tiền mặt của đơn này.",
     );
   });
 

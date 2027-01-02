@@ -291,8 +291,8 @@ describe("the page of one order", () => {
     const products = screen
       .getAllByRole("listitem")
       .map((li) => li.textContent);
-    expect(products).toContain("Áo thun (Đỏ) × 2 · ₫0");
-    expect(products).toContain("Mũ · Combo × 1 · ₫0");
+    expect(products).toContain("Áo thun (Đỏ) × 2 · 0đ");
+    expect(products).toContain("Mũ · Combo × 1 · 0đ");
     expect(await violations(container)).toEqual([]);
   });
 

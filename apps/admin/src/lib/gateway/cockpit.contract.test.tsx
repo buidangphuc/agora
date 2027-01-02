@@ -97,7 +97,7 @@ describe("the answer of the gateway in the cockpit page", () => {
     const orders = screen.getByTestId("cockpit_orders");
     expect(orders).toHaveTextContent("order-1");
     expect(orders).toHaveTextContent("15:30:00 (UTC+7)");
-    expect(orders).toHaveTextContent("345,000 ₫");
+    expect(orders).toHaveTextContent("345.000đ");
 
     const traces = screen.getByTestId("cockpit_traces");
     expect(within(traces).getByRole("link")).toHaveAttribute(
@@ -130,7 +130,7 @@ describe("the answer of the gateway in the cockpit page", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId("cockpit_metrics").textContent).not.toMatch(
-      /\d (req|ms|đơn|₫)/,
+      /\d (req|ms|đơn)|\dđ/,
     );
     expect(data.services).not.toHaveLength(0);
     for (const s of data.services ?? []) {

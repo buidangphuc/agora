@@ -72,9 +72,9 @@ describe("OrderStatementCard", () => {
     draw(statement(SETTLED, { releasedAt: "5/1/2027" }));
     expect(screen.getByText("Đối soát thanh toán")).toBeInTheDocument();
     expect(rows()).toEqual([
-      ["Thanh toán đơn hàng", "₫310.000"],
-      ["Phí hoa hồng (5%)", "-₫14.000"],
-      ["Thực nhận qua ví", "₫296.000"],
+      ["Thanh toán đơn hàng", "310.000đ"],
+      ["Phí hoa hồng (5%)", "-14.000đ"],
+      ["Thực nhận qua ví", "296.000đ"],
     ]);
     expect(card()).toHaveTextContent(
       "Tiền của đơn này không còn bị giữ từ 5/1/2027.",
@@ -99,11 +99,11 @@ describe("OrderStatementCard", () => {
       ]),
     );
     expect(rows()).toEqual([
-      ["Thanh toán đơn hàng", "₫310.000"],
-      ["Phí hoa hồng (5%)", "-₫14.000"],
-      ["Hoàn phí hoa hồng", "₫5.600"],
-      ["Hoàn tiền cho người mua", "-₫124.000"],
-      ["Thực nhận qua ví", "₫177.600"],
+      ["Thanh toán đơn hàng", "310.000đ"],
+      ["Phí hoa hồng (5%)", "-14.000đ"],
+      ["Hoàn phí hoa hồng", "5.600đ"],
+      ["Hoàn tiền cho người mua", "-124.000đ"],
+      ["Thực nhận qua ví", "177.600đ"],
     ]);
   });
 
@@ -114,9 +114,9 @@ describe("OrderStatementCard", () => {
       }),
     );
     expect(rows()).toEqual([
-      ["Thanh toán đơn hàng", "₫310.000"],
-      ["Phí hoa hồng (0%)", "₫0"],
-      ["Thực nhận qua ví", "₫310.000"],
+      ["Thanh toán đơn hàng", "310.000đ"],
+      ["Phí hoa hồng (0%)", "0đ"],
+      ["Thực nhận qua ví", "310.000đ"],
     ]);
   });
 
@@ -125,7 +125,7 @@ describe("OrderStatementCard", () => {
       statement([], { cash: { received: 500000, givenBack: 0 } }),
     );
     expect(card()).toHaveTextContent(
-      "Bạn đã nhận ₫500.000 tiền mặt của đơn này. Khoản này không đi qua ví.",
+      "Bạn đã nhận 500.000đ tiền mặt của đơn này. Khoản này không đi qua ví.",
     );
     expect(card()).toHaveTextContent("Đơn này không có bút toán nào qua ví.");
     expect(card()).not.toHaveTextContent("Thực nhận qua ví");
@@ -135,7 +135,7 @@ describe("OrderStatementCard", () => {
     unmount();
     draw(statement([], { cash: { received: 500000, givenBack: 100000 } }));
     expect(card()).toHaveTextContent(
-      "Bạn đã trả lại người mua ₫100.000 tiền mặt.",
+      "Bạn đã trả lại người mua 100.000đ tiền mặt.",
     );
   });
 
@@ -146,13 +146,13 @@ describe("OrderStatementCard", () => {
         cash: { received: 500000, givenBack: 0 },
       }),
     );
-    expect(card()).toHaveTextContent("Bạn đã nhận ₫500.000 tiền mặt");
+    expect(card()).toHaveTextContent("Bạn đã nhận 500.000đ tiền mặt");
     expect(rows()).toEqual([
-      ["Agora bù khoản hoàn", "₫30.000"],
-      ["Thực nhận qua ví", "₫30.000"],
+      ["Agora bù khoản hoàn", "30.000đ"],
+      ["Thực nhận qua ví", "30.000đ"],
     ]);
     expect(card()).toHaveTextContent(
-      "Khi bán, người mua đã trả ₫20.000 của đơn này bằng xu.",
+      "Khi bán, người mua đã trả 20.000đ của đơn này bằng xu.",
     );
   });
 
@@ -162,16 +162,16 @@ describe("OrderStatementCard", () => {
         xuCredited: 37000,
       }),
     );
-    expect(rows().at(-1)).toEqual(["Thực nhận qua ví", "₫0"]);
+    expect(rows().at(-1)).toEqual(["Thực nhận qua ví", "0đ"]);
     expect(card()).toHaveTextContent(
-      "Khi bán, người mua đã trả ₫37.000 của đơn này bằng xu.",
+      "Khi bán, người mua đã trả 37.000đ của đơn này bằng xu.",
     );
     expect(card()).not.toHaveTextContent("Trong đó");
   });
 
   it("writes a fractional commission rate with a decimal comma", () => {
     draw(statement(SETTLED, { commissionRatePercent: 2.5 }));
-    expect(rows()[1]).toEqual(["Phí hoa hồng (2,5%)", "-₫14.000"]);
+    expect(rows()[1]).toEqual(["Phí hoa hồng (2,5%)", "-14.000đ"]);
   });
 
   it("says whether the money of the order is held", () => {
@@ -197,8 +197,8 @@ describe("OrderStatementCard", () => {
   it("shows an order that has only a correction", () => {
     draw(statement([[Type.ADJUSTMENT, 296000]]));
     expect(rows()).toEqual([
-      ["Agora sửa bút toán", "₫296.000"],
-      ["Thực nhận qua ví", "₫296.000"],
+      ["Agora sửa bút toán", "296.000đ"],
+      ["Thực nhận qua ví", "296.000đ"],
     ]);
     expect(card()).not.toHaveTextContent("Phí hoa hồng");
   });
@@ -216,11 +216,11 @@ describe("OrderStatementCard", () => {
       ),
     );
     expect(rows()).toEqual([
-      ["Thanh toán đơn hàng", "₫479.000"],
-      ["Phí hoa hồng (5%)", "-₫22.350"],
-      ["Thu hồi hỗ trợ mã giảm giá sàn", "-₫2.518"],
-      ["Agora bù khoản hoàn", "₫21.393"],
-      ["Thực nhận qua ví", "₫475.525"],
+      ["Thanh toán đơn hàng", "479.000đ"],
+      ["Phí hoa hồng (5%)", "-22.350đ"],
+      ["Thu hồi hỗ trợ mã giảm giá sàn", "-2.518đ"],
+      ["Agora bù khoản hoàn", "21.393đ"],
+      ["Thực nhận qua ví", "475.525đ"],
     ]);
   });
 

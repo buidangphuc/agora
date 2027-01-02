@@ -209,7 +209,7 @@ describe("/cart page", () => {
     await renderPage({ voucher: "SAVE10" });
     expect(previewVoucher).toHaveBeenCalledWith("SAVE10", 100000, "s1");
     expect(screen.getByTestId("voucher-discount")).toHaveTextContent(
-      "-₫10.000",
+      "-10.000đ",
     );
     expect(screen.getByTestId("order-total")).toHaveTextContent("90.000");
     expect(

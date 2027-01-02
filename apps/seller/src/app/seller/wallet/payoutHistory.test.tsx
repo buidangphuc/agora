@@ -103,7 +103,7 @@ describe("Payout history", () => {
       "row",
     );
     expect(within(pending).getByText("Đang chờ")).toBeInTheDocument();
-    expect(within(pending).getByText("₫100.000")).toBeInTheDocument();
+    expect(within(pending).getByText("100.000đ")).toBeInTheDocument();
     expect(within(pending).getByText("Vietcombank")).toBeInTheDocument();
     expect(within(pending).getByText("1/12/2026")).toBeInTheDocument();
     expect(within(rejected).getByText("Bị từ chối")).toBeInTheDocument();
@@ -195,7 +195,7 @@ describe("Payout history", () => {
     );
     await open({ page: "1", payouts: "2" });
     expect(within(history()).getAllByRole("row")).toHaveLength(3);
-    expect(screen.getByText("₫1.011")).toBeInTheDocument();
+    expect(screen.getByText("1.011đ")).toBeInTheDocument();
     expect(screen.getByText("Thanh toán đơn hàng")).toBeInTheDocument();
   });
 });

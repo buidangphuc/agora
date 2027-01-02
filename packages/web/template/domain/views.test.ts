@@ -29,8 +29,8 @@ describe("toCartView", () => {
       quantity: 2,
       variantName: "Blue",
     });
-    expect(v.lines[0]?.unitPrice).toContain("90,000");
-    expect(v.subtotal).toContain("180,000");
+    expect(v.lines[0]?.unitPrice).toContain("90.000đ");
+    expect(v.subtotal).toContain("180.000đ");
   });
 
   it("reports an empty or missing cart", () => {
@@ -80,7 +80,7 @@ describe("checkout views", () => {
     } as never);
     expect(v.groups).toHaveLength(1);
     expect(v.shippingQuoted).toBe(true);
-    expect(v.total).toContain("120");
+    expect(v.total).toContain("120đ");
   });
 });
 

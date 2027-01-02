@@ -63,7 +63,7 @@ describe("OpenItemsTable", () => {
     ]);
     const first = screen.getAllByRole("row")[1];
     expect(first).toHaveTextContent("Ghi có của đơn");
-    expect(first).toHaveTextContent("-₫1.000");
+    expect(first).toHaveTextContent("-1.000đ");
     expect(first).toHaveTextContent("2 ngày");
     expect(screen.getAllByRole("row")[2]).toHaveTextContent("Ví đã đúng");
     expect(screen.getByRole("link", { name: "o-1" })).toHaveAttribute(

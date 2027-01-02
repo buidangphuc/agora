@@ -27,7 +27,7 @@ const options = [
 ];
 const columns = [
   { key: "name", title: "Tên", dataIndex: "name" as const, sticky: true },
-  { key: "price", title: "Giá", align: "right" as const, render: () => "1 ₫" },
+  { key: "price", title: "Giá", align: "right" as const, render: () => "1đ" },
 ];
 const rows = [{ name: "Áo" }, { name: "Quần" }];
 const table = { caption: "Sản phẩm", columns, rowKey: "name" as const };
@@ -72,7 +72,7 @@ const states: Record<string, ReactElement> = {
       isOpen
       onClose={noop}
       title="Rút tiền"
-      description="Số dư 1 ₫"
+      description="Số dư 1đ"
       footer={<Button isLoading>Xác nhận</Button>}
     >
       <Input label="Số tiền" />

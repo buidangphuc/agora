@@ -113,7 +113,7 @@ describe("AdjustmentDesk", () => {
     show(line);
     expect(screen.getByLabelText("Trừ khỏi ví")).toBeChecked();
     expect(amount()).toHaveValue("475000");
-    expect(dialog()).toHaveTextContent("Số dư ví: ₫475.000");
+    expect(dialog()).toHaveTextContent("Số dư ví: 475.000đ");
     expect(dialog()).toHaveTextContent(
       "Số tiền điền sẵn lấy lại cả bút toán này.",
     );
@@ -121,7 +121,7 @@ describe("AdjustmentDesk", () => {
     type("20000");
     press("Tiếp tục");
     expect(dialog()).toHaveTextContent(
-      "Trừ ₫20.000 khỏi ví của người bán s-1, sửa bút toán sale:o-1?",
+      "Trừ 20.000đ khỏi ví của người bán s-1, sửa bút toán sale:o-1?",
     );
     expect(actions.createAdjustmentAction).not.toHaveBeenCalled();
     expect(await violations(document.body)).toEqual([]);
@@ -236,7 +236,7 @@ describe("AdjustmentDesk", () => {
     fireEvent.click(document.activeElement as Element);
     expect(actions.createAdjustmentAction).not.toHaveBeenCalled();
     expect(document.activeElement).toHaveTextContent(
-      "Người bán s-1 đã chuyển khoản ₫20.000 cho Agora?",
+      "Người bán s-1 đã chuyển khoản 20.000đ cho Agora?",
     );
     fireEvent.click(button("Xác nhận đã nhận tiền"), { detail: 2 });
     expect(actions.createAdjustmentAction).not.toHaveBeenCalled();
@@ -258,7 +258,7 @@ describe("AdjustmentDesk", () => {
     expect(screen.getAllByRole("textbox")).toEqual([amount()]);
     press("Tiếp tục");
     expect(dialog()).toHaveTextContent(
-      "Người bán s-1 đã chuyển khoản ₫20.000 cho Agora?",
+      "Người bán s-1 đã chuyển khoản 20.000đ cho Agora?",
     );
     expect(dialog()).toHaveTextContent(
       "Người bán đọc được số tiền và lý do. Bút toán không sửa hay xóa được.",
@@ -281,7 +281,7 @@ describe("AdjustmentDesk", () => {
     expect(screen.getByRole("dialog", { name: "Xóa nợ" })).toBeTruthy();
     press("Tiếp tục");
     expect(dialog()).toHaveTextContent(
-      "Agora xóa ₫20.000 trong khoản nợ của người bán s-1?",
+      "Agora xóa 20.000đ trong khoản nợ của người bán s-1?",
     );
     press("Xác nhận xóa nợ");
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(4));
@@ -352,7 +352,7 @@ describe("AdjustmentDesk", () => {
     );
     await confirm("Xác nhận đã nhận tiền");
     expect(sent().expectedBalance).toBe(-20000);
-    await waitFor(() => expect(dialog()).toHaveTextContent("Số dư ví: ₫0"));
+    await waitFor(() => expect(dialog()).toHaveTextContent("Số dư ví: 0đ"));
     expect(dialog()).toHaveTextContent("Số dư ví đã đổi.");
     expect(dialog()).toHaveTextContent(
       "Các điều chỉnh gần đây của người bán này",
@@ -403,7 +403,7 @@ describe("AdjustmentDesk", () => {
       corrections: [],
     });
     press("Thử lại");
-    await waitFor(() => expect(dialog()).toHaveTextContent("Số dư ví: ₫7.000"));
+    await waitFor(() => expect(dialog()).toHaveTextContent("Số dư ví: 7.000đ"));
     expect(dialog()).toHaveTextContent("Chưa có điều chỉnh nào.");
     await confirm("Xác nhận điều chỉnh");
     expect(sent().expectedBalance).toBe(7000);

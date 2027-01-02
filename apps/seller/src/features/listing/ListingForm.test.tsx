@@ -120,7 +120,7 @@ describe("ListingForm whole dong prices", () => {
     );
     fillValid();
     submit();
-    const [red, blue] = screen.getAllByLabelText("Giá (₫)");
+    const [red, blue] = screen.getAllByLabelText("Giá (đ)");
     expect(red).not.toHaveAttribute("aria-invalid");
     expect(blue).toHaveAccessibleDescription("Giá phân loại không hợp lệ.");
     expect(saveListingAction).not.toHaveBeenCalled();

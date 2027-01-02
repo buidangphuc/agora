@@ -39,7 +39,7 @@ it("shows price and remaining, updates on poll, keeps the last value on error, r
   const { container, rerender } = render(
     <LiveFlashSaleStock listingId="l1" campaign={campaign} />,
   );
-  expect(container).toHaveTextContent("₫499.000");
+  expect(container).toHaveTextContent("499.000đ");
   expect(meter()).toHaveAttribute("data-stock-cap", "50");
   expect(meter()).toHaveAttribute("data-remaining", "50");
 

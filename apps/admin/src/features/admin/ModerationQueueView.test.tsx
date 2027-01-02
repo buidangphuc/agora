@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatPrice } from "@/components/ui/format";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import {
   MODERATION_FORBIDDEN_WORDS,
   forbiddenMatches,
@@ -73,7 +73,7 @@ describe("ModerationQueueView", () => {
     const text = rows[1].textContent ?? "";
     expect(text).toContain("Thuốc lá lậu");
     expect(text).toContain("s-1");
-    expect(text).toContain(formatPrice(120000));
+    expect(text).toContain(formatMoney(120000));
     expect(text).toContain("2026-10-06 00:00:00");
     expect(text).toContain("Từ khóa: thuoc la");
     expect(text).toContain("AI: Khác");
