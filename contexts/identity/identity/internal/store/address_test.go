@@ -15,7 +15,7 @@ func TestInMemoryAddressRepository(t *testing.T) {
 	addr, err := repo.Create(ctx, store.Address{
 		UserID:        "user_1",
 		RecipientName: "Test User",
-		Phone:         "0901234567",
+		Phone:         "+84901234567",
 		Province:      79,
 		WardCode:      "26740",
 		Street:        "1 Le Duan",

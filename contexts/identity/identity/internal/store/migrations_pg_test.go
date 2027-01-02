@@ -22,7 +22,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_staff_groups.down.sql,0002_staff_groups.up.sql" {
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_staff_groups.down.sql,0002_staff_groups.up.sql,0003_checks.down.sql,0003_checks.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
 	_, pool := latestPools(t)
@@ -66,6 +66,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if got := unitColumns(); got != "province_code,ward_code" {
 		t.Fatalf("unit columns after up = %s", got)
 	}
+	execAll(t, pool, migrationSQL(t, "0003_checks.down.sql"))
 	execAll(t, pool, migrationSQL(t, "0002_staff_groups.down.sql"))
 	execAll(t, pool, migrationSQL(t, "0001_init.down.sql"))
 	if got := tables(); got != 0 {
@@ -73,6 +74,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	}
 	execAll(t, pool, migrationSQL(t, "0001_init.up.sql"))
 	execAll(t, pool, migrationSQL(t, "0002_staff_groups.up.sql"))
+	execAll(t, pool, migrationSQL(t, "0003_checks.up.sql"))
 	if got := tables(); got != 14 {
 		t.Fatalf("tables after the second up = %d, want 14", got)
 	}

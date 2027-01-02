@@ -1,0 +1,2 @@
+ALTER TABLE kyc_upload_grants DROP CONSTRAINT kyc_upload_grants_content_type_check, DROP CONSTRAINT kyc_upload_grants_size_check;
+ALTER TABLE kyc_documents DROP CONSTRAINT kyc_documents_content_type_check, DROP CONSTRAINT kyc_documents_size_check;

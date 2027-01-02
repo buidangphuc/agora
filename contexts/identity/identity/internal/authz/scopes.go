@@ -3,6 +3,7 @@
 package authz
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -134,4 +135,9 @@ func IsUserOnlyRPC(fullMethod string) bool {
 		return true
 	}
 	return false
+}
+
+// Roles returns every role that has scopes, sorted.
+func Roles() []string {
+	return slices.Sorted(maps.Keys(roleScopes))
 }

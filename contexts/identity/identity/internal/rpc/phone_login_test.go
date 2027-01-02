@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -89,6 +90,15 @@ func TestLoginBackoffAnswer(t *testing.T) {
 		_, err = e.auth.Login(context.Background(), &identityv1.LoginRequest{Identifier: "0912345678", Password: "wrong"})
 	}
 	wantReason(t, "sixth failure", err, codes.ResourceExhausted, "LOGIN_BACKOFF")
+	var until time.Time
+	for _, d := range status.Convert(err).Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok {
+			until, _ = time.Parse(time.RFC3339, info.GetMetadata()["retry_at"])
+		}
+	}
+	if !until.After(*e.clock.Load()) {
+		t.Errorf("retry_at = %v, want a time after %v", until, *e.clock.Load())
+	}
 }
 
 func TestPasswordOver72BytesIsRefused(t *testing.T) {

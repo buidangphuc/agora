@@ -175,9 +175,9 @@ func (h *PrivacyHandler) RequestAccountDeletion(ctx context.Context, req *identi
 		var blocked *identity.DeletionBlockedError
 		switch {
 		case errors.Is(err, identity.ErrDeletionPasswordMismatch):
-			return nil, status.Error(codes.PermissionDenied, "password does not match")
+			return nil, statusErr(ctx, h.logger, identity.ErrPasswordMismatch)
 		case errors.Is(err, store.ErrWorkAccount):
-			return nil, status.Error(codes.FailedPrecondition, "a staff or owner account cannot be deleted")
+			return nil, statusErr(ctx, h.logger, errWorkDeletion)
 		case errors.As(err, &blocked):
 			return nil, h.blockedErr(ctx, blocked)
 		case errors.Is(err, identity.ErrObligationsUnavailable):
@@ -215,9 +215,6 @@ func (h *PrivacyHandler) CancelAccountDeletion(ctx context.Context, _ *identityv
 	if err != nil {
 		if status.Code(err) == codes.Unavailable {
 			return nil, err
-		}
-		if errors.Is(err, identity.ErrNoPendingDeletion) {
-			return nil, status.Error(codes.FailedPrecondition, "no pending account deletion")
 		}
 		return nil, statusErr(ctx, h.logger, err)
 	}

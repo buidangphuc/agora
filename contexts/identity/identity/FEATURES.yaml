@@ -345,6 +345,247 @@ features:
         - "contracts/platform/identity/v1/address_contract_test.go::TestAddressMessagesCarryCodes"
     notes: "address-administrative-units (identity-auth-contract): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: identity.address-mobile-phone
+    title: "The delivery phone is stored as +84"
+    persona: buyer
+    priority: P2
+    summary: "The delivery phone is stored as +84 (change identity-causes-and-codes)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When a buyer saves an address with the phone written as `091 234-5678`, and then with a landline"
+      - "Then the first is stored as `+84912345678`, and the second fails `INVALID_ARGUMENT` with the reason `PHONE_INVALID`"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/refusal_causes_test.go::TestDeliveryPhoneFollowsTheLoginRule"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.address-text-limits
+    title: "Address texts have a limit"
+    persona: buyer
+    priority: P2
+    summary: "Address texts have a limit (change identity-causes-and-codes)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When a recipient name of 81 characters, a street of 201 characters a text with a control character or an empty field is saved"
+      - "Then the call fails with `RECIPIENT_NAME_INVALID`, `STREET_INVALID` or, for an empty phone, `PHONE_INVALID`, and the metadata of a text holds the limit"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/refusal_causes_test.go::TestAddressTextsHaveALimit"
+        - "contexts/identity/identity/internal/rpc/refusal_causes_test.go::TestAnEmptyRecipientFieldNamesItsCause"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.address-old-rows
+    title: "Old address rows are cleaned before the checks"
+    persona: buyer
+    priority: P2
+    summary: "Old address rows are cleaned before the checks (change identity-causes-and-codes)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the migration runs over rows with separators, control characters, long texts, a landline and a blank name"
+      - "Then the mobile rows are rewritten to `+84` and fit the limits, and the other rows are deleted, and a user who lost the default address gets the newest remaining one"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/store/checks_pg_test.go::TestTheChecksMigrationCleansOldRows"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-staff
+    title: "Each staff refusal has its own reason"
+    persona: admin
+    priority: P2
+    summary: "Each staff refusal has its own reason (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When an owner makes a call that the state of an account or group refuses"
+      - "Then the reason names that cause: `ACCOUNT_EXISTS`, `GROUP_NAME_TAKEN`, `GROUP_UNKNOWN`, `STAFF_IS_OWNER`, `EMPLOYMENT_ENDED`, `EMPLOYMENT_NOT_ENDED`, `OWN_PASSWORD_RESET`, `OWNER_NOT_ELIGIBLE`, `OWNER_SHOPS` or `LAST_OWNER`"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/refusal_causes_test.go::TestStaffRefusalsNameTheirCause"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-staff-limits
+    title: "A staff limit is sent with its number"
+    persona: admin
+    priority: P2
+    summary: "A staff limit is sent with its number (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When a staff name, group name, group description or list of groups is over its limit"
+      - "Then the reason names the field and the metadata holds the limit"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/refusal_causes_test.go::TestStaffInputLimitsNameTheLimit"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-status
+    title: "A refused status change names its target"
+    persona: admin
+    priority: P2
+    summary: "A refused status change names its target (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When staff change their own status, the status of a work account, or send a note of 501 characters"
+      - "Then the reason is `OWN_STATUS`, `WORK_ACCOUNT_TARGET` or `STATUS_NOTE_TOO_LONG`"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/refusal_causes_test.go::TestStatusRefusalsNameTheTarget"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-backoff
+    title: "A blocked login says when to retry"
+    persona: buyer
+    priority: P2
+    summary: "A blocked login says when to retry (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When the sixth wrong password is sent"
+      - "Then the reason `LOGIN_BACKOFF` carries `retry_at` in RFC 3339"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestLoginBackoffAnswer"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-mail
+    title: "Account mail refusals name their cause"
+    persona: buyer
+    priority: P2
+    summary: "Account mail refusals name their cause (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When a person resends without a pending address, or asks twice at once"
+      - "Then the reason is `NO_PENDING_EMAIL`, or `MAIL_LIMIT` with the limit, the window, the interval and `retry_at` in RFC 3339"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestAccountEmailErrorCodes"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-handoff
+    title: "The handoff limit is sent"
+    persona: buyer
+    priority: P2
+    summary: "The handoff limit is sent (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When an eleventh handoff code is asked while ten live"
+      - "Then the reason `HANDOFF_LIMIT` carries the limit 10"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/handoff_test.go::TestHandoffRPCAuthz"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-password
+    title: "A refused password names the rule"
+    persona: buyer
+    priority: P2
+    summary: "A refused password names the rule (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When a new password has three characters"
+      - "Then the reason `PASSWORD_LENGTH_INVALID` carries the minimum and the maximum"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/forced_password_change_test.go::TestForcedChange_PasswordPolicyRejectsThreeChars"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-seller-onboarding
+    title: "A refused seller onboarding names its cause"
+    persona: buyer
+    priority: P2
+    summary: "A refused seller onboarding names its cause (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When an account that is not active, or has no buyer role, asks to become a seller"
+      - "Then the reason is `ACCOUNT_NOT_ACTIVE` or `ROLE_NOT_ELIGIBLE`"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCNonActivePermissionDenied"
+        - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCLabelerPermissionDenied"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.causes-deletion
+    title: "A refused account deletion names its cause"
+    persona: buyer
+    priority: P2
+    summary: "A refused account deletion names its cause (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When a work account asks for deletion, or a deletion that is not pending is cancelled"
+      - "Then the reason is `WORK_ACCOUNT_NOT_DELETABLE` or `NO_PENDING_DELETION`"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_deletion_test.go::TestAWorkAccountCannotAskForItsDeletion"
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestCancelAccountDeletionNothingPendingRejected"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.code-checks
+    title: "The checks list the codes of the code"
+    persona: buyer
+    priority: P2
+    summary: "The checks list the codes of the code (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When the constraint definitions are read"
+      - "Then each holds exactly the codes of its Go or contract list"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/store/checks_pg_test.go::TestCodeChecksListTheGoCodes"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.code-outside-list
+    title: "A code outside a list is refused"
+    persona: buyer
+    priority: P2
+    summary: "A code outside a list is refused (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When a row is written with a role, status reason, consent purpose, mail purpose or handoff target that is not in the list"
+      - "Then the database rejects the write"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/store/checks_pg_test.go::TestACodeOutsideAListIsRefused"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
   - id: auth.password-reset-only-an-account-with-a-confirmed-address-gets-a-mail
     title: "Password reset: Only an account with a confirmed address gets a mail"
     persona: guest

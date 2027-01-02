@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	adminunits "github.com/buidangphuc/agora/contracts/admin-units"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
@@ -45,14 +46,15 @@ func (h *AddressHandler) CreateAddress(ctx context.Context, req *identityv1.Crea
 	if err != nil {
 		return nil, err
 	}
-	if err := checkAddress(req); err != nil {
-		return nil, err
+	line, err := checkAddress(req)
+	if err != nil {
+		return nil, statusErr(ctx, h.logger, err)
 	}
 	created, err := h.repo.Create(ctx, store.Address{
 		UserID:        p.ID,
-		RecipientName: req.GetRecipientName(),
-		Phone:         req.GetPhone(),
-		Street:        req.GetStreet(),
+		RecipientName: line.name,
+		Phone:         line.phone,
+		Street:        line.street,
 		Province:      int32(req.GetProvince()),
 		WardCode:      req.GetWardCode(),
 		IsDefault:     req.GetIsDefault(),
@@ -71,15 +73,16 @@ func (h *AddressHandler) UpdateAddress(ctx context.Context, req *identityv1.Upda
 	if req.GetId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "address id is required")
 	}
-	if err := checkAddress(req); err != nil {
-		return nil, err
+	line, err := checkAddress(req)
+	if err != nil {
+		return nil, statusErr(ctx, h.logger, err)
 	}
 	updated, err := h.repo.Update(ctx, store.Address{
 		ID:            req.GetId(),
 		UserID:        p.ID,
-		RecipientName: req.GetRecipientName(),
-		Phone:         req.GetPhone(),
-		Street:        req.GetStreet(),
+		RecipientName: line.name,
+		Phone:         line.phone,
+		Street:        line.street,
 		Province:      int32(req.GetProvince()),
 		WardCode:      req.GetWardCode(),
 		IsDefault:     req.GetIsDefault(),
@@ -127,16 +130,25 @@ type addressInput interface {
 	GetWardCode() string
 }
 
-func checkAddress(in addressInput) error {
+type addressLines struct{ name, phone, street string }
+
+func checkAddress(in addressInput) (addressLines, error) {
+	var out addressLines
 	switch {
-	case in.GetRecipientName() == "" || in.GetPhone() == "" || in.GetStreet() == "":
-		return status.Error(codes.InvalidArgument, "recipient_name, phone and street are required")
 	case !adminunits.HasProvince(in.GetProvince()):
-		return status.Error(codes.InvalidArgument, "province is unknown")
+		return out, status.Error(codes.InvalidArgument, "province is unknown")
 	case !adminunits.HasWard(in.GetProvince(), in.GetWardCode()):
-		return status.Error(codes.InvalidArgument, "ward_code is not a ward of the province")
+		return out, status.Error(codes.InvalidArgument, "ward_code is not a ward of the province")
 	}
-	return nil
+	var err error
+	if out.name, err = identity.NormalizeRecipientName(in.GetRecipientName()); err != nil {
+		return out, err
+	}
+	if out.phone, err = identity.NormalizePhone(in.GetPhone()); err != nil {
+		return out, err
+	}
+	out.street, err = identity.NormalizeStreet(in.GetStreet())
+	return out, err
 }
 
 func toWireAddress(a store.Address) *identityv1.Address {

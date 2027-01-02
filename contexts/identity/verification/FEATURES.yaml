@@ -2481,3 +2481,54 @@ features:
       unit:
         - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestSubmitKycKeepsTheChosenDocumentTypeAndRefusesUnknownOnes"
     notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.causes-upload
+    title: "Upload refusals name their cause"
+    persona: seller
+    priority: P2
+    summary: "Upload refusals name their cause (change identity-causes-and-codes)"
+    entry_route: /seller/verification
+    services: [verification]
+    acceptance:
+      - "When an upload or a submission is refused"
+      - "Then the reason names the type, the size, the grant, the missing or differing object or the count of documents"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/refusal_causes_test.go::TestUploadRefusalsNameTheirCause"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.causes-review
+    title: "Review refusals name their cause"
+    persona: seller
+    priority: P2
+    summary: "Review refusals name their cause (change identity-causes-and-codes)"
+    entry_route: /seller/verification
+    services: [verification]
+    acceptance:
+      - "When a reviewer reviews the own submission, or a submission that is already reviewed"
+      - "Then the reason is `OWN_SUBMISSION` or `SUBMISSION_ALREADY_REVIEWED`"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/refusal_causes_test.go::TestReviewRefusalsNameTheirCause"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.upload-checks
+    title: "The upload checks follow the service"
+    persona: seller
+    priority: P2
+    summary: "The upload checks follow the service (change identity-causes-and-codes)"
+    entry_route: /seller/verification
+    services: [verification]
+    acceptance:
+      - "When the constraints of the upload tables are read and old rows are migrated"
+      - "Then they hold the content types of the service, and rows outside the rules are deleted"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/store/checks_pg_test.go::TestUploadChecksFollowTheService"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
