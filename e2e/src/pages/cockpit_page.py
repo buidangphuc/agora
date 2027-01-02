@@ -15,7 +15,7 @@ class CockpitPage(BasePage):
 
     @property
     def metrics_hud_container(self) -> Locator:
-        return self.page.locator("div.grid").first
+        return self.page.get_by_test_id("cockpit_load")
 
     @property
     def forbidden_result(self) -> Locator:
@@ -28,7 +28,7 @@ class CockpitPage(BasePage):
     @property
     def red_metrics_radar(self) -> Locator:
         # Live RED-metrics HUD heading (present once the cockpit renders metrics).
-        return self.page.get_by_text("RED Metrics Radar", exact=False)
+        return self.page.get_by_role("heading", name="Tình trạng dịch vụ")
 
     @property
     def account_panel(self) -> Locator:

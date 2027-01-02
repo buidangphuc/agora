@@ -13,7 +13,7 @@ features:
       login: admin
     ui:
       key_elements:
-        throughput_card: "text:Total Gateway Throughput"
+        throughput_card: "text:Lưu lượng qua gateway"
     acceptance:
       - When the admin opens the cockpit HUD
       - Then the telemetry summary cards display throughput and latency metrics
@@ -63,6 +63,47 @@ features:
         - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
         - "apps/admin/src/features/admin/domain/codeLabels.test.ts::tracking reason %j"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.frames-engineer-tools
+    title: "Admin frames: Engineer tools stand apart"
+    persona: admin
+    priority: P2
+    summary: "Tools for engineers under their own heading."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open the overview with and without tool addresses"
+      - "Then figures for engineers stand under their own heading and only configured tools are linked"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::puts the engineer tools under their own heading"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::offers no tool whose address is not configured"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::speaks Vietnamese to staff"
+        - "apps/admin/src/lib/engineerTools.test.ts::offers no tool without an address"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-report-choices
+    title: "Admin frames: A report form keeps the other choices"
+    persona: admin
+    priority: P2
+    summary: "Report forms keep choices."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff change the window of one report"
+      - "Then the choices of the other reports stay"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::keeps the other choices when one report form is sent"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
   - id: ops.cockpit-live-metrics
     title: Admin Cockpit shows live per-service metrics from Prometheus
@@ -642,6 +683,65 @@ features:
       unit:
         - "apps/admin/src/domain/areas.test.ts::every page file is in the list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.frames-side-menu
+    title: "Admin frames: The menu names its groups and marks the page"
+    persona: admin
+    priority: P2
+    summary: "Side menu with named groups."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff opens a page"
+      - "Then the side menu names each group and marks only that page"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/components/shell/AdminShell.test.tsx::groups the menu under visible names"
+        - "apps/admin/src/components/shell/AdminShell.test.tsx::marks only the longest matching page as current"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-folded-menu
+    title: "Admin frames: The folded menu stays folded"
+    persona: admin
+    priority: P2
+    summary: "Folded state kept."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member who folded the menu opens a page"
+      - "Then the server draws it folded with the logout"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/components/shell/AdminShell.test.tsx::draws the menu folded when the cookie says so"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-page-titles
+    title: "Admin frames: Every page has the shared title"
+    persona: admin
+    priority: P2
+    summary: "One page header."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a page of an area is built"
+      - "Then its title is the shared page header"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/pageHeaders.test.ts::draws the shared page header on every page of the areas"
+        - "apps/admin/src/app/pageHeaders.test.ts::leaves no hand-made h1 in the admin app"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
   - id: admin.staff-groups-admin-guard-a-foreign-area
     title: "Admin guard: A foreign area"
     persona: admin

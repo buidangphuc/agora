@@ -1015,6 +1015,9 @@ services:
       - NODE_ENV=production
       - PORT=3002
       - GATEWAY_URL=http://gateway:8080
+      - JAEGER_UI_URL=http://localhost:16686
+      - KAFKA_UI_URL=http://localhost:8088
+      - GRAFANA_URL=http://localhost:3003
     ports:
       - "3002:3002"
 
