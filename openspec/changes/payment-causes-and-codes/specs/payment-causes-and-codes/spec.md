@@ -57,7 +57,7 @@ A refusal for a balance, a hold, a debt or a deadline SHALL carry it as `ErrorIn
 
 #### Scenario: Each limit refusal carries its fact
 - **WHEN** money is held, a fee or a payout is above the balance, a correction meets a changed balance or a debt, or a deadline has passed
-- **THEN** the refusal carries the withdrawable amount, the balance, the debt or the time
+- **THEN** it is refused without moving money, with the withdrawable amount, the balance, the debt or the time
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestHeldMoneySaysWhatCanBeWithdrawn`; `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestAFeeAboveTheBalanceSaysTheBalance`; `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestAPendingPayoutMustCoverTheCashDebt`; `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTheBalanceThatStaffSawIsTheLastCheck`; `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestARepaymentAndAWriteOff`; `contexts/payment/payment/internal/rpc/refusal_reasons_test.go` `TestEachRefusedPaymentSaysWhy`
 
 #### Scenario: The published limits
@@ -71,7 +71,7 @@ Each code column of `payment` SHALL have a CHECK with the codes of the service, 
 
 #### Scenario: The lists of the tables
 - **WHEN** the CHECKs are read
-- **THEN** each allows exactly the codes of the service
+- **THEN** each allows the codes of the service and rejects any other
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/causes_pg_test.go` `TestTheCodeListsOfTheTablesAreTheListsOfTheCode`
 
 #### Scenario: Older rows
