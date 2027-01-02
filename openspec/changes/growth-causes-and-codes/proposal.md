@@ -36,6 +36,10 @@ The words of the new reasons (WORDS), the forms of the apps, the order side of a
 - A reason adds no query. The variant check uses the listing read that the campaign already makes, one more read only for an admin call without a key that names a variant.
 - No refusal, log line or metadata holds a user id or a value of another user.
 
+## Data classification
+
+No new personal data. The metadata of a refusal holds limits, prices and the counters of the caller's own campaign or of a voucher that the caller may edit.
+
 ## Threat model
 
 | Asset | Threat (STRIDE) | Mitigation |

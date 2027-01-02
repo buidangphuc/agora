@@ -77,7 +77,7 @@
 
 #### Scenario: Refusal causes: Each redeem refusal names its cause
 - **WHEN** an old account, a buyer with an order and an unknown account redeem a code
-- **THEN** each gets its own reason, the old one with the age limit
+- **THEN** each redeem is refused with a reason of its own, not a shared one, the old one with the age limit
 - **VERIFIED BY**: `contexts/growth/referral/internal/rpc/refusal_causes_test.go` `TestEachRedeemRefusalNamesItsCause`
 
 #### Scenario: Refusal causes: The summary sends the age limit
