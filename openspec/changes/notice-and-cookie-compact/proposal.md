@@ -6,7 +6,7 @@ initiative: ui-system (round R2, LEGAL). Decision 5 of the owner. It waits for w
 
 ## What Changes
 
-- The first visit shows a compact box: one sentence, a link to the privacy policy, and refuse and accept with equal weight. The groups and "Lưu lựa chọn" are one tap away under "Tùy chỉnh". The footer link opens them directly.
+- The first visit shows a compact box: one sentence that names the three purposes, a link to the privacy policy, and refuse and accept with equal weight. The groups and "Lưu lựa chọn" are one tap away under "Tùy chỉnh". The footer link opens them directly.
 - The box stands above the bottom bar, on the notice layer.
 - The project statement is one line with a link to `/thong-bao-du-an`, which holds the full text.
 
@@ -33,7 +33,7 @@ None.
 
 - The buttons of the box and the link of the notice are at least 44 px high.
 - The box is a fixed layer and does not shift the page.
-- A box with its groups open does not grow higher than 24 rem and scrolls inside.
+- A box with its groups open does not grow higher than 24 rem or the screen above the bottom bar; its text and groups scroll and the three buttons stay.
 
 ## Data classification
 

@@ -9872,12 +9872,32 @@ features:
       login: guest
     acceptance:
       - "When the banner opens with no cookie"
-      - "Then no group shows before Tùy chỉnh and nothing is stored"
+      - "Then the sentence names the three purposes, no group shows before Tùy chỉnh and nothing is stored"
     tags: [consent]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::shows refuse, accept and customise, and no group before customise is chosen"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.banner-opening-the-groups-stores-nothing
+    title: "Opening the groups stores nothing"
+    persona: guest
+    priority: P2
+    summary: "Customise opens the groups and never saves."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor presses Tùy chỉnh, also twice in a row"
+      - "Then nothing is stored and the focus moves to the first group"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::stores nothing when customise is double clicked"
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::moves the focus to the first group and marks customise as expanded"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: consent.banner-refuse-and-accept-weigh-the-same
@@ -9910,16 +9930,17 @@ features:
       login: guest
     acceptance:
       - "When a page publishes the height of its bottom bar"
-      - "Then the banner lies above it on the notice layer"
+      - "Then the banner lies above it on the notice layer and fits the screen above the bar"
     tags: [consent]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::stands above a bottom bar, on the notice layer"
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::is never taller than the screen above the bottom bar"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: consent.project-notice-one-line
-    title: "The project notice is one line with a link"
+    title: "One line with a link"
     persona: guest
     priority: P2
     summary: "The shell shows one line and a link."
@@ -9939,7 +9960,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: consent.project-notice-full-text
-    title: "The full project notice is one tap away"
+    title: "The full text is one tap away"
     persona: guest
     priority: P2
     summary: "The linked page holds the whole statement."

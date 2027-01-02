@@ -27,8 +27,13 @@ The frontend SHALL show the consent banner on a visit with no valid `agora_conse
 
 #### Scenario: The first view is compact
 - **WHEN** the banner opens for a visitor with no cookie
-- **THEN** it shows one sentence, a link to `/chinh-sach-bao-mat`, "Từ chối tất cả", "Chấp nhận tất cả" and "Tùy chỉnh", no group, and it stores nothing
+- **THEN** it shows one sentence that names "Phân tích", "Tiếp thị" and "Cá nhân hóa", a link to `/chinh-sach-bao-mat`, "Từ chối tất cả", "Chấp nhận tất cả" and "Tùy chỉnh", no group, and it stores nothing
 - **VERIFIED BY**: `apps/buyer/src/features/consent/ConsentBanner.test.tsx` `shows refuse, accept and customise, and no group before customise is chosen`
+
+#### Scenario: Opening the groups stores nothing
+- **WHEN** a visitor presses "Tùy chỉnh", also twice in a row
+- **THEN** nothing is stored, "Tùy chỉnh" says whether the groups are open, the focus moves to the first group, and "Lưu lựa chọn" stands with the groups
+- **VERIFIED BY**: `apps/buyer/src/features/consent/ConsentBanner.test.tsx` `stores nothing when customise is double clicked`, `moves the focus to the first group and marks customise as expanded`
 
 #### Scenario: Refuse and accept weigh the same
 - **WHEN** the banner is shown
@@ -37,8 +42,8 @@ The frontend SHALL show the consent banner on a visit with no valid `agora_conse
 
 #### Scenario: The banner stands above a bottom bar
 - **WHEN** a page has a bottom bar that publishes `--bottom-bar-height`
-- **THEN** the banner lies that far above the bottom, on the notice layer
-- **VERIFIED BY**: `apps/buyer/src/features/consent/ConsentBanner.test.tsx` `stands above a bottom bar, on the notice layer`
+- **THEN** the banner lies that far above the bottom, on the notice layer, and is never taller than the screen above the bar
+- **VERIFIED BY**: `apps/buyer/src/features/consent/ConsentBanner.test.tsx` `stands above a bottom bar, on the notice layer`, `is never taller than the screen above the bottom bar`
 
 ## ADDED Requirements
 
@@ -47,7 +52,7 @@ The consumer shell SHALL show the project notice as one line with a link of at l
 
 #### Scenario: One line with a link
 - **WHEN** a page of the consumer shell renders
-- **THEN** the notice reads "Đồ án học tập, phi thương mại." with the link "Xem chi tiết"
+- **THEN** the notice reads "Đồ án học tập, phi thương mại." with the link "Xem chi tiết", and the shell does not hold the full statement
 - **VERIFIED BY**: `apps/buyer/src/features/notice/ProjectNotice.test.tsx` `says what the site is and links to the full text`, `the consumer shell shows the notice and no longer holds the long text`
 
 #### Scenario: The full text is one tap away
