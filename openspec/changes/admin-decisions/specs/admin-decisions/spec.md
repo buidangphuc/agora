@@ -97,5 +97,5 @@ The admin app SHALL show the pictures and the description of a listing to modera
 
 #### Scenario: Admin decisions: Identity documents are opened before approval
 - **WHEN** a submission has two documents, one a picture and one not
-- **THEN** each is shown on the page and "Duyệt" is usable only after both
+- **THEN** each is shown on the page, and approval without both fails: "Duyệt" stays disabled
 - **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `shows identity documents on the page and approves only after all were opened`
