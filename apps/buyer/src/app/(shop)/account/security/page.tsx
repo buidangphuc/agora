@@ -65,6 +65,7 @@ const sessionColumns: TableColumn<ViewSession>[] = [
   {
     key: "action",
     title: "Thao tác",
+    action: true,
     align: "right",
     render: (s) =>
       s.revoked ? (

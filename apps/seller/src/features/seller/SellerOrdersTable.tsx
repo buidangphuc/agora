@@ -43,6 +43,18 @@ const columns: TableColumn<ViewOrder>[] = [
     ),
   },
   {
+    key: "total",
+    title: "Tổng tiền",
+    render: (o) => <PriceTag price={o.orderValue} size="md" />,
+  },
+  {
+    key: "status",
+    title: "Trạng thái",
+    render: (o) => (
+      <OrderStatusTag status={o.status} text={orderStateText(o)} />
+    ),
+  },
+  {
     key: "buyer",
     title: "Người nhận",
     render: (o) => (
@@ -57,18 +69,6 @@ const columns: TableColumn<ViewOrder>[] = [
     title: "Sản phẩm",
     render: (o) => (
       <span className="line-clamp-2 min-w-24">{itemsSummary(o)}</span>
-    ),
-  },
-  {
-    key: "total",
-    title: "Tổng tiền",
-    render: (o) => <PriceTag price={o.orderValue} size="md" />,
-  },
-  {
-    key: "status",
-    title: "Trạng thái",
-    render: (o) => (
-      <OrderStatusTag status={o.status} text={orderStateText(o)} />
     ),
   },
   {

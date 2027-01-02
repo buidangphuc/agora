@@ -5,6 +5,7 @@ import { accountMeaning } from "@/domain/statusMeaning";
 import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card } from "@fe-platform/ui/adapters/Card";
 import type { ConfirmResult } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -102,73 +103,75 @@ export function UsersView({
         {error ? (
           <ReadFailure text="Không tải được danh sách người dùng. Vui lòng thử lại sau." />
         ) : (
-          <Table<AdminUserView>
-            caption="Danh sách người dùng"
-            dataSource={users}
-            rowKey="id"
-            rowProps={() => ({ "data-testid": "users-row" })}
-            emptyText="Không tìm thấy người dùng nào"
-            columns={[
-              {
-                key: "name",
-                title: "Tên hiển thị",
-                render: (u) =>
-                  canLinkStaff && isWorkAccount(u) ? (
-                    <Link href={`/admin/staff/${encodeURIComponent(u.id)}`}>
-                      {u.displayName}
-                    </Link>
-                  ) : (
-                    u.displayName
+          <Card>
+            <Table<AdminUserView>
+              caption="Danh sách người dùng"
+              dataSource={users}
+              rowKey="id"
+              rowProps={() => ({ "data-testid": "users-row" })}
+              emptyText="Không tìm thấy người dùng nào"
+              columns={[
+                {
+                  key: "name",
+                  title: "Tên hiển thị",
+                  render: (u) =>
+                    canLinkStaff && isWorkAccount(u) ? (
+                      <Link href={`/admin/staff/${encodeURIComponent(u.id)}`}>
+                        {u.displayName}
+                      </Link>
+                    ) : (
+                      u.displayName
+                    ),
+                },
+                { key: "login", title: "Đăng nhập", dataIndex: "loginHint" },
+                {
+                  key: "id",
+                  title: "ID",
+                  render: (u) => <Link href={customerHref(u.id)}>{u.id}</Link>,
+                },
+                {
+                  key: "roles",
+                  title: "Vai trò",
+                  render: (u) => u.roles.join(", "),
+                },
+                {
+                  key: "status",
+                  title: "Trạng thái",
+                  render: (u) => (
+                    <StatusTag meaning={accountMeaning(u.status)}>
+                      {userStatusText(u.status)}
+                    </StatusTag>
                   ),
-              },
-              { key: "login", title: "Đăng nhập", dataIndex: "loginHint" },
-              {
-                key: "id",
-                title: "ID",
-                render: (u) => <Link href={customerHref(u.id)}>{u.id}</Link>,
-              },
-              {
-                key: "roles",
-                title: "Vai trò",
-                render: (u) => u.roles.join(", "),
-              },
-              {
-                key: "status",
-                title: "Trạng thái",
-                render: (u) => (
-                  <StatusTag meaning={accountMeaning(u.status)}>
-                    {userStatusText(u.status)}
-                  </StatusTag>
-                ),
-              },
-              {
-                key: "reason",
-                title: "Lý do",
-                render: (u) => statusReasonText(u.statusReason),
-              },
-              {
-                key: "until",
-                title: "Hết hạn lúc",
-                render: (u) => formatVnMinutes(u.statusUntil),
-              },
-              {
-                key: "actions",
-                title: "Thao tác",
-                render: (u) =>
-                  !canSetStatus ||
-                  u.id === selfId ||
-                  isWorkAccount(u) ||
-                  u.status === "deleted" ||
-                  u.status === "unknown" ? null : (
-                    <UserStatusForm
-                      userId={u.id}
-                      name={u.displayName}
-                      onSetStatus={onSetStatus}
-                    />
-                  ),
-              },
-            ]}
-          />
+                },
+                {
+                  key: "reason",
+                  title: "Lý do",
+                  render: (u) => statusReasonText(u.statusReason),
+                },
+                {
+                  key: "until",
+                  title: "Hết hạn lúc",
+                  render: (u) => formatVnMinutes(u.statusUntil),
+                },
+                {
+                  key: "actions",
+                  title: "Thao tác",
+                  render: (u) =>
+                    !canSetStatus ||
+                    u.id === selfId ||
+                    isWorkAccount(u) ||
+                    u.status === "deleted" ||
+                    u.status === "unknown" ? null : (
+                      <UserStatusForm
+                        userId={u.id}
+                        name={u.displayName}
+                        onSetStatus={onSetStatus}
+                      />
+                    ),
+                },
+              ]}
+            />
+          </Card>
         )}
         <Pagination
           pathname="/admin/users"

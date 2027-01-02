@@ -47,6 +47,7 @@ const correctColumn = (
 ): TableColumn<LedgerRow> => ({
   key: "correct",
   title: "Thao tác",
+  action: true,
   render: (e) =>
     e.batchId ? (
       <AdjustmentButton

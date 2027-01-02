@@ -8,7 +8,7 @@ initiative: ui-system
 
 - The `react-dom` that Next vendors gets the fix of React 19.3 for an element that is rendered a second time during hydration. `patch-next` applies it before every `next dev` and `next build`.
 - The action column of a table stays at the right edge from `lg` on.
-- The rows of the seller order table and of the verification queue take less width.
+- The rows of the seller order table and of the verification queue take less width, and the order list shows the total and the status before the product. The overview of shipping names a failed delivery "Giao thất bại".
 - A stacked row leaves out a cell with nothing in it, and the seller order list names a deadline only for an order that waits.
 - Admin pages take their padding from the shell, the shipping overview draws one card for each number, the cockpit says in plain words that the metrics source is down, and `/checkout` has a level-1 heading.
 - Open syllables with oa, oe and uy carry the tone mark on the first vowel, and `fe-checks ui` refuses the other spelling.
@@ -17,6 +17,7 @@ initiative: ui-system
 
 ### Modified Capabilities
 
+- `admin-kyc-queue-ui`: the spelling of its alert.
 - `ui-components`: hydration of a late child, the action column and the stacked cells of a table, one spelling, page padding, the shipping overview.
 - `buyer-screens`, `ops-cockpit`, `order-lifecycle-ui`: the heading of the checkout, the cockpit notice, the deadline in the seller list.
 - `ui-seller`, `seller-server-paging-ui`, `seller-listing-status-ui`, `promotion-admin-vouchers`: spelling of their texts.

@@ -1560,7 +1560,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When a text reads \"Hủy\""
+      - "When a text reads \"Huỷ\""
       - "Then the check fails with the rule `other-spelling`"
     tags: [buyer]
     status: not-testable

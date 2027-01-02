@@ -5,7 +5,7 @@ import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import { Problem } from "./Problem";
 import { listHref, parseFilters } from "./domain/filters";
 import { STATES } from "./domain/moves";
-import { stateText } from "./domain/words";
+import { overviewText } from "./domain/words";
 
 export interface ParcelStats {
   byState: Record<number, number>;
@@ -20,7 +20,7 @@ function cards(stats: ParcelStats) {
   const all = parseFilters({});
   return [
     ...STATES.map((state) => ({
-      title: stateText(state),
+      title: overviewText(state),
       value: stats.byState[state] ?? 0,
       href: listHref(all, { state }),
     })),

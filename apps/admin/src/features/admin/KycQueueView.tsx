@@ -121,7 +121,7 @@ export function KycQueueView({
   const [changed, setChanged] = useState<Record<string, string>>({});
   const [opened, setOpened] = useState<Record<string, number[]>>({});
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <PageHeader app="work" title="Hồ sơ xác minh" />
       <FilterBar
         label="Lọc hồ sơ xác minh"

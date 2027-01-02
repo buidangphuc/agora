@@ -126,7 +126,7 @@ describe("SellerOrdersTable status", () => {
 describe("SellerOrdersTable columns", () => {
   it("puts the total and the status before the product", () => {
     render(
-      <BulkShipSelectionProvider orderIds={[]}>
+      <BulkShipSelectionProvider>
         <SellerOrdersTable orders={[]} />
       </BulkShipSelectionProvider>,
     );

@@ -7,7 +7,7 @@ import * as access from "./access";
 const ROOT = resolve(__dirname, "../../../../..");
 const APPS = ["buyer", "seller", "admin", "shipping"];
 const COPY =
-  /"Không có quyền"|Bạn không có quyền thực hiện thao tác này\.|Tài khoản của bạn không có quyền xem trang này|Gateway từ chối quyền|Phiên đăng nhập (đã )?hết hạn|kết nối đến máy chủ|Không nhận được phiên đăng nhập|Tài khoản của bạn đã bị kh(óa|óa)|đầy đủ thông tin đăng nhập/;
+  /"Không có quyền"|Bạn không có quyền thực hiện thao tác này\.|Tài khoản của bạn không có quyền xem trang này|Gateway từ chối quyền|Phiên đăng nhập (đã )?hết hạn|kết nối đến máy chủ|Không nhận được phiên đăng nhập|Tài khoản của bạn đã bị khóa|đầy đủ thông tin đăng nhập/;
 
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

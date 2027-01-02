@@ -12,6 +12,8 @@ import type { StatusMeaning } from "@fe-platform/ui/adapters/StatusTag";
 export const BRAND = SHIPPING_BRAND.vi;
 
 export const stateText = (state: number) => parcelStateText(state, "vi");
+export const overviewText = (state: number) =>
+  state === ParcelState.DELIVERY_FAILED ? "Giao thất bại" : stateText(state);
 export const reasonText = (reason: number) => parcelReasonText(reason, "vi");
 export const refusalText = (refusal: number) => moveRefusalText(refusal, "vi");
 export const directionText = (direction: number) =>

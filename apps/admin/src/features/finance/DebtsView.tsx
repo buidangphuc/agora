@@ -100,6 +100,7 @@ export function DebtsView({
           {
             key: "act",
             title: "Thao tác",
+            action: true,
             render: (d: DebtRow) => {
               const target = {
                 sellerId: d.sellerId,

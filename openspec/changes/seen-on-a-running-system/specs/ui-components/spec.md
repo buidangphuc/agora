@@ -17,7 +17,7 @@ From `lg` on, the action column of a `Table` SHALL stay at the right edge of the
 #### Scenario: A wide table on a screen
 
 - **WHEN** a table has an action column
-- **THEN** its header and its cells are held at the right edge from `lg` on, and a column that is not the action column is not
+- **THEN** its header and its cells are held at the right edge from `lg` on, with a line at its left edge, and a column that is not the action column is not
 - **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `a column %s stays at the right edge of a wide screen`
 
 ### Requirement: A stacked row shows no empty cell

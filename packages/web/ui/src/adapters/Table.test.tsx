@@ -198,7 +198,7 @@ describe("Table", () => {
         "lg:sticky",
         "lg:right-0",
         "lg:bg-surface-card",
-        "lg:before:w-px",
+        "lg:before:border-l",
       );
     expect(cell[0]).not.toHaveClass("lg:sticky");
   });

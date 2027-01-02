@@ -102,6 +102,7 @@ export function OpenItemsTable({
     {
       key: "act",
       title: "Thao tác",
+      action: true,
       render: (r) =>
         instead(r) ||
         (canAdjust ? (

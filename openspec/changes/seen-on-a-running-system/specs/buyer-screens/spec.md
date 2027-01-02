@@ -2,7 +2,7 @@
 
 ### Requirement: The checkout names itself
 
-`/checkout` SHALL have one level-1 heading, "Thanh toán đơn hàng", also when it shows a notice in place of the steps.
+`/checkout` SHALL have one level-1 heading, "Thanh toán đơn hàng", also when it shows a notice in place of the steps. Its loading skeleton SHALL draw the same heading.
 
 #### Scenario: The heading of the checkout
 

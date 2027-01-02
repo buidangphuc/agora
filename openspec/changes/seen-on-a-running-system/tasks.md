@@ -6,3 +6,4 @@
 - [x] 4.1 Red then green: admin padding, shipping cards, cockpit words, checkout heading (unit)
 - [x] 5.1 Red then green: one spelling of oa, oe and uy (unit)
 - [x] 5.2 The changed pages looked at in a browser at 375 and 1280 px (manual)
+- [x] 6.1 Red then green: review findings (padding guard, action columns, column order, short title, loading heading) (unit)
