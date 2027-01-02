@@ -9845,20 +9845,116 @@ features:
     title: "First visit shows banner and contacts no Google host"
     persona: guest
     priority: P1
-    summary: "With no agora_consent cookie the banner shows three groups and 0 requests go to Google hosts."
+    summary: "With no agora_consent cookie the banner offers three groups and 0 requests go to Google hosts."
     entry_route: "/"
     services: [buyer, gateway]
     preconditions:
       login: guest
     acceptance:
       - "When a buyer with no cookie loads the home page with NEXT_PUBLIC_GTM_ID=GTM-TEST"
-      - "Then the banner is visible with three groups, the DOM has 0 googletagmanager.com scripts and 0 requests go to googletagmanager.com and google-analytics.com"
+      - "Then the banner is visible and offers three groups under Tùy chỉnh, the DOM has 0 googletagmanager.com scripts and 0 requests go to googletagmanager.com and google-analytics.com"
     tags: [tracking, consent]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::injects no googletagmanager/google-analytics script and no request"
         - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::no cookie: mounting adds no script"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.banner-first-view-is-compact
+    title: "The first view is compact"
+    persona: guest
+    priority: P2
+    summary: "The first view shows refuse, accept and customise and no group."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the banner opens with no cookie"
+      - "Then no group shows before Tùy chỉnh and nothing is stored"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::shows refuse, accept and customise, and no group before customise is chosen"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.banner-refuse-and-accept-weigh-the-same
+    title: "Refuse and accept weigh the same"
+    persona: guest
+    priority: P2
+    summary: "Refuse and accept look the same and are 44 px high."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the banner is shown"
+      - "Then refuse and accept have the same look and a touch height"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::gives refuse and accept the same weight and a touch height"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.banner-stands-above-a-bottom-bar
+    title: "The banner stands above a bottom bar"
+    persona: guest
+    priority: P2
+    summary: "The banner does not cover a bottom bar."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a page publishes the height of its bottom bar"
+      - "Then the banner lies above it on the notice layer"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::stands above a bottom bar, on the notice layer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.project-notice-one-line
+    title: "The project notice is one line with a link"
+    persona: guest
+    priority: P2
+    summary: "The shell shows one line and a link."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a page of the consumer shell renders"
+      - "Then the notice is one line with a link to the full text"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notice/ProjectNotice.test.tsx::says what the site is and links to the full text"
+        - "apps/buyer/src/features/notice/ProjectNotice.test.tsx::the consumer shell shows the notice and no longer holds the long text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.project-notice-full-text
+    title: "The full project notice is one tap away"
+    persona: guest
+    priority: P2
+    summary: "The linked page holds the whole statement."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor follows the link of the notice"
+      - "Then the page shows the whole statement"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notice/ProjectNotice.test.tsx::the notice page holds the whole statement"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: consent.accept-analytics-loads-gtm
