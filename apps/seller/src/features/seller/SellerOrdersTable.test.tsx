@@ -1,8 +1,9 @@
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { shipOrderAction } from "@/features/order/actions";
 import { BulkShipSelectionProvider } from "./BulkShipSelection";
 import { SellerOrdersTable } from "./SellerOrdersTable";
 
@@ -71,6 +72,36 @@ describe("SellerOrdersTable selection", () => {
       .filter((n) => n?.startsWith("Chọn đơn #"))
       .sort();
     expect(names).toEqual(["Chọn đơn #cod00001", "Chọn đơn #paid0001"]);
+  });
+});
+
+describe("SellerOrdersTable hand-over", () => {
+  it("offers the hand-over only for an order to ship, and asks first", () => {
+    render(
+      <BulkShipSelectionProvider>
+        <SellerOrdersTable
+          orders={[
+            order("paid0001", OrderStatus.PAID, PaymentMethod.MOCK_MOMO),
+            order("cod00001", OrderStatus.PENDING, PaymentMethod.COD),
+            order("onl00001", OrderStatus.PENDING, PaymentMethod.MOCK_MOMO),
+            order("shp00001", OrderStatus.SHIPPED, PaymentMethod.COD),
+          ]}
+        />
+      </BulkShipSelectionProvider>,
+    );
+    const offered = screen
+      .getAllByRole("row")
+      .filter((row) =>
+        within(row).queryByRole("button", { name: "Giao cho Chuồn Chuồn" }),
+      )
+      .map((row) => within(row).getByRole("link", { name: /^#/ }).textContent);
+    expect(offered).toEqual(["#paid0001", "#cod00001"]);
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Giao cho Chuồn Chuồn" })[1],
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("Đơn #cod00001");
+    expect(shipOrderAction).not.toHaveBeenCalled();
   });
 });
 

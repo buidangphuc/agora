@@ -537,14 +537,14 @@ describe("/seller/orders/[id]", () => {
     expect(notFound).toHaveBeenCalled();
   });
 
-  it("includes a print stylesheet that hides the site chrome", async () => {
+  it("includes a print stylesheet that shows only the slip", async () => {
     vi.mocked(getOrder).mockResolvedValue(
       order("o1", OrderStatus.PAID) as never,
     );
     await renderDetail();
     const css = document.querySelector("style")?.textContent ?? "";
     expect(css).toContain("@media print");
-    expect(css).toContain("header");
+    expect(css).toContain(":not([data-testid=packing-slip])");
     expect(
       screen
         .getByTestId("packing-slip")
