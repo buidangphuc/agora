@@ -86,6 +86,25 @@ features:
         - "apps/admin/src/lib/engineerTools.test.ts::offers no tool without an address"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
+  - id: admin.frames-tool-without-address
+    title: "Admin frames: A tool without an address is not offered"
+    persona: admin
+    priority: P2
+    summary: "Admin frames: A tool without an address is not offered"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When only one tool address is configured"
+      - "Then only that tool is linked"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::offers no tool whose address is not configured"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
   - id: admin.frames-report-choices
     title: "Admin frames: A report form keeps the other choices"
     persona: admin
@@ -701,6 +720,25 @@ features:
       unit:
         - "apps/admin/src/components/shell/AdminShell.test.tsx::groups the menu under visible names"
         - "apps/admin/src/components/shell/AdminShell.test.tsx::marks only the longest matching page as current"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-menu-permission
+    title: "Admin frames: A page without its permission is not offered"
+    persona: admin
+    priority: P2
+    summary: "Admin frames: A page without its permission is not offered"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member holds one permission"
+      - "Then the menu offers only its page"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/components/shell/AdminShell.test.tsx::offers no page without its permission"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
   - id: admin.frames-folded-menu

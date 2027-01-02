@@ -143,4 +143,19 @@ describe("AdminShell", () => {
     ).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "Thoát" })).toBeVisible();
   });
+
+  it("offers no page without its permission", () => {
+    render(
+      <AdminShell userName="root" scopes={["voucher.view"]}>
+        x
+      </AdminShell>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Quản trị" });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((a) => a.textContent),
+    ).toEqual(["Voucher sàn"]);
+    expect(within(nav).queryByText("Tài chính")).toBeNull();
+  });
 });

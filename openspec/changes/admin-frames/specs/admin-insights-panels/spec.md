@@ -20,5 +20,5 @@ Sending the form of one report on the overview SHALL keep the window, the weeks,
 
 #### Scenario: Admin frames: A report form keeps the other choices
 - **WHEN** staff send the form of one report
-- **THEN** the address keeps the choices of the other reports
+- **THEN** the choices of the other reports are not reset
 - **VERIFIED BY**: `apps/admin/src/features/admin/insights/InsightsSection.test.tsx` `keeps the other choices when one report form is sent`

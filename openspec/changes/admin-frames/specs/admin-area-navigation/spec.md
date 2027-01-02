@@ -14,6 +14,11 @@ The admin app SHALL draw its menu with the shared side navigation, with each are
 - **THEN** the server draws it folded, with the logout
 - **VERIFIED BY**: `apps/admin/src/components/shell/AdminShell.test.tsx` `draws the menu folded when the cookie says so`
 
+#### Scenario: Admin frames: A page without its permission is not offered
+- **WHEN** a member holds `voucher.view` only
+- **THEN** the menu shows "Voucher sàn" and no other link or group
+- **VERIFIED BY**: `apps/admin/src/components/shell/AdminShell.test.tsx` `offers no page without its permission`
+
 ### Requirement: Every page has the shared title
 
 Every page below `/admin` and `/label` SHALL draw its title with the shared page header, and the admin app SHALL hold no hand-made `h1`.
