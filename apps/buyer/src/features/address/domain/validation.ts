@@ -1,5 +1,4 @@
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
-import { validatePhone } from "@fe-platform/session/credentials";
 
 export type AddressField =
   | "recipientName"
@@ -23,7 +22,10 @@ const LIMITS = [
 ] as const;
 
 /** Required, length and mobile-number checks of the address form. */
-export function validateAddress(formData: FormData): AddressErrors {
+export function validateAddress(
+  formData: FormData,
+  validatePhone: (raw: string) => string | undefined,
+): AddressErrors {
   const errors: AddressErrors = {};
   for (const [field, message] of REQUIRED) {
     if (String(formData.get(field) ?? "").trim() === "") {

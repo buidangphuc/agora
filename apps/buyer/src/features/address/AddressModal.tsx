@@ -1,6 +1,7 @@
 "use client";
 
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import { validatePhone } from "@fe-platform/session/credentials";
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useId, useState } from "react";
 
@@ -48,7 +49,7 @@ export function AddressModal({
     const form = event.currentTarget;
     const formData = new FormData(form);
 
-    const found = validateAddress(formData);
+    const found = validateAddress(formData, validatePhone);
     setErrors(found);
     const invalid = firstInvalid(found);
     if (invalid) {

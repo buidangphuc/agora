@@ -1,6 +1,7 @@
 "use server";
 
 import { errorText } from "@fe-platform/contract/views/refusals";
+import { validatePhone } from "@fe-platform/session/credentials";
 import { revalidatePath } from "next/cache";
 
 import { type ActionResult, fail, ok } from "@/lib/action-result";
@@ -49,7 +50,7 @@ export async function createAddressAction(
   if (!isComplete(input)) {
     return fail("Vui lòng điền đầy đủ các trường bắt buộc.");
   }
-  const invalid = Object.values(validateAddress(formData))[0];
+  const invalid = Object.values(validateAddress(formData, validatePhone))[0];
   if (invalid) return fail(invalid);
   try {
     const address = await createAddress(input);
@@ -68,7 +69,7 @@ export async function updateAddressAction(
   if (!isComplete(input)) {
     return fail("Vui lòng điền đầy đủ các trường bắt buộc.");
   }
-  const invalid = Object.values(validateAddress(formData))[0];
+  const invalid = Object.values(validateAddress(formData, validatePhone))[0];
   if (invalid) return fail(invalid);
   try {
     const address = await updateAddress(id, input);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { validateAddress } from "./validation";
+import { validatePhone } from "@fe-platform/session/credentials";
+import { validateAddress as validate } from "./validation";
 
 function form(over: Record<string, string>): FormData {
   const data = new FormData();
@@ -15,6 +16,8 @@ function form(over: Record<string, string>): FormData {
   for (const [key, value] of Object.entries(all)) data.set(key, value);
   return data;
 }
+
+const validateAddress = (data: FormData) => validate(data, validatePhone);
 
 describe("validateAddress", () => {
   it("takes mobile numbers only", () => {
