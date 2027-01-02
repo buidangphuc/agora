@@ -139,3 +139,23 @@ describe("SellerOrdersTable amounts", () => {
     expect(screen.getAllByText(/100\.000/).length).toBeGreaterThan(0);
   });
 });
+
+describe("SellerOrdersTable on a phone", () => {
+  it("stacks the order rows on a phone", () => {
+    render(
+      <BulkShipSelectionProvider>
+        <SellerOrdersTable
+          orders={[
+            order("paid0001", OrderStatus.PAID, PaymentMethod.MOCK_MOMO),
+          ]}
+        />
+      </BulkShipSelectionProvider>,
+    );
+    expect(screen.getByRole("table")).toHaveClass("max-md:block");
+    const row = screen.getAllByRole("row")[1];
+    expect(within(row).getByText("Người nhận")).toHaveClass("md:hidden");
+    expect(
+      within(row).getByRole("link", { name: "Chi tiết" }).closest("td"),
+    ).toHaveClass("max-md:w-full");
+  });
+});
