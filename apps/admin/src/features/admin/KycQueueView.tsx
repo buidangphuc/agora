@@ -31,13 +31,17 @@ const columns = (
   {
     key: "id",
     title: "Mã hồ sơ",
-    render: (it) => <span className="font-mono text-sm">{it.id}</span>,
+    render: (it) => (
+      <span className="inline-block min-w-24 break-all font-mono text-sm">
+        {it.id}
+      </span>
+    ),
   },
   {
     key: "user",
     title: "Người bán",
     render: (it) => (
-      <span className="whitespace-nowrap font-mono text-sm text-text-secondary">
+      <span className="inline-block min-w-24 break-all font-mono text-sm text-text-secondary">
         {it.userId}
       </span>
     ),
@@ -51,7 +55,7 @@ const columns = (
     key: "created",
     title: "Gửi lúc",
     render: (it) => (
-      <span className="whitespace-nowrap text-sm text-text-secondary">
+      <span className="text-sm text-text-secondary">
         {formatVnSeconds(it.createdAt)}
       </span>
     ),

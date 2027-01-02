@@ -369,6 +369,7 @@ export namespace components {
         }
         let sticky_1: string;
         export { sticky_1 as sticky };
+        export let pinned: string;
         export namespace hideBelow {
             let sm_3: string;
             export { sm_3 as sm };

@@ -136,7 +136,7 @@ export function KycDocuments({
 
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col items-start gap-2">
         {Array.from({ length: item.documentCount }, (_, i) => i + 1).map(
           (n) => (
             <Button

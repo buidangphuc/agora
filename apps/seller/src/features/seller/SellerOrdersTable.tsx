@@ -54,7 +54,7 @@ const columns: TableColumn<ViewOrder>[] = [
     key: "items",
     title: "Sản phẩm",
     render: (o) => (
-      <span className="line-clamp-2 min-w-48">{itemsSummary(o)}</span>
+      <span className="line-clamp-2 min-w-24">{itemsSummary(o)}</span>
     ),
   },
   {
@@ -75,7 +75,7 @@ const columns: TableColumn<ViewOrder>[] = [
     action: true,
     align: "right",
     render: (o) => (
-      <div className="flex items-center justify-end gap-2">
+      <div className="ml-auto flex flex-col items-end gap-2 md:w-36">
         <Link href={`/seller/orders/${o.id}`} variant="ghost" size="xs">
           Chi tiết
         </Link>
