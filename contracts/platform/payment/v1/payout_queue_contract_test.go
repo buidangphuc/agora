@@ -15,7 +15,7 @@ func TestPayoutQueueMessages(t *testing.T) {
 		"rows": "1 repeated message:" + monPkg + "PayoutQueueRow", "page": "2 message:platform.common.v1.PageResponse",
 	})
 	monShape(t, fd, "PayoutQueueRow", map[string]string{
-		"payout": "1 message:" + monPkg + "PayoutRequest", "seller_balance": "2 int64", "can_complete": "3 bool", "xu_income": "4 int64", "xu_share_bps": "5 int32", "needs_review": "6 bool", "seller_banned": "7 bool",
+		"payout": "1 message:" + monPkg + "PayoutRequest", "seller_balance": "2 int64", "xu_income": "4 int64", "xu_share_bps": "5 int32", "needs_review": "6 bool", "seller_banned": "7 bool",
 		"can_approve": "20 bool", "money_short": "21 bool",
 	})
 	monShape(t, fd, "ResolvePayoutResponse", map[string]string{
@@ -24,7 +24,7 @@ func TestPayoutQueueMessages(t *testing.T) {
 	monShape(t, fd, "PayoutRequest", map[string]string{
 		"id": "1 string", "seller_id": "2 string", "amount": "3 int64", "bank_code": "4 string",
 		"account_number": "5 string", "account_name": "6 string", "status": "7 enum:" + monPkg + "PayoutStatus",
-		"created_at": "8 " + monTS, "resolution_reason": "9 string", "resolved_at": "10 " + monTS,
+		"created_at": "8 " + monTS, "resolved_at": "10 " + monTS,
 		"transfer_code": "20 string", "failure": "21 enum:" + monPkg + "PayoutFailure",
 		"reject_reason": "22 enum:" + monPkg + "PayoutRejectReason", "approved_at": "23 " + monTS, "paid_at": "24 " + monTS,
 		"account_erased": "25 bool", "unclaimed": "26 bool",

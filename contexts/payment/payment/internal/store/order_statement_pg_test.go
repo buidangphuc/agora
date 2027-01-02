@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -176,6 +178,55 @@ func TestTheStatementOfEachSellerAgreesWithHisWallet(t *testing.T) {
 		check(0, 475000)
 		if got := readStatementOf(t, s, "o", sellerReader("b")); got.CommissionRateBps != 0 || len(got.Entries) != 1 {
 			t.Fatalf("b %+v", got)
+		}
+	})
+}
+
+func TestAStatementSumsTheUndosOfItsOwnOrder(t *testing.T) {
+	eachStatementBackend(t, func(t *testing.T, s stores) {
+		sale := func(order, seller string, money, voucher, commission int64, rate int32) {
+			t.Helper()
+			b, ok := books.Sale{OrderID: order, SellerID: seller, Money: money, Voucher: voucher, Commission: commission, RateBps: rate}.Batch()
+			if !ok {
+				t.Fatal("nothing to write")
+			}
+			book(t, s, b)
+		}
+		undo := func(id, order, seller string, goods, undone, paid, voucher, commission int64) {
+			t.Helper()
+			book(t, s, batchOf(t)(books.Undo{
+				ID: "rpc:" + id, OrderID: order, SellerID: seller, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
+				Goods: goods, Money: goods, Voucher: voucher, GoodsPaid: paid, GoodsUndone: undone,
+			}.Batch(commission)))
+		}
+		sale("o1", "seller-1", 320000, 10000, 15000, 500)
+		sale("o2", "seller-2", 100000, 5000, 2400, 300)
+		sale("o3", "seller-1", 70000, 0, 0, 0)
+		undo("r1", "o1", "seller-1", 64000, 64000, 320000, 2000, 15000)
+		undo("r2", "o1", "seller-1", 64000, 128000, 320000, 2000, 15000)
+		undo("r3", "o2", "seller-2", 50000, 50000, 100000, 2500, 2400)
+		for _, want := range []struct {
+			order, seller string
+			totals        map[paymentv1.WalletTransactionType]int64
+			net           int64
+			bps           int32
+		}{
+			{"o1", "seller-1", map[paymentv1.WalletTransactionType]int64{
+				typeSale: 330000, typeCommission: -15000, typeCommissionBack: 6000, typeRefund: -128000, typeVoucherClawback: -4000,
+			}, 189000, 500},
+			{"o2", "seller-2", map[paymentv1.WalletTransactionType]int64{
+				typeSale: 105000, typeCommission: -2400, typeCommissionBack: 1200, typeRefund: -50000, typeVoucherClawback: -2500,
+			}, 51300, 300},
+			{"o3", "seller-1", map[paymentv1.WalletTransactionType]int64{typeSale: 70000}, 70000, 0},
+		} {
+			got := readStatementOf(t, s, want.order, sellerReader(want.seller))
+			totals := map[paymentv1.WalletTransactionType]int64{}
+			for _, total := range got.Totals {
+				totals[total.Type] = total.Amount
+			}
+			if len(totals) != len(got.Totals) || !maps.Equal(totals, want.totals) || got.Net != want.net || got.CommissionRateBps != want.bps {
+				t.Errorf("%s reads %+v", want.order, got)
+			}
 		}
 	})
 }

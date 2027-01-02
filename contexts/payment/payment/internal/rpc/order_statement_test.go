@@ -114,6 +114,11 @@ func TestTheSellerReadsTheStatement(t *testing.T) {
 func TestWhoReadsAStatement(t *testing.T) {
 	f := newSettlementFixture(t)
 	f.commissioned(t, statementOrder)
+	f.pay(t, "order-pending", 100000, store.PaymentStatusPending)
+	f.pay(t, "order-void", 100000, store.PaymentStatusPending)
+	if _, err := f.st.payments.CancelUnpaid(context.Background(), "order-void"); err != nil {
+		t.Fatal(err)
+	}
 	for name, tc := range map[string]struct {
 		ctx   context.Context
 		order string
@@ -127,6 +132,10 @@ func TestWhoReadsAStatement(t *testing.T) {
 		"a service":                   {principalCtx("seller-S", auth.TypeService, "payment:write", "payment.view"), statementOrder, codes.NotFound},
 		"a visitor":                   {principalCtx("anonymous", auth.TypeAnonymous), statementOrder, codes.Unauthenticated},
 		"the seller without an order": {userCtx("seller-S"), "", codes.InvalidArgument},
+		"a user without an id":        {userCtx(""), statementOrder, codes.Unauthenticated},
+		"no principal":                {context.Background(), statementOrder, codes.Unauthenticated},
+		"the seller, order not paid":  {userCtx("seller-S"), "order-pending", codes.NotFound},
+		"the seller, order voided":    {userCtx("seller-S"), "order-void", codes.NotFound},
 	} {
 		got, err := getStatement(tc.ctx, f, tc.order)
 		if status.Code(err) != tc.want || (got != nil) != (tc.want == codes.OK) {

@@ -391,14 +391,14 @@ A script computed these tables and ran 200,000 random orders, half of them with 
 | payment `CreateAdjustment`, `ListAdjustments` | new `wallet.adjust` | names the reconciliation item or the wrong batch |
 | payment `ListReconciliationItems` | `wallet.adjust` | the open items of the nightly comparison |
 | payment `ListSellerDebts` | `wallet.view` | the open debts, with the money of open payouts |
-| payment `GetOrderStatement` | a seller who has something of the order in the books, `payment.view` | all entries of an order, COD too; replaces `GetOrderSettlement` |
+| payment `GetOrderStatement` | a seller who has something of the order in the books, `payment.view` | all entries of an order, COD too |
 | promotion `ReleaseReservation` (extended), listing `ReturnStock` | service `order` | keys: a shop voucher has the order id, a platform voucher `platform:<checkout_id>`; stock the undo id |
 
 Staff actions are audited first and fail closed, as today. No new synchronous call between services appears; `order` never calls `payment`.
 
 ### Deleted
 
-`RefundPayment`, `UpdateReturnStatus`, `PaymentRefunded`, `ReturnRequested`, `ReturnRefunded`, `ReturnSettledOutside`, `OrderRefundRecorded`, `CodPlatformShareReversed`, `DisputeResolved`, `GetOrderSettlement`; the tables `order_direct_refunds`, `payment_refunds`, `cod_share_reversals`, `wallet_ledger`, and the unused `seller_wallets` and `wallet_transactions`.
+`RefundPayment`, `UpdateReturnStatus`, `PaymentRefunded`, `ReturnRequested`, `ReturnRefunded`, `ReturnSettledOutside`, `OrderRefundRecorded`, `CodPlatformShareReversed`, `DisputeResolved`, the older call for the settlement of an order; the tables `order_direct_refunds`, `payment_refunds`, `cod_share_reversals`, `wallet_ledger`, and the unused `seller_wallets` and `wallet_transactions`.
 
 Contract changes of a step are additive and go first. Deletions are the last PR of a step, after a search finds no caller in `apps`, `edge/gateway` and `e2e`, with named exceptions in `contracts/buf.yaml` and reserved numbers. `REFUND_DECIDED` gets a new number.
 

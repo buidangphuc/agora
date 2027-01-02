@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
@@ -49,8 +50,8 @@ func Asked(ctx context.Context, payments Payments, ledger store.SettlementLedger
 		return store.UndoAsked{}, err
 	}
 	seller, platform := "seller", int64(0)
-	if view, err := ledger.OrderSettlement(ctx, tx.OrderID); err == nil {
-		seller, platform = view.SellerID, view.Credited-tx.Value()
+	if st, err := ledger.OrderStatement(ctx, tx.OrderID, store.StatementReader{Staff: true}); err == nil {
+		seller, platform = creditOf(st, tx, seller)
 	}
 	return Undo(tx, id, amount, seller, platform), nil
 }
@@ -135,10 +136,19 @@ func book(ctx context.Context, svc *payment.Service, orderID, id string, amount 
 
 func asked(ctx context.Context, svc *payment.Service, tx store.PaymentTransaction, id string, amount int64) store.UndoAsked {
 	seller, platform := "s1", int64(0)
-	if view, err := svc.GetOrderSettlement(ctx, tx.OrderID); err == nil {
-		seller, platform = view.SellerID, view.Credited-tx.Value()
+	if st, err := svc.GetOrderStatement(ctx, tx.OrderID, store.StatementReader{Staff: true}); err == nil {
+		seller, platform = creditOf(st, tx, seller)
 	}
 	return Undo(tx, id, amount, seller, platform)
+}
+
+func creditOf(st store.OrderStatement, tx store.PaymentTransaction, otherwise string) (string, int64) {
+	for _, total := range st.Totals {
+		if total.Type == paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT {
+			return st.SellerID, total.Amount - tx.Value()
+		}
+	}
+	return otherwise, 0
 }
 
 // Unpaid is the cancel of an order that order takes for unpaid.
