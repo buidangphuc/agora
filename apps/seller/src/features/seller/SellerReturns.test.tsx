@@ -1,5 +1,6 @@
 import type { ViewQuote } from "@/lib/gateway/undos";
 import { setupUser } from "@/test/user";
+import { DisputeReason } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import {
   CancelReason,
   ReturnKind,
@@ -323,7 +324,7 @@ describe("SellerReturns list", () => {
     [UndoStage.SELLER_SAYS_PAID, "Chờ người mua xác nhận đã nhận 30.000đ.", []],
     [
       UndoStage.SELLER_OWES_RULED,
-      "Agora yêu cầu bạn trả 30.000đ tiền mặt cho người mua. Ví của bạn bị giữ tới 30.000đ đến khi người mua xác nhận đã nhận.",
+      "Agora yêu cầu bạn trả 30.000đ tiền mặt cho người mua. Ví của bạn bị giữ tới 30.000đ đến khi người mua xác nhận đã nhận, hoặc hết hạn phản hồi của họ sau khi bạn báo đã trả.",
       [],
     ],
     [UndoStage.UNDO_DONE, "Khoản hoàn này đã xong.", []],
@@ -344,6 +345,22 @@ describe("SellerReturns list", () => {
       expect(names()).toEqual(buttons);
     },
   );
+
+  it("says when a report without an answer ends by itself", () => {
+    renderUndos(
+      [
+        owed({
+          stage: UndoStage.SELLER_SAYS_PAID,
+          deadlineAt: "2026-12-27T03:00:00.000Z",
+          actions: [],
+        }),
+      ],
+      PaymentMethod.COD,
+    );
+    expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
+      "Chờ người mua xác nhận đã nhận 30.000đ. Nếu người mua không phản hồi, khoản này tự xong vào 10:00:00 27/12/2026.",
+    );
+  });
 
   it("keeps the report of the cash during a dispute", () => {
     const disputed = (over: Partial<ViewUndo>) =>
@@ -1017,6 +1034,62 @@ describe("SellerReturns lines and goods back", () => {
     await user.click(inDialog("Xác nhận từ chối"));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Đã từ chối yêu cầu."),
+    );
+  });
+});
+
+describe("SellerReturns dispute records", () => {
+  const record = (id: string, returnId: string, reason: string) => ({
+    id,
+    returnId,
+    status: "RESOLVED" as const,
+    ruling: "BUYER_FAVOUR" as const,
+    reasonCode: DisputeReason.DAMAGED,
+    reason,
+    createdAt: "2026-12-20T03:00:00.000Z",
+  });
+
+  it("draws each record next to the card of its return", () => {
+    render(
+      <SellerReturns
+        orderId="o1"
+        method={PaymentMethod.COD}
+        list={{
+          status: "ok",
+          undos: [undo(), undo({ key: "r2", returnId: "r2" })],
+          canRequestReturn: false,
+          canCancel: false,
+        }}
+        disputes={{
+          status: "ok",
+          disputes: [
+            record("d2", "r2", "thiếu hàng"),
+            record("d1", "r1", "hộp móp"),
+            record("d0", "", "không rõ đơn trả"),
+          ],
+        }}
+      />,
+    );
+    const [first, second] = screen.getAllByTestId("seller-return-entry");
+    expect(first).toHaveTextContent("hộp móp");
+    expect(first).not.toHaveTextContent("thiếu hàng");
+    expect(second).toHaveTextContent("thiếu hàng");
+    expect(second).not.toHaveTextContent("hộp móp");
+    expect(first).not.toHaveTextContent("không rõ đơn trả");
+    expect(screen.getAllByTestId("seller-dispute")).toHaveLength(3);
+    for (const card of screen.getAllByTestId("seller-return")) {
+      expect(within(card).queryByTestId("seller-dispute")).toBeNull();
+    }
+  });
+
+  it("says approval without promising money", async () => {
+    vi.mocked(quoteUndoAction).mockResolvedValue({
+      status: "unavailable",
+    });
+    renderUndos([undo({ actions: [APPROVE] })]);
+    await setupUser().click(screen.getByTestId("undo-action-approve"));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Khoản hoàn cho người mua được tính như dưới đây.",
     );
   });
 });

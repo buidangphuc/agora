@@ -7,6 +7,7 @@ import { SellerDisputes } from "./SellerDisputes";
 
 const dispute = {
   id: "d1",
+  returnId: "r1",
   status: "RESOLVED" as const,
   ruling: "BUYER_FAVOUR" as const,
   reasonCode: DisputeReason.DAMAGED,
@@ -26,6 +27,7 @@ describe("SellerDisputes", () => {
     expect(container).toHaveTextContent("Phán quyết: Người mua thắng");
     expect(container).toHaveTextContent("Lý do của người mua: Hàng hư hỏng");
     expect(container).toHaveTextContent("Hộp bị móp");
+    expect(container).toHaveTextContent("Mở lúc: 10:00:00 20/12/2026");
     expect(await violations(container)).toEqual([]);
   });
 

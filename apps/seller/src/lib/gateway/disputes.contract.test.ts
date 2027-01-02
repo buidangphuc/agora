@@ -23,6 +23,7 @@ it("keeps only what a seller reads of a dispute", async () => {
         disputes: [
           {
             id: "d1",
+            returnId: "r1",
             status: DisputeStatus.RESOLVED,
             ruling: DisputeRuling.SELLER_FAVOUR,
             reasonCode: DisputeReason.DAMAGED,
@@ -40,6 +41,7 @@ it("keeps only what a seller reads of a dispute", async () => {
     disputes: [
       {
         id: "d1",
+        returnId: "r1",
         status: "RESOLVED",
         ruling: "SELLER_FAVOUR",
         reasonCode: DisputeReason.DAMAGED,
