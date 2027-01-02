@@ -60,8 +60,8 @@ Defines how the seller app pages, searches and counts orders and listings throug
 #### Scenario: No match shows the empty result
 
 - **WHEN** the seller searches a text that matches no order
-- **THEN** the page shows "Không có kết quả" with a "Xoá bộ lọc" link to `/seller/orders`
-- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list`
+- **THEN** the page shows "Không có kết quả" with a "Xóa bộ lọc" link to `/seller/orders`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `No match shows the empty result: Không có kết quả with Xóa bộ lọc to the bare list`
 
 #### Scenario: A non-seller principal is denied
 

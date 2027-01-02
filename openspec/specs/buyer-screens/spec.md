@@ -78,3 +78,13 @@ The pending state of checkout SHALL end when the place-order form goes away.
 - **WHEN** the pending order succeeds after the form unmounted
 - **THEN** the bar button stays idle
 - **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `goes back to idle when the form is gone`
+
+### Requirement: The checkout names itself
+
+`/checkout` SHALL have one level-1 heading, "Thanh toán đơn hàng", also when it shows a notice in place of the steps. Its loading skeleton SHALL draw the same heading.
+
+#### Scenario: The heading of the checkout
+
+- **WHEN** the buyer opens `/checkout`
+- **THEN** the page has one level-1 heading, also when it does not show the steps
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `names the page with one level-1 heading`

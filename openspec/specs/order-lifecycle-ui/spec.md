@@ -230,7 +230,7 @@ The notification shown to a seller for a new order SHALL be in the inbox of the 
 
 ### Requirement: The seller dashboard shows what to ship and by when
 
-The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts` of PENDING plus PAID, SHALL show "Quá hạn: N" with the cell highlighted when N > 0 orders that are PAID, or PENDING with payment method COD, have `ship_by` strictly before now, and SHALL omit the KPI when the order list cannot be loaded. The seller order list and detail SHALL show "Hạn gửi: <date>" from `ship_by`, with a danger "Quá hạn" tag for a still-shippable order past it.
+The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts` of PENDING plus PAID, SHALL show "Quá hạn: N" with the cell highlighted when N > 0 orders that are PAID, or PENDING with payment method COD, have `ship_by` strictly before now, and SHALL omit the KPI when the order list cannot be loaded. The seller order detail SHALL show "Hạn gửi: <date>" from `ship_by`, and the seller order list SHALL show it only for an order that still waits (PENDING, or PAID), with a danger "Quá hạn" tag for a still-shippable order past it.
 
 #### Scenario: Order lifecycle: the to-ship count is pending plus paid
 - **WHEN** `ListSellerOrders` answers `status_counts` of 7 PENDING, 5 PAID, 100 SHIPPED and 900 COMPLETED
@@ -261,6 +261,11 @@ The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts`
 - **WHEN** the stack runs with the short ship-by of the lifecycle overlay and a seller has a paid order left unshipped past it
 - **THEN** the seller dashboard shows "Cần gửi" with "Quá hạn: 1" and the seller order detail shows "Hạn gửi" with the "Quá hạn" tag
 - **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Order lifecycle: overdue shipments are highlighted] counts overdue orders of the to-ship page`
+
+#### Scenario: Order lifecycle: a finished order names no deadline
+- **WHEN** the seller order list holds a shipped, a completed and a cancelled order with a `ship_by`
+- **THEN** none of the rows shows "Hạn gửi"
+- **VERIFIED BY**: `apps/seller/src/features/seller/ShipByLabel.test.tsx` `names no deadline on a %s order`
 
 ### Requirement: The server accepts a wrong address as a reason of the buyer
 

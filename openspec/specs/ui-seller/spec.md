@@ -148,12 +148,12 @@ client islands on the lists; the tables and the pagination are server-rendered.
 #### Scenario: No match shows Empty with a clear action
 
 - **WHEN** a filter matches no rows
-- **THEN** the table shows an `Empty` ("Không có kết quả") with a "Xoá bộ lọc" link to the unfiltered route
+- **THEN** the table shows an `Empty` ("Không có kết quả") with a "Xóa bộ lọc" link to the unfiltered route
 - **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `offers clearing the filter when a search matches no product`
 
 ### Requirement: Deleting a listing uses a confirm Modal with pending and toast feedback
 
-The row action "Xoá" SHALL open a `Modal` (`role="dialog"`, `aria-labelledby`) naming the listing and stating
+The row action "Xóa" SHALL open a `Modal` (`role="dialog"`, `aria-labelledby`) naming the listing and stating
 the action cannot be undone, with a cancel `Button` and a danger confirm `Button`. While `deleteListingAction`
 is pending the confirm button SHALL be `isLoading` and disabled, and the cancel/close controls disabled. On
 `{ ok: true }` the Modal closes, the row disappears (`revalidatePath("/seller")`) and a success toast shows;
@@ -162,7 +162,7 @@ NOT be used.
 
 #### Scenario: Delete requires confirmation
 
-- **WHEN** the seller activates "Xoá" on a row
+- **WHEN** the seller activates "Xóa" on a row
 - **THEN** a Modal opens focused on the cancel button and the listing is not deleted until the seller confirms
 - **VERIFIED BY**: `apps/seller/src/features/listing/DeleteListingModal.test.tsx` `asks for confirmation, focused on Cancel, and deletes nothing yet`
 

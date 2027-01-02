@@ -148,7 +148,7 @@ row SHALL leave the `PENDING` list.
 ### Requirement: The queue shows that a document changed after the submission
 
 When opening a document or approving a submission is refused with reason `DOCUMENT_CHANGED`, the row SHALL show the alert
-"Tài liệu đã thay đổi hoặc bị xoá sau khi gửi." next to its documents and SHALL no longer show the button "Duyệt". On a pending
+"Tài liệu đã thay đổi hoặc bị xóa sau khi gửi." next to its documents and SHALL no longer show the button "Duyệt". On a pending
 row the alert SHALL also say that the submission can only be rejected, and "Từ chối" SHALL stay. Other rows SHALL NOT change.
 
 #### Scenario: KYC queue: A replaced document leaves only the rejection
@@ -187,3 +187,12 @@ login.
 - **WHEN** a member with `kyc.view` alone opens the admin app
 - **THEN** the menu has the page "Hồ sơ xác minh" at `/admin/kyc` and no other
 - **VERIFIED BY**: `apps/admin/src/domain/areas.test.ts` `a verification member and a user member see their own page`
+
+### Requirement: The documents of a submission stay clear of the action column
+
+The queue SHALL put the column "Tài liệu" before "Gửi lúc" and "Trạng thái", so that on a screen too narrow for the table only an information column runs under the pinned column "Thao tác".
+
+#### Scenario: KYC queue: The documents come before the time and the status
+- **WHEN** a member opens the queue on a screen that is not wide enough for the table
+- **THEN** the columns read "Mã hồ sơ", "Người bán", "Loại giấy tờ", "Tài liệu", "Gửi lúc", "Trạng thái", "Thao tác"
+- **VERIFIED BY**: `apps/admin/src/features/admin/KycQueueView.test.tsx` `puts the documents before the time and the status`

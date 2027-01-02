@@ -61,7 +61,7 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 
 #### Scenario: Moderation UI: Delete of a banned or held listing is refused
 - **WHEN** the gateway answers `FailedPrecondition` to a seller delete
-- **THEN** the action returns "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xoá." and never `err.message`, and an unknown error returns "Xoá sản phẩm thất bại."
+- **THEN** the action returns "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xóa." and never `err.message`, and an unknown error returns "Xóa sản phẩm thất bại."
 - **VERIFIED BY**: `apps/seller/src/features/listing/actions.test.ts` `maps failed precondition on delete`
 
 #### Scenario: Moderation UI: Seller sees the pending status after publishing a flagged listing

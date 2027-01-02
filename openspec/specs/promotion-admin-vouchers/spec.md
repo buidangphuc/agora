@@ -507,15 +507,15 @@ The event SHALL hold `used`, which is `true` exactly when the voucher is archive
 
 ### Requirement: Admin app screens for the deletion
 
-`/admin/vouchers` and the voucher page SHALL show "Xoá voucher" on a stopped or ended voucher and on no other. It SHALL open a dialog that names the code and says that the voucher leaves the lists, that placed orders keep their discount and that this cannot be undone. A refusal SHALL be shown in the dialog in Vietnamese. After a deletion from the voucher page the admin SHALL be on the list.
+`/admin/vouchers` and the voucher page SHALL show "Xóa voucher" on a stopped or ended voucher and on no other. It SHALL open a dialog that names the code and says that the voucher leaves the lists, that placed orders keep their discount and that this cannot be undone. A refusal SHALL be shown in the dialog in Vietnamese. After a deletion from the voucher page the admin SHALL be on the list.
 
 #### Scenario: Voucher delete: The control shows on finished vouchers only
 - **WHEN** the list has a running, an upcoming, a used-up, a stopped and an ended voucher
-- **THEN** only the last two rows have "Xoá voucher"
+- **THEN** only the last two rows have "Xóa voucher"
 - **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherDelete.test.tsx` `shows on stopped and ended vouchers only`
 
 #### Scenario: Voucher delete: The admin confirms the deletion
-- **WHEN** the admin presses "Xoá voucher", reads the dialog and confirms
+- **WHEN** the admin presses "Xóa voucher", reads the dialog and confirms
 - **THEN** `DeleteVoucher` runs once with the voucher id, the dialog closes, and the voucher page leads to the list
 - **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherDelete.test.tsx` `deletes once after the confirmation`, `returns to the list from the voucher page`
 
