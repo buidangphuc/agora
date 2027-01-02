@@ -87,6 +87,7 @@ describe("the goodwill refund call of the admin app", () => {
       status: "above_rest",
       goodsLeft: 97000,
       shippingLeft: 32000,
+      words: expect.stringContaining("97.000"),
     });
   });
 
@@ -103,6 +104,11 @@ describe("the goodwill refund call of the admin app", () => {
     [Code.DeadlineExceeded, undefined, "unknown"],
   ])("maps a failure %s %s", async (code, reason, status) => {
     refund.mockRejectedValue(fails(code, reason));
-    expect(await ask()).toEqual({ status });
+    const { words, ...rest } = (await ask()) as {
+      status: string;
+      words?: string;
+    };
+    expect(rest).toEqual({ status });
+    expect(words === undefined).toBe(reason === undefined);
   });
 });

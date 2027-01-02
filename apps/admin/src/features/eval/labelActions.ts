@@ -94,13 +94,13 @@ export async function submitLabelAction(input: {
       return {
         ok: false,
         code: "task_gone",
-        error: "Nhiệm vụ không còn khả dụng",
+        error: res.words ?? "Nhiệm vụ không còn khả dụng",
         ...(reloaded.ok ? { next: reloaded.data } : {}),
       };
     }
     case "invalid":
-      return fail("Dữ liệu không hợp lệ; nhãn chưa được gửi.");
+      return fail(res.words ?? "Dữ liệu không hợp lệ; nhãn chưa được gửi.");
     default:
-      return fail("Không gửi được nhãn. Vui lòng thử lại.");
+      return fail(res.words ?? "Không gửi được nhãn. Vui lòng thử lại.");
   }
 }

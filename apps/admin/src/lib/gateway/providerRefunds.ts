@@ -1,3 +1,4 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -125,7 +126,7 @@ export async function resolveProviderRefund(
   resolution: RefundResolutionName,
   note: string,
   bankReference: string,
-): Promise<ResolveRefundStatus> {
+): Promise<Answer<ResolveRefundStatus>> {
   try {
     await makeClients(getToken()).payment.resolveProviderRefund(
       {
@@ -138,6 +139,6 @@ export async function resolveProviderRefund(
     );
     return "ok";
   } catch (err) {
-    return failure(err);
+    return answer(failure(err), err);
   }
 }

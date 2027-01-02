@@ -121,6 +121,7 @@ describe("the undo calls of the admin app", () => {
         reason: "REFUND_ABOVE_REST",
         goodsLeft: 9,
         shippingLeft: 3,
+        words: expect.any(String),
       },
     );
   });
@@ -133,6 +134,7 @@ describe("the undo calls of the admin app", () => {
     );
     expect(await retryUndoBooking("u-1")).toEqual({
       status: "not_repeatable",
+      words: expect.any(String),
     });
   });
 });

@@ -1,3 +1,4 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import {
@@ -102,7 +103,7 @@ export async function resolveHeldReward(
   rewardId: string,
   decision: RewardDecision,
   note: string,
-): Promise<"ok" | ReportErrorStatus> {
+): Promise<Answer<"ok" | ReportErrorStatus>> {
   try {
     await makeClients(getToken()).referral.resolveHeldReward(
       { rewardId, resolution: ReferralRewardResolution[decision], note },
@@ -110,6 +111,6 @@ export async function resolveHeldReward(
     );
     return "ok";
   } catch (err) {
-    return reportErrorStatus(err).status;
+    return answer(reportErrorStatus(err).status, err);
   }
 }

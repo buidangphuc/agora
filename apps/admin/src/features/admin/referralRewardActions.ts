@@ -1,5 +1,6 @@
 "use server";
 
+import { read } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -42,7 +43,13 @@ export async function resolveReferralRewardAction(
   const refusal = rewardNoteError(note);
   if (refusal) return fail(refusal);
 
-  const status = await resolveHeldReward(rewardId, decision, note.trim());
+  const { status, words } = read(
+    await resolveHeldReward(rewardId, decision, note.trim()),
+  );
+  if (words) {
+    revalidatePath(PATH);
+    return fail(words);
+  }
   switch (status) {
     case "ok":
       revalidatePath(PATH);

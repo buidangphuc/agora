@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -48,9 +49,11 @@ export type ListKycResult =
 
 export type KycDocumentUrlResult =
   | { status: "ok"; url: string; expiresAt: string }
-  | { status: KycFailure };
+  | { status: KycFailure; words?: string };
 
-export type ReviewKycResult = { status: "ok" } | { status: KycFailure };
+export type ReviewKycResult =
+  | { status: "ok" }
+  | { status: KycFailure; words?: string };
 
 const STATUS_ENUM: Record<KycStatusName, VerificationStatus> = {
   PENDING: VerificationStatus.PENDING,
@@ -155,6 +158,6 @@ export async function reviewKyc(
     );
     return { status: "ok" };
   } catch (err) {
-    return { status: failure(err) };
+    return { status: failure(err), words: wordsOf(err) };
   }
 }

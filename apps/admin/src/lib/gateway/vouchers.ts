@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
@@ -47,21 +48,21 @@ export type VoucherErrorStatus =
 
 export type ListVouchersResult =
   | { status: "ok"; vouchers: VoucherView[]; nextCursor: string }
-  | { status: VoucherErrorStatus };
+  | { status: VoucherErrorStatus; words?: string };
 
 export type GetVoucherResult =
   | { status: "ok"; voucher: VoucherView }
-  | { status: VoucherErrorStatus };
+  | { status: VoucherErrorStatus; words?: string };
 
 export type CreateVoucherResult =
   | { status: "ok"; voucher: VoucherView }
-  | { status: VoucherErrorStatus };
+  | { status: VoucherErrorStatus; words?: string };
 
 export type DeactivateVoucherResult = CreateVoucherResult;
 export type UpdateVoucherResult = CreateVoucherResult;
 export type DeleteVoucherResult =
   | { status: "ok" }
-  | { status: VoucherErrorStatus };
+  | { status: VoucherErrorStatus; words?: string };
 
 export interface UpdateVoucherInput {
   quota?: number;
@@ -136,7 +137,7 @@ function errorStatus(err: unknown): VoucherErrorStatus {
     case Code.NotFound:
       return "not_found";
     case Code.FailedPrecondition:
-      return errorReason(err) === "VOUCHER_NOT_DELETABLE"
+      return errorReason(err) === "VOUCHER_STILL_RUNNING"
         ? "not_deletable"
         : "failed";
     case Code.AlreadyExists:
@@ -166,7 +167,7 @@ export async function listPlatformVouchers(
       nextCursor: res.page?.nextCursor ?? "",
     };
   } catch (err) {
-    return { status: errorStatus(err) };
+    return { status: errorStatus(err), words: wordsOf(err) };
   }
 }
 
@@ -180,7 +181,7 @@ export async function getVoucher(code: string): Promise<GetVoucherResult> {
     if (!res.voucher) return { status: "not_found" };
     return { status: "ok", voucher: toVoucherView(res.voucher) };
   } catch (err) {
-    return { status: errorStatus(err) };
+    return { status: errorStatus(err), words: wordsOf(err) };
   }
 }
 
@@ -209,7 +210,7 @@ export async function createPlatformVoucher(
     if (!res.voucher) return { status: "failed" };
     return { status: "ok", voucher: toVoucherView(res.voucher) };
   } catch (err) {
-    return { status: errorStatus(err) };
+    return { status: errorStatus(err), words: wordsOf(err) };
   }
 }
 
@@ -225,7 +226,7 @@ export async function deactivateVoucher(
     if (!res.voucher) return { status: "failed" };
     return { status: "ok", voucher: toVoucherView(res.voucher) };
   } catch (err) {
-    return { status: errorStatus(err) };
+    return { status: errorStatus(err), words: wordsOf(err) };
   }
 }
 
@@ -237,7 +238,7 @@ export async function deleteVoucher(
     await voucher.deleteVoucher({ voucherId }, { timeoutMs: WRITE_TIMEOUT_MS });
     return { status: "ok" };
   } catch (err) {
-    return { status: errorStatus(err) };
+    return { status: errorStatus(err), words: wordsOf(err) };
   }
 }
 
@@ -258,6 +259,6 @@ export async function updateVoucher(
     if (!res.voucher) return { status: "failed" };
     return { status: "ok", voucher: toVoucherView(res.voucher) };
   } catch (err) {
-    return { status: errorStatus(err) };
+    return { status: errorStatus(err), words: wordsOf(err) };
   }
 }

@@ -114,3 +114,15 @@ export function errorText(
 ): string {
   return refusalText(err, reader, language) ?? GENERIC_ERROR_MESSAGE;
 }
+
+export function reasonText(
+  key: string,
+  reader: Reader,
+  metadata: Record<string, string> = {},
+  language: Language = DEFAULT_LANGUAGE,
+): string {
+  const words = Object.hasOwn(TABLES[language], key)
+    ? textFor(TABLES[language][key], reader)
+    : undefined;
+  return (words && filled(words, metadata, language)) || GENERIC_ERROR_MESSAGE;
+}

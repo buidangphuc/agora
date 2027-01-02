@@ -1,5 +1,6 @@
 "use server";
 
+import { wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import { parseVnDateTimeLocal } from "@/domain/dateTime";
@@ -67,6 +68,7 @@ export async function setUserStatusAction(
     note,
     until,
   });
+  if ("words" in res && res.words) return fail(res.words);
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);
@@ -83,7 +85,7 @@ export async function setUserStatusAction(
     case "not_found":
       return fail("Không tìm thấy người dùng này; trạng thái không thay đổi.");
     case "erased":
-      return fail("Tài khoản này đã bị xóa; không thể thay đổi trạng thái.");
+      return fail(wordsFor("identity.platform/USER_ERASED"));
     case "failed_precondition":
       return fail(
         "Không thể thay đổi trạng thái của chính bạn hoặc của một quản trị viên khác.",

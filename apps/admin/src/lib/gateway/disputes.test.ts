@@ -365,6 +365,7 @@ describe("resolveDispute with an award", () => {
       status: "award_invalid",
       limit: 150000,
       fixed: true,
+      words: expect.stringContaining("150.000"),
     });
   });
 });

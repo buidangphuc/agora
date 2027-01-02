@@ -41,6 +41,9 @@ export async function createLabelerAction(input: {
   } catch {
     res = { status: "unavailable" };
   }
+  if ("words" in res && res.words) {
+    return { ok: false, error: res.words };
+  }
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);

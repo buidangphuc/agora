@@ -1,3 +1,4 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import type { Timestamp } from "@bufbuild/protobuf";
@@ -206,7 +207,7 @@ function requestOf(decision: PayoutDecision) {
 export async function resolvePayout(
   payoutId: string,
   decision: PayoutDecision,
-): Promise<ResolvePayoutStatus> {
+): Promise<Answer<ResolvePayoutStatus>> {
   try {
     const res = await makeClients(getToken()).payment.resolvePayout(
       { payoutId, ...requestOf(decision) },
@@ -214,6 +215,6 @@ export async function resolvePayout(
     );
     return res.alreadyResolved ? "handled" : "ok";
   } catch (err) {
-    return resolveFailure(err);
+    return answer(resolveFailure(err), err);
   }
 }

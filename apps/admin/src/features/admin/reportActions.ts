@@ -36,6 +36,10 @@ export async function closeReportAction(
   } catch {
     res = { status: "unavailable" };
   }
+  if ("words" in res && res.words) {
+    revalidatePath(PATH);
+    return fail(res.words);
+  }
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);

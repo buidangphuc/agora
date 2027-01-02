@@ -3,6 +3,7 @@
  * server-only; never throws and never returns an error message (it could carry
  * upstream addresses). The gateway enforces the moderation permissions.
  */
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -42,6 +43,7 @@ export type ModerateResult =
         | "failed_precondition"
         | "invalid"
         | "unavailable";
+      words?: string;
     };
 
 const PAGE_SIZE = 20;
@@ -103,17 +105,17 @@ export async function moderateListing(
     if (err instanceof ConnectError) {
       switch (err.code) {
         case Code.Unauthenticated:
-          return { status: "unauthenticated" };
+          return { status: "unauthenticated", words: wordsOf(err) };
         case Code.PermissionDenied:
-          return { status: "forbidden" };
+          return { status: "forbidden", words: wordsOf(err) };
         case Code.NotFound:
-          return { status: "not_found" };
+          return { status: "not_found", words: wordsOf(err) };
         case Code.FailedPrecondition:
-          return { status: "failed_precondition" };
+          return { status: "failed_precondition", words: wordsOf(err) };
         case Code.InvalidArgument:
-          return { status: "invalid" };
+          return { status: "invalid", words: wordsOf(err) };
       }
     }
-    return { status: "unavailable" };
+    return { status: "unavailable", words: wordsOf(err) };
   }
 }

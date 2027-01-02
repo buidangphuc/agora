@@ -71,6 +71,7 @@ function failed(
   wrongState = WRONG_STATE,
 ): { ok: false; error: string } {
   if (res.status === "unauthenticated") return redirectGuestToLogin(path);
+  if (res.words) return { ok: false, error: res.words };
   if (res.status === "forbidden") return { ok: false, error: DENIED };
   if (res.status === "invalid") return { ok: false, error: INVALID };
   if (res.status === "not_found") return { ok: false, error: notFound };

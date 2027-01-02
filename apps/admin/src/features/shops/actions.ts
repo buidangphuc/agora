@@ -1,5 +1,6 @@
 "use server";
 
+import { read } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -50,13 +51,11 @@ export async function setShopSuspensionAction(
   const invalid = suspended ? shopReasonError(reason) : null;
   if (invalid) return { ok: false, error: invalid };
 
-  const status = await setShopSuspension(
-    shopId,
-    suspended,
-    suspended ? reason.trim() : "",
+  const { status, words } = read(
+    await setShopSuspension(shopId, suspended, suspended ? reason.trim() : ""),
   );
   if (status === "unauthenticated") return redirectGuestToLogin(SHOPS_PATH, {});
-  if (status !== "ok") return { ok: false, error: FAILED[status] };
+  if (status !== "ok") return { ok: false, error: words ?? FAILED[status] };
   revalidatePath(SHOPS_PATH);
   return {
     ok: true,

@@ -246,7 +246,7 @@ describe("quoteUndoAction", () => {
     ],
     [
       { reason: "CANCEL_ORDER_INSTEAD", goodsLeft: 0, shippingLeft: 0 },
-      "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
+      "Đơn chưa giao nên không hoàn thiện chí được. Hãy hủy đơn để hoàn tiền.",
     ],
     [
       { reason: "", goodsLeft: 0, shippingLeft: 0 },

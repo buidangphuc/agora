@@ -200,3 +200,12 @@ describe("refusalTexts", () => {
     expect(refusalTexts(new Error("raw"), "buyer")).toEqual([]);
   });
 });
+
+describe("reasonText", () => {
+  it("reads a row by its key, and the generic text for a key without words", () => {
+    expect(reasonText("identity/OPEN_ORDERS", "buyer")).toBe(
+      refusalsVi["identity/OPEN_ORDERS"],
+    );
+    expect(reasonText("identity/NOPE", "buyer")).toBe(GENERIC_ERROR_MESSAGE);
+  });
+});
