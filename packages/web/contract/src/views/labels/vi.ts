@@ -690,6 +690,8 @@ export const vi: Labels = {
       "Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại.",
   },
   phrase: {
+    VOUCHER_MIN_SPEND:
+      "Đơn hàng chưa đạt giá trị tối thiểu {minSpend} của mã giảm giá.",
     BEFORE: " trước {deadline}",
     AT: ": {deadline}",
     AT_NONE: " chưa có",

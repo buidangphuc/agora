@@ -426,7 +426,11 @@ describe("cancelOrderAction", () => {
   });
 
   it.each([
-    ["changed_mind", "Tôi đổi ý, không muốn mua nữa", CancelReason.CHANGED_MIND],
+    [
+      "changed_mind",
+      "Tôi đổi ý, không muốn mua nữa",
+      CancelReason.CHANGED_MIND,
+    ],
     [
       "wrong_address",
       "Tôi nhập sai địa chỉ nhận hàng",

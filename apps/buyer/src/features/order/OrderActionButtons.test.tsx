@@ -220,7 +220,7 @@ describe("OrderActions cancel", () => {
     );
   });
 
-  it("offers exactly the four buyer reasons (Order lifecycle: an unknown cancel reason is refused before any call)", async () => {
+  it("offers exactly the five buyer reasons (Order lifecycle: an unknown cancel reason is refused before any call)", async () => {
     renderActions();
     const user = setupUser();
     await openCancel(user);
@@ -230,6 +230,7 @@ describe("OrderActions cancel", () => {
     );
     expect(values).toEqual([
       "changed_mind",
+      "wrong_address",
       "wrong_item",
       "damaged",
       "delivery_delay",

@@ -16,8 +16,8 @@ package order_test
 
 import (
 	"context"
-	"slices"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"

@@ -34,9 +34,7 @@ describe("voucherRefusalText", () => {
   it("names the minimum spend when the quote sends it", () => {
     expect(
       voucherRefusalText(VoucherRefusal.BELOW_MIN_SPEND, "vi", 200000),
-    ).toBe(
-      "Đơn hàng chưa đạt giá trị tối thiểu 200.000đ của mã giảm giá.",
-    );
+    ).toBe("Đơn hàng chưa đạt giá trị tối thiểu 200.000đ của mã giảm giá.");
     expect(voucherRefusalText(VoucherRefusal.EXPIRED, "vi", 200000)).toBe(
       TEXTS.EXPIRED,
     );

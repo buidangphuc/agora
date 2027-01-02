@@ -4610,6 +4610,40 @@ features:
         - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderStoresChosenReason"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.cancel-a-buyer-cancels-for-a-wrong-address
+    title: "A buyer cancels for a wrong address"
+    persona: buyer
+    priority: P1
+    summary: "A buyer cancels for a wrong address (change ruled-cash-and-cancel-words)"
+    entry_route: /orders
+    services: [order]
+    acceptance:
+      - "When the buyer cancels a pending order with `CANCEL_REASON_WRONG_ADDRESS`"
+      - "Then the order and its `OrderCancelled` fact carry that reason"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderStoresAWrongAddress"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: order.voucher-a-quote-below-the-minimum-of-a-voucher
+    title: "A quote below the minimum of a voucher"
+    persona: buyer
+    priority: P1
+    summary: "A quote below the minimum of a voucher (change ruled-cash-and-cancel-words)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a checkout preview names vouchers whose minimum spend the selection does not reach"
+      - "Then each voucher quote carries its own `min_spend`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutPassesTheMinimumSpendOn"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: order.expiry-cancel-without-a-reason-code-still-succeeds
     title: "Order expiry: Cancel without a reason code still succeeds"
     persona: buyer

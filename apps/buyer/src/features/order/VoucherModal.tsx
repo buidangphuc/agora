@@ -92,7 +92,7 @@ function Slot({
       )}
       {quote && !quote.valid && (
         <p role="alert" className="text-xs text-danger">
-          {voucherRefusalText(quote.refusal)}
+          {voucherRefusalText(quote.refusal, undefined, quote.minSpend)}
         </p>
       )}
     </div>

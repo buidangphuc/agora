@@ -708,6 +708,8 @@ export const en: Labels = {
       "Money is held but no notice of a dispute has arrived.",
   },
   phrase: {
+    VOUCHER_MIN_SPEND:
+      "The order is below the {minSpend} minimum of this voucher.",
     BEFORE: " before {deadline}",
     AT: ": {deadline}",
     AT_NONE: " not set yet",

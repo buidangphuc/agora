@@ -216,6 +216,7 @@ export interface Labels {
     string
   >;
   phrase: Record<
+    | "VOUCHER_MIN_SPEND"
     | "BEFORE"
     | "AT"
     | "AT_NONE"

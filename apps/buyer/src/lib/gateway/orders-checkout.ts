@@ -113,6 +113,7 @@ export interface ViewVoucherQuote {
   valid: boolean;
   refusal: VoucherRefusal;
   discountAmount: number;
+  minSpend?: number;
 }
 
 export interface ViewCheckoutXu {
@@ -183,6 +184,7 @@ function mapVoucherQuote(v: VoucherQuote): ViewVoucherQuote {
     valid: v.valid,
     refusal: v.refusal,
     discountAmount: Number(v.discountAmount),
+    minSpend: Number(v.minSpend) || undefined,
   };
 }
 

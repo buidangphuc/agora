@@ -164,6 +164,7 @@ const PHRASES: Record<keyof Labels["phrase"], true> = {
   XU_BACK: true,
   SHIP_BY: true,
   RETURN_UNTIL: true,
+  VOUCHER_MIN_SPEND: true,
   REFUND_BACK: true,
   PARTS_BOTH: true,
   CHARGE_MAYBE_PAID: true,
