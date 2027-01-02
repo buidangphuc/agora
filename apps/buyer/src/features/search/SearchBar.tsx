@@ -147,7 +147,7 @@ export function SearchBar() {
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Tìm kiếm sản phẩm, thương hiệu, hoặc deal hời hôm nay..."
-          className="min-h-9 min-w-0 flex-1 bg-transparent px-1 text-sm text-text-primary outline-none placeholder:text-text-disabled"
+          className="min-h-touch min-w-0 flex-1 bg-transparent px-1 text-sm text-text-primary outline-none placeholder:text-text-disabled"
         />
         <Button type="submit" size="md">
           Tìm Kiếm

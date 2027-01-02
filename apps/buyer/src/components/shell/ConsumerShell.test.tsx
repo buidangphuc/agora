@@ -213,7 +213,9 @@ describe("phone header", () => {
   });
 
   it("gives every header and footer control 44 px", () => {
-    expect(header.match(/min-h-touch/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(shell).toMatch(/const TOP_LINK =\s*"[^"]*min-h-touch/);
+    expect(header.match(/TOP_LINK/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(header).toContain("min-h-touch min-w-touch");
     const footer = shell.slice(shell.indexOf("<footer"));
     expect(footer).toContain("[&_a]:min-h-touch");
     expect(footer).toContain("[&_button]:min-h-touch");

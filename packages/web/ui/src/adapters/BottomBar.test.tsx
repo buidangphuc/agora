@@ -54,3 +54,16 @@ describe("BottomBar", () => {
     );
   });
 });
+
+describe("BottomBar for a page that reserves the room itself", () => {
+  it("takes its test id and leaves out the spacer", () => {
+    const { container } = render(
+      <BottomBar testId="buy-bar" spacer={false} action={<span>Mua</span>} />,
+    );
+    expect(container.firstElementChild).toHaveAttribute(
+      "data-testid",
+      "buy-bar",
+    );
+    expect(container.children).toHaveLength(1);
+  });
+});

@@ -236,15 +236,17 @@ export function PlaceOrderForm({
             </Link>
           </span>
         )}
-        <Button
-          ref={buttonRef}
-          type="submit"
-          size="lg"
-          isLoading={phase === "pending"}
-          disabled={phase === "done"}
-        >
-          Đặt hàng
-        </Button>
+        <span className="hidden lg:block">
+          <Button
+            ref={buttonRef}
+            type="submit"
+            size="lg"
+            isLoading={phase === "pending"}
+            disabled={phase === "done"}
+          >
+            Đặt hàng
+          </Button>
+        </span>
       </div>
     </form>
   );

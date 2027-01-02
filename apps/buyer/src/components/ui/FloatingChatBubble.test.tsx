@@ -17,9 +17,7 @@ describe("FloatingChatBubble", () => {
     const wrapper = screen.getByRole("link", {
       name: "Mở hộp thư tin nhắn và hỗ trợ",
     }).parentElement;
-    expect(wrapper?.className).toContain(
-      "bottom-[calc(var(--bottom-bar-height,0px)+theme(spacing.5))]",
-    );
+    expect(wrapper).toHaveClass("fixed", "bottom-bar-offset", "mb-5");
     expect(wrapper?.className).toContain("z-floating");
     expect(wrapper?.className).not.toContain("body:has");
   });

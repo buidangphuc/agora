@@ -10,9 +10,17 @@ export interface BottomBarProps {
   summary?: ReactNode;
   reason?: ReactNode;
   action: ReactNode;
+  testId?: string;
+  spacer?: boolean;
 }
 
-export function BottomBar({ summary, reason, action }: BottomBarProps) {
+export function BottomBar({
+  summary,
+  reason,
+  action,
+  testId = "bottom-bar",
+  spacer = true,
+}: BottomBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = bar.current;
@@ -30,8 +38,8 @@ export function BottomBar({ summary, reason, action }: BottomBarProps) {
   }, []);
   return (
     <>
-      <div aria-hidden="true" className={bottomBar.spacer} />
-      <div ref={bar} data-testid="bottom-bar" className={bottomBar.root}>
+      {spacer && <div aria-hidden="true" className={bottomBar.spacer} />}
+      <div ref={bar} data-testid={testId} className={bottomBar.root}>
         <div className={bottomBar.inner}>
           {reason && <output className={bottomBar.reason}>{reason}</output>}
           <div className={bottomBar.row}>
