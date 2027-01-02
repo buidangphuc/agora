@@ -8,9 +8,11 @@ import {
   type ReactNode,
   isValidElement,
 } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { ConsumerShell } from "./ConsumerShell";
+import { BottomBar } from "@fe-platform/ui/adapters/BottomBar";
 import { ACCOUNT_LINKS } from "./shellLinks";
 
 vi.mock("@/lib/gateway/cart", () => ({
@@ -69,6 +71,21 @@ describe("cart bar with a notice", () => {
       /body\s*\{\s*padding-bottom: var\(--bottom-bar-height, 0px\);/,
     );
     expect(css).not.toContain("mobile-summary-notice");
+  });
+});
+
+describe("room for the bottom bar before its height is measured", () => {
+  const css = readFileSync(
+    createRequire(__filename).resolve("@fe-platform/config/shop.css"),
+    "utf8",
+  );
+
+  it("is held below lg by the style sheet alone, on a page with a bar", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 1023px\)\s*\{\s*:root:has\(\[data-bottom-bar\]\)\s*\{\s*--bottom-bar-height: 12rem;/,
+    );
+    const markup = renderToStaticMarkup(<BottomBar action={null} />);
+    expect(markup).toContain("data-bottom-bar");
   });
 });
 
@@ -188,8 +205,9 @@ describe("phone header", () => {
     shell.indexOf("</header>"),
   );
 
-  it("is one row below md: menu, search and cart, with the utility row and the logo hidden", () => {
-    expect(header).toMatch(/hidden [^"]*md:block/);
+  it("is one row below lg: the utility row gives way to the menu, and the logo shows from md", () => {
+    expect(header).toMatch(/hidden [^"]*lg:block/);
+    expect(header).not.toContain("md:block");
     expect(header).toMatch(/<MobileMenu\b/);
     expect(header).toMatch(/hidden [^"]*md:flex[^"]*"\s*>\s*<div[^>]*>\s*🛍️/);
     expect(header).not.toContain("order-last");

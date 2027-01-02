@@ -172,6 +172,45 @@ describe("PlaceOrderForm double-submit guard", () => {
     expect(nav.push).toHaveBeenCalledWith("/pay/o1");
   });
 
+  it("the button of the bar shows that the order is being placed, and only until it is placed", async () => {
+    const d = deferred();
+    vi.mocked(checkoutAction).mockReturnValue(d.promise);
+    setup();
+    const bar = () =>
+      screen.getAllByRole("button", { name: "Đặt hàng" })[1] as HTMLElement;
+    act(() => {
+      fireEvent.click(bar());
+    });
+    expect(bar()).toBeDisabled();
+    expect(bar()).toHaveAttribute("aria-busy", "true");
+    await act(async () => {
+      d.resolve({ ok: true, data: { orderIds: ["o1"], nextUrl: "/pay/o1" } });
+      await d.promise;
+    });
+    expect(bar()).toBeDisabled();
+    expect(bar()).not.toHaveAttribute("aria-busy", "true");
+  });
+
+  it.each([
+    ["the button of the bar when the in-page one is not shown", null, 1],
+    ["the in-page button when it is shown", document.body, 0],
+  ])("Thử lại focuses %s", async (_, offsetParent, index) => {
+    vi.mocked(checkoutAction).mockResolvedValue({ ok: false, error: "hỏng" });
+    setup();
+    const buttons = () =>
+      screen.getAllByRole("button", { name: "Đặt hàng" }) as HTMLElement[];
+    Object.defineProperty(buttons()[0], "offsetParent", {
+      value: offsetParent,
+    });
+    await act(async () => {
+      fireEvent.click(buttons()[index] as HTMLElement);
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    });
+    expect(buttons()[index]).toHaveFocus();
+  });
+
   it("is disabled and aria-busy while pending; Back is inert", async () => {
     const user = setupUser();
     const d = deferred();

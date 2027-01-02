@@ -10,7 +10,7 @@ vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
 async function openMenu(name?: string) {
   render(<MobileMenu userName={name} />);
   const trigger = screen.getByRole("button", { name: "Mở menu" });
-  expect(trigger).toHaveClass("min-h-touch", "min-w-touch", "md:hidden");
+  expect(trigger).toHaveClass("min-h-touch", "min-w-touch", "lg:hidden");
   await userEvent.setup().click(trigger);
   return within(screen.getByRole("dialog"));
 }
@@ -50,6 +50,14 @@ describe("MobileMenu", () => {
     );
     expect(menu.queryByRole("link", { name: "Đơn Mua" })).toBeNull();
     expect(menu.queryByRole("button", { name: "Đăng xuất" })).toBeNull();
+  });
+
+  it("closes when the buyer signs out on the page it is on", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<MobileMenu userName="Buyer" />);
+    await user.click(screen.getByRole("button", { name: "Mở menu" }));
+    rerender(<MobileMenu />);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("closes when a link is chosen", async () => {
