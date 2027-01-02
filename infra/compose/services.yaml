@@ -54,7 +54,10 @@ services:
       mc alias set local http://minio:9000 minioadmin minioadmin &&
       mc mb --ignore-existing local/kyc-documents &&
       mc anonymous set none local/kyc-documents &&
-      mc encrypt set sse-s3 local/kyc-documents
+      mc encrypt set sse-s3 local/kyc-documents &&
+      mc mb --ignore-existing local/dispute-evidence &&
+      mc anonymous set none local/dispute-evidence &&
+      mc encrypt set sse-s3 local/dispute-evidence
       "
 
   # ── MIGRATIONS: one job per database, on the shared postgres ──────────────────
@@ -369,6 +372,10 @@ services:
     depends_on:
       engagement-migrate:
         condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      kyc-minio-init:
+        condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
     environment:
@@ -380,6 +387,10 @@ services:
       UPSTREAM_AUDIT_ADDR: audit:50066
       # Display name of a reviewer; a failed lookup shows a neutral label
       UPSTREAM_IDENTITY_ADDR: identity:50053
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_ACCESS_KEY: minioadmin
+      STORAGE_SECRET_KEY: minioadmin
+      STORAGE_PUBLIC_ENDPOINT: http://localhost:9000
       OUTBOX_POLL_INTERVAL: 500ms
       GRPC_PORT: "50054"
       LOG_KEY_FP_SECRET: local-e2e-log-key-fp-secret
