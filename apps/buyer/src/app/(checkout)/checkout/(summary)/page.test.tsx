@@ -27,6 +27,7 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 
 import { ErrorInfo as LimitInfo } from "@fe-platform/contract/errors";
 
+import CheckoutLoading from "./loading";
 import CheckoutPage from "./page";
 
 const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
@@ -312,6 +313,15 @@ describe("/checkout heading", () => {
   it("names the page when checkout is switched off", async () => {
     vi.mocked(isCheckoutEnabled).mockResolvedValue(false);
     await go();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Thanh toán đơn hàng" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("/checkout loading", () => {
+  it("draws the heading of the page it stands for", () => {
+    render(<CheckoutLoading />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Thanh toán đơn hàng" }),
     ).toBeInTheDocument();

@@ -194,7 +194,12 @@ describe("Table", () => {
       screen.getAllByRole("row")[1] as HTMLElement,
     ).getAllByRole("cell");
     for (const el of [head, cell.at(-1)])
-      expect(el).toHaveClass("lg:sticky", "lg:right-0", "lg:bg-surface-card");
+      expect(el).toHaveClass(
+        "lg:sticky",
+        "lg:right-0",
+        "lg:bg-surface-card",
+        "lg:before:w-px",
+      );
     expect(cell[0]).not.toHaveClass("lg:sticky");
   });
 

@@ -123,6 +123,21 @@ describe("SellerOrdersTable status", () => {
   });
 });
 
+describe("SellerOrdersTable columns", () => {
+  it("puts the total and the status before the product", () => {
+    render(
+      <BulkShipSelectionProvider orderIds={[]}>
+        <SellerOrdersTable orders={[]} />
+      </BulkShipSelectionProvider>,
+    );
+    const heads = screen
+      .getAllByRole("columnheader")
+      .map((head) => head.textContent);
+    expect(heads.indexOf("Tổng tiền")).toBeLessThan(heads.indexOf("Sản phẩm"));
+    expect(heads.indexOf("Trạng thái")).toBeLessThan(heads.indexOf("Sản phẩm"));
+  });
+});
+
 describe("SellerOrdersTable amounts", () => {
   it("shows the value of an order that was bought with xu", () => {
     const free = {
