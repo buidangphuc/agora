@@ -966,6 +966,24 @@ features:
       unit:
         - "apps/admin/src/features/blockingDecisions.test.tsx::shows identity documents on the page and approves only after all were opened"
     notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-evidence-pictures
+    title: "Admin decisions: Evidence is seen as pictures"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: Evidence is seen as pictures (change admin-decisions)."
+    entry_route: /admin/disputes
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a dispute has signed evidence links"
+      - "Then each is shown as a picture and no storage key is shown as text"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows the evidence of a dispute as pictures"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.decisions-reject-needs-reason
     title: "Admin decisions: A return is rejected only with a reason"
     persona: admin

@@ -99,3 +99,8 @@ The admin app SHALL show the pictures and the description of a listing to modera
 - **WHEN** a submission has two documents, one a picture and one not
 - **THEN** each is shown on the page, and approval without both fails: "Duyệt" stays disabled
 - **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `shows identity documents on the page and approves only after all were opened`
+
+#### Scenario: Admin decisions: Evidence is seen as pictures
+- **WHEN** a dispute has signed evidence links
+- **THEN** each is shown as a picture and no storage key is shown as text
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `shows the evidence of a dispute as pictures`

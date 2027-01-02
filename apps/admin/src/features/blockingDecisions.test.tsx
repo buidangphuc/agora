@@ -41,6 +41,7 @@ vi.mock("@/features/admin/codFlagActions", () => actions);
 vi.mock("@/features/orders/actions", () => actions);
 
 import { CodFlagRowControls } from "@/features/admin/CodFlagRowControls";
+import { DisputeCasesPanel } from "@/features/admin/DisputeCasesPanel";
 import { KycQueueView } from "@/features/admin/KycQueueView";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
 import { ReviewItemControls } from "@/features/admin/ReviewItemControls";
@@ -289,5 +290,37 @@ describe("case facts", () => {
         "",
       ),
     );
+  });
+
+  it("shows the evidence of a dispute as pictures", () => {
+    shown(
+      <DisputeCasesPanel
+        disputes={[
+          {
+            id: "d1",
+            orderId: "o1",
+            claimantId: "b1",
+            defendantId: "s1",
+            reason: "hỏng",
+            resolution: "",
+            status: "OPEN",
+            ruling: "",
+            createdAt: "2026-12-01T00:00:00Z",
+            awardLimit: 0,
+            awardFixed: false,
+            evidenceUrls: ["evidence/b1/x"],
+            evidenceLinks: ["https://files.test/x?sig=1"],
+          } as never,
+        ]}
+        nextCursor=""
+        status="open"
+        canDecide={false}
+        now={Date.parse("2026-12-02T00:00:00Z")}
+      />,
+    );
+    expect(
+      screen.getByRole("img", { name: "Ảnh bằng chứng 1" }),
+    ).toHaveAttribute("src", "https://files.test/x?sig=1");
+    expect(screen.queryByText("evidence/b1/x")).toBeNull();
   });
 });
