@@ -59,7 +59,7 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 Packages (ADR-0016): `cmd/server` (entrypoint), `internal/app` (wiring, lifecycle), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing and identity consumers, envelope builder).
 
-Own Postgres `engagement_db`, role `engagement_app`, which reads and writes rows only. The migrations in `contexts/community/migrations/engagement` (golang-migrate, each with a `.down.sql`) are `0001_init`, which creates the schema, and `0003_codes_and_limits`, which adds the hide and dispute reason codes and the CHECKs on codes, text lengths and picture keys after cleaning stored rows, `0004_picture_uploads`, which adds the upload grants, and `0002_dispute_awards`, which gives disputes `awarded_value`, `award_limit`, `award_fixed` and `version`, requires a return and deletes the disputes that had none or were still open:
+Own Postgres `engagement_db`, role `engagement_app`, which reads and writes rows only. The migrations in `contexts/community/migrations/engagement` (golang-migrate, each with a `.down.sql`) are `0001_init`, which creates the schema, and `0003_codes_and_limits`, which adds the hide and dispute reason codes and the CHECKs on codes, text lengths and picture keys after cleaning stored rows, `0004_picture_uploads`, which adds the upload grants, `0005_listing_owners`, which keeps the seller of each listing after a take-down, and `0002_dispute_awards`, which gives disputes `awarded_value`, `award_limit`, `award_fixed` and `version`, requires a return and deletes the disputes that had none or were still open:
 
 | Tables | Purpose |
 |---|---|
@@ -71,6 +71,7 @@ Own Postgres `engagement_db`, role `engagement_app`, which reads and writes rows
 | `collections`, `collection_items` | wishlist collections |
 | `view_history` | recently viewed listings |
 | `follows`, `seller_listings` | follow graph and the newest-first follow feed |
+| `listing_owners` | seller of each listing that was published, kept after a take-down; ties a report and its note to the seller; the rows of a seller are deleted on erasure |
 | `seller_listing_events` | `occurred_at` of the last applied event per listing, also of removed ones; never purged |
 | `picture_uploads` | the key, owner, purpose, type and size of each upload address |
 | `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK) |

@@ -6929,12 +6929,14 @@ features:
     acceptance:
       - "When an account that is claimant, defendant and seller of reported listings is erased"
       - "Then those resolutions and notes are empty and all others are unchanged"
+      - "And the note of a report about a listing that was taken down is emptied too"
     tags: [user-erasure]
     status: not-testable
     tests:
       integration:
         - "contexts/community/engagement/internal/store/erase_notes_pg_test.go::TestErasingAnAccountEmptiesTheStaffNotesAboutIt"
-    notes: "VERIFIED BY the test above; no e2e scenario."
+        - "contexts/community/engagement/internal/engagement/report_takedown_pg_test.go::TestTheNoteOfATakenDownListingStaysTiedToItsSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.qa.engagement-sdk-questions-page-forward-through-every-row
     title: "Engagement SDK: Questions page forward through every row"

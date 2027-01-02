@@ -187,6 +187,12 @@ func (r *PostgresRepository) UpsertSellerListing(ctx context.Context, sellerID, 
 			sellerID, listingID, createdAt.UTC()); err != nil {
 			return fmt.Errorf("upsert seller listing: %w", err)
 		}
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO listing_owners (listing_id, seller_id) VALUES ($1, $2)
+			 ON CONFLICT (listing_id) DO UPDATE SET seller_id = EXCLUDED.seller_id`,
+			listingID, sellerID); err != nil {
+			return fmt.Errorf("record listing owner: %w", err)
+		}
 		return nil
 	})
 }

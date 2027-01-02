@@ -1,7 +1,9 @@
 package store_test
 
 import (
+	"context"
 	"testing"
+	"time"
 )
 
 func TestErasingAnAccountEmptiesTheStaffNotesAboutIt(t *testing.T) {
@@ -9,7 +11,11 @@ func TestErasingAnAccountEmptiesTheStaffNotesAboutIt(t *testing.T) {
 	seedDispute(t, pool, "d-claim", victim, "someone", "RESOLVED")
 	seedDispute(t, pool, "d-defend", "buyer", victim, "RESOLVED")
 	seedDispute(t, pool, "d-other", "buyer", "someone", "RESOLVED")
-	exec(t, pool, `INSERT INTO seller_listings (seller_id, listing_id) VALUES ($1,'mine'),('someone','theirs')`, victim)
+	for listing, seller := range map[string]string{"mine": victim, "theirs": "someone"} {
+		if err := eraser(t, pool).UpsertSellerListing(context.Background(), seller, listing, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for id, listing := range map[string]string{"rep-mine": "mine", "rep-theirs": "theirs"} {
 		exec(t, pool, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id, status, resolved_by, resolution_note)
 			VALUES ($1,'LISTING',$2,'scam','buyer','ACTIONED','staff','about the seller')`, id, listing)

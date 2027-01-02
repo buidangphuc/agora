@@ -240,7 +240,7 @@ func (p *PostgresReportRepository) HasSellerListing(ctx context.Context, sellerI
 }
 
 func (p *PostgresReportRepository) SellersOfListing(ctx context.Context, listingID string) ([]string, error) {
-	rows, err := p.pool.Query(ctx, `SELECT seller_id FROM seller_listings WHERE listing_id = $1 ORDER BY seller_id`, listingID)
+	rows, err := p.pool.Query(ctx, `SELECT seller_id FROM listing_owners WHERE listing_id = $1`, listingID)
 	if err != nil {
 		return nil, err
 	}

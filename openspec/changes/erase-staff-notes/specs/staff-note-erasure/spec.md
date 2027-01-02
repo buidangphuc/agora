@@ -21,12 +21,17 @@ On `UserErased` on `identity.events`, `audit` SHALL set to the empty string the 
 
 ### Requirement: Staff notes are emptied where they are stored
 
-On `UserErased` the owning context SHALL set the staff note to the empty string and keep the code, the actor, the time and the money: `engagement` `disputes.resolution` of a dispute whose claimant or defendant is the user and `reports.resolution_note` of a report about a listing of the user; `referral` `referral_rewards.note` where the user is referrer, referee or seller; `logistics` `parcel_events.note` of the parcels whose buyer or seller is the user; `payment` `provider_refunds.note` of the money of that buyer, marked `note_erased`, which alone lets a refund with the reason `other` have no note. Notes about other accounts SHALL NOT change.
+On `UserErased` the owning context SHALL set the staff note to the empty string and keep the code, the actor, the time and the money: `engagement` `disputes.resolution` of a dispute whose claimant or defendant is the user and `reports.resolution_note` of a report about a listing of the user, also when the listing was taken down before the report was resolved or before the erasure, for which `engagement` keeps the seller of each published listing until that seller is erased; `referral` `referral_rewards.note` where the user is referrer, referee or seller; `logistics` `parcel_events.note` of the parcels whose buyer or seller is the user; `payment` `provider_refunds.note` of the money of that buyer, marked `note_erased`, which alone lets a refund with the reason `other` have no note. Notes about other accounts SHALL NOT change.
 
 #### Scenario: Staff notes: Disputes and reports
 - **WHEN** an account that is claimant, defendant and seller of reported listings is erased
 - **THEN** those resolutions and notes are empty and all others are unchanged
 - **VERIFIED BY**: `contexts/community/engagement/internal/store/erase_notes_pg_test.go` `TestErasingAnAccountEmptiesTheStaffNotesAboutIt`
+
+#### Scenario: Staff notes: A report about a taken-down listing
+- **WHEN** a listing is taken down after it was reported, staff then resolve the report and the seller is erased
+- **THEN** the audit metadata names the seller and the resolution note is empty
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/report_takedown_pg_test.go` `TestTheNoteOfATakenDownListingStaysTiedToItsSeller`
 
 #### Scenario: Staff notes: Referral review
 - **WHEN** an account that is referrer, referee or seller of reviewed rewards is erased

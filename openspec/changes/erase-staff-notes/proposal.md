@@ -8,6 +8,7 @@ initiative: ui-system (wave R3, ERASE)
 
 - `UserErased` empties the staff notes about the account in `engagement`, `referral`, `logistics` and `payment`. Codes, actor, time and money facts stay.
 - `audit` consumes `identity.events` and empties the note keys of the audit metadata about the account.
+- `engagement` keeps the seller of each published listing in `listing_owners`, which a take-down does not delete.
 - `engagement` and `referral` write `about_user_ids` into the audit metadata of decisions that carry a note.
 
 ## Text typed about an account that can be erased
@@ -44,6 +45,7 @@ initiative: ui-system (wave R3, ERASE)
 | `chat_db.chat_messages.content`, `payload`, `sender_name`, `chat_threads.last_message_text` | buyer, seller | emptied (before) |
 | `notification_db.notifications.title`, `body`, `params` (JSON) | service | rows of the user deleted, chat notices about a sender neutralised (before) |
 | `search_db.saved_searches.query`, `filters` (JSON) | buyer | deleted (`search-user-erasure`) |
+| `eval_db.eval_labels.critique`, `edited_answer` | labeller, about a conversation | rows of the buyer's traces deleted (before) |
 | `eval_db.eval_review_items.question`, `answer`, `cards` (JSON), `reason`; `eval_items.question`, `answer` | person, staff | rows of the buyer's traces deleted (before) |
 | `ai` chat history (Redis) | person | deleted (before) |
 
@@ -72,12 +74,13 @@ The other keys of every action hold codes, numbers and ids. `shop.set_suspension
 
 ## Impact
 
-`contexts/audit` (first consumer: `KAFKA_BROKERS`, `IDENTITY_EVENTS_TOPIC`, `AUDIT_ERASURE_CONSUMER_GROUP`, `AUDIT_ERASURE_DLQ_TOPIC`), `contexts/community/engagement`, `contexts/growth/referral`, `contexts/logistics`, `contexts/payment` (migration `0016`), `infra` (topic, compose).
+`contexts/audit` (first consumer: `KAFKA_BROKERS`, `IDENTITY_EVENTS_TOPIC`, `AUDIT_ERASURE_CONSUMER_GROUP`, `AUDIT_ERASURE_DLQ_TOPIC`), `contexts/community/engagement` (migration `0005`), `contexts/growth/referral`, `contexts/logistics`, `contexts/payment` (migration `0016`), `infra` (topic, compose).
 
 ## Non-goals
 
 - Text that another person typed in their own name, and content that the product keeps on purpose.
 - A note typed after the account was erased.
+- A report about a listing that `engagement` never saw as published when the note is typed has no seller in the audit log.
 - Audit rows written before this change, which have no `about_user_ids`. There is no production data.
 
 ## Non-functional requirements
@@ -99,4 +102,6 @@ Personal data: free text about a person (staff notes), removed on erasure. `abou
 
 ## Rollout and rollback
 
-Released once with the pull request. Reverting the merge commit removes the change; the down migration of payment puts `-` in an emptied note that the old CHECK needs. Emptied text does not come back.
+Released once with the pull request. Emptied text does not come back.
+
+A database that ran this change is at payment version 16 and engagement version 5, and the migrator only goes up: an image without those files cannot start from that version. A revert of the merge commit therefore keeps `0016_erased_refund_notes` and `0005_listing_owners`; the old code runs on that schema. If the schema has to go as well, a new forward migration carries the SQL of the down file.
