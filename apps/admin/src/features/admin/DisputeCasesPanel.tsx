@@ -149,13 +149,13 @@ function DisputeCard({
   function onAction(action: DisputeAction, opener: HTMLElement) {
     setError("");
     openerRef.current = opener;
+    setConfirming(null);
     if (action === "resolve") {
       if (ruling === "") {
         setError("Vui lòng chọn phán quyết.");
         return;
       }
       if (ruling === "BUYER_FAVOUR" && awarded === null) {
-        setConfirming(null);
         setError(awardError(dispute.awardLimit));
         return;
       }
@@ -164,7 +164,6 @@ function DisputeCard({
       setConfirming(action);
       return;
     }
-    setConfirming(null);
     void send(action);
   }
 

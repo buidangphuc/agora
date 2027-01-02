@@ -5313,7 +5313,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When the ruling, note or amount changes while a confirmation is open"
+      - "When the ruling, note or amount changes while a confirmation is open, or Giải quyết is clicked without a ruling"
       - "Then the confirmation closes and nothing is sent"
     tags: [staff]
     status: not-testable
