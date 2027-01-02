@@ -1765,6 +1765,74 @@ features:
         - "packages/web/ui/src/adapters/Icon.test.tsx::is hidden without a label and named with one"
     notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
 
+  - id: ui-frames.state-has-one-tone
+    title: "Two states of one meaning look alike"
+    persona: seller
+    priority: P2
+    summary: "Two states of one meaning look alike (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "When two different states mean waiting"
+      - "Then both tags have the same tone, which a refused state does not share"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/StatusTag.test.tsx::one meaning has one tone"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.cursor-list-pages-back
+    title: "The previous page is the one before in the stack"
+    persona: seller
+    priority: P2
+    summary: "The previous page is the one before in the stack (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "When a user pages forward twice and then back"
+      - "Then the first step back opens the second page and the first-page link opens the list without a cursor"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/cursorStack.test.ts::the way back follows the stack of cursors"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.cursor-stack-has-a-limit
+    title: "The stack has a limit"
+    persona: seller
+    priority: P2
+    summary: "The stack has a limit (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "When more pages are opened than the limit holds"
+      - "Then the oldest cursor is dropped and the first page stays reachable"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/cursorStack.test.ts::drops the oldest cursor at the limit"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.stacked-row-carries-its-labels
+    title: "A stacked row carries its labels"
+    persona: seller
+    priority: P2
+    summary: "A stacked row carries its labels (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "When a stacked table is drawn"
+      - "Then each cell holds the name of its column and the action cell is full width"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked row labels its cells and ends with the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
   - id: seller.workplace-dashboard
     title: Seller Workplace dashboard
     persona: seller

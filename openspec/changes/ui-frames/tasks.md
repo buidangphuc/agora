@@ -9,9 +9,9 @@
 
 ## 2. Lists and states
 
-- [ ] 2.1 Red then green: `StatusTag`
-- [ ] 2.2 Red then green: `ErrorState`, and `DataState` ends in it
-- [ ] 2.3 Red then green: cursor mode of `Pagination` with its URL helper
-- [ ] 2.4 Red then green: stacked rows of `Table`
-- [ ] 2.5 Red then green: `UndoCard` by reader, with the time of the state
-- [ ] 2.6 Red then green: the catalogue lists the adapters
+- [x] 2.1 Red then green: `StatusTag`
+- [x] 2.2 Red then green: `ErrorState`, and `DataState` ends in it
+- [x] 2.3 Red then green: cursor mode of `Pagination` with its URL helper
+- [x] 2.4 Red then green: stacked rows of `Table`
+- [x] 2.5 Red then green: `UndoCard` by reader, with the time of the state
+- [x] 2.6 Red then green: the catalogue lists the adapters

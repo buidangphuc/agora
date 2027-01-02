@@ -1,6 +1,6 @@
 # Frontend guidelines v1
 
-Components, props and token names: `docs/frontend/agents/catalog.json` (generated; `npm run catalog`).
+Components, props and token names: `docs/frontend/agents/catalog.json` (generated; `npm run catalog`). `components` lists the root package, `adapters` what the apps import.
 
 Short on purpose. v1 changes come from `docs/frontend/experiments/p5-five-screens.md`; finding numbers in brackets.
 
@@ -24,6 +24,7 @@ Short on purpose. v1 changes come from `docs/frontend/experiments/p5-five-screen
 - A bottom action bar on mobile is the `BottomBar` adapter. It keeps the end of the page clear and publishes `--bottom-bar-height`; floating parts use `bottom-bar-offset`.
 - Floating parts take their layer from the tokens: `z-content`, `z-sticky`, `z-bar`, `z-floating`, `z-notice`, `z-overlay`, `z-toast`.
 - Work apps take their navigation from `WorkNav` (the server reads the `work_nav_folded` cookie with `isWorkNavFolded` of `adapters/workNavState`), pages their title from `PageHeader`, filters from `FilterBar` and icons from `Icon`.
+- A state tag is `StatusTag` (one tone per meaning), a failed read `ErrorState`, a cursor list `Pagination` with `pathname`, `params` and `nextCursor`, and a table that must read on a phone `Table` with `stack` and `action` on its button column.
 - Hover is never the only way to reach an action. No layout may scroll horizontally at 375 px.
 - Tokens hold raw numbers and structured shadows so non-CSS platforms can consume `dist/tokens.json`; do not put CSS strings or units in `packages/web/tokens/src/tokens.mjs`. Native components are not part of this template yet (FE-0005).
 

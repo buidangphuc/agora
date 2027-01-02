@@ -92,7 +92,7 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 
 ### Requirement: A state has one tone
 
-`StatusTag` SHALL take tone and words from the contract view models, with one tone for each meaning: waiting, running, done, refused and stopped.
+`StatusTag` SHALL take the words of a contract view model and a meaning, and SHALL have one tone for each meaning: waiting, running, done, refused and stopped.
 
 #### Scenario: Two states of one meaning look alike
 
@@ -138,7 +138,7 @@ A `Table` with `stack` SHALL show each row as a block below `md`, with the heade
 
 ### Requirement: The undo card speaks to its reader
 
-`UndoCard` SHALL choose badge and tone by the reader (buyer, seller, staff) and SHALL show since when the current state holds.
+`UndoCard` SHALL choose badge and tone by the reader (buyer, seller, staff) and SHALL show since when the current state holds. For a refund that waits for its booking, a transfer that failed and a refused booking, staff SHALL read the name of the staff queue, and the last two SHALL have the danger tone for them. The staff refund table of the admin app SHALL show the same badge.
 
 #### Scenario: Staff read their own badge
 
