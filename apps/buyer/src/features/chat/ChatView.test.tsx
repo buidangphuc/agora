@@ -135,3 +135,11 @@ describe("ChatView erased messages", () => {
     expect(screen.queryByText("Xem chi tiết →")).toBeNull();
   });
 });
+
+describe("ChatView presence", () => {
+  it("claims no one is online", () => {
+    const { container } = view({});
+    expect(screen.queryByText("Trực tuyến")).toBeNull();
+    expect(container.querySelector(".bg-success")).toBeNull();
+  });
+});

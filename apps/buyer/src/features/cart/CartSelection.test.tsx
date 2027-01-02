@@ -167,7 +167,7 @@ describe("CartSelection island", () => {
       expect(b).toBeDisabled();
     }
     expect(
-      screen.getByText(/Thanh toán tạm thời không khả dụng/),
+      screen.getAllByText(/Thanh toán tạm thời không khả dụng/)[0],
     ).toBeInTheDocument();
   });
 
@@ -227,5 +227,43 @@ describe("CartSelection island", () => {
     expect(
       within(cards[1] as HTMLElement).getByTestId("cart-shop-checkbox-s2"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("CartSelection notices on the phone bar", () => {
+  const bar = () => within(screen.getByTestId("mobile-summary-bar"));
+  const card = () => within(screen.getByTestId("order-summary"));
+
+  it("says that checkout is off, above the disabled button", () => {
+    setup({ checkoutEnabled: false });
+    for (const area of [bar(), card()]) {
+      expect(
+        area.getByText(/Thanh toán tạm thời không khả dụng/),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it("asks for a product when nothing is chosen", async () => {
+    setup();
+    expect(screen.queryByText("Hãy chọn sản phẩm để mua")).toBeNull();
+    const user = userEvent.setup();
+    await user.click(shop("s1"));
+    await user.click(shop("s2"));
+    for (const area of [bar(), card()]) {
+      expect(area.getByText("Hãy chọn sản phẩm để mua")).toBeInTheDocument();
+    }
+  });
+
+  it("says that the discount is worked out at checkout", async () => {
+    setup({ discount: 1000, voucherCode: "SAVE10" });
+    await userEvent.setup().click(line("B"));
+    expect(
+      bar().getByText("Giảm giá được tính ở bước thanh toán"),
+    ).toBeInTheDocument();
+  });
+
+  it("has no notice area without a reason", () => {
+    setup();
+    expect(screen.queryByTestId("mobile-summary-notice")).toBeNull();
   });
 });

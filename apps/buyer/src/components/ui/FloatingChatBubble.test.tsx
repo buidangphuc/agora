@@ -24,4 +24,22 @@ describe("FloatingChatBubble", () => {
       "lg:[body:has([data-testid=buy-bar])_&]:bottom-6",
     );
   });
+
+  it("gives way to the cart bar below lg, whatever its height", () => {
+    render(<FloatingChatBubble />);
+    const wrapper = screen.getByRole("link", {
+      name: "Mở hộp thư tin nhắn và hỗ trợ",
+    }).parentElement;
+    expect(wrapper?.className).toContain(
+      "[body:has([data-testid=mobile-summary-bar])_&]:hidden",
+    );
+    expect(wrapper?.className).toContain(
+      "lg:[body:has([data-testid=mobile-summary-bar])_&]:block",
+    );
+  });
+
+  it("shows no pulse, because no presence data stands behind it", () => {
+    const { container } = render(<FloatingChatBubble />);
+    expect(container.querySelector(".animate-ping")).toBeNull();
+  });
 });

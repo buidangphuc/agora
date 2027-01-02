@@ -185,7 +185,7 @@ describe("/cart page", () => {
       expect(b).toHaveAttribute("aria-disabled", "true");
     }
     expect(
-      screen.getByText(/Thanh toán tạm thời không khả dụng/),
+      screen.getAllByText(/Thanh toán tạm thời không khả dụng/)[0],
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Mua hàng" }),
@@ -249,7 +249,7 @@ describe("/cart page", () => {
       expect(b).toBeDisabled();
     }
     expect(
-      screen.getByText(/Thanh toán tạm thời không khả dụng/),
+      screen.getAllByText(/Thanh toán tạm thời không khả dụng/)[0],
     ).toBeInTheDocument();
   });
 
