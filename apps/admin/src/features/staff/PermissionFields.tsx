@@ -60,7 +60,7 @@ export function PermissionFields({
               variant="secondary"
               onClick={() => setConfirming(null)}
             >
-              Huỷ
+              Hủy
             </Button>
             <Button
               type="button"

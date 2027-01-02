@@ -673,7 +673,7 @@ describe("listMyCampaigns", () => {
       ["s", "Sắp chạy", "0/10"],
       ["a", "Đang chạy", "5/20"],
       ["e", "Đã kết thúc", "0/10"],
-      ["x", "Đã huỷ", "0/10"],
+      ["x", "Đã hủy", "0/10"],
     ]);
     expect(res.items[0]).toMatchObject({ listingId: "l1", salePrice: 50000 });
   });

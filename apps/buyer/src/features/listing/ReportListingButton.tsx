@@ -1,6 +1,7 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 import { useId, useState } from "react";
 
 import { loginPath } from "@fe-platform/session/return-url";
@@ -91,7 +92,7 @@ export function ReportListingButton({
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>
-              Huỷ
+              Hủy
             </Button>
             <Button onClick={onSubmit} disabled={pending} isLoading={pending}>
               Gửi báo cáo
@@ -109,22 +110,13 @@ export function ReportListingButton({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          <div className="space-y-1">
-            <label htmlFor={`${id}-note`} className="text-sm font-medium">
-              Chi tiết (không bắt buộc)
-            </label>
-            <textarea
-              id={`${id}-note`}
-              maxLength={500}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="block w-full rounded-xl border border-border-strong px-4 py-3 text-sm"
-              rows={3}
-            />
-            <p className="text-right text-xs text-text-muted">
-              {note.length}/500
-            </p>
-          </div>
+          <Textarea
+            id={`${id}-note`}
+            label="Chi tiết (không bắt buộc)"
+            limit={500}
+            value={note}
+            onValueChange={setNote}
+          />
         </div>
       </Modal>
     </>

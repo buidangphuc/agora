@@ -15,9 +15,9 @@ import { getDeletionStatus, listConsents } from "@/lib/gateway/privacy";
 import { getPrincipal } from "@/lib/gateway/session";
 import { getMyXu } from "@/lib/gateway/xu";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
-import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 

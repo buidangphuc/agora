@@ -7,14 +7,13 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Select } from "@fe-platform/ui/adapters/Select";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { closeReportAction } from "./reportActions";
 
 const MAX_NOTE = 500;
-const fieldClass =
-  "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
-
 export function CloseReportDialog({
   reportId,
   isOpen,
@@ -66,7 +65,7 @@ export function CloseReportDialog({
       footer={
         <>
           <Button variant="outline" onClick={close} disabled={pending}>
-            Huỷ
+            Hủy
           </Button>
           <Button onClick={onConfirm} isLoading={pending} disabled={pending}>
             Xác nhận
@@ -75,38 +74,28 @@ export function CloseReportDialog({
       }
     >
       <div className="space-y-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-outcome`} className="text-xs">
-            Kết quả
-          </label>
-          <select
-            id={`${id}-outcome`}
-            value={outcome}
-            onChange={(e) =>
-              setOutcome(e.target.value as "actioned" | "dismissed")
-            }
-            className={fieldClass}
-          >
-            <option value="actioned">
-              {labelOf("reportStatus", "ACTIONED")}
-            </option>
-            <option value="dismissed">
-              {labelOf("reportStatus", "DISMISSED")}
-            </option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-note`} className="text-xs">
-            Ghi chú xử lý (tối đa 500 ký tự)
-          </label>
-          <textarea
-            id={`${id}-note`}
-            value={note}
-            maxLength={MAX_NOTE}
-            onChange={(e) => setNote(e.target.value.slice(0, MAX_NOTE))}
-            className={fieldClass}
-          />
-        </div>
+        <Select
+          id={`${id}-outcome`}
+          label="Kết quả"
+          value={outcome}
+          onChange={(e) =>
+            setOutcome(e.target.value as "actioned" | "dismissed")
+          }
+          options={[
+            { value: "actioned", label: labelOf("reportStatus", "ACTIONED") },
+            {
+              value: "dismissed",
+              label: labelOf("reportStatus", "DISMISSED"),
+            },
+          ]}
+        />
+        <Textarea
+          id={`${id}-note`}
+          label="Ghi chú xử lý (tối đa 500 ký tự)"
+          value={note}
+          limit={MAX_NOTE}
+          onValueChange={setNote}
+        />
         {fieldError ? (
           <p className="text-sm text-danger">{fieldError}</p>
         ) : null}

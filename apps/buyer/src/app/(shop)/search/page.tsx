@@ -1,3 +1,4 @@
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -93,9 +94,7 @@ export default async function SearchPage(props: {
     <section className="space-y-6 py-4 md:space-y-8 md:py-8">
       <header className="space-y-3">
         <Breadcrumb items={trail} />
-        <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-          {title}
-        </h1>
+        <PageHeader app="buyer" title={title} />
         <Suspense
           fallback={
             <span className="block h-5 w-32 animate-pulse rounded-lg bg-surface-muted" />

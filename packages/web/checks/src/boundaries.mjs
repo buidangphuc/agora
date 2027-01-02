@@ -78,6 +78,7 @@ export function importsOf(source, file = "module.tsx") {
 
 const VIEW_ALLOWED = [
   /^react$/,
+  /^@fe-platform\/contract\/views\/access$/,
   /^next\/(?:link|image)$/,
   /^@fe-platform\/(?:ui|tokens)(?:\/|$)/,
   /(?:^|\/)domain(?:\/|$)/,

@@ -36,6 +36,7 @@ import {
   Tag,
   Timeline,
 } from "@/components/ui";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import {
   ClickProbeDemo,
@@ -129,13 +130,11 @@ export function Catalogue({
 }: { status?: string; page?: number }) {
   return (
     <main className="mx-auto max-w-page space-y-12 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-text-primary">UI catalogue</h1>
-        <p className="text-sm text-text-secondary">
-          Every core component in every state. Development only: this route
-          returns 404 in production builds.
-        </p>
-      </header>
+      <PageHeader
+        app="buyer"
+        title="UI catalogue"
+        description="Every core component in every state. Development only: this route returns 404 in production builds."
+      />
 
       <Section id="button" title="Button">
         <Demo label="Variants">
@@ -436,7 +435,7 @@ export function Catalogue({
             trend={{ value: "8%", isUp: true, label: "so với tuần trước" }}
           />
           <Statistic
-            title="Tỉ lệ huỷ"
+            title="Tỉ lệ hủy"
             value="2.1"
             suffix="%"
             trend={{ value: "0.4%", isUp: false }}

@@ -61,7 +61,7 @@ export function ModalDemo() {
         footer={
           <>
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Huỷ
+              Hủy
             </Button>
             <Button onClick={() => setOpen(false)}>Xác nhận</Button>
           </>

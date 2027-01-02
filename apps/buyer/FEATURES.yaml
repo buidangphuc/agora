@@ -18755,7 +18755,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer removes one line of a bundle or changes its quantity"
-      - "Then the cart shows \"Combo đã bị huỷ, các sản phẩm tính giá thường\" and no \"Combo\" label remains for the remaining lines"
+      - "Then the cart shows \"Combo đã bị hủy, các sản phẩm tính giá thường\" and no \"Combo\" label remains for the remaining lines"
     tags: [buyer]
     status: not-testable
     tests:

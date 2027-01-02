@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 import type { ReactNode } from "react";
 
 import { MobileMenu } from "@/components/shell/MobileMenu";
@@ -72,7 +72,7 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
   return (
     <>
       {/* ── Signature Gradient Header ── */}
-      <header className="bg-gradient-to-r from-primary-600 via-primary-500 to-primary-600 text-text-inverse sticky top-0 z-sticky shadow-md">
+      <header className="bg-gradient-to-r from-action-primary via-accent-brand to-action-primary text-text-inverse sticky top-0 z-sticky shadow-md">
         {/* 1. Top Utility Navigation Bar */}
         <div className="hidden border-b border-text-inverse/10 text-sm lg:block">
           <div className="mx-auto flex max-w-page items-center justify-between gap-x-3 whitespace-nowrap px-4">
@@ -163,7 +163,7 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
             className="relative flex min-h-touch min-w-touch shrink-0 items-center justify-center text-text-inverse transition hover:opacity-90"
           >
             <svg
-              className="w-7 h-7 fill-white"
+              className="w-7 h-7 fill-text-inverse"
               viewBox="0 0 24 24"
               role="img"
               aria-label="Giỏ hàng"

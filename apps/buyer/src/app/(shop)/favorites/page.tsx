@@ -1,5 +1,6 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { LinkButton } from "@/features/account/LinkButton";
 import { parsePage } from "@/features/account/domain/pagination";
@@ -104,23 +105,24 @@ export default async function FavoritesPage(props: {
           { label: "Yêu thích" },
         ]}
       />
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-text-primary">
-            {activeCollection
-              ? `Bộ sưu tập: ${activeCollection.name}`
-              : "Sản phẩm yêu thích của tôi"}
-          </h1>
-          <p className="text-sm text-text-secondary">
-            {activeCollection
-              ? "Các sản phẩm bạn đã thêm vào bộ sưu tập này."
-              : "Danh sách các sản phẩm bạn đã lưu để theo dõi giá và khuyến mãi."}
-          </p>
-        </div>
-        <Badge variant="neutral" size="md">
-          {result.total} sản phẩm
-        </Badge>
-      </header>
+      <PageHeader
+        app="buyer"
+        title={
+          activeCollection
+            ? `Bộ sưu tập: ${activeCollection.name}`
+            : "Sản phẩm yêu thích của tôi"
+        }
+        description={
+          activeCollection
+            ? "Các sản phẩm bạn đã thêm vào bộ sưu tập này."
+            : "Danh sách các sản phẩm bạn đã lưu để theo dõi giá và khuyến mãi."
+        }
+        actions={
+          <Badge variant="neutral" size="md">
+            {result.total} sản phẩm
+          </Badge>
+        }
+      />
 
       <CollectionsManager initialCollections={collections} />
 

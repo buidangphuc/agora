@@ -5,7 +5,7 @@ import type {
   HeldRewardRow,
   HeldRewardStatus,
 } from "@/lib/gateway/referralRewards";
-import { formatMoney } from "@fe-platform/ui";
+import { formatMoney, formatXu } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -15,8 +15,6 @@ import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { ReferralRewardControls } from "./ReferralRewardControls";
 import { REWARD_FILTERS, rewardsHref } from "./domain/referralRewardParams";
-
-const xu = new Intl.NumberFormat("vi-VN");
 
 function UserLink({ id, link }: { id: string; link: boolean }) {
   if (!link) return <span className="font-mono text-sm">{id}</span>;
@@ -76,7 +74,7 @@ const COLUMNS: TableColumn<HeldRewardRow>[] = [
     align: "right",
     render: (r) => (
       <span className="whitespace-nowrap font-semibold tabular-nums">
-        {`${xu.format(r.amountXu)} xu`}
+        {formatXu(r.amountXu)}
       </span>
     ),
   },

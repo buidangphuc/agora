@@ -1,7 +1,7 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState } from "react";
 

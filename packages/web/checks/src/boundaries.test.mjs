@@ -324,3 +324,8 @@ describe("platform-neutral contract package", () => {
     ).toEqual([]);
   });
 });
+
+it("lets a view take the access sentences, and no other contract module", () => {
+  expect(viewAllows("@fe-platform/contract/views/access")).toBe(true);
+  expect(viewAllows("@fe-platform/contract/views/money")).toBe(false);
+});

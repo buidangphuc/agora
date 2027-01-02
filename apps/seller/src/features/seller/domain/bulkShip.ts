@@ -49,7 +49,7 @@ export function reasonForError(err: unknown): string {
       case Code.NotFound:
         return "Không tìm thấy đơn";
       case Code.FailedPrecondition:
-        return "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)";
+        return "Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)";
       case Code.Unavailable:
       case Code.DeadlineExceeded:
         return "Dịch vụ đơn hàng đang bận";

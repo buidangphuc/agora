@@ -130,7 +130,7 @@ describe("bulkShipOrdersAction", () => {
     });
     const res = await bulkShipOrdersAction(items(2));
     expect(results(res).map((r) => r.error)).toEqual([
-      "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)",
+      "Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)",
       "Dịch vụ đơn hàng đang bận",
     ]);
   });
@@ -148,7 +148,7 @@ describe("bulkShipOrdersAction", () => {
     expect(r[1]).toMatchObject({
       orderId: "o2",
       ok: false,
-      error: "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)",
+      error: "Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)",
     });
     expect(r[2]).toMatchObject({ orderId: "o3", ok: true });
   });

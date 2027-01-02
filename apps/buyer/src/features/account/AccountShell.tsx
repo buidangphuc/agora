@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { type ReactNode, Suspense } from "react";
 
 import { WelcomePanel } from "@/features/welcome/WelcomePanel";
@@ -54,7 +55,7 @@ const itemBase =
   "flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition duration-150";
 const itemIdle =
   "text-text-secondary hover:bg-surface-page hover:text-text-primary";
-const itemActive = "bg-primary-50 text-action-primary";
+const itemActive = "bg-surface-brand text-action-primary";
 
 /**
  * Account settings shell (Ant Design Pro: Account Settings). Server component:
@@ -83,12 +84,7 @@ export function AccountShell({
       <Suspense fallback={null}>
         <WelcomePanel />
       </Suspense>
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-text-primary">{title}</h1>
-        {description && (
-          <p className="text-sm text-text-secondary">{description}</p>
-        )}
-      </header>
+      <PageHeader app="buyer" title={title} description={description} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
         <nav aria-label="Menu tài khoản" className="lg:w-60 lg:shrink-0">
           <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">

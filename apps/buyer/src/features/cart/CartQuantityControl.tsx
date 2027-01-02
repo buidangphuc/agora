@@ -11,7 +11,7 @@ import { QuantityPicker } from "@fe-platform/ui/adapters/QuantityPicker";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { removeFromCartAction, updateCartItemAction } from "./actions";
 
-const BUNDLE_DROPPED_NOTICE = "Combo đã bị huỷ, các sản phẩm tính giá thường";
+const BUNDLE_DROPPED_NOTICE = "Combo đã bị hủy, các sản phẩm tính giá thường";
 
 /**
  * Quantity stepper + remove for one cart row. The quantity shown is always the

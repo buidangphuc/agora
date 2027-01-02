@@ -12,10 +12,10 @@ export default function OrdersLoading() {
       aria-live="polite"
     >
       <header className="flex flex-col gap-2">
-        <div className="h-8 w-48 animate-pulse rounded-xl bg-neutral-200 md:h-9" />
-        <div className="h-6 w-24 animate-pulse rounded-xl bg-neutral-200" />
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-surface-skeleton md:h-9" />
+        <div className="h-6 w-24 animate-pulse rounded-xl bg-surface-skeleton" />
       </header>
-      <div className="h-11 w-full animate-pulse rounded-xl bg-neutral-200" />
+      <div className="h-11 w-full animate-pulse rounded-xl bg-surface-skeleton" />
       {ROWS.map((id) => (
         <Card key={id}>
           <div className="flex flex-col gap-4 p-4 sm:p-6">
@@ -28,7 +28,7 @@ export default function OrdersLoading() {
                 <Skeleton variant="text" lines={3} />
               </div>
             </div>
-            <div className="h-11 w-full animate-pulse rounded-xl bg-neutral-200" />
+            <div className="h-11 w-full animate-pulse rounded-xl bg-surface-skeleton" />
           </div>
         </Card>
       ))}

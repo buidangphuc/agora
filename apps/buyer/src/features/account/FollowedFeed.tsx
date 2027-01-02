@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
 import { range } from "@/components/ui/range";
 import { searchListings } from "@/lib/gateway/search";
@@ -17,7 +17,7 @@ export function FollowedFeedSkeleton() {
         <ul className="divide-y divide-border-subtle">
           {range(6).map((i) => (
             <li key={i} className={`flex items-center px-5 ${ROW_HEIGHT}`}>
-              <div className="h-4 w-2/3 animate-pulse rounded-xs bg-neutral-200" />
+              <div className="h-4 w-2/3 animate-pulse rounded-xs bg-surface-skeleton" />
             </li>
           ))}
         </ul>

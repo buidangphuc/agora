@@ -69,7 +69,7 @@ export function VariantSelector() {
               <span
                 className={`inline-flex min-h-touch items-center gap-2 rounded-xl border px-4 py-2 text-sm transition duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring peer-focus-visible:ring-offset-2 ${
                   checked
-                    ? "border-action-primary bg-primary-50 font-medium text-action-primary"
+                    ? "border-action-primary bg-surface-brand font-medium text-action-primary"
                     : "border-border-strong bg-surface-card text-text-primary"
                 } ${out ? "opacity-50" : "hover:border-action-primary"}`}
               >

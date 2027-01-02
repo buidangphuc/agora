@@ -119,7 +119,7 @@ export const vi: Labels = {
     SCHEDULED: "Sắp chạy",
     ACTIVE: "Đang chạy",
     ENDED: "Đã kết thúc",
-    CANCELLED: "Đã huỷ",
+    CANCELLED: "Đã hủy",
   },
   planTier: {
     UNSPECIFIED: "Không xác định",

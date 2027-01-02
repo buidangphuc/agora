@@ -18,6 +18,7 @@ import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -74,12 +75,11 @@ export default async function CartPage(props: {
           items={[{ label: "Trang chủ", href: "/" }, { label: "Giỏ hàng" }]}
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl">
-          Giỏ hàng ({cart.items.length} sản phẩm)
-        </h1>
-        <ClearCartButton />
-      </div>
+      <PageHeader
+        app="buyer"
+        title={`Giỏ hàng (${cart.items.length} sản phẩm)`}
+        actions={<ClearCartButton />}
+      />
 
       <CartSelection
         lines={cart.items.map((i) => ({

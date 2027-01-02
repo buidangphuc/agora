@@ -8,20 +8,20 @@ export interface ShopTheme {
 export const SHOP_THEMES: Record<ShopTheme["key"], ShopTheme> = {
   default: {
     key: "default",
-    headerBg: "bg-primary-700",
-    headerText: "text-white",
-    accent: "text-primary-700",
+    headerBg: "bg-action-primary-hover",
+    headerText: "text-text-inverse",
+    accent: "text-text-link",
   },
   dark: {
     key: "dark",
-    headerBg: "bg-neutral-900",
-    headerText: "text-white",
-    accent: "text-neutral-900",
+    headerBg: "bg-text-primary",
+    headerText: "text-text-inverse",
+    accent: "text-text-primary",
   },
   festive: {
     key: "festive",
     headerBg: "bg-danger-dark",
-    headerText: "text-white",
+    headerText: "text-text-inverse",
     accent: "text-danger-dark",
   },
 };

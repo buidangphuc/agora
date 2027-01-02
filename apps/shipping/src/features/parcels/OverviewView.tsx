@@ -1,7 +1,7 @@
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
-import Link from "next/link";
 
 import { Problem } from "./Problem";
 import { listHref, parseFilters } from "./domain/filters";

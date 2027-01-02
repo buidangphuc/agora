@@ -2,12 +2,12 @@
 
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
-import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import React, { type MouseEvent, useEffect, useRef, useState } from "react";
 
@@ -72,7 +72,7 @@ function RowLink({ row }: { row: NotificationRow }) {
       onClick={onClick}
       onAuxClick={onAuxClick}
       className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${
-        row.isRead ? "" : "bg-primary-50"
+        row.isRead ? "" : "bg-surface-brand"
       }`}
     >
       <div className="min-w-0 flex-1 space-y-1">

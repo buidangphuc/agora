@@ -385,7 +385,7 @@ function CorrectionDialog({
     ) : (
       <>
         <Button key="cancel" variant="outline" onClick={close}>
-          Huỷ
+          Hủy
         </Button>
         <Button key="review" onClick={review} disabled={balance === null}>
           Tiếp tục

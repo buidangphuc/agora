@@ -97,7 +97,7 @@ export function AddToCollectionButton({
                     type="button"
                     disabled={pending}
                     onClick={() => add(c.id, c.name)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs text-text-primary transition hover:bg-primary-50 disabled:opacity-60"
+                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs text-text-primary transition hover:bg-surface-brand disabled:opacity-60"
                   >
                     <span className="flex items-center gap-1.5">
                       <span>📂</span>

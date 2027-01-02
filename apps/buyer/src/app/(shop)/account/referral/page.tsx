@@ -2,7 +2,7 @@ import { ReferralRewardReason } from "@fe-platform/contract/platform/referral/v1
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { formatXu } from "@fe-platform/ui";
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
 import { AccountShell } from "@/features/account/AccountShell";
 import { CopyCodeButton } from "@/features/account/referral/CopyCodeButton";

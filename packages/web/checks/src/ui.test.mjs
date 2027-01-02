@@ -68,7 +68,10 @@ const RIGHT = {
     "await dialog.confirm();",
     "onClick={() => confirm()}",
   ],
-  "hand-made-h1": ['<PageHeader app="buyer" title="Đơn" />', "<h2>{title}</h2>"],
+  "hand-made-h1": [
+    '<PageHeader app="buyer" title="Đơn" />',
+    "<h2>{title}</h2>",
+  ],
   "second-money-formatter": [
     "formatMoney(total)",
     'const n = new Intl.NumberFormat("vi-VN");',
@@ -111,6 +114,15 @@ describe("the ui rules", () => {
     ).not.toContain(first.rule);
   });
 
+  it("keeps no exception that nothing uses", () => {
+    const root = resolve(__dirname, "../../../..");
+    expect(
+      staleExceptions(EXCEPTIONS, (file) =>
+        readFileSync(join(root, file), "utf8"),
+      ),
+    ).toEqual([]);
+  });
+
   it("finds an exception that nothing uses", () => {
     const list = [{ file: "apps/x/src/a.tsx", rule: "hand-made-h1" }];
     expect(staleExceptions(list, () => "<h1>")).toEqual([]);
@@ -149,7 +161,9 @@ describe("fe-checks ui", () => {
   it("is part of the check of each app", () => {
     for (const app of ["buyer", "seller", "admin", "shipping"]) {
       const { scripts } = JSON.parse(
-        readFileSync(resolve(__dirname, `../../../../apps/${app}/package.json`)),
+        readFileSync(
+          resolve(__dirname, `../../../../apps/${app}/package.json`),
+        ),
       );
       expect(scripts.check).toContain("fe-checks ui");
     }

@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 import type { ReactNode } from "react";
 
 import { buyerAppUrl } from "@/lib/apps";

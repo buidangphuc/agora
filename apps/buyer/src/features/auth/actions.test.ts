@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import { reasonText } from "@fe-platform/contract/views/refusals";
 import { ErrorInfo } from "@fe-platform/contract/errors";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import type { CredentialState } from "@fe-platform/session/credentials";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";

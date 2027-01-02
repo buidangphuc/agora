@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 

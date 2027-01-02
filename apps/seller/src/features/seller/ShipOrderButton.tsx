@@ -71,7 +71,7 @@ export function ShipOrderButton({
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>
-              Huỷ
+              Hủy
             </Button>
             <Button onClick={ship} isLoading={pending}>
               Xác nhận bàn giao

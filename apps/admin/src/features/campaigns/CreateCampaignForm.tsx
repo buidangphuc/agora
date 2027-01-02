@@ -253,7 +253,7 @@ export function CreateCampaignForm() {
         onClose={closeReview}
         size="sm"
         title="Xác nhận tạo flash sale"
-        description="Chiến dịch áp dụng cho người mua trên toàn sàn. Bạn có thể sửa khi chiến dịch chưa chạy và huỷ khi cần."
+        description="Chiến dịch áp dụng cho người mua trên toàn sàn. Bạn có thể sửa khi chiến dịch chưa chạy và hủy khi cần."
         footer={
           <>
             <Button variant="outline" onClick={closeReview} disabled={pending}>

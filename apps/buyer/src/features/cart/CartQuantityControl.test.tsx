@@ -98,7 +98,7 @@ describe("CartQuantityControl", () => {
 });
 
 describe("CartQuantityControl bundle drop", () => {
-  const notice = "Combo đã bị huỷ, các sản phẩm tính giá thường";
+  const notice = "Combo đã bị hủy, các sản phẩm tính giá thường";
 
   it("C10 removing a bundled line passes its bundle id and shows the cancellation notice", async () => {
     const user = setupUser();

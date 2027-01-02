@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 

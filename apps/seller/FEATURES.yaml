@@ -7412,7 +7412,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller opens the confirmation and chooses \"Huỷ bỏ\""
+      - "When a seller opens the confirmation and chooses \"Hủy bỏ\""
       - "Then no RPC is called and the row state is unchanged"
     tags: [unit]
     status: not-testable
@@ -7484,7 +7484,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller selects the filter \"Đã huỷ\""
+      - "When a seller selects the filter \"Đã hủy\""
       - "Then the URL contains `status=cancelled`, `ListMyCampaigns` is called with `statuses=[CANCELLED]`, and only cancelled rows are shown"
     tags: [seller, promo]
     status: not-testable
@@ -7679,8 +7679,8 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller confirms \"Huỷ\" on a SCHEDULED campaign"
-      - "Then the row shows Đã huỷ within 2 s and the campaign never becomes active for buyers"
+      - "When a seller confirms \"Hủy\" on a SCHEDULED campaign"
+      - "Then the row shows Đã hủy within 2 s and the campaign never becomes active for buyers"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -7701,7 +7701,7 @@ features:
       login: seller
     acceptance:
       - "When a seller views an ACTIVE, an ENDED and a CANCELLED campaign row"
-      - "Then none of the three rows has a \"Huỷ\" control"
+      - "Then none of the three rows has a \"Hủy\" control"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -7719,7 +7719,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller confirms \"Huỷ\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
+      - "When a seller confirms \"Hủy\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
       - "Then the message \"Flash sale đã bắt đầu nên không hủy được nữa.\" is shown and the row refreshes to Đang chạy"
     tags: [seller, promo]
     status: not-testable
@@ -8639,7 +8639,7 @@ features:
     services: [seller, gateway, order]
     acceptance:
       - "When 3 orders are confirmed and `UpdateOrderStatus` answers FAILED_PRECONDITION for the second"
-      - "Then the result list shows rows 1 and 3 as success and row 2 as \"Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)\", and the other two calls still happened"
+      - "Then the result list shows rows 1 and 3 as success and row 2 as \"Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)\", and the other two calls still happened"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `one failure does not stop the others`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."

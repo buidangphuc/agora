@@ -21,7 +21,7 @@ import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Chiến dịch flash sale",
-  description: "Xem, lọc, sửa và huỷ chiến dịch flash sale.",
+  description: "Xem, lọc, sửa và hủy chiến dịch flash sale.",
   referrer: "no-referrer",
 };
 

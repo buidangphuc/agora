@@ -67,7 +67,7 @@ describe("BulkShipModal", () => {
       data: {
         results: [
           { orderId: "ord00001", ok: true },
-          { orderId: "ord00002", ok: false, error: "Đơn đã bị huỷ" },
+          { orderId: "ord00002", ok: false, error: "Đơn đã bị hủy" },
           { orderId: "ord00003", ok: true },
         ],
       },
@@ -87,7 +87,7 @@ describe("BulkShipModal", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText("Đơn đã bị huỷ")).toBeInTheDocument(),
+      expect(screen.getByText("Đơn đã bị hủy")).toBeInTheDocument(),
     );
     expect(bulkShipOrdersAction).toHaveBeenCalledTimes(1);
     const sent = vi.mocked(bulkShipOrdersAction).mock.calls[0][0];

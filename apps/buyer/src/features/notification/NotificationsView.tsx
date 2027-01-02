@@ -97,7 +97,7 @@ export function NotificationsView({
                     isRead={n.isRead}
                     type={typeSlug(n.type)}
                     className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${
-                      n.isRead ? "" : "bg-primary-50"
+                      n.isRead ? "" : "bg-surface-brand"
                     }`}
                   >
                     <div className="min-w-0 flex-1 space-y-1">

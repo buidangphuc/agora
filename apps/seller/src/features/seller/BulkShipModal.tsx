@@ -90,7 +90,7 @@ export function BulkShipModal({
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>
-              Huỷ
+              Hủy
             </Button>
             <Button
               onClick={submit}

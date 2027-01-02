@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
 import type { ViewCategory } from "@/lib/gateway/listings";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
@@ -39,7 +39,7 @@ export function CategoryBar({
                   href={categoryHref(baseUrl, c.id)}
                   aria-current={isSelected ? "true" : undefined}
                   className={`group flex min-h-24 flex-col items-center justify-center gap-2 p-3 text-center transition duration-150 hover:bg-surface-muted ${focusRing} ${
-                    isSelected ? "bg-primary-50" : "bg-surface-card"
+                    isSelected ? "bg-surface-brand" : "bg-surface-card"
                   }`}
                 >
                   <span

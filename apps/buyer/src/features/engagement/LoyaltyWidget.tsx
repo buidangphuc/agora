@@ -4,7 +4,7 @@ import { ActionError } from "@/components/ActionError";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { formatXu } from "@fe-platform/ui";
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { useState, useTransition } from "react";
 
 import type { ViewXu } from "@/lib/gateway/xu";

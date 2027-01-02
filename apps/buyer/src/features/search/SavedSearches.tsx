@@ -7,7 +7,7 @@ import { ActionError } from "@/components/ActionError";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useAsyncAction } from "@fe-platform/ui";
-import NextLink from "next/link";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 import { useState } from "react";
 
 import type { ViewSavedSearch } from "@/lib/gateway/search";

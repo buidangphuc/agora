@@ -60,7 +60,7 @@ function Banner({
   return (
     <div
       data-testid="welcome-banner"
-      className="flex items-start justify-between gap-4 rounded-2xl bg-primary-50 p-4"
+      className="flex items-start justify-between gap-4 rounded-2xl bg-surface-brand p-4"
     >
       <div className="space-y-1">
         <p className="text-sm font-semibold text-text-primary">

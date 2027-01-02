@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 import type { FormEvent, ReactNode, RefObject } from "react";
 
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
@@ -114,14 +114,14 @@ export function ChatView({
       <div
         className={`${
           activeThread ? "hidden sm:flex" : "flex w-full"
-        } border-r border-border-subtle sm:w-80 md:w-96 flex-col bg-neutral-50/40`}
+        } border-r border-border-subtle sm:w-80 md:w-96 flex-col bg-surface-page`}
       >
         <div className="border-b border-border-subtle p-4 bg-surface-card">
           <div className="flex items-center justify-between mb-2">
             <h1 className="text-base font-bold text-text-primary flex items-center gap-2">
               <span className="text-lg">💬</span> Hộp thư tin nhắn
             </h1>
-            <span className="text-xs font-semibold text-action-primary bg-primary-50 px-2 py-0.5 rounded-full border border-primary-100">
+            <span className="text-xs font-semibold text-action-primary bg-surface-brand px-2 py-0.5 rounded-full border border-border-brand">
               {threads.length} hội thoại
             </span>
           </div>
@@ -131,7 +131,7 @@ export function ChatView({
               value={searchFilter}
               onChange={(e) => onSearchFilterChange(e.target.value)}
               placeholder="Tìm kiếm cuộc trò chuyện..."
-              className="w-full rounded-xl border border-border-subtle bg-neutral-50/80 min-h-touch px-3.5 py-1.5 text-base text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:outline-hidden transition"
+              className="w-full rounded-xl border border-border-subtle bg-surface-page min-h-touch px-3.5 py-1.5 text-base text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:outline-hidden transition"
             />
           </div>
         </div>
@@ -156,7 +156,7 @@ export function ChatView({
                   onClick={() => onSelectSearchResult(m)}
                   className="w-full text-left flex items-start gap-3 p-3.5 transition cursor-pointer hover:bg-surface-card/80"
                 >
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-600/20 to-primary-100 text-sm font-bold text-action-primary shadow-2xs">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-surface-brand-strong to-surface-brand-strong text-sm font-bold text-action-primary shadow-2xs">
                     💬
                   </div>
                   <div className="flex-1 min-w-0">
@@ -200,13 +200,13 @@ export function ChatView({
                   onClick={() => onSelectThread(t)}
                   className={`w-full text-left flex items-start gap-3 p-3.5 transition cursor-pointer ${
                     isSelected
-                      ? "bg-primary-50/80 border-l-4 border-action-primary font-medium shadow-2xs"
+                      ? "bg-surface-brand border-l-4 border-action-primary font-medium shadow-2xs"
                       : "hover:bg-surface-card/80"
                   }`}
                 >
                   <div className="relative">
                     <ThreadPicture thread={t}>
-                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-600/20 to-primary-100 text-sm font-bold text-action-primary shadow-2xs">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-surface-brand-strong to-surface-brand-strong text-sm font-bold text-action-primary shadow-2xs">
                         {isBuyer ? "🏪" : "👤"}
                       </div>
                     </ThreadPicture>
@@ -266,7 +266,7 @@ export function ChatView({
                 </button>
                 <div className="relative">
                   <ThreadPicture thread={activeThread}>
-                    <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-primary-600/10 to-primary-50 text-base font-bold text-action-primary shadow-2xs">
+                    <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-surface-brand to-surface-brand text-base font-bold text-action-primary shadow-2xs">
                       {activeThread.buyerId === currentUserId ? "🏪" : "👤"}
                     </div>
                   </ThreadPicture>
@@ -337,7 +337,7 @@ export function ChatView({
               )}
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center p-8 max-w-sm mx-auto">
-                  <div className="w-14 h-14 rounded-2xl bg-primary-100/80 text-action-primary grid place-items-center text-2xl mb-3 shadow-xs">
+                  <div className="w-14 h-14 rounded-2xl bg-surface-brand-strong text-action-primary grid place-items-center text-2xl mb-3 shadow-xs">
                     👋
                   </div>
                   <h3 className="text-sm font-bold text-text-primary mb-1">
@@ -367,9 +367,9 @@ export function ChatView({
                       {isListingCard ? (
                         <NextLink
                           href={`/listing/${m.listingId}`}
-                          className="max-w-bubble rounded-2xl border border-primary-600/30 bg-surface-card p-3 text-sm shadow-2xs transition hover:border-action-primary"
+                          className="max-w-bubble rounded-2xl border border-action-primary bg-surface-card p-3 text-sm shadow-2xs transition hover:border-action-primary"
                         >
-                          <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-action-primary">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-surface-brand px-2 py-0.5 text-xs font-bold text-action-primary">
                             📦 Sản phẩm
                           </span>
                           <p className="mt-1.5 font-semibold text-text-primary">
@@ -385,7 +385,7 @@ export function ChatView({
                           className={`max-w-bubble rounded-2xl px-4 py-2.5 text-base shadow-2xs leading-relaxed ${
                             isMe
                               ? "bg-action-primary text-text-inverse rounded-tr-xs"
-                              : "bg-surface-card text-text-primary border border-neutral-200/80 rounded-tl-xs"
+                              : "bg-surface-card text-text-primary border border-border-subtle rounded-tl-xs"
                           }`}
                         >
                           <p className="whitespace-pre-wrap font-normal">
@@ -404,25 +404,25 @@ export function ChatView({
 
             {/* ✨ AI Seller Copilot Quick Replies (from ai via the gateway) */}
             {isSeller && (
-              <div className="px-4 py-2 bg-gradient-to-r from-primary-50/90 to-blue-50/60 border-t border-primary-100 flex items-center gap-2 overflow-x-auto text-sm [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              <div className="px-4 py-2 bg-gradient-to-r from-surface-brand to-surface-page border-t border-border-brand flex items-center gap-2 overflow-x-auto text-sm [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <button
                   type="button"
                   onClick={onLoadCopilot}
                   disabled={copilotLoading || copilotDisabled}
-                  className="min-h-touch text-primary-900 font-bold shrink-0 flex items-center gap-1 hover:text-primary-700 disabled:opacity-50 cursor-pointer"
+                  className="min-h-touch text-text-brand-deep font-bold shrink-0 flex items-center gap-1 hover:text-text-link disabled:opacity-50 cursor-pointer"
                   title="Gợi ý trả lời bằng AI"
                 >
                   <span>
                     {copilotLoading ? "✨ Đang gợi ý..." : "✨ Gợi ý AI"}
                   </span>
-                  <span className="text-primary-400">🔄</span>
+                  <span className="text-text-brand-light">🔄</span>
                 </button>
                 {copilotReplies.map((sug) => (
                   <button
                     key={sug}
                     type="button"
                     onClick={() => onInsertSuggestion(sug)}
-                    className="min-h-touch px-3 py-1 bg-surface-card hover:bg-primary-100/80 text-primary-700 border border-primary-200/90 rounded-full shrink-0 font-medium transition shadow-2xs hover:border-primary-300 cursor-pointer"
+                    className="min-h-touch px-3 py-1 bg-surface-card hover:bg-surface-brand-strong text-text-link border border-border-brand rounded-full shrink-0 font-medium transition shadow-2xs hover:border-border-brand cursor-pointer"
                   >
                     {sug}
                   </button>
@@ -441,7 +441,7 @@ export function ChatView({
                     key={qr}
                     type="button"
                     onClick={() => onQuickReply(quickReplyText(qr))}
-                    className="min-h-touch px-3 py-1 bg-surface-card hover:bg-primary-50 text-text-secondary border border-border-subtle rounded-full shrink-0 font-medium transition hover:border-action-primary cursor-pointer"
+                    className="min-h-touch px-3 py-1 bg-surface-card hover:bg-surface-brand text-text-secondary border border-border-subtle rounded-full shrink-0 font-medium transition hover:border-action-primary cursor-pointer"
                   >
                     {quickReplyText(qr)}
                   </button>
@@ -460,7 +460,7 @@ export function ChatView({
                   value={text}
                   onChange={(e) => onComposerChange(e.target.value)}
                   placeholder="Nhập nội dung tin nhắn trao đổi..."
-                  className="w-full rounded-xl border border-border-strong bg-neutral-50/50 min-h-touch px-4 py-2.5 text-base text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:ring-1 focus:ring-action-primary focus:outline-hidden transition"
+                  className="w-full rounded-xl border border-border-strong bg-surface-page min-h-touch px-4 py-2.5 text-base text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:ring-1 focus:ring-action-primary focus:outline-hidden transition"
                 />
               </div>
               <button
