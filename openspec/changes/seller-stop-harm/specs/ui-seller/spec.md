@@ -110,6 +110,6 @@ order or one not belonging to the seller SHALL show `not-found.tsx`.
 
 #### Scenario: A hand-over without an answer
 
-- **WHEN** the hand-over call throws
+- **WHEN** the hand-over call throws, or its gateway call brings no answer
 - **THEN** the dialog stays open and says that no result came
-- **VERIFIED BY**: `apps/seller/src/features/seller/ShipOrderButton.test.tsx` `a call that throws is a failure in the Modal`
+- **VERIFIED BY**: `apps/seller/src/features/seller/ShipOrderButton.test.tsx` `a call that throws is a failure in the Modal`, `apps/seller/src/features/order/actions.test.ts` `says that no result came: %s`

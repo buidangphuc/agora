@@ -561,13 +561,14 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the hand-over call throws"
+      - "When the hand-over call throws, or its gateway call brings no answer"
       - "Then the dialog stays open and says that no result came"
     tags: [seller]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::a call that throws is a failure in the Modal"
+        - "apps/seller/src/features/order/actions.test.ts::says that no result came: %s"
     notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.the-returns-are-not-printed
@@ -629,6 +630,26 @@ features:
       unit:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::shows the refusal of an approval in its card until the next action"
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads a call that throws as a failure"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-return-action-without-an-answer
+    title: "A return action without an answer"
+    persona: seller
+    priority: P1
+    summary: "A return action without an answer"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the gateway call of an approval, rejection, refund or cash report brings no answer"
+      - "Then the seller reads that no result came, and a known reason shows its own text instead"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/returnActions.test.ts::says that no result came: %s"
+        - "apps/seller/src/features/seller/returnActions.test.ts::reads a known reason first"
     notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.the-hand-over-asks-for-no-code

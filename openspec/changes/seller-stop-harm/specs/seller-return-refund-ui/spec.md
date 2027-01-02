@@ -20,7 +20,7 @@ for a return, and no storefront code SHALL report a refund as done without a gat
 page SHALL show the error and the stage as the gateway reports it. The dialog of `Từ chối`, `Hoàn tiền`, `Đã trả` or
 `Nhập lại kho` SHALL close only on success: on a failure it SHALL stay open with its input and show the error inside.
 The error of `Duyệt` SHALL stand in the card of that return until the next action. No error toast SHALL appear. A call
-that throws is a failure with "Chưa nhận được kết quả. Vui lòng thử lại.".
+that throws, and a gateway call that brings no answer, is a failure with "Chưa nhận được kết quả. Vui lòng thử lại.". A known reason of `order` comes first.
 
 #### Scenario: The seller approves a return from the order page
 
@@ -111,3 +111,9 @@ that throws is a failure with "Chưa nhận được kết quả. Vui lòng th�
 - **WHEN** `Duyệt` is refused or brings no answer
 - **THEN** the card of that return shows the error until the next action
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `shows the refusal of an approval in its card until the next action`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `reads a call that throws as a failure`
+
+#### Scenario: A return action without an answer
+
+- **WHEN** the gateway call of `Duyệt`, `Từ chối`, `Hoàn tiền` or `Đã trả` brings no answer
+- **THEN** the seller reads "Chưa nhận được kết quả. Vui lòng thử lại.", and a known reason of `order` shows its own text instead
+- **VERIFIED BY**: `apps/seller/src/features/seller/returnActions.test.ts` `says that no result came: %s`, `apps/seller/src/features/seller/returnActions.test.ts` `reads a known reason first`
