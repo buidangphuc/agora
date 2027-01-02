@@ -816,16 +816,16 @@ func TestListDisputesNonAdminDenied(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute and QA access: The seller does not read what was typed
-func TestTheSellerGetsNoTypedText(t *testing.T) {
+// Scenario: Dispute and QA access: The seller reads the reason but no pictures or staff note
+func TestTheSellerReadsTheReasonButNoPicturesOrStaffNote(t *testing.T) {
 	f := newEscFixture(t)
 	id := f.seed(t, store.Dispute{
 		ReturnID: "r-1", Status: store.DisputeStatusResolved, Ruling: rulingBuyer, AwardedValue: 200000, AwardLimit: heldLimit,
 		Reason: "typed reason", EvidenceURLs: []string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg"}, Resolution: "typed resolution",
 	})
 	for name, c := range map[string]struct {
-		ctx   context.Context
-		typed bool
+		ctx context.Context
+		all bool
 	}{
 		"buyer":  {userCtx("buyer-1"), true},
 		"staff":  {careMember(staffperm.DisputeView), true},
@@ -843,9 +843,9 @@ func TestTheSellerGetsNoTypedText(t *testing.T) {
 			if d.GetStatus() != stResolved || d.GetRuling() != rulingBuyer || d.GetAwardedValue() != 200000 || d.GetAwardLimit() != heldLimit {
 				t.Fatalf("%s: dispute = %v", name, d)
 			}
-			read := d.GetReason() == "typed reason" && len(d.GetEvidenceUrls()) == 1 && d.GetResolution() == "typed resolution"
-			empty := d.GetReason() == "typed reason" && len(d.GetEvidenceUrls()) == 0 && d.GetResolution() == ""
-			if (c.typed && !read) || (!c.typed && !empty) {
+			whole := d.GetReason() == "typed reason" && len(d.GetEvidenceUrls()) == 1 && d.GetResolution() == "typed resolution"
+			reasonOnly := d.GetReason() == "typed reason" && len(d.GetEvidenceUrls()) == 0 && d.GetResolution() == ""
+			if (c.all && !whole) || (!c.all && !reasonOnly) {
 				t.Fatalf("%s: typed fields = %v", name, d)
 			}
 		}

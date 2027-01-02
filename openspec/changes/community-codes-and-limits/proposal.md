@@ -9,7 +9,7 @@ initiative: ui-system
 - Reason codes for hiding and showing a review and for opening a dispute (plan 5.2).
 - The seller of the order reads the buyer's reason code and words, never pictures or a staff note.
 - One limit per typed text, in the service and the table; contact screen for questions and answers.
-- Review pictures and dispute evidence are upload keys, at most 5.
+- Review pictures and dispute evidence are upload keys, at most 5. Only the form of a key is checked, not that the object exists or who uploaded it.
 - A report of OTHER needs a note.
 - Every state and limit refusal has a reason; the gateway passes the limits.
 - Migration `0003_codes_and_limits` cleans stored rows and adds the CHECKs.
@@ -20,7 +20,7 @@ initiative: ui-system
 - `community-codes-and-limits`.
 
 ### Modified Capabilities
-- `review-moderation`, `dispute-and-qa-access`, `dispute-escalation`, `listing-reports`.
+- `review-moderation`, `dispute-and-qa-access`, `dispute-escalation`, `listing-reports`, `trust-contract`, `engagement-sdk-runtime`.
 
 ## Impact
 
@@ -28,7 +28,7 @@ initiative: ui-system
 
 ## Non-goals
 
-- An upload route for buyers (`GetImageUploadUrl` needs `listing.write`).
+- An upload route for buyers (`GetImageUploadUrl` needs `listing.write`). The change that adds it must put dispute evidence in a private bucket with short signed read links for the claimant and `dispute.view`, and put the uploader into the key or check the key against the uploader. The listing bucket allows anonymous download and must not hold evidence.
 - Words of the codes and reasons (package WORDS).
 - Erasing staff notes (package ERASE).
 
@@ -47,5 +47,6 @@ personal data: the buyer's dispute words are now read by the seller of that orde
 |---|---|---|
 | Dispute words | Information disclosure to another seller | `GetDispute` compares the defendant, `ListOrderDisputes` the seller of the order; tested with a second seller |
 | Dispute pictures and staff note | Information disclosure to the seller | Both are emptied for a caller who is not the claimant or staff |
+| Dispute and review pictures | Spoofing with the key of another user | Not mitigated: only the form of the key is checked; handed to the upload route (Non-goals) |
 | Public text | Tampering or spoofing with contacts and links | Contact screen; pictures only as keys |
 | Tables | Denial of service by huge texts | Limits in the service and CHECKs |

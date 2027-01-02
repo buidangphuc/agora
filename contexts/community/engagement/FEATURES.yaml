@@ -720,20 +720,20 @@ features:
         - "contexts/community/engagement/internal/rpc/authz_test.go::TestGetDisputeOnlyForPartiesAndAdmin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: engagement.dispute-seller-reads-no-typed-text
-    title: "The seller does not read what was typed"
+  - id: engagement.dispute-seller-reads-the-reason-only
+    title: "The seller reads the reason but no pictures or staff note"
     persona: buyer
     priority: P1
-    summary: "The seller does not read what was typed"
+    summary: "The seller reads the reason but no pictures or staff note"
     entry_route: /account/orders
     services: [engagement]
     preconditions:
       login: buyer
     acceptance:
-      - "The seller does not read what was typed"
+      - "The seller reads the reason but no pictures or staff note"
     tags: [engagement, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerGetsNoTypedText`. Not producible end to end through the gateway."
+    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerReadsTheReasonButNoPicturesOrStaffNote`. Not producible end to end through the gateway."
 
   - id: engagement.qa-non-owner-no-shop-reply
     title: A non-owner cannot post a shop reply
@@ -3905,20 +3905,20 @@ features:
     status: not-testable
     notes: "VERIFIED BY engagement `internal/store` `TestTheEventTellsAPartFromTheWhole`. Not producible end to end through the gateway."
 
-  - id: engagement.dispute-escalation.unit-the-list-gives-the-seller-no-typed-text
-    title: "Dispute escalation: The list gives the seller no typed text"
+  - id: engagement.dispute-escalation.unit-the-list-gives-the-seller-no-pictures-or-staff-note
+    title: "Dispute escalation: The list gives the seller no pictures or staff note"
     persona: buyer
     priority: P1
-    summary: "Dispute escalation: The list gives the seller no typed text"
+    summary: "Dispute escalation: The list gives the seller no pictures or staff note"
     entry_route: /account/orders
     services: [engagement]
     preconditions:
       login: buyer
     acceptance:
-      - "Dispute escalation: The list gives the seller no typed text"
+      - "Dispute escalation: The list gives the seller no pictures or staff note"
     tags: [engagement, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerGetsNoTypedText`. Not producible end to end through the gateway."
+    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerReadsTheReasonButNoPicturesOrStaffNote`. Not producible end to end through the gateway."
 
   - id: engagement.dispute-escalation.unit-order-unavailable-fails-closed
     title: "Dispute escalation: Order unavailable fails closed"

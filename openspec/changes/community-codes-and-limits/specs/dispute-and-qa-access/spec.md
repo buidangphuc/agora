@@ -1,6 +1,6 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
-### Requirement: Disputes are tied to a real order and its parties
+### Requirement: Disputes are tied to a real order and its two parties
 
 `CreateDispute` SHALL name the caller as the buyer to `order`, which checks the return, its order and the buyer when it holds the money. It SHALL answer `not_found` when the return does not exist, belongs to another order or the caller did not place the order, and the same for each, so that ids cannot be probed. The defendant SHALL be the seller that `order` names.
 `GetDispute` SHALL leave `evidence_urls` and `resolution` empty for everyone but the claimant and a user with `dispute.view`, and SHALL give both parties `reason_code` and `reason`. It SHALL return the dispute only to its claimant, its defendant or a user with `dispute.view`, and answer
@@ -12,11 +12,11 @@
 - **THEN** the dispute is created with the order's seller as the defendant, and both the buyer and the seller can read it
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/authz_test.go` `TestCreateDisputeVerifiesTheOrder`, `contexts/community/engagement/internal/rpc/authz_test.go` `TestGetDisputeOnlyForPartiesAndAdmin`
 
-#### Scenario: The seller does not read what was typed
+#### Scenario: The seller reads the reason but no pictures or staff note
 
 - **WHEN** the buyer, the seller and a member with `dispute.view` call `GetDispute` for a dispute with a reason, a link and a resolution
 - **THEN** the buyer and the member read all three, and the seller reads the same dispute with its status, ruling, award, limit and reason, and with the links and the resolution empty
-- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestTheSellerGetsNoTypedText`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestTheSellerReadsTheReasonButNoPicturesOrStaffNote`
 
 #### Scenario: A buyer cannot name a different defendant
 
@@ -35,3 +35,11 @@
 - **WHEN** a logged-in user who is neither party nor staff with `dispute.view` calls `GetDispute` for an existing dispute
 - **THEN** the gateway answers HTTP 404
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/authz_test.go` `TestGetDisputeOnlyForPartiesAndAdmin`
+
+## REMOVED Requirements
+
+### Requirement: Disputes are tied to a real order and its parties
+
+**Reason**: the seller now reads the buyer's reason, so a scenario title of this requirement became false.
+
+**Migration**: replaced by "Disputes are tied to a real order and its two parties".
