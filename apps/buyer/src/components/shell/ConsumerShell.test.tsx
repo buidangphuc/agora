@@ -11,6 +11,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 
 import { ConsumerShell } from "./ConsumerShell";
+import { ACCOUNT_LINKS } from "./shellLinks";
 
 vi.mock("@/lib/gateway/cart", () => ({
   getCart: async () => ({ totalItems: 0 }),
@@ -47,7 +48,7 @@ describe("buy-bar space", () => {
 
   it("is reserved on body below lg, not inside the footer", () => {
     expect(css).toMatch(
-      /@media \(max-width: 1023\.98px\)\s*\{\s*body:has\(\[data-testid="buy-bar"\]\)\s*\{\s*padding-bottom: theme\("spacing\.24"\);/,
+      /body\s*\{\s*padding-bottom: var\(--bottom-bar-height, 0px\);/,
     );
     const footer = shell.slice(
       shell.indexOf("<footer"),
@@ -65,8 +66,9 @@ describe("cart bar with a notice", () => {
 
   it("keeps the end of the page clear of the taller bar below lg", () => {
     expect(css).toMatch(
-      /body:has\(\[data-testid="mobile-summary-notice"\]\)\s*\{\s*padding-bottom: theme\("spacing\.52"\);/,
+      /body\s*\{\s*padding-bottom: var\(--bottom-bar-height, 0px\);/,
     );
+    expect(css).not.toContain("mobile-summary-notice");
   });
 });
 
@@ -134,7 +136,8 @@ describe("account links", () => {
   const shell = readFileSync(join(__dirname, "ConsumerShell.tsx"), "utf8");
 
   it("PV1 the signed-in account links include /account/privacy", () => {
-    expect(shell).toContain('href="/account/privacy"');
+    expect(shell).toContain("ACCOUNT_LINKS");
+    expect(ACCOUNT_LINKS.map((l) => l.href)).toContain("/account/privacy");
   });
 });
 
@@ -175,5 +178,44 @@ describe("rendered shell", () => {
         "Đăng ký với Bộ Công Thương",
       ].map((label) => `${label}: [DO BỘ PHẬN PHÁP CHẾ CUNG CẤP]`),
     );
+  });
+});
+
+describe("phone header", () => {
+  const shell = readFileSync(join(__dirname, "ConsumerShell.tsx"), "utf8");
+  const header = shell.slice(
+    shell.indexOf("<header"),
+    shell.indexOf("</header>"),
+  );
+
+  it("is one row below md: menu, search and cart, with the utility row and the logo hidden", () => {
+    expect(header).toMatch(/hidden [^"]*md:block/);
+    expect(header).toMatch(/<MobileMenu\b/);
+    expect(header).toMatch(/hidden [^"]*md:flex[^"]*"\s*>\s*<div[^>]*>\s*🛍️/);
+    expect(header).not.toContain("order-last");
+    expect(header).toContain("z-sticky");
+  });
+
+  it("has no control that does nothing and no link that leads elsewhere than its label", () => {
+    for (const dead of [
+      "Hỗ Trợ",
+      "Tiếng Việt",
+      "Kết nối",
+      "facebook.com",
+      "instagram.com",
+      "Trung Tâm Trợ Giúp",
+      "Hướng Dẫn Mua Hàng",
+      "Chăm Sóc Khách Hàng 24/7",
+      "cursor-pointer hidden",
+    ]) {
+      expect(shell).not.toContain(dead);
+    }
+  });
+
+  it("gives every header and footer control 44 px", () => {
+    expect(header.match(/min-h-touch/g)?.length).toBeGreaterThanOrEqual(5);
+    const footer = shell.slice(shell.indexOf("<footer"));
+    expect(footer).toContain("[&_a]:min-h-touch");
+    expect(footer).toContain("[&_button]:min-h-touch");
   });
 });

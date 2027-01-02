@@ -627,3 +627,12 @@ describe("PlaceOrderForm checkout coherence", () => {
     expect(nav.push).toHaveBeenCalledWith("/checkout/pay/o1");
   });
 });
+
+describe("one place-order button per breakpoint", () => {
+  it("hides the in-page button below lg, where the bottom bar holds it", () => {
+    setup();
+    const [inPage, inBar] = screen.getAllByRole("button", { name: "Đặt hàng" });
+    expect(inPage?.parentElement).toHaveClass("hidden", "lg:block");
+    expect(inBar?.parentElement).not.toHaveClass("hidden");
+  });
+});

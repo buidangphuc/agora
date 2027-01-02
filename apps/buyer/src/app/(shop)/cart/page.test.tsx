@@ -228,7 +228,7 @@ describe("/cart page", () => {
     ).toHaveAttribute("href", "/checkout?items=a");
   });
 
-  it("reserves bottom padding for the mobile bar and has the bar", async () => {
+  it("leaves the room for the mobile bar to the page body and has the bar", async () => {
     vi.mocked(getCartWithShopNames).mockResolvedValue(
       cartOf([item("a", "s1", "Shop")]),
     );
@@ -236,7 +236,7 @@ describe("/cart page", () => {
     expect(screen.getByTestId("mobile-summary-bar")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1 }).closest("section"),
-    ).toHaveClass("pb-24");
+    ).not.toHaveClass("pb-24");
   });
 
   it("[Cart selection: the checkout kill switch keeps the buy action disabled] kill switch disables buy even with a selection", async () => {

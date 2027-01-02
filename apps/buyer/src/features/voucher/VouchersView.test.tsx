@@ -173,10 +173,22 @@ describe("VoucherCard", () => {
       "value",
       "25",
     );
-    expect(screen.getByRole("link", { name: "Dùng ngay" })).toHaveAttribute(
-      "href",
-      "/search",
+    expect(screen.queryByRole("link", { name: "Dùng ngay" })).toBeNull();
+  });
+
+  it("a shop voucher leads to its shop, and no card has a link that drops the code", () => {
+    const { rerender } = render(
+      <VoucherCard
+        voucher={voucher({ scope: VoucherScope.SHOP, sellerId: "s1" })}
+      />,
     );
+    expect(screen.getByRole("link", { name: "Xem shop" })).toHaveAttribute(
+      "href",
+      "/shop/s1",
+    );
+    rerender(<VoucherCard voucher={voucher()} />);
+    expect(screen.queryByRole("link", { name: "Xem shop" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Dùng ngay" })).toBeNull();
   });
 
   it("a saved card says that saving holds no use", () => {

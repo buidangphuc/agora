@@ -138,3 +138,10 @@ describe("SearchBar", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
+
+describe("SearchBar touch size", () => {
+  it("has a 44 px input", () => {
+    render(<SearchBar />);
+    expect(screen.getByRole("combobox")).toHaveClass("min-h-touch");
+  });
+});

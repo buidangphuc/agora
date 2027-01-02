@@ -362,7 +362,7 @@ describe("BuyBar", () => {
   it("is a below-lg bar and the inline row is hidden below lg: one visible set per breakpoint", () => {
     renderPanel();
     const bar = screen.getByTestId("buy-bar");
-    expect(bar).toHaveClass("fixed", "bottom-0", "lg:hidden");
+    expect(bar).toHaveClass("fixed", "bottom-0", "z-bar", "lg:hidden");
     expect(inlineAdd().parentElement).toHaveClass("hidden", "lg:flex");
     // Both rows exist in the DOM, but each one is shown at one breakpoint only.
     expect(
