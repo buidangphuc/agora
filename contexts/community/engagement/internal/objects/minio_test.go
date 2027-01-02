@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -33,6 +34,13 @@ func TestSignedAndPublicAddressesNameTheBucketAndThePublicHost(t *testing.T) {
 	}
 	if !strings.HasPrefix(get, base+"?") || !strings.Contains(get, "X-Amz-Expires=300") || !strings.Contains(get, "X-Amz-Signature=") {
 		t.Errorf("get = %q", get)
+	}
+	u, err := url.Parse(get)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := u.Query().Get("response-cache-control"); got != "no-store" {
+		t.Errorf("response-cache-control = %q, want no-store", got)
 	}
 	if m.PublicURL("a.jpg") != base {
 		t.Errorf("public = %q", m.PublicURL("a.jpg"))
