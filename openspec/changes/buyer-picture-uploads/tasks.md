@@ -8,4 +8,4 @@
 ## 2. Docs and proof
 
 - [x] 2.1 `FEATURES.yaml` and README
-- [ ] 2.2 Upload a review picture and dispute evidence on a stack (signed PUT against MinIO, anonymous read and refused listing)
+- [ ] 2.2 Upload a review picture and dispute evidence on a stack (signed PUT against MinIO, a second PUT answers 412, anonymous read and refused listing)

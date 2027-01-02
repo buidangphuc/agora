@@ -23,8 +23,10 @@ service EngagementService {
 
   // ── Reviews & Ratings ──
   // A signed address to upload one picture of a review form or of a dispute form (scope engagement:write).
-  // The address takes one PUT with the given Content-Type and size before expires_at. The key is then accepted
-  // only from the same caller, for the same purpose, after the object exists with that type and size.
+  // The address takes one PUT with the given Content-Type and size and the header "If-None-Match: *" before
+  // expires_at; the object cannot be written again (412). The key is then accepted only from the same caller,
+  // for the same purpose, after the object exists with that type and size, and no later than 30 minutes after
+  // expires_at. A key that nothing holds an hour after expires_at is removed with its object.
   // INVALID_ARGUMENT for an unspecified purpose, and with reason PICTURE_TYPE_NOT_ALLOWED or PICTURE_SIZE
   // (metadata max_bytes); RESOURCE_EXHAUSTED with reason PICTURE_UPLOAD_LIMIT (metadata limit).
   rpc CreatePictureUpload(CreatePictureUploadRequest) returns (CreatePictureUploadResponse);

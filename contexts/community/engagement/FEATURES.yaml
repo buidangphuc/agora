@@ -485,6 +485,22 @@ features:
         - "contexts/community/engagement/internal/objects/minio_test.go::TestSignedAndPublicAddressesNameTheBucketAndThePublicHost"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer-picture-uploads.an-address-writes-once
+    title: "Picture uploads: An address writes once"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: An address writes once (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: An address writes once"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestSignedAndPublicAddressesNameTheBucketAndThePublicHost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: buyer-picture-uploads.type-size-and-number-are-limited
     title: "Picture uploads: Type, size and number are limited"
     persona: buyer
@@ -517,6 +533,40 @@ features:
       unit:
         - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAKeyIsAcceptedOnlyFromItsOwnerForItsPurposeOnceTheObjectIsThere"
         - "contexts/community/engagement/internal/rpc/pictures_test.go::TestADisputeTakesOnlyTheCallersEvidenceAndHoldsNoMoneyOtherwise"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-late-key-is-refused
+    title: "Picture uploads: A late key is refused"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A late key is refused (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A late key is refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAKeyThatNoFormAttachedInTimeIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.the-sweep-removes-abandoned-uploads
+    title: "Picture uploads: The sweep removes abandoned uploads"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: The sweep removes abandoned uploads (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: The sweep removes abandoned uploads"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestTheSweepRemovesExpiredUploadsAndKeepsAttachedPictures"
+      integration:
+        - "contexts/community/engagement/internal/store/uploads_pg_test.go::TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer-picture-uploads.a-review-shows-its-pictures

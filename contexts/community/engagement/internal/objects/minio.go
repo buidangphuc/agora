@@ -72,6 +72,7 @@ func (m *Minio) PresignPut(_ context.Context, key, contentType string, size int6
 	return m.presign(m.publicScheme, m.publicHost, http.MethodPut, "/"+m.bucket+"/"+escapeKey(key), nil, map[string]string{
 		"content-length": strconv.FormatInt(size, 10),
 		"content-type":   contentType,
+		"if-none-match":  "*",
 	}, ttl), nil
 }
 

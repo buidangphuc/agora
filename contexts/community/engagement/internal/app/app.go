@@ -34,6 +34,7 @@ const (
 	outboxTable        = "engagement_outbox_events"
 	publishedRetention = 7 * 24 * time.Hour
 	purgeInterval      = time.Hour
+	pictureSweepEvery  = 10 * time.Minute
 	closeGrace         = 2 * time.Second
 )
 
@@ -194,6 +195,15 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		return err
 	}
 
+	pictureSweeper, err := lifecycle.Every(pictureSweepEvery, func(ctx context.Context) error {
+		n, err := pictures.Sweep(ctx, now())
+		logger.InfoContext(ctx, "picture upload sweep done", "swept", n)
+		return err
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
 	var fp *kafkax.Fingerprinter
 	if s.LogKeyFP.Secret != "" {
 		if fp, err = kafkax.NewFingerprinter(s.LogKeyFP.Secret); err != nil {
@@ -236,5 +246,5 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweeper, consumer, erasureConsumer))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweeper, pictureSweeper, consumer, erasureConsumer))
 }

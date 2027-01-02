@@ -28,10 +28,18 @@ type Upload struct {
 	ExpiresAt   time.Time
 }
 
+type ExpiredUpload struct {
+	Key      string
+	Purpose  string
+	Attached bool
+}
+
 type UploadRepository interface {
 	CreateUpload(ctx context.Context, u Upload, limit int) error
 	Uploads(ctx context.Context, userID, purpose string, keys []string) (map[string]Upload, error)
 	PicturesToErase(ctx context.Context, userID string) (evidence, review []string, err error)
+	ExpiredUploads(ctx context.Context, before time.Time, afterKey string, limit int) ([]ExpiredUpload, error)
+	DeleteUpload(ctx context.Context, key string) error
 }
 
 func (r *PostgresRepository) CreateUpload(ctx context.Context, u Upload, limit int) error {
@@ -40,8 +48,7 @@ func (r *PostgresRepository) CreateUpload(ctx context.Context, u Upload, limit i
 			return fmt.Errorf("lock picture uploads: %w", err)
 		}
 		var open int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM picture_uploads WHERE user_id = $1 AND expires_at > $2`,
-			u.UserID, u.CreatedAt).Scan(&open); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM picture_uploads WHERE user_id = $1`, u.UserID).Scan(&open); err != nil {
 			return fmt.Errorf("count picture uploads: %w", err)
 		}
 		if open >= limit {
@@ -56,7 +63,7 @@ func (r *PostgresRepository) CreateUpload(ctx context.Context, u Upload, limit i
 }
 
 func (r *PostgresRepository) Uploads(ctx context.Context, userID, purpose string, keys []string) (map[string]Upload, error) {
-	rows, err := r.pool.Query(ctx, `SELECT object_key, content_type, size_bytes FROM picture_uploads
+	rows, err := r.pool.Query(ctx, `SELECT object_key, content_type, size_bytes, expires_at FROM picture_uploads
 		WHERE object_key = ANY($1) AND user_id = $2 AND purpose = $3`, keys, userID, purpose)
 	if err != nil {
 		return nil, fmt.Errorf("list picture uploads: %w", err)
@@ -65,7 +72,7 @@ func (r *PostgresRepository) Uploads(ctx context.Context, userID, purpose string
 	out := map[string]Upload{}
 	for rows.Next() {
 		u := Upload{UserID: userID, Purpose: purpose}
-		if err := rows.Scan(&u.Key, &u.ContentType, &u.Size); err != nil {
+		if err := rows.Scan(&u.Key, &u.ContentType, &u.Size, &u.ExpiresAt); err != nil {
 			return nil, fmt.Errorf("scan picture upload: %w", err)
 		}
 		out[u.Key] = u
@@ -88,6 +95,28 @@ func (r *PostgresRepository) PicturesToErase(ctx context.Context, userID string)
 		return nil, nil, err
 	}
 	return evidence, review, nil
+}
+
+func (r *PostgresRepository) ExpiredUploads(ctx context.Context, before time.Time, afterKey string, limit int) ([]ExpiredUpload, error) {
+	rows, err := r.pool.Query(ctx, `SELECT object_key, purpose,
+			EXISTS (SELECT 1 FROM reviews WHERE u.object_key = ANY(media_urls))
+			OR EXISTS (SELECT 1 FROM disputes WHERE u.object_key = ANY(evidence_urls))
+		FROM picture_uploads u WHERE expires_at < $1 AND object_key > $2 ORDER BY object_key LIMIT $3`, before, afterKey, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list expired picture uploads: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[ExpiredUpload])
+	if err != nil {
+		return nil, fmt.Errorf("list expired picture uploads: %w", err)
+	}
+	return out, nil
+}
+
+func (r *PostgresRepository) DeleteUpload(ctx context.Context, key string) error {
+	if _, err := r.pool.Exec(ctx, `DELETE FROM picture_uploads WHERE object_key = $1`, key); err != nil {
+		return fmt.Errorf("delete picture upload: %w", err)
+	}
+	return nil
 }
 
 func (r *PostgresRepository) keys(ctx context.Context, query, userID string) ([]string, error) {

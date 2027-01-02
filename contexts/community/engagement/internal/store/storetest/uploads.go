@@ -2,15 +2,19 @@ package storetest
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )
 
 type FakeUploadRepository struct {
-	mu      sync.Mutex
-	uploads map[string]store.Upload
-	Erased  struct{ Evidence, Review []string }
+	mu       sync.Mutex
+	uploads  map[string]store.Upload
+	Erased   struct{ Evidence, Review []string }
+	Attached map[string]bool
 }
 
 func NewFakeUploadRepository() *FakeUploadRepository {
@@ -22,7 +26,7 @@ func (f *FakeUploadRepository) CreateUpload(_ context.Context, u store.Upload, l
 	defer f.mu.Unlock()
 	open := 0
 	for _, have := range f.uploads {
-		if have.UserID == u.UserID && have.ExpiresAt.After(u.CreatedAt) {
+		if have.UserID == u.UserID {
 			open++
 		}
 	}
@@ -47,4 +51,24 @@ func (f *FakeUploadRepository) Uploads(_ context.Context, userID, purpose string
 
 func (f *FakeUploadRepository) PicturesToErase(context.Context, string) ([]string, []string, error) {
 	return f.Erased.Evidence, f.Erased.Review, nil
+}
+
+func (f *FakeUploadRepository) ExpiredUploads(_ context.Context, before time.Time, afterKey string, limit int) ([]store.ExpiredUpload, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []store.ExpiredUpload
+	for key, u := range f.uploads {
+		if u.ExpiresAt.Before(before) && key > afterKey {
+			out = append(out, store.ExpiredUpload{Key: key, Purpose: u.Purpose, Attached: f.Attached[key]})
+		}
+	}
+	slices.SortFunc(out, func(a, b store.ExpiredUpload) int { return strings.Compare(a.Key, b.Key) })
+	return out[:min(limit, len(out))], nil
+}
+
+func (f *FakeUploadRepository) DeleteUpload(_ context.Context, key string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.uploads, key)
+	return nil
 }

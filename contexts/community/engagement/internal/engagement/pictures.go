@@ -19,6 +19,9 @@ const (
 	MaxOpenPictureUploads = 30
 	PictureUploadTTL      = 10 * time.Minute
 	EvidenceLinkTTL       = 5 * time.Minute
+	PictureAttachWindow   = 30 * time.Minute
+	PictureSweepAfter     = time.Hour
+	pictureSweepBatch     = 100
 )
 
 var (
@@ -110,6 +113,9 @@ func (p *Pictures) Check(ctx context.Context, userID, purpose string, keys []str
 	}
 	for _, key := range keys {
 		up := uploads[key]
+		if p.now().After(up.ExpiresAt.Add(PictureAttachWindow)) {
+			return ErrPictureNotUploaded
+		}
 		info, err := p.bucket(purpose).Stat(ctx, key)
 		if errors.Is(err, objects.ErrNotFound) {
 			return ErrPictureNotUploaded
@@ -151,6 +157,43 @@ func (p *Pictures) EvidenceLinks(ctx context.Context, keys []string) ([]string, 
 		out[i] = url
 	}
 	return out, nil
+}
+
+func (p *Pictures) Sweep(ctx context.Context, now time.Time) (int, error) {
+	var (
+		swept int
+		after string
+		errs  []error
+	)
+	for {
+		due, err := p.repo.ExpiredUploads(ctx, now.Add(-PictureSweepAfter), after, pictureSweepBatch)
+		if err != nil {
+			return swept, errors.Join(append(errs, fmt.Errorf("list expired pictures: %w", err))...)
+		}
+		for _, up := range due {
+			after = up.Key
+			if err := p.sweepOne(ctx, up); err != nil {
+				errs = append(errs, err)
+				continue
+			}
+			swept++
+		}
+		if len(due) < pictureSweepBatch {
+			return swept, errors.Join(errs...)
+		}
+	}
+}
+
+func (p *Pictures) sweepOne(ctx context.Context, up store.ExpiredUpload) error {
+	if !up.Attached {
+		if err := p.bucket(up.Purpose).Delete(ctx, up.Key); err != nil {
+			return fmt.Errorf("delete abandoned picture: %w", err)
+		}
+	}
+	if err := p.repo.DeleteUpload(ctx, up.Key); err != nil {
+		return fmt.Errorf("forget picture upload: %w", err)
+	}
+	return nil
 }
 
 type UserEraser interface {
