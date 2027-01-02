@@ -57,11 +57,11 @@ describe("SearchBar", () => {
     expect(button).toHaveClass("min-w-touch");
     expect(within(button).getByText("Tìm Kiếm")).toHaveClass(
       "hidden",
-      "md:inline",
+      "lg:inline",
     );
     expect(container.querySelector("form > svg")).toHaveClass(
       "hidden",
-      "md:block",
+      "lg:block",
     );
   });
 
@@ -156,6 +156,9 @@ describe("SearchBar", () => {
 describe("SearchBar touch size", () => {
   it("has a 44 px input", () => {
     render(<SearchBar />);
-    expect(screen.getByRole("combobox")).toHaveClass("min-h-touch");
+    expect(screen.getByRole("combobox")).toHaveClass(
+      "min-h-touch",
+      "text-base",
+    );
   });
 });

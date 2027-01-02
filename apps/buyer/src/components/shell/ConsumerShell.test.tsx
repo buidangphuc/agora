@@ -82,7 +82,7 @@ describe("room for the bottom bar before its height is measured", () => {
 
   it("is held below lg by the style sheet alone, on a page with a bar", () => {
     expect(css).toMatch(
-      /@media \(max-width: 1023px\)\s*\{\s*:root:has\(\[data-bottom-bar\]\)\s*\{\s*--bottom-bar-height: 12rem;/,
+      /@media \(max-width: 1023px\)\s*\{\s*:root:has\(\[data-bottom-bar\]\)\s*\{\s*--bottom-bar-height: 8rem;/,
     );
     const markup = renderToStaticMarkup(<BottomBar action={null} />);
     expect(markup).toContain("data-bottom-bar");
