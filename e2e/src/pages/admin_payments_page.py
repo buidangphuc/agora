@@ -18,6 +18,8 @@ LOOK_UP = "Tra cứu"
 REFUND = "Hoàn tiền"
 GOODS_FIELD = "Tiền hàng (đồng)"
 REASON_FIELD = "Lý do"
+NOTE_FIELD = "Ghi chú"
+OTHER_REASON = "Khác"
 CONFIRM_REFUND = "Xác nhận hoàn tiền"
 ACCEPTED = "Đã chấp nhận hoàn tiền."
 GOODWILL_REASON = "Hoàn tiền thiện chí"
@@ -52,7 +54,9 @@ class AdminPaymentsPage(BasePage):
         self.wait_until_interactive(opener)
         opener.click()
         self.page.get_by_label(GOODS_FIELD, exact=True).fill(str(goods))
-        self.page.get_by_label(REASON_FIELD, exact=False).fill(reason)
+        form = self.page.get_by_role("dialog")
+        form.get_by_role("combobox", name=REASON_FIELD).select_option(label=OTHER_REASON)
+        form.get_by_role("textbox", name=NOTE_FIELD).fill(reason)
         self.page.get_by_role("dialog").get_by_role("radio", name=bearer, exact=True).check()
         self.page.get_by_role("button", name=REFUND, exact=True).last.click()
         confirm = self.page.get_by_role("button", name=CONFIRM_REFUND, exact=True)

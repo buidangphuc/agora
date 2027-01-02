@@ -223,6 +223,11 @@ describe("the close of a dispute hold", () => {
           .ok,
       ).toBe(false);
     }
+    for (const code of [CaseCloseReason.UNSPECIFIED, 99 as CaseCloseReason]) {
+      expect((await closeDisputeHoldAction("o-1", "r-1", code, "x")).ok).toBe(
+        false,
+      );
+    }
     expect(closeDisputeHold).not.toHaveBeenCalled();
   });
 });

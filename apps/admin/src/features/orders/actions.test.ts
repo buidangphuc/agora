@@ -154,6 +154,9 @@ describe("order actions", () => {
         (await closeCashClaimAction("r-1", CaseCloseReason.OTHER, note)).ok,
       ).toBe(false);
     }
+    for (const code of [CaseCloseReason.UNSPECIFIED, 99 as CaseCloseReason]) {
+      expect((await closeCashClaimAction("r-1", code, "x")).ok).toBe(false);
+    }
     expect(closeCashClaim).not.toHaveBeenCalled();
   });
 
