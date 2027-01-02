@@ -124,7 +124,7 @@ describe("parcel list frames", () => {
   });
 
   it("chooses a shop by its name and types no shop id", async () => {
-    const view = render(list());
+    render(list());
     expect(screen.queryByRole("textbox", { name: "Mã shop" })).toBeNull();
     expect(href("Tiệm Lá")).toBe("/parcels?shop_id=shop-1");
     cleanup();
@@ -135,7 +135,6 @@ describe("parcel list frames", () => {
       filtered.container.querySelector('input[name="shop_id"]'),
     ).not.toBeNull();
     expect(await violations(filtered.container)).toEqual([]);
-    expect(view).toBeDefined();
   });
 
   it("empties the fields when the filters are cleared", async () => {
