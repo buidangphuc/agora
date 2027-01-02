@@ -42,6 +42,9 @@ func settings(port int, url string) config.Settings {
 		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
 		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: port, ShutdownGrace: 5 * time.Second},
 		Postgres: sdkconfig.Postgres{URL: url},
+		Kafka:    sdkconfig.Kafka{Brokers: "127.0.0.1:1"},
+		Erasure:  config.Erasure{Topic: "identity.events", Group: "audit.erasure", DLQTopic: "identity.events.audit.dlq"},
+		Reports:  config.Reports{RetentionDays: 730, SweepInterval: time.Hour},
 	}
 }
 
@@ -168,6 +171,29 @@ func TestRunWriteIsCommittedToPostgres(t *testing.T) {
 	}
 	if total := count(t, url, "audit_events"); total != 1 {
 		t.Fatalf("audit_events total rows = %d, want exactly 1", total)
+	}
+}
+
+func TestRunForgetsTheReportersPastTheTerm(t *testing.T) {
+	url := testkit.MigratedDB(t).App
+	c := conn(t, url)
+	for id, age := range map[string]string{"old": "731 days", "new": "729 days"} {
+		if _, err := c.Exec(context.Background(), `INSERT INTO audit_events (id, action, metadata, created_at)
+			VALUES ($1, 'report.resolve', '{"erasure_reporter_id":"R"}', NOW() - $2::text::interval)`, id, age); err != nil {
+			t.Fatal(err)
+		}
+	}
+	waitServing(t, startApp(t, settings(testkit.FreePort(t), url)))
+
+	deadline := time.Now().Add(10 * time.Second)
+	for count(t, url, "audit_events WHERE id = 'old' AND metadata ? 'erasure_reporter_id'") != 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the reporter id is still in the event past its term")
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if count(t, url, "audit_events WHERE id = 'new' AND metadata ? 'erasure_reporter_id'") != 1 {
+		t.Error("the reporter id left an event inside its term")
 	}
 }
 

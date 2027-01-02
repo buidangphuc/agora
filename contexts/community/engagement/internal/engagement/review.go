@@ -246,7 +246,7 @@ func (s *ReviewService) moderate(ctx context.Context, adminID, reviewID, reasonC
 		Action:     action,
 		TargetType: auditx.TargetReview,
 		TargetID:   reviewID,
-		Metadata:   map[string]string{"reason": note, "reason_code": strings.ToLower(reasonCode), "listing_id": review.ListingID},
+		Metadata:   map[string]string{"reason": note, "reason_code": strings.ToLower(reasonCode), "listing_id": review.ListingID, "about_user_ids": review.UserID},
 	}, func(ctx context.Context) error { return change(ctx, note) })
 }
 

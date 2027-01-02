@@ -10,6 +10,7 @@ identity.events
 identity.events.ai.dlq
 identity.events.analytics-relay.dlq
 identity.events.analytics.dlq
+identity.events.audit.dlq
 identity.events.chat.dlq
 identity.events.dlq
 identity.events.engagement.dlq

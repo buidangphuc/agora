@@ -30,6 +30,10 @@ func (r *PostgresRepository) Erase(ctx context.Context, userID string) (int64, e
 			{"anonymise reviews", `UPDATE reviews SET user_id = $2, user_name = '', hide_reason = '' WHERE user_id = $1`},
 			{"anonymise questions", `UPDATE product_questions SET user_id = $2 WHERE user_id = $1`},
 			{"anonymise answers", `UPDATE product_answers SET user_id = $2 WHERE user_id = $1`},
+			{"empty dispute resolutions", `UPDATE disputes SET resolution = '' WHERE (claimant_id = $1 OR defendant_id = $1) AND resolution <> ''`},
+			{"empty report resolutions", `UPDATE reports SET resolution_note = '' WHERE target_type = '` + string(ReportTargetListing) + `' AND resolution_note <> ''
+				AND target_id IN (SELECT listing_id FROM listing_owners WHERE seller_id = $1 UNION SELECT listing_id FROM reviews WHERE seller_id = $1)`},
+			{"forget listing owner", `DELETE FROM listing_owners WHERE seller_id = $1`},
 			{"anonymise claimant disputes", `UPDATE disputes SET claimant_id = $2, reason = '', evidence_urls = '{}' WHERE claimant_id = $1`},
 			{"anonymise defendant disputes", `UPDATE disputes SET defendant_id = $2 WHERE defendant_id = $1`},
 			{"delete review replies", `DELETE FROM review_replies WHERE seller_id = $1`},

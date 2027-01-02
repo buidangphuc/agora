@@ -31,6 +31,7 @@ func TestInitialMigrationFilesAndDown(t *testing.T) {
 		"0003_codes_and_limits.down.sql", "0003_codes_and_limits.up.sql",
 		"0004_picture_uploads.down.sql", "0004_picture_uploads.up.sql",
 		"0005_picture_location.down.sql", "0005_picture_location.up.sql",
+		"0006_listing_owners.down.sql", "0006_listing_owners.up.sql",
 	}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}

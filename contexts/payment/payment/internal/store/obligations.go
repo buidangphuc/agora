@@ -46,6 +46,14 @@ func (r *PostgresWalletRepository) EraseAccount(ctx context.Context, userID stri
 		WHERE seller_id = $1 AND (account_number <> '' OR account_name <> '')`, userID); err != nil {
 		return fmt.Errorf("empty the bank details: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `UPDATE provider_refunds p SET note = '', note_erased = true
+		WHERE p.note <> '' AND (
+			EXISTS (SELECT 1 FROM provider_receipts r JOIN payment_attempts a ON a.id = r.attempt_id
+				WHERE r.provider = p.provider AND r.provider_txn_id = p.provider_txn_id AND a.buyer_id = $1)
+			OR EXISTS (SELECT 1 FROM unmatched_money m JOIN payment_transactions t ON t.id = m.transaction_id
+				WHERE m.id = p.unmatched_id AND t.buyer_id = $1))`, userID); err != nil {
+		return fmt.Errorf("empty the refund notes: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit erasure: %w", err)
 	}

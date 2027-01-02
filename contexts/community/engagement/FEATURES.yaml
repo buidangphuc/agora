@@ -2952,7 +2952,27 @@ features:
       - "Listing reports: Audit event carries the required fields"
     tags: [listing-reports, unit]
     status: not-testable
-    notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/rpc` `TestResolveReportAuditEventFields`"
+    notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/rpc` `TestResolveReportAuditEventFields`, `internal/engagement` `TestResolveReportAuditEventFields_Service`"
+
+  - id: erase-staff-notes.engagement-names-accounts
+    title: "Audit notes: Engagement decisions name their accounts"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: Engagement decisions name their accounts (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When staff hide a review, resolve a dispute and resolve a report"
+      - "Then each audit event names the accounts it is about"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/gates_test.go::TestGateWritesAuditBeforeStateChange"
+        - "contexts/community/engagement/internal/engagement/report_test.go::TestResolveReportAuditEventFields_Service"
+        - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeWritesAuditEvent"
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestUnhideReviewIsAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-audit-is-called-as-the-service-principal
     title: "Listing reports: Audit is called as the service principal"
@@ -7014,6 +7034,40 @@ features:
     status: not-testable
     notes: "engagement-side-integrity: VERIFIED BY engagement `internal/store` `TestEraseRollsBackOnFailure`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
+  - id: erase-staff-notes.engagement
+    title: "Staff notes: Disputes and reports"
+    persona: admin
+    priority: P1
+    summary: "Staff notes: Disputes and reports (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When an account that is claimant, defendant and seller of reported listings is erased"
+      - "Then those resolutions and notes are empty and all others are unchanged"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/erase_notes_pg_test.go::TestErasingAnAccountEmptiesTheStaffNotesAboutIt"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.engagement-taken-down
+    title: "Staff notes: A report about a taken-down listing"
+    persona: admin
+    priority: P1
+    summary: "Staff notes: A report about a taken-down listing (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a listing is taken down after it was reported, staff then resolve the report and the seller is erased"
+      - "Then the audit metadata names the seller and the resolution note is empty"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/engagement/report_takedown_pg_test.go::TestTheNoteOfATakenDownListingStaysTiedToItsSeller"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: engagement.qa.engagement-sdk-questions-page-forward-through-every-row
     title: "Engagement SDK: Questions page forward through every row"
     persona: buyer
@@ -7029,7 +7083,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/qa_test.go::TestPostgresQuestionsPageThroughEveryRow"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: engagement.qa.engagement-sdk-a-question-cursor-at-the-end-returns-an-empty-page
     title: "Engagement SDK: A question cursor at the end returns an empty page"

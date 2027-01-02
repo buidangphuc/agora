@@ -242,12 +242,13 @@ func (s *DisputeService) ResolveDispute(
 		TargetType: auditx.TargetDispute,
 		TargetID:   id,
 		Metadata: map[string]string{
-			"resolution":    existing.Resolution,
-			"order_id":      existing.OrderID,
-			"status":        strings.ToLower(string(status)),
-			"ruling":        rulingLabel(ruling),
-			"return_id":     existing.ReturnID,
-			"awarded_value": awarded,
+			"resolution":     existing.Resolution,
+			"order_id":       existing.OrderID,
+			"status":         strings.ToLower(string(status)),
+			"ruling":         rulingLabel(ruling),
+			"return_id":      existing.ReturnID,
+			"awarded_value":  awarded,
+			"about_user_ids": existing.ClaimantID + "," + existing.DefendantID,
 		},
 	}
 

@@ -63,6 +63,7 @@ type ReportRepository interface {
 	// reports with resolved_at < cutoff and returns how many it changed.
 	SweepClosedBefore(ctx context.Context, cutoff time.Time, batch int) (int64, error)
 	HasSellerListing(ctx context.Context, sellerID, listingID string) (bool, error)
+	SellersOfListing(ctx context.Context, listingID string) ([]string, error)
 }
 
 const reportCols = `id, target_type, target_id, reason_code, note, reporter_id, status,
@@ -236,6 +237,14 @@ func (p *PostgresReportRepository) HasSellerListing(ctx context.Context, sellerI
 	err := p.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM seller_listings WHERE seller_id=$1 AND listing_id=$2)`,
 		sellerID, listingID).Scan(&ok)
 	return ok, err
+}
+
+func (p *PostgresReportRepository) SellersOfListing(ctx context.Context, listingID string) ([]string, error) {
+	rows, err := p.pool.Query(ctx, `SELECT seller_id FROM listing_owners WHERE listing_id = $1`, listingID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 var _ ReportRepository = (*PostgresReportRepository)(nil)

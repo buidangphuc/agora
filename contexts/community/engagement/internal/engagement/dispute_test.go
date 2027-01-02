@@ -262,7 +262,7 @@ func TestResolveDisputeAuditBeforeUpdateAndEvent(t *testing.T) {
 	if ev.ActorID != "adm-1" || ev.Action != "dispute.resolve" || ev.TargetType != "dispute" || ev.TargetID != id {
 		t.Errorf("unexpected event %+v", ev)
 	}
-	want := map[string]string{"resolution": "refund buyer", "order_id": "o-1", "status": "resolved", "ruling": "buyer_favour", "return_id": "r-1", "awarded_value": "429000"}
+	want := map[string]string{"resolution": "refund buyer", "order_id": "o-1", "status": "resolved", "ruling": "buyer_favour", "return_id": "r-1", "awarded_value": "429000", "about_user_ids": "buyer-1,seller-1"}
 	if len(ev.Metadata) != len(want) {
 		t.Errorf("metadata = %v, want %v", ev.Metadata, want)
 	}
