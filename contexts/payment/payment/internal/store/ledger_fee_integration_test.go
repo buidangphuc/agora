@@ -88,6 +88,8 @@ func TestSubscriptionFeeConstraints(t *testing.T) {
 		}
 		if _, _, err := repo.ChargeFee(ctx, "seller-fee", 1, "sub-over"); !errors.Is(err, store.ErrInsufficientBalance) {
 			t.Fatalf("above the balance: %v", err)
+		} else {
+			wantFact(t, err, "balance", "0")
 		}
 		if got := ledgerBalance(t, pool, "seller-fee"); got != 0 {
 			t.Fatalf("balance %d, want 0", got)

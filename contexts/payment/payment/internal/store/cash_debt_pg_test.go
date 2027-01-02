@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -141,6 +142,7 @@ func TestAPendingPayoutMustCoverTheCashDebt(t *testing.T) {
 		if !errors.Is(err, store.ErrSellerBalanceShort) {
 			t.Fatalf("approve: %v, want ErrSellerBalanceShort", err)
 		}
+		wantFact(t, err, "balance", strconv.FormatInt(fundsOf(t, s, seller).Balance, 10))
 		if got, err := wallets.GetPayoutRequest(ctx, p.ID); err != nil || got.Status != store.PayoutStatusPending {
 			t.Fatalf("payout %+v, %v", got, err)
 		}

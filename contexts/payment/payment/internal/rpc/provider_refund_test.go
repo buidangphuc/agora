@@ -233,7 +233,7 @@ func TestPayingByHandNeedsABankReference(t *testing.T) {
 	if r, _ := st.attempts.GetProviderRefund(context.Background(), longRefundID); r.Status != store.ProviderRefundFailed || len(events) != 0 {
 		t.Fatalf("status %v after %d audit entries, want the refund untouched", r.Status, len(events))
 	}
-	reference := strings.Repeat("Đ", 64)
+	reference := strings.Repeat("A", 64)
 	if _, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{
 		Id: longRefundID, Resolution: paidByHand, Reason: byHandOther, Note: "bank transfer", BankReference: " " + reference + " ",
 	}); err != nil {

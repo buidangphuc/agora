@@ -99,6 +99,8 @@ func TestTheTablesRefuseAnotherSpellingOfTheAccountAndTheReference(t *testing.T)
 	wantCode(t, pool, "23514", "by hand without a reason", refund, "r0", "FT0", "", "")
 	wantCode(t, pool, "23514", "other without a note", refund, "r0", "FT0", "other", "")
 	mustExec(t, pool, refund, "r1", "FT1", "account_closed", "")
+	wantCode(t, pool, "23514", "a separator", refund, "r2", "FT-2", "other", "why")
+	wantCode(t, pool, "23514", "a lower case", refund, "r2", "ft2", "other", "why")
 	wantCode(t, pool, "23505", "a used reference", refund, "r2", "FT1", "other", "why")
 }
 
@@ -124,23 +126,29 @@ func TestTheMigrationCleansTheRowsFromBeforeTheChecks(t *testing.T) {
 	mustExec(t, pool, `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name) VALUES
 		('a', 's', 1, 'VCB', ' 0123-456 789 ', '  Đặng thị   Đào '),
 		('b', 's', 1, 'ZZZ', '12', 'x'),
+		('d', 's', 1, 'AGRIBANK', '0123456789', 'AN'),
+		('e', 's', 1, 'VCB', 'AB0123456789', 'AN'),
 		('c', 's', 1, 'VCB', '', '')`)
 	mustExec(t, pool, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at)
 		VALUES ('mock', 'txn', 'a', 100, now(), now())`)
 	mustExec(t, pool, `INSERT INTO provider_refunds (id, provider, provider_txn_id, amount, next_try_at, paid_by_hand, bank_reference, note, created_at) VALUES
 		('r1', 'mock', 'txn', 1, now(), true, 'ft 1', 'n', '2026-01-01Z'),
 		('r2', 'mock', 'txn', 1, now(), true, 'FT1', 'n', '2026-01-02Z'),
-		('r3', 'mock', 'txn', 1, now(), false, '', '', '2026-01-03Z')`)
+		('r3', 'mock', 'txn', 1, now(), false, '', '', '2026-01-03Z'),
+		('r4', 'mock', 'txn', 1, now(), true, 'ft-26.001', 'n', '2026-01-04Z'),
+		('r5', 'mock', 'txn', 1, now(), true, 'FT26/001', 'n', '2026-01-05Z'),
+		('r6', 'mock', 'txn', 1, now(), true, '--', 'n', '2026-01-06Z')`)
 	mustExec(t, pool, `INSERT INTO reconciliation_items (rule, subject_id, ours, theirs, first_seen, last_seen) VALUES ('gone_rule', 's', '', '', now(), now())`)
 	mustExec(t, pool, `INSERT INTO payment_account_status (user_id, status, changed_at) VALUES ('u', '4', now())`)
 	up := migrationSQL(t, "0015_causes_and_codes.up.sql")
 	mustExec(t, pool, up)
 	got := scalar[string](t, pool, `SELECT string_agg(concat_ws('|', id, bank_code, account_number, account_name), '; ' ORDER BY id) FROM payout_requests`)
-	if want := "a|VCB|0123456789|DANG THI DAO; b|VCB||; c|VCB||"; got != want {
+	if want := "a|VCB|0123456789|DANG THI DAO; b|VCB||; c|VCB||; d|VCB||; e|VCB||"; got != want {
 		t.Errorf("payouts = %q, want %q", got, want)
 	}
 	got = scalar[string](t, pool, `SELECT string_agg(concat_ws('|', id, bank_reference, by_hand_reason), '; ' ORDER BY id) FROM provider_refunds`)
-	if !strings.HasPrefix(got, "r1|FT1|other; r2|FT1-DUP2|other; r3|") {
+	if !strings.HasPrefix(got, "r1|FT1|other; r2|FT1DUP2|other; r3|") ||
+		!strings.HasSuffix(got, "r4|FT26001|other; r5|FT26001DUP2|other; r6|UNKNOWN|other") {
 		t.Errorf("refunds = %q", got)
 	}
 	if n := scalar[int](t, pool, `SELECT (SELECT count(*) FROM reconciliation_items) + (SELECT count(*) FROM payment_account_status)`); n != 0 {

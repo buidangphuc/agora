@@ -116,6 +116,17 @@ func TestAShortWalletSaysHowMuchThereIs(t *testing.T) {
 	}
 }
 
+func TestHeldMoneySaysWhatCanBeWithdrawn(t *testing.T) {
+	f := newQueueFixture(t)
+	f.credit(t, "seller-a", 500, true)
+	f.credit(t, "seller-a", 300, false)
+	_, err := f.h.RequestPayout(sellerCtx("seller-a"), bankReq("seller-a", 600))
+	wantRefusal(t, "above the withdrawable amount", err, codes.FailedPrecondition, "FUNDS_ON_HOLD")
+	if got := factsOf(err)["withdrawable"]; got != "500" {
+		t.Errorf("withdrawable = %q", got)
+	}
+}
+
 func TestARefundPaidByHandNamesItsCause(t *testing.T) {
 	admin := principalCtx("root", auth.TypeUser, staffperm.RefundView, staffperm.RefundDecide)
 	var events []auditx.Event
@@ -148,4 +159,26 @@ func TestARefundPaidByHandNamesItsCause(t *testing.T) {
 	again.Id, again.BankReference = "second", "F T1"
 	_, err = h.ResolveProviderRefund(admin, again)
 	wantRefusal(t, "a used reference", err, codes.AlreadyExists, "BANK_REFERENCE_TAKEN")
+}
+
+func TestAPayoutWithAnEmptiedAccountCanOnlyBeRejected(t *testing.T) {
+	f := newQueueFixture(t)
+	f.credit(t, "seller-a", 500, true)
+	emptied, err := f.st.wallets.RequestPayoutTx(context.Background(), store.PayoutRequest{
+		SellerID: "seller-a", Amount: 10, BankCode: "VCB", IdempotencyKey: nextPayoutKey(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := f.search(t, &paymentv1.ListPayoutsRequest{Status: pendingStatus})
+	if len(rows) != 1 || rows[0].GetCanApprove() {
+		t.Fatalf("queue = %v", rows)
+	}
+	_, err = f.resolve(emptied.ID, approved)
+	wantRefusal(t, "approve an empty account", err, codes.FailedPrecondition, "PAYOUT_ACCOUNT_ERASED")
+	_, err = f.h.RequestPayout(sellerCtx("seller-a"), &paymentv1.RequestPayoutRequest{
+		SellerId: "seller-a", Amount: 10, IdempotencyKey: nextPayoutKey(), AccountOfPayoutId: emptied.ID,
+	})
+	wantRefusal(t, "name an empty account", err, codes.FailedPrecondition, "PAYOUT_ACCOUNT_ERASED")
+	f.must(t, emptied.ID, rejected)
 }

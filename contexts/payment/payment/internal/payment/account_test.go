@@ -46,6 +46,14 @@ func TestABankReferenceHasOneSpelling(t *testing.T) {
 	if got, err := payment.BankReference(" ft 26\t001 "); err != nil || got != "FT26001" {
 		t.Errorf("BankReference = %q, %v, want FT26001", got, err)
 	}
+	if got, err := payment.BankReference("ft-26.001/a_#"); err != nil || got != "FT26001A" {
+		t.Errorf("BankReference = %q, %v, want FT26001A", got, err)
+	}
+	for _, in := range []string{"---", "Đ1", "FT１"} {
+		if got, err := payment.BankReference(in); err == nil {
+			t.Errorf("BankReference(%q) = %q, want a refusal", in, got)
+		}
+	}
 }
 
 func TestTheLimitsOfTheFormsAreTheLimitsOfTheService(t *testing.T) {
