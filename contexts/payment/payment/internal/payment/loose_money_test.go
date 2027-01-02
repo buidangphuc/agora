@@ -146,7 +146,7 @@ func TestTheWaysOutOfAStuckReturnAreTold(t *testing.T) {
 			r.sweepRefunds(9)
 			r.wantTold(at(1, onItsWay), at(2, stuck), at(3, onItsWay))
 			r.sweepRefunds(1)
-			if _, err := r.svc.RecordRefundPaidByHand(ctx, id, "bank transfer", "FT123", "fp"); err != nil {
+			if _, err := r.svc.RecordRefundPaidByHand(ctx, id, "bank transfer", "FT123", paymentv1.RefundByHandReason_REFUND_BY_HAND_REASON_OTHER, "fp"); err != nil {
 				t.Fatal(err)
 			}
 			r.wantTold(at(1, onItsWay), at(2, stuck), at(3, onItsWay), at(4, stuck), at(5, byHand))
@@ -158,7 +158,7 @@ func TestTheWaysOutOfAStuckReturnAreTold(t *testing.T) {
 			id, at := start(t, r, &sent, &asked)
 			r.sweepRefunds(10)
 			asked = payment.RefundPending
-			if _, err := r.svc.RecordRefundPaidByHand(ctx, id, "bank transfer", "FT123", "fp"); !errors.Is(err, payment.ErrRefundAlreadyPaid) {
+			if _, err := r.svc.RecordRefundPaidByHand(ctx, id, "bank transfer", "FT123", paymentv1.RefundByHandReason_REFUND_BY_HAND_REASON_OTHER, "fp"); !errors.Is(err, payment.ErrRefundAlreadyPaid) {
 				t.Fatalf("got %v, want ErrRefundAlreadyPaid", err)
 			}
 			asked = payment.RefundPaid

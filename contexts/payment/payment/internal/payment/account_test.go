@@ -11,11 +11,11 @@ import (
 
 func TestAnAccountHolderNameHasOneSpelling(t *testing.T) {
 	for in, want := range map[string]string{
-		"Nguyễn Văn  An":          "NGUYEN VAN AN",
-		"  đặng thị Đào\t":        "DANG THI DAO",
-		"NGUYEN VAN AN":           "NGUYEN VAN AN",
-		strings.Repeat("a", 128):  strings.Repeat("A", 128),
-		"Nguye\u0302\u0303n":      "NGUYEN",
+		"Nguyễn Văn  An":         "NGUYEN VAN AN",
+		"  đặng thị Đào\t":       "DANG THI DAO",
+		"NGUYEN VAN AN":          "NGUYEN VAN AN",
+		strings.Repeat("a", 128): strings.Repeat("A", 128),
+		"Nguye\u0302\u0303n":     "NGUYEN",
 		"CONG TY TNHH A&B (VN).": "CONG TY TNHH A&B (VN).",
 	} {
 		if got, err := payment.AccountName(in); err != nil || got != want {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"math"
 	"strconv"
-	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -15,6 +14,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -49,21 +49,23 @@ func (h *Handler) ResolveProviderRefund(ctx context.Context, req *paymentv1.Reso
 		return nil, status.Error(codes.InvalidArgument, "id is required")
 	}
 	var decide func(ctx context.Context, id, note, adminFP string) (store.ProviderRefund, error)
-	byHand := false
+	byHand := req.GetResolution() == paymentv1.ProviderRefundResolution_PROVIDER_REFUND_RESOLUTION_PAID_BY_HAND
 	switch req.GetResolution() {
 	case paymentv1.ProviderRefundResolution_PROVIDER_REFUND_RESOLUTION_RETRY:
+		if req.GetReason() != paymentv1.RefundByHandReason_REFUND_BY_HAND_REASON_UNSPECIFIED {
+			return nil, status.Error(codes.InvalidArgument, "reason belongs to PAID_BY_HAND")
+		}
 		decide = h.svc.RetryProviderRefund
 	case paymentv1.ProviderRefundResolution_PROVIDER_REFUND_RESOLUTION_PAID_BY_HAND:
-		if strings.TrimSpace(req.GetNote()) == "" {
-			return nil, status.Error(codes.InvalidArgument, "note is required to record a payment by hand")
+		if err := payment.CheckByHand(req.GetReason(), req.GetNote()); err != nil {
+			return nil, h.fail(ctx, err)
 		}
 		reference, err := payment.BankReference(req.GetBankReference())
 		if err != nil {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
-		byHand = true
 		decide = func(ctx context.Context, id, note, adminFP string) (store.ProviderRefund, error) {
-			return h.svc.RecordRefundPaidByHand(ctx, id, note, reference, adminFP)
+			return h.svc.RecordRefundPaidByHand(ctx, id, note, reference, req.GetReason(), adminFP)
 		}
 	default:
 		return nil, status.Error(codes.InvalidArgument, "resolution must be RETRY or PAID_BY_HAND")
@@ -87,6 +89,7 @@ func (h *Handler) ResolveProviderRefund(ctx context.Context, req *paymentv1.Reso
 	}
 	if byHand {
 		ev.Metadata["has_bank_reference"] = "true"
+		ev.Metadata["reason"] = enumtext.Of(req.GetReason())
 	}
 	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
 		var derr error
@@ -112,7 +115,7 @@ func toWireProviderRefund(r store.ProviderRefund) *paymentv1.ProviderRefund {
 	return &paymentv1.ProviderRefund{
 		Id: r.ID, Provider: r.Provider, ProviderTxnId: r.ProviderTxnID, Amount: r.Amount,
 		Status: r.Status, OrderId: r.OrderID, UnmatchedReason: r.UnmatchedReason,
-		Tries: int32(max(0, min(r.Tries, math.MaxInt32))), LastError: payment.RefundError(r.LastErrorCode), PaidByHand: r.PaidByHand, Note: r.Note, BankReference: r.BankReference,
+		Tries: int32(max(0, min(r.Tries, math.MaxInt32))), LastError: payment.RefundError(r.LastErrorCode), PaidByHand: r.PaidByHand, Note: r.Note, BankReference: r.BankReference, ByHandReason: r.ByHandReason,
 		CreatedAt: timestamppb.New(r.CreatedAt),
 	}
 }

@@ -29,16 +29,36 @@ func (h *Handler) RequestPayout(ctx context.Context, req *paymentv1.RequestPayou
 	if !payment.ValidPayoutKey(req.GetIdempotencyKey()) {
 		return nil, status.Error(codes.InvalidArgument, payment.ErrInvalidPayoutKey.Error())
 	}
-	if req.GetBankCode() == "" || req.GetAccountNumber() == "" || req.GetAccountName() == "" {
-		return nil, status.Error(codes.InvalidArgument, "bank_code, account_number, and account_name are required")
-	}
-	if !payment.KnownBank(req.GetBankCode()) {
-		return nil, h.fail(ctx, payment.ErrUnknownBank)
+	bankCode, accountNumber, accountName, from := req.GetBankCode(), req.GetAccountNumber(), req.GetAccountName(), req.GetAccountOfPayoutId()
+	if from != "" {
+		if bankCode != "" || accountNumber != "" || accountName != "" {
+			return nil, status.Error(codes.InvalidArgument, "account_of_payout_id takes the place of bank_code, account_number and account_name")
+		}
+	} else {
+		if bankCode == "" || accountNumber == "" || accountName == "" {
+			return nil, status.Error(codes.InvalidArgument, "bank_code, account_number, and account_name are required")
+		}
+		if !payment.KnownBank(bankCode) {
+			return nil, h.fail(ctx, payment.ErrUnknownBank)
+		}
+		if _, err := payment.AccountNumber(accountNumber); err != nil {
+			return nil, h.fail(ctx, err)
+		}
+		if _, err := payment.AccountName(accountName); err != nil {
+			return nil, h.fail(ctx, err)
+		}
 	}
 	if err := h.payout.Require(ctx, sellerID); err != nil {
 		return nil, err
 	}
-	payout, err := h.svc.RequestPayout(ctx, sellerID, req.GetAmount(), req.GetBankCode(), req.GetAccountNumber(), req.GetAccountName(), req.GetIdempotencyKey())
+	if from != "" {
+		source, err := h.svc.PayoutOfSeller(ctx, sellerID, from)
+		if err != nil {
+			return nil, h.fail(ctx, err)
+		}
+		bankCode, accountNumber, accountName = source.BankCode, source.AccountNumber, source.AccountName
+	}
+	payout, err := h.svc.RequestPayout(ctx, sellerID, req.GetAmount(), bankCode, accountNumber, accountName, req.GetIdempotencyKey())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

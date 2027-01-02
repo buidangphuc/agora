@@ -147,7 +147,7 @@ func TestThePayoutReadsUseTheirIndexes(t *testing.T) {
 	owner := openPool(t, db.Owner)
 	mustExec(t, owner, `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status,
 			transfer_code, approved_at, paid_at, reject_reason, unclaimed, created_at, updated_at)
-		SELECT 'p' || n, 's' || n % 100, 1, 'VCB', '1', 'A', CASE n % 1000 WHEN 0 THEN 1 WHEN 1 THEN 4 ELSE 3 END,
+		SELECT 'p' || n, 's' || n % 100, 1, 'VCB', '100001', 'A', CASE n % 1000 WHEN 0 THEN 1 WHEN 1 THEN 4 ELSE 3 END,
 			CASE WHEN n % 1000 > 1 THEN 'AGR' || lpad(n::text, 12, '0') ELSE '' END,
 			CASE WHEN n % 1000 > 1 THEN now() END, CASE WHEN n % 1000 > 1 THEN now() END,
 			CASE WHEN n % 1000 = 1 THEN 'other' ELSE '' END, n % 1000 = 1, now() - interval '30 days',

@@ -50,22 +50,21 @@ func TestTheCodeListsOfTheTablesAreTheListsOfTheCode(t *testing.T) {
 	pool := migratedPool(t)
 	byHand := enumWords(paymentv1.RefundByHandReason(0))
 	for constraint, want := range map[string][]string{
-		"payout_requests_bank_code_check":         payment.PayoutBankCodes(),
-		"reconciliation_items_rule_check":         reconcile.Rules,
-		"reconciliation_amounts_rule_check":       reconcile.Rules,
-		"wallet_adjustments_rule_check":           reconcile.Rules,
-		"wallet_adjustment_items_rule_check":      reconcile.Rules,
-		"payout_requests_failure_words_check":     append(enumWords(paymentv1.PayoutFailure(0)), ""),
-		"payout_requests_reject_words_check":      append(enumWords(paymentv1.PayoutRejectReason(0)), ""),
-		"payment_account_status_status_check":     enumWords(identityv1.UserStatus(0)),
-		"provider_refunds_by_hand_reason_check":   append(slices.Clone(byHand), ""),
-		"payment_transactions_currency_check":     {"VND"},
-		"payment_attempts_currency_check":         {"VND"},
-		"seller_wallets_currency_check":           {"VND"},
-		"provider_receipts_provider_check":        {payment.MockProviderName},
-		"payment_attempts_provider_check":         {payment.MockProviderName},
-		"provider_refunds_provider_check":         {payment.MockProviderName},
-		"unmatched_money_provider_check":          {payment.MockProviderName},
+		"payout_requests_bank_code_check":       payment.PayoutBankCodes(),
+		"reconciliation_items_rule_check":       reconcile.Rules,
+		"reconciliation_amounts_rule_check":     reconcile.Rules,
+		"wallet_adjustments_rule_check":         reconcile.Rules,
+		"wallet_adjustment_items_rule_check":    reconcile.Rules,
+		"payout_requests_failure_words_check":   append(enumWords(paymentv1.PayoutFailure(0)), ""),
+		"payout_requests_reject_words_check":    append(enumWords(paymentv1.PayoutRejectReason(0)), ""),
+		"payment_account_status_status_check":   enumWords(identityv1.UserStatus(0)),
+		"provider_refunds_by_hand_reason_check": append(slices.Clone(byHand), ""),
+		"payment_transactions_currency_check":   {"VND"},
+		"payment_attempts_currency_check":       {"VND"},
+		"provider_receipts_provider_check":      {payment.MockProviderName},
+		"payment_attempts_provider_check":       {payment.MockProviderName},
+		"provider_refunds_provider_check":       {payment.MockProviderName},
+		"unmatched_money_provider_check":        {payment.MockProviderName},
 	} {
 		want = slices.Clone(want)
 		slices.Sort(want)

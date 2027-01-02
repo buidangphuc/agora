@@ -202,7 +202,7 @@ func TestTheStateOfTheSellerNeverRefusesAnUndo(t *testing.T) {
 				return err
 			}
 			_, err := r.wallet.RequestPayoutTx(ctx, store.PayoutRequest{
-				SellerID: "s1", Amount: 456650, BankCode: "VCB", AccountNumber: "1", AccountName: "A", IdempotencyKey: "k",
+				SellerID: "s1", Amount: 456650, BankCode: "VCB", AccountNumber: "100001", AccountName: "A", IdempotencyKey: "k",
 			})
 			return err
 		}, -88135},

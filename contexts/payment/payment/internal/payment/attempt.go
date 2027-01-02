@@ -59,7 +59,7 @@ func (s *Service) StartPayment(ctx context.Context, orderIDs []string, callerID 
 		}
 		if due := o.GetPaymentDueAt(); due != nil {
 			if !now.Before(due.AsTime()) {
-				return StartedPayment{}, ErrPaymentDeadline
+				return StartedPayment{}, &store.Refused{Cause: ErrPaymentDeadline, Facts: map[string]string{"payment_due_at": due.AsTime().UTC().Format(time.RFC3339)}}
 			}
 			if due.AsTime().Before(expiresAt) {
 				expiresAt = due.AsTime()

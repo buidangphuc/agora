@@ -334,6 +334,7 @@ func TestTrustLegal_PayoutRequestFieldsAreUnchanged(t *testing.T) {
 	tcShape(t, fd, "RequestPayoutRequest", map[string]string{
 		"seller_id": "1 string", "amount": "2 int64", "bank_code": "3 string",
 		"account_number": "4 string", "account_name": "5 string", "idempotency_key": "6 string",
+		"account_of_payout_id": "7 string",
 	})
 }
 

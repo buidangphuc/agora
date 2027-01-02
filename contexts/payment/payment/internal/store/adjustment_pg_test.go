@@ -278,7 +278,7 @@ type payoutRequester interface {
 func askPayout(t *testing.T, wallet payoutRequester, sellerID string, amount int64) string {
 	t.Helper()
 	p, err := wallet.RequestPayoutTx(context.Background(), store.PayoutRequest{
-		ID: uuid.NewString(), SellerID: sellerID, Amount: amount, BankCode: "VCB", AccountNumber: "1", AccountName: "A",
+		ID: uuid.NewString(), SellerID: sellerID, Amount: amount, BankCode: "VCB", AccountNumber: "100001", AccountName: "A",
 		Status: store.PayoutStatusPending, CreatedAt: time.Now(), IdempotencyKey: uuid.NewString(),
 	})
 	if err != nil {

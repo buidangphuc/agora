@@ -383,7 +383,7 @@ func TestNoTextNamesASeller(t *testing.T) {
 	r.exec(`INSERT INTO ledger_batches (batch_id, kind, seller_id, reference_id) VALUES ('fee:subscription:empty', 'fee', $1, 'empty')`,
 		prefix+"empty")
 	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
-		VALUES ('asked', $1, 10, 'VCB', '1', 'A', $2)`, prefix+"payout", int32(store.PayoutStatusPending))
+		VALUES ('asked', $1, 10, 'VCB', '100001', 'A', $2)`, prefix+"payout", int32(store.PayoutStatusPending))
 	r.write(books.CorrectionBatch(books.KindAdjustment, "norow", prefix+"norow", "", 10), true)
 	r.write(books.PayoutBatch("debt", prefix+"debt", 10), true)
 	r.exec(`INSERT INTO erased_accounts (user_id) VALUES ($1)`, prefix+"norow")
@@ -687,7 +687,7 @@ func TestEachRuleProposesItsAmount(t *testing.T) {
 	r.shift(compensation, books.Seller, books.Compensation, 500)
 	r.oneDongLeft("one", "one")
 	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, transfer_code, approved_at)
-		VALUES ('short', 'short', 200000, 'VCB', '1', 'A', $1, 'AGR000000000002', now())`, int32(store.PayoutStatusProcessing))
+		VALUES ('short', 'short', 200000, 'VCB', '100001', 'A', $1, 'AGR000000000002', now())`, int32(store.PayoutStatusProcessing))
 	r.write(books.PayoutBatch("short", "short", 180000), true)
 	r.sell("swapped", "swapped", amounts{items: 1000, voucher: 100, voucherGoods: 100, xu: 400, money: 500})
 	r.shift("sale:swapped", books.XuCost, books.VoucherCost, 300)
@@ -707,7 +707,7 @@ func TestEachRuleProposesItsAmount(t *testing.T) {
 func (r *walletRig) sentPayout(id string, debit int64) {
 	r.t.Helper()
 	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, transfer_code, approved_at)
-		VALUES ($1::text, $1::text, 200000, 'VCB', '1', 'A', $2, 'AGR' || upper(left(md5($1::text), 12)), now())`, id, int32(store.PayoutStatusProcessing))
+		VALUES ($1::text, $1::text, 200000, 'VCB', '100001', 'A', $2, 'AGR' || upper(left(md5($1::text), 12)), now())`, id, int32(store.PayoutStatusProcessing))
 	r.write(books.PayoutBatch(id, id, debit), true)
 }
 
