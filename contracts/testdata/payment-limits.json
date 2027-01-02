@@ -1,0 +1,7 @@
+{
+  "accountNumberMinDigits": 6,
+  "accountNumberMaxDigits": 19,
+  "accountNameMaxLength": 128,
+  "bankReferenceMaxLength": 64,
+  "refundNoteMaxLength": 200
+}
