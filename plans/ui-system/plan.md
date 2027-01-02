@@ -235,4 +235,16 @@ R2 without LEGAL was merged on 2027-01-02. R3 runs in two parts: first WORDS, BU
 - **SELLER-FORMS**: the featured limit comes from the plan entitlement or from `limit` of `PLAN_FEATURED_LIMIT`; it is not in `FIELD_LIMITS`. Typed limits in the forms are replaced by `FIELD_LIMITS`. Quick actions of the overview link to the product list; unused icons of `features/seller/nav.tsx` go.
 - **ADMIN-LISTS**: the description of `/admin/cockpit` says goods value, not revenue. In the shipping app: the clear link and the chosen state stay visible in the scrolling filter row on a phone, the sign-in on a parcel page keeps `from`, and the back link of a parcel opened on the incidents page goes back there.
 - **CHECKS**: `apps/shipping` `OverviewView` imports `next/link` directly. `features/order/OrderStatusBadge.tsx` of seller is used by no screen.
-- **PR text**: pictures of a hidden review stay readable at an address already given out (owner decision); first-party statistics run without consent as before, while the new sentence of the cookie box speaks of cookies only (legal owner); dev sets no address for the engineer tools; the unused `contexts/shop/shop/internal/textcheck` waits for a deletion by hand.
+- **PR text**: first-party statistics run without consent as before, while the new sentence of the cookie box speaks of cookies only (legal owner); dev sets no address for the engineer tools; the unused `contexts/shop/shop/internal/textcheck` waits for a deletion by hand.
+
+### 5.9 Pictures of a hidden review
+
+Owner decision of 2027-01-02: hiding a review moves its pictures to a private bucket. Package **HIDE-PICTURES** extends the open change `buyer-picture-uploads`, whose non-goal and threat row about this go.
+
+1. A third bucket, private and encrypted as `dispute-evidence` is, in compose, in the charts and values of every environment and in the settings of engagement. The store client gets a server-side copy between two buckets of the service; the copy source is a signed header.
+2. The database decides, the store follows. A review keeps in a column where its pictures are; where they should be follows from `hidden_at`. Hiding and showing commit first and then move the pictures at once. A move that fails does not undo the decision of staff: a periodic job finds the reviews whose two values differ (partial index), moves them and can be repeated at every step. One lock per review, so that hide, show and the job do not cross.
+3. Hide: copy to the private bucket, delete the public object, then write the column. Show again: copy to the public bucket, write the column, then delete the private object. No step loses the only copy.
+4. An upload address lives 10 minutes and writes only while the key is free, so the owner could fill the public key again after a hide. The sweep of an expired grant deletes the public object when the pictures of that review are private.
+5. `ListReviews` gives no link for pictures that are not public yet. `ListHiddenReviews`, which only staff may call, gives signed links of 5 minutes for private pictures. No signed link goes into a log.
+6. Check what else keeps a copy of a public picture (image optimiser of the buyer app, cache headers of the store, a search document, an event) and bound or name it.
+7. The sweep and the erasure of an account know the third bucket.
