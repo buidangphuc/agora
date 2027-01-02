@@ -6228,6 +6228,109 @@ features:
     status: automated
     covered_by: "frontend/ui_checkout_flow.feature::Mobile summary bar and drawer"
 
+  - id: ui-frames.floating-layers-follow-one-scale
+    title: "An overlay lies over a bar and a toast over an overlay"
+    persona: guest
+    priority: P2
+    summary: "An overlay lies over a bar and a toast over an overlay (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the classes of the layers are compiled"
+      - "Then each layer is higher than the one before it and dialog, drawer and toast use theirs"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/tokens/src/tokens.test.mjs::orders the floating layers from content to toast"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.bottom-bar-publishes-its-height
+    title: "The height of the bar is published"
+    persona: guest
+    priority: P2
+    summary: "The height of the bar is published (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a bar of 96 px is drawn with a reason and later removed"
+      - "Then the root holds its height while it is drawn and the reason stands before the action"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::publishes its height on the root while it is drawn"
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::shows the reason before the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.bottom-bar-shows-its-reason
+    title: "The reason stands above the action"
+    persona: guest
+    priority: P2
+    summary: "The reason stands above the action (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a bar has a reason and a disabled action"
+      - "Then the reason is shown before the action as a status"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::shows the reason before the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.failed-read-offers-a-retry
+    title: "A failed read offers a retry"
+    persona: buyer
+    priority: P2
+    summary: "A failed read offers a retry (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a read fails with a request id"
+      - "Then the words, the id and a retry are shown, and the retry runs the read again"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ErrorState.test.tsx::shows the words, the request id and a retry"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.undo-card-speaks-to-its-reader
+    title: "Staff read their own badge"
+    persona: buyer
+    priority: P2
+    summary: "Staff read their own badge (change ui-frames)"
+    entry_route: /
+    services: [buyer, admin]
+    acceptance:
+      - "When the same undo is drawn for a buyer and for staff"
+      - "Then the badge of staff agrees with the sentence for staff and both show the time of the state"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/UndoCard.test.tsx::the badge follows the reader and the state has its time"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.catalogue-lists-the-adapters
+    title: "A facade is found by its name"
+    persona: guest
+    priority: P2
+    summary: "A facade is found by its name (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the catalogue is generated"
+      - "Then it holds the adapters with their props"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/catalog.test.mjs::lists the adapters with their props"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
   - id: uicc.button-is-disabled-while-pending
     title: "Button is disabled while pending"
     persona: buyer

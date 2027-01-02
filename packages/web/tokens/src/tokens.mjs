@@ -86,7 +86,17 @@ export const primitives = {
     ],
   },
   breakpoint: { sm: 640, md: 768, lg: 1024 },
+  layer: {
+    content: 0,
+    sticky: 30,
+    bar: 40,
+    floating: 45,
+    notice: 50,
+    overlay: 60,
+    toast: 70,
+  },
   touchTarget: 44,
+  sidebar: 256,
 };
 
 export const shadow = {
@@ -229,9 +239,9 @@ export const components = {
     mixed: "bg-action-primary",
   },
   dialog: {
-    overlay: "fixed inset-0 z-50 bg-surface-overlay",
+    overlay: "fixed inset-0 z-overlay bg-surface-overlay",
     content:
-      "fixed inset-4 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-auto flex-col overflow-hidden rounded-2xl bg-surface-card text-text-primary border border-border-subtle p-0 shadow-pop",
+      "fixed inset-4 z-overlay m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-auto flex-col overflow-hidden rounded-2xl bg-surface-card text-text-primary border border-border-subtle p-0 shadow-pop",
     size: {
       sm: "max-w-md",
       md: "max-w-lg",
@@ -251,8 +261,9 @@ export const components = {
   },
   toast: {
     viewport: {
-      top: "fixed top-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4",
-      bottom: "fixed bottom-4 right-4 flex w-full max-w-lg flex-col gap-2",
+      top: "fixed top-4 right-4 z-toast flex w-full max-w-sm flex-col gap-2 px-4",
+      bottom:
+        "fixed bottom-4 right-4 z-toast flex w-full max-w-lg flex-col gap-2",
     },
     root: "flex items-start justify-between gap-3 rounded-2xl border bg-surface-card text-text-primary p-4 shadow-pop",
     tone: {
@@ -306,6 +317,18 @@ export const components = {
     },
     skeleton: "block h-4 w-full animate-pulse rounded-lg bg-surface-muted",
     error: "flex flex-col items-start gap-3 text-sm text-text-danger",
+    stack: {
+      root: "max-md:block",
+      message: "max-md:block",
+      head: "max-md:sr-only",
+      body: "max-md:block",
+      row: "max-md:flex max-md:flex-col max-md:border-b max-md:border-border-strong max-md:py-2",
+      cell: "max-md:flex max-md:justify-between max-md:gap-3 max-md:border-b-0 max-md:py-1",
+      action:
+        "max-md:order-last max-md:flex max-md:flex-col max-md:w-full max-md:border-b-0 max-md:py-2",
+      label: "font-semibold text-sm text-text-secondary md:hidden",
+      value: "min-w-0 break-words max-md:text-right",
+    },
   },
   skeleton: {
     block: "animate-pulse bg-surface-muted",
@@ -549,9 +572,9 @@ export const components = {
     initials: "font-semibold text-text-secondary",
   },
   drawer: {
-    overlay: "fixed inset-0 z-50 bg-surface-overlay",
+    overlay: "fixed inset-0 z-overlay bg-surface-overlay",
     content:
-      "fixed inset-y-0 z-50 flex h-full w-full flex-col border-border-subtle bg-surface-card text-text-primary shadow-pop",
+      "fixed inset-y-0 z-overlay flex h-full w-full flex-col border-border-subtle bg-surface-card text-text-primary shadow-pop",
     placement: { left: "left-0 border-r", right: "right-0 border-l" },
     size: { sm: "max-w-xs", md: "max-w-md", lg: "max-w-xl" },
     header:
@@ -564,6 +587,69 @@ export const components = {
     body: "flex-1 overflow-y-auto px-5 py-4",
     footer:
       "flex items-center justify-end gap-2 border-t border-border-subtle bg-surface-muted px-5 py-3",
+  },
+  bottomBar: {
+    spacer: "h-bottom-bar lg:hidden",
+    root: "fixed inset-x-0 bottom-0 z-bar border-t border-border-subtle bg-surface-card text-text-primary shadow-pop pb-safe lg:hidden",
+    inner: "flex flex-col gap-2 px-4 py-3",
+    reason: "block text-sm text-text-secondary",
+    row: "flex items-center gap-3",
+    summary: "min-w-0 flex-1",
+    action: "flex shrink-0 flex-col",
+    actionFull: "flex flex-1 flex-col",
+  },
+  workNav: {
+    phoneBar:
+      "sticky top-0 z-sticky flex items-center gap-3 border-b border-border-subtle bg-surface-card px-4 py-2 md:hidden print:hidden",
+    side: "hidden shrink-0 flex-col gap-4 border-r border-border-subtle bg-surface-card p-3 md:flex print:hidden",
+    wide: "w-sidebar",
+    narrow: "w-20",
+    head: "flex items-center justify-between gap-2",
+    title: "text-base font-semibold text-text-primary",
+    button:
+      "inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-focus-ring",
+    nav: "space-y-4",
+    groupName: "px-3 py-1 text-xs font-semibold text-text-secondary",
+    list: "space-y-1",
+    item: "flex min-h-touch items-center rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-focus-ring",
+    itemOpen: "gap-3 px-3",
+    itemFolded: "relative justify-center",
+    active: "bg-surface-muted font-semibold text-text-primary",
+    inactive:
+      "font-medium text-text-secondary hover:bg-surface-muted hover:text-text-primary",
+    label: "min-w-0 flex-1",
+    hidden: "sr-only",
+    count:
+      "rounded-full bg-action-primary text-xs font-semibold text-text-inverse",
+    countOpen: "px-2",
+    countFolded: "absolute right-0 top-0 px-1",
+    footer: "mt-auto",
+  },
+  pageHeader: {
+    root: "space-y-2",
+    back: "inline-flex min-h-touch items-center gap-1 rounded-lg text-sm font-semibold text-text-link hover:text-text-link-hover focus-visible:ring-2 focus-visible:ring-focus-ring",
+    row: "flex flex-wrap items-start justify-between gap-3",
+    text: "min-w-0 space-y-1",
+    title: {
+      work: "text-2xl font-bold text-text-primary",
+      buyer: "text-2xl lg:text-3xl font-bold text-text-primary",
+    },
+    description: "text-sm text-text-secondary",
+    actions: "flex flex-wrap items-center gap-3",
+  },
+  filterBar: {
+    root: "flex flex-wrap items-center gap-2",
+    item: "inline-flex min-h-touch items-center rounded-full border px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-focus-ring",
+    chosen: "border-action-primary bg-action-primary text-text-inverse",
+    other:
+      "border-border-strong bg-surface-card text-text-primary hover:bg-surface-muted",
+    clear:
+      "inline-flex min-h-touch items-center rounded-lg px-3 text-sm font-semibold text-text-link underline underline-offset-4 hover:text-text-link-hover focus-visible:ring-2 focus-visible:ring-focus-ring",
+  },
+  icon: {
+    sm: "size-4 shrink-0",
+    md: "size-5 shrink-0",
+    lg: "size-6 shrink-0",
   },
   card: {
     base: "overflow-hidden rounded-2xl bg-surface-card border border-border-subtle text-text-primary shadow-card transition duration-200",

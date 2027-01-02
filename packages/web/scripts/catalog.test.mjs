@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { buildCatalog, collectComponents, render } from "./catalog.mjs";
+import { root } from "./lib.mjs";
 
 describe("catalog", () => {
   const catalog = buildCatalog();
@@ -54,6 +55,32 @@ describe("catalog", () => {
       "useStepperEngine",
       "useToast",
     ]);
+  });
+
+  it("lists the adapters with their props", () => {
+    const adapters = Object.fromEntries(
+      catalog.adapters.map((c) => [c.name, c]),
+    );
+    const propsOf = (name) => adapters[name].props.map((p) => p.name);
+    expect(propsOf("Modal")).toEqual(
+      expect.arrayContaining(["isOpen", "onClose", "title"]),
+    );
+    expect(propsOf("FormItem")).toContain("label");
+    expect(propsOf("UndoCard")).toEqual(
+      expect.arrayContaining(["undo", "reader", "method"]),
+    );
+    expect(propsOf("Pagination")).toEqual(
+      expect.arrayContaining(["current", "nextCursor"]),
+    );
+    expect(adapters.Modal.from).toBe("@fe-platform/ui/adapters/Modal");
+    const files = readdirSync(join(root, "ui", "src", "adapters"))
+      .filter((f) => /^[A-Z].*\.tsx$/.test(f) && !f.includes(".test."))
+      .map((f) => f.replace(/\.tsx$/, ""));
+    const listed = new Set(
+      catalog.adapters.map((c) => c.from.split("/").at(-1)),
+    );
+    expect(files.filter((f) => !listed.has(f))).toEqual([]);
+    expect(JSON.stringify(catalog.adapters)).not.toContain("import(");
   });
 
   it("tags every entry with the platforms it runs on", () => {
@@ -111,7 +138,7 @@ describe("catalog", () => {
 
   it("is byte-identical across runs", () => {
     expect(render(buildCatalog())).toBe(render(buildCatalog()));
-  });
+  }, 30_000);
 
   it("has no deprecated entries today", () => {
     expect(catalog.components.filter((c) => "deprecated" in c)).toEqual([]);

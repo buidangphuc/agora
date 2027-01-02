@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./adapters/cursorStack": "./src/adapters/cursorStack.ts",
     "./adapters/focus": "./src/adapters/focus.ts",
+    "./adapters/workNavState": "./src/adapters/workNavState.ts",
     "./adapters/*": "./src/adapters/*.tsx",
     "./testing/axe": "./src/testing/axe.ts"
   },

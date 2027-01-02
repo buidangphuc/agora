@@ -82,7 +82,17 @@ export namespace primitives {
         let md: number;
         let lg: number;
     }
+    namespace layer {
+        let content: number;
+        let sticky: number;
+        let bar: number;
+        let floating: number;
+        let notice: number;
+        let overlay: number;
+        let toast: number;
+    }
     let touchTarget: number;
+    let sidebar: number;
 }
 export namespace shadow {
     namespace light {
@@ -184,14 +194,14 @@ export namespace semantic {
 }
 export namespace components {
     export namespace button {
-        let base: string;
-        namespace variant {
+        export let base: string;
+        export namespace variant {
             let primary: string;
             let secondary: string;
             let ghost: string;
             let danger: string;
         }
-        namespace size {
+        export namespace size {
             export let xs: string;
             let sm_1: string;
             export { sm_1 as sm };
@@ -200,14 +210,15 @@ export namespace components {
             let lg_1: string;
             export { lg_1 as lg };
         }
-        let disabled: string;
-        let fullWidth: string;
-        let fullWidthMobile: string;
-        let icon: string;
-        let content: string;
-        let contentLoading: string;
-        let spinnerSlot: string;
-        let spinner: string;
+        export let disabled: string;
+        export let fullWidth: string;
+        export let fullWidthMobile: string;
+        export let icon: string;
+        let content_1: string;
+        export { content_1 as content };
+        export let contentLoading: string;
+        export let spinnerSlot: string;
+        export let spinner: string;
     }
     export namespace field {
         let label: string;
@@ -224,8 +235,8 @@ export namespace components {
     }
     export namespace select {
         export let trigger: string;
-        let content_1: string;
-        export { content_1 as content };
+        let content_2: string;
+        export { content_2 as content };
         export let item: string;
         export let native: string;
         let icon_1: string;
@@ -238,9 +249,10 @@ export namespace components {
         let mixed: string;
     }
     export namespace dialog {
-        export let overlay: string;
-        let content_2: string;
-        export { content_2 as content };
+        let overlay_1: string;
+        export { overlay_1 as overlay };
+        let content_3: string;
+        export { content_3 as content };
         export namespace size_1 {
             let sm_2: string;
             export { sm_2 as sm };
@@ -259,7 +271,7 @@ export namespace components {
         export let body: string;
         export let footer: string;
     }
-    export namespace toast {
+    export namespace toast_1 {
         export namespace viewport {
             let top: string;
             let bottom: string;
@@ -280,6 +292,7 @@ export namespace components {
         let description_1: string;
         export { description_1 as description };
     }
+    export { toast_1 as toast };
     export namespace alert {
         let root_2: string;
         export { root_2 as root };
@@ -330,7 +343,8 @@ export namespace components {
             let center: string;
             let right: string;
         }
-        export let sticky: string;
+        let sticky_1: string;
+        export { sticky_1 as sticky };
         export namespace hideBelow {
             let sm_3: string;
             export { sm_3 as sm };
@@ -340,6 +354,23 @@ export namespace components {
         export let skeleton: string;
         let error_1: string;
         export { error_1 as error };
+        export namespace stack {
+            let root_4: string;
+            export { root_4 as root };
+            let message_1: string;
+            export { message_1 as message };
+            export let head: string;
+            let body_3: string;
+            export { body_3 as body };
+            let row_2: string;
+            export { row_2 as row };
+            export let cell: string;
+            let action_1: string;
+            export { action_1 as action };
+            let label_1: string;
+            export { label_1 as label };
+            export let value: string;
+        }
     }
     export namespace skeleton_1 {
         export let block: string;
@@ -370,16 +401,16 @@ export namespace components {
     }
     export { skeleton_1 as skeleton };
     export namespace pageSkeleton {
-        let root_4: string;
-        export { root_4 as root };
+        let root_5: string;
+        export { root_5 as root };
         export let heading: string;
         export let hero: string;
         export let grid: string;
         export let tile: string;
     }
     export namespace progress {
-        let root_5: string;
-        export { root_5 as root };
+        let root_6: string;
+        export { root_6 as root };
         export let track: string;
         export namespace size_2 {
             let sm_5: string;
@@ -400,8 +431,8 @@ export namespace components {
         export { info_3 as info };
     }
     export namespace descriptions {
-        let root_6: string;
-        export { root_6 as root };
+        let root_7: string;
+        export { root_7 as root };
         let header_1: string;
         export { header_1 as header };
         let title_3: string;
@@ -425,7 +456,8 @@ export namespace components {
     export namespace statistic {
         let title_4: string;
         export { title_4 as title };
-        export let value: string;
+        let value_1: string;
+        export { value_1 as value };
         let danger_5: string;
         export { danger_5 as danger };
         export let prefix: string;
@@ -478,7 +510,8 @@ export namespace components {
     export namespace pagination {
         let list_2: string;
         export { list_2 as list };
-        export let cell: string;
+        let cell_1: string;
+        export { cell_1 as cell };
         export let idle: string;
         let active_2: string;
         export { active_2 as active };
@@ -510,8 +543,8 @@ export namespace components {
             export let upcoming: string;
             export let failed: string;
         }
-        let label_1: string;
-        export { label_1 as label };
+        let label_2: string;
+        export { label_2 as label };
         let title_5: string;
         export { title_5 as title };
         export namespace titleStatus {
@@ -562,8 +595,8 @@ export namespace components {
             export { danger_6 as danger };
         }
         export { tone_2 as tone };
-        let body_3: string;
-        export { body_3 as body };
+        let body_4: string;
+        export { body_4 as body };
         let title_6: string;
         export { title_6 as title };
         export let titleDefault: string;
@@ -586,8 +619,8 @@ export namespace components {
         export { description_3 as description };
     }
     export namespace priceTag {
-        let root_7: string;
-        export { root_7 as root };
+        let root_8: string;
+        export { root_8 as root };
         export let price: string;
         export let symbol: string;
         export let original: string;
@@ -694,10 +727,10 @@ export namespace components {
     }
     export { avatar_1 as avatar };
     export namespace drawer {
-        let overlay_1: string;
-        export { overlay_1 as overlay };
-        let content_3: string;
-        export { content_3 as content };
+        let overlay_2: string;
+        export { overlay_2 as overlay };
+        let content_4: string;
+        export { content_4 as content };
         export namespace placement {
             let left_1: string;
             export { left_1 as left };
@@ -723,11 +756,90 @@ export namespace components {
         export { close_1 as close };
         let icon_4: string;
         export { icon_4 as icon };
-        let body_4: string;
-        export { body_4 as body };
+        let body_5: string;
+        export { body_5 as body };
         let footer_1: string;
         export { footer_1 as footer };
     }
+    export namespace bottomBar {
+        export let spacer: string;
+        let root_9: string;
+        export { root_9 as root };
+        export let inner: string;
+        export let reason: string;
+        let row_3: string;
+        export { row_3 as row };
+        export let summary: string;
+        let action_2: string;
+        export { action_2 as action };
+        export let actionFull: string;
+    }
+    export namespace workNav {
+        export let phoneBar: string;
+        export let side: string;
+        export let wide: string;
+        export let narrow: string;
+        let head_1: string;
+        export { head_1 as head };
+        let title_8: string;
+        export { title_8 as title };
+        let button_1: string;
+        export { button_1 as button };
+        export let nav: string;
+        export let groupName: string;
+        let list_6: string;
+        export { list_6 as list };
+        let item_5: string;
+        export { item_5 as item };
+        export let itemOpen: string;
+        export let itemFolded: string;
+        let active_3: string;
+        export { active_3 as active };
+        let inactive_2: string;
+        export { inactive_2 as inactive };
+        let label_3: string;
+        export { label_3 as label };
+        export let hidden: string;
+        export let count: string;
+        export let countOpen: string;
+        export let countFolded: string;
+        let footer_2: string;
+        export { footer_2 as footer };
+    }
+    export namespace pageHeader {
+        let root_10: string;
+        export { root_10 as root };
+        export let back: string;
+        let row_4: string;
+        export { row_4 as row };
+        export let text: string;
+        export namespace title_9 {
+            let work: string;
+            let buyer: string;
+        }
+        export { title_9 as title };
+        let description_5: string;
+        export { description_5 as description };
+        export let actions: string;
+    }
+    export namespace filterBar {
+        let root_11: string;
+        export { root_11 as root };
+        let item_6: string;
+        export { item_6 as item };
+        export let chosen: string;
+        export let other: string;
+        export let clear: string;
+    }
+    export namespace icon_5 {
+        let sm_9: string;
+        export { sm_9 as sm };
+        let md_9: string;
+        export { md_9 as md };
+        let lg_8: string;
+        export { lg_8 as lg };
+    }
+    export { icon_5 as icon };
     export namespace card_3 {
         let base_4: string;
         export { base_4 as base };
@@ -739,14 +851,14 @@ export namespace components {
         export { skeleton_2 as skeleton };
         let header_3: string;
         export { header_3 as header };
-        let title_8: string;
-        export { title_8 as title };
-        let description_5: string;
-        export { description_5 as description };
-        let content_4: string;
-        export { content_4 as content };
-        let footer_2: string;
-        export { footer_2 as footer };
+        let title_10: string;
+        export { title_10 as title };
+        let description_6: string;
+        export { description_6 as description };
+        let content_5: string;
+        export { content_5 as content };
+        let footer_3: string;
+        export { footer_3 as footer };
     }
     export { card_3 as card };
     export namespace tone_3 {
@@ -780,10 +892,10 @@ export namespace components {
         }
         export { shape_1 as shape };
         export namespace size_6 {
-            let sm_9: string;
-            export { sm_9 as sm };
-            let md_9: string;
-            export { md_9 as md };
+            let sm_10: string;
+            export { sm_10 as sm };
+            let md_10: string;
+            export { md_10 as md };
         }
         export { size_6 as size };
         export namespace solid {
@@ -801,24 +913,24 @@ export namespace components {
     }
     export { badge_1 as badge };
     export namespace empty_3 {
-        let root_8: string;
-        export { root_8 as root };
+        let root_12: string;
+        export { root_12 as root };
         let image_2: string;
         export { image_2 as image };
-        let description_6: string;
-        export { description_6 as description };
-        let action_1: string;
-        export { action_1 as action };
+        let description_7: string;
+        export { description_7 as description };
+        let action_3: string;
+        export { action_3 as action };
     }
     export { empty_3 as empty };
     export namespace result {
-        let root_9: string;
-        export { root_9 as root };
+        let root_13: string;
+        export { root_13 as root };
         export let iconRow: string;
-        let icon_5: string;
-        export { icon_5 as icon };
-        let title_9: string;
-        export { title_9 as title };
+        let icon_6: string;
+        export { icon_6 as icon };
+        let title_11: string;
+        export { title_11 as title };
         export let subTitle: string;
         export let details: string;
         let extra_1: string;

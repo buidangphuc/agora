@@ -253,7 +253,7 @@ describe("the page of one order", () => {
     const method = mapOrder(new Order()).paymentMethod;
     expect(
       screen.getAllByTestId("undo-badge").map((e) => e.textContent),
-    ).toEqual(undos.map((u) => undoBadge(u.stage)));
+    ).toEqual(undos.map((u) => undoBadge(u.stage, "vi", "staff")));
     expect(
       screen.getAllByTestId("undo-sentence").map((e) => e.textContent),
     ).toEqual(undos.map((u) => undoSentence(u, "staff", method)));

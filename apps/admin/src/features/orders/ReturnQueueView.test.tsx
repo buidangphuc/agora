@@ -129,7 +129,7 @@ describe("ReturnQueueView", () => {
         name: new RegExp(`stage${stage}-`),
       });
       expect(within(found).getByTestId("undo-badge").textContent).toBe(
-        undoBadge(stage),
+        undoBadge(stage, "vi", "staff"),
       );
       expect(within(found).getByTestId("undo-sentence").textContent).toBe(
         undoSentence(undo, "staff", PaymentMethod.UNSPECIFIED),
