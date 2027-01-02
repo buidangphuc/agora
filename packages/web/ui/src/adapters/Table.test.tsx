@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { components } from "@fe-platform/tokens";
 import preset from "@fe-platform/tokens/preset";
 import postcss from "postcss";
-import tailwind from "tailwindcss";
+import tailwind, { type Config } from "tailwindcss";
 
 import { setupUser } from "@fe-platform/config/test-user";
 import { Table, type TableColumn } from "./Table";
@@ -226,7 +226,7 @@ describe("Table", () => {
       .join(" ");
     const { css } = await postcss([
       tailwind({
-        presets: [preset],
+        presets: [preset as unknown as Config],
         content: [{ raw, extension: "html" }],
         corePlugins: { preflight: false },
       }),
