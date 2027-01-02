@@ -134,7 +134,7 @@ Every host is https only. `cluster-up` calls `ingress-cert.sh`, which makes a ce
 |---|---|
 | `<env>.localtest.me`, `seller.<env>.localtest.me`, `admin.<env>.localtest.me`, `shipping.<env>.localtest.me` | the four apps |
 | `api.<env>.localtest.me` | the gateway |
-| `storage.<env>.localtest.me` | MinIO: images of listings and shop banners, and signed addresses for uploads (up to 12 MB). KYC documents are private and encrypted |
+| `storage.<env>.localtest.me` | MinIO: images of listings, shop banners and review pictures, and signed addresses for uploads (up to 12 MB). KYC documents and dispute evidence are private and encrypted |
 
 `cluster-up` also gives ingress-nginx the settings of `infra/gitops/platform/ingress-nginx/configmap.yaml`: the log format that hides hand-off codes, and the permission for the snippets that `buyer` and `seller` need.
 

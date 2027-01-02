@@ -25,7 +25,7 @@ No pod at all in `agora-<env>`: the environment is off. `envs/<env>/state.yaml` 
    `Dirty database version N` in its log: [failed-migration.md](failed-migration.md).
 2. `kubectl -n $NS logs deploy/$SVC --tail=200`: look for errors of a dependency.
 3. Check the dependencies before the service: its `*_ADDR` upstreams in the settings file, `redpanda`, `postgres` when the unit has a `db`,
-   `opensearch` for `search`, `minio` for `listing`, `shop` and `verification`, `valkey` for `ai`, `flipt` for `order` and `promotion`. `kubectl -n $NS get pods`.
+   `opensearch` for `search`, `minio` for `engagement`, `listing`, `shop` and `verification`, `valkey` for `ai`, `flipt` for `order` and `promotion`. `kubectl -n $NS get pods`.
    `search` has a second Deployment, `search-indexer`: when new listings are not found, look at that one.
 4. Recent change? `kubectl -n argocd get application dev-$SVC -o wide`, and the history of the release file in `ci/gitops`.
 

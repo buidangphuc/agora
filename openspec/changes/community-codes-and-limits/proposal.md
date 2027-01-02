@@ -28,7 +28,7 @@ initiative: ui-system
 
 ## Non-goals
 
-- An upload route for buyers (`GetImageUploadUrl` needs `listing.write`). The change that adds it must put dispute evidence in a private bucket with short signed read links for the claimant and `dispute.view`, and put the uploader into the key or check the key against the uploader. The listing bucket allows anonymous download and must not hold evidence.
+- An upload route for buyers (`GetImageUploadUrl` needs `listing.write`). The change that adds it must put dispute evidence in a private bucket with short signed read links for the claimant and `dispute.view`, and put the uploader into the key or check the key against the uploader. The listing bucket allows anonymous download and must not hold evidence. Done by `buyer-picture-uploads`.
 - Words of the codes and reasons (package WORDS).
 - Erasing staff notes (package ERASE).
 
@@ -47,6 +47,6 @@ personal data: the buyer's dispute words are now read by the seller of that orde
 |---|---|---|
 | Dispute words | Information disclosure to another seller | `GetDispute` compares the defendant, `ListOrderDisputes` the seller of the order; tested with a second seller |
 | Dispute pictures and staff note | Information disclosure to the seller | Both are emptied for a caller who is not the claimant or staff |
-| Dispute and review pictures | Spoofing with the key of another user | Not mitigated: only the form of the key is checked; handed to the upload route (Non-goals) |
+| Dispute and review pictures | Spoofing with the key of another user | Closed by `buyer-picture-uploads`: a key is taken only from the user who got it, for its purpose, once the object exists |
 | Public text | Tampering or spoofing with contacts and links | Contact screen; pictures only as keys |
 | Tables | Denial of service by huge texts | Limits in the service and CHECKs |
