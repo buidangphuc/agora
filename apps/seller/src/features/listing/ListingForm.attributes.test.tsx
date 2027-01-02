@@ -10,8 +10,9 @@ vi.mock("./actions", () => ({
   getUploadUrlAction: vi.fn(),
 }));
 vi.mock("@/lib/analytics/ai", () => ({ trackAiInteraction: vi.fn() }));
+const toastSuccess = vi.fn();
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
-  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToast: () => ({ success: toastSuccess, error: vi.fn() }),
 }));
 
 const categories = [{ id: "cat1", name: "Điện thoại" }];
@@ -219,6 +220,125 @@ describe("ListingForm unsaved work", () => {
     set(/Tên sản phẩm/, "Phone 2");
     submit();
     await screen.findByText("Lỗi");
+    expect(closeTab()).toBe(true);
+  });
+});
+
+const pendingText = "Tin đăng đã được gửi và đang chờ kiểm duyệt.";
+
+const refuse = (extra: Record<string, unknown> = {}) =>
+  vi.mocked(saveListingAction).mockResolvedValue({
+    ok: false,
+    message: "Bị từ chối",
+    error: "Bị từ chối",
+    ...extra,
+  });
+
+describe("ListingForm answers of a save", () => {
+  it("explains an edit that ends pending, once", async () => {
+    vi.mocked(saveListingAction).mockResolvedValue({
+      ok: true,
+      message: pendingText,
+      id: "l1",
+      inReview: true,
+    });
+    renderForm({ listingId: "l1", defaults: valid });
+    submit();
+    expect(await screen.findByText(pendingText)).toBeInTheDocument();
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("moves the focus to the refusal that names no field", async () => {
+    refuse();
+    renderForm({ defaults: valid });
+    submit();
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(alert.parentElement).toHaveFocus());
+  });
+
+  it("shows a save that never answered", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(saveListingAction).mockRejectedValue(new Error("fetch failed"));
+    renderForm({ defaults: valid });
+    submit();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Có lỗi xảy ra.");
+    await waitFor(() => expect(alert.parentElement).toHaveFocus());
+  });
+
+  it("puts a taken SKU on its variant", async () => {
+    refuse({ fieldErrors: { variantSku: "Trùng SKU" }, sku: "B2" });
+    const option = [{ group: "color" as const, value: "", customText: "Đỏ" }];
+    renderForm({
+      defaults: {
+        ...valid,
+        variants: [
+          { options: option, sku: "A1" },
+          { options: option, sku: "B2" },
+        ],
+      },
+    });
+    submit();
+    const [first, second] = screen.getAllByLabelText("SKU");
+    await waitFor(() => expect(second).toHaveFocus());
+    expect(second).toHaveAccessibleDescription("Trùng SKU");
+    expect(first).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("puts a refused brand on the brand choice", async () => {
+    refuse({ fieldErrors: { brandCode: "Chọn lại thương hiệu" } });
+    renderForm({ defaults: { ...valid, brandCode: "SONY" } });
+    submit();
+    await waitFor(() =>
+      expect(screen.getByLabelText("Thương hiệu")).toHaveFocus(),
+    );
+  });
+
+  it("names an SKU with another character and sends nothing", () => {
+    renderForm({ defaults: valid });
+    fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
+    set("Màu sắc", ":other");
+    set("Màu sắc khác", "Đỏ");
+    set("SKU", "ÁO 01");
+    submit();
+    expect(screen.getByLabelText("SKU")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(saveListingAction).not.toHaveBeenCalled();
+  });
+
+  it("requires the name of another brand", () => {
+    renderForm({ defaults: { ...valid, brandCode: "SONY" } });
+    set("Thương hiệu", "__other");
+    submit();
+    expect(screen.getByLabelText("Tên thương hiệu")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(saveListingAction).not.toHaveBeenCalled();
+  });
+
+  it.each(["1e", "1.000"])("does not empty or shrink the weight %s", (w) => {
+    renderForm({ defaults: { ...valid, weightGrams: 500 } });
+    set(/Khối lượng/, w);
+    expect(screen.getByLabelText(/Khối lượng/)).toHaveValue(w);
+    submit();
+    expect(saveListingAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps asking while an unsent row holds typed values", async () => {
+    vi.mocked(saveListingAction).mockResolvedValue({
+      ok: true,
+      message: "ok",
+      id: "l1",
+      variants: [],
+    });
+    renderForm({ listingId: "l1", defaults: valid });
+    fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
+    set("SKU", "A1");
+    submit();
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
     expect(closeTab()).toBe(true);
   });
 });
