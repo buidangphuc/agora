@@ -102,7 +102,7 @@ export function viewAllows(spec) {
 const DOMAIN_FORBIDDEN = [
   /^react(?:-dom)?(?:\/|$)/,
   /^next(?:\/|$)/,
-  /^@fe-platform\/(?:ui|session|analytics)(?:\/|$)/,
+  /^@fe-platform\/(?!ui\/adapters\/cursorStack$)(?:ui|session|analytics)(?:\/|$)/,
   /^server-only$/,
   /(?:^|\/)(?:lib|app|components)(?:\/|$)/,
 ];

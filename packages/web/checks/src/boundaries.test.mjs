@@ -84,6 +84,17 @@ describe("domain rule on the shared packages", () => {
       ),
     ).toEqual([{ line: 1, rule: "domain-imports-framework", spec }]);
   });
+
+  it("allows the cursor stack, which holds no framework code", () => {
+    const spec = "@fe-platform/ui/adapters/cursorStack";
+    const scan = (from) =>
+      scanImports(
+        "src/features/cart/domain/x.ts",
+        `import { x } from "${from}";`,
+      );
+    expect(scan(spec)).toEqual([]);
+    expect(scan(`${spec}View`)).toHaveLength(1);
+  });
 });
 
 describe("comments around imports", () => {
