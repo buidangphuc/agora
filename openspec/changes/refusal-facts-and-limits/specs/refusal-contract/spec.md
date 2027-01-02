@@ -24,7 +24,7 @@ Each row of `contracts/testdata/refusal-reasons.json` SHALL list in `metadata` t
 
 ### Requirement: The limits of the forms stand in one table
 
-`contracts/testdata/field-limits.json` SHALL hold each limit that a form needs, as `context.field` with `min`, `max` and `unit`. Each service of the table SHALL compare its entries with its constants in both directions, and `packages/web/contract` SHALL export the same table as constants.
+`contracts/testdata/field-limits.json` SHALL hold each limit that a form needs, as `context.field` with `min`, `max` and `unit`. A limit that depends on data of the caller, such as the featured listings of a plan, is not in the table: the client reads it from the entitlement or from the refusal metadata. Each service of the table SHALL compare its entries with its constants in both directions, and `packages/web/contract` SHALL export the same table as constants.
 
 #### Scenario: Form limits: A service with another limit fails
 
