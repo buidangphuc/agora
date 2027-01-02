@@ -48,37 +48,54 @@ features:
     covered_by: "frontend/shell.feature::Home landing renders the catalog"
 
   - id: nav.phone-header
-    title: "The phone header is one row"
+    title: "A phone shows menu, search and cart"
     persona: buyer
     priority: P2
-    summary: "The phone header is one row (change buyer-phone-shell)."
+    summary: "A phone shows menu, search and cart (change buyer-phone-shell)."
     entry_route: /
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - 'When the page is drawn below md, the header is menu, search and cart'
+      - 'VERIFIED BY the unit tests of the scenario'
     tags: [buyer]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::is one row below md: menu, search and cart, with the utility row and the logo hidden"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: nav.phone-menu
+    title: "The menu holds the rest"
+    persona: buyer
+    priority: P2
+    summary: "The menu holds the rest (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
         - "apps/buyer/src/components/shell/MobileMenu.test.tsx::holds the rest of the header for a signed-in buyer"
         - "apps/buyer/src/components/shell/MobileMenu.test.tsx::offers a guest sign-up and sign-in, and no account links"
         - "apps/buyer/src/components/shell/MobileMenu.test.tsx::closes when a link is chosen"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: nav.shell-links
-    title: "The shell has no dead control"
+    title: "No dead or misleading entry"
     persona: buyer
     priority: P2
-    summary: "The shell has no dead control (change buyer-phone-shell)."
+    summary: "No dead or misleading entry (change buyer-phone-shell)."
     entry_route: /
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - 'When the shell is drawn, every control does what its label says'
+      - 'VERIFIED BY the unit tests of the scenario'
     tags: [buyer]
     status: not-testable
     tests:
@@ -87,16 +104,16 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: nav.shell-touch
-    title: "Shell controls are 44 px"
+    title: "Controls of the shell are 44 px"
     persona: buyer
     priority: P2
-    summary: "Shell controls are 44 px (change buyer-phone-shell)."
+    summary: "Controls of the shell are 44 px (change buyer-phone-shell)."
     entry_route: /
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - 'When the shell is drawn, its controls are at least 44 px high'
+      - 'VERIFIED BY the unit tests of the scenario'
     tags: [buyer]
     status: not-testable
     tests:
@@ -106,16 +123,16 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.one-action
-    title: "One main action per checkout step on a phone"
+    title: "The page holds no second button"
     persona: buyer
     priority: P2
-    summary: "One main action per checkout step on a phone (change buyer-phone-shell)."
+    summary: "The page holds no second button (change buyer-phone-shell)."
     entry_route: /checkout
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - 'When a step is drawn below lg, the action is in the bottom bar only'
+      - 'VERIFIED BY the unit tests of the scenario'
     tags: [buyer]
     status: not-testable
     tests:
@@ -125,16 +142,16 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promo.voucher-card-link
-    title: "A voucher card links only to where its label says"
+    title: "A card links only to where its label says"
     persona: buyer
     priority: P2
-    summary: "A voucher card links only to where its label says (change buyer-phone-shell)."
+    summary: "A card links only to where its label says (change buyer-phone-shell)."
     entry_route: /vouchers
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - 'When a shop voucher is drawn, it links to its shop'
+      - 'VERIFIED BY the unit tests of the scenario'
     tags: [buyer]
     status: not-testable
     tests:
@@ -143,7 +160,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promo.vouchers-page
-    title: Vouchers hub browse
+    title: "Visitor browses available vouchers"
     persona: guest
     priority: P2
     summary: Visitors can browse available vouchers on the Vouchers Hub.
