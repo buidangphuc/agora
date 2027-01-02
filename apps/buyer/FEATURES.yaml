@@ -529,6 +529,24 @@ features:
         - "packages/web/contract/src/views/server-action-catches.test.ts::lets the control errors of Next pass"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: buyer-forms.forms.saved-search-names
+    title: "Buyer forms: Saved searches of one keyword are told apart"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Saved searches of one keyword are told apart (change buyer-forms)."
+    entry_route: /search
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Saved searches of one keyword are told apart"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/SavedSearches.test.tsx::tells apart the rows and delete buttons of one keyword by their filters"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: buyer-forms.forms.errors-in-place
     title: "Buyer forms: An error is a message in place"
     persona: buyer

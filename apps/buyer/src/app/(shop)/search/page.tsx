@@ -12,7 +12,12 @@ import {
   FilterSkeleton,
   ResultsSkeleton,
 } from "@/features/search/SearchSkeletons";
-import { loadCategories, loadSearch, searchKey } from "@/features/search/data";
+import {
+  loadBrands,
+  loadCategories,
+  loadSearch,
+  searchKey,
+} from "@/features/search/data";
 import {
   type RawSearchParams,
   parseSearchParams,

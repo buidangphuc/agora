@@ -192,7 +192,10 @@ const PARAM_OF_FILTER: Record<string, string> = {
   min_rating: "minRating",
 };
 
-export function savedSearchHref(query: string, filtersJson: string): string {
+export function savedSearchState(
+  query: string,
+  filtersJson: string,
+): SearchState {
   const raw: RawSearchParams = { q: query };
   try {
     const filters: unknown = JSON.parse(filtersJson || "{}");
@@ -200,9 +203,13 @@ export function savedSearchHref(query: string, filtersJson: string): string {
       if (typeof value === "string") raw[PARAM_OF_FILTER[key] ?? key] = value;
     }
   } catch {
-    return buildSearchHref(parseSearchParams({ q: query }));
+    return parseSearchParams({ q: query });
   }
-  return buildSearchHref(parseSearchParams(raw));
+  return parseSearchParams(raw);
+}
+
+export function savedSearchHref(query: string, filtersJson: string): string {
+  return buildSearchHref(savedSearchState(query, filtersJson));
 }
 
 /** `attrs` with `slug` toggled in `key` (added when absent, removed when present). */

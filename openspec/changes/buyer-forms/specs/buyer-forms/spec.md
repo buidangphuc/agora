@@ -71,6 +71,11 @@ The forms and pages of the buyer app SHALL take limits from `FIELD_LIMITS`, amou
 - **THEN** the filters are sent under the keys of the search service and the link applies them
 - **VERIFIED BY**: `apps/buyer/src/features/search/domain/savedFilters.test.ts` `are kept under the keys of the search service`, `apps/buyer/src/features/search/domain/savedFilters.test.ts` `come back when the saved search is opened`, `apps/buyer/src/app/(shop)/search/page.test.tsx` `gives the panel the filters of the URL`, `apps/buyer/src/features/search/SavedSearches.test.tsx` `saves the filters and links the saved row with them`
 
+#### Scenario: Buyer forms: Saved searches of one keyword are told apart
+- **WHEN** two saved searches have one keyword and different filters
+- **THEN** each row shows its filters and the names of the rows and of their delete buttons differ, also when two filters read the same
+- **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `tells apart the rows and delete buttons of one keyword by their filters`
+
 #### Scenario: Buyer forms: Search is filtered by brand
 - **WHEN** the search answers a brand facet
 - **THEN** each brand is offered by its name and the chosen one is a removable filter

@@ -97,7 +97,9 @@ describe("SavedSearches", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Lưu tìm kiếm này/ }));
-    const link = await screen.findByRole("link", { name: "ao" });
+    const link = await screen.findByRole("link", {
+      name: "ao · SAMSUNG · Từ 1.000đ",
+    });
     expect(save).toHaveBeenCalledWith("ao", filtersJson);
     expect(link).toHaveAttribute(
       "href",
