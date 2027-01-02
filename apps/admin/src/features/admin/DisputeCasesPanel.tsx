@@ -4,7 +4,7 @@ import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { customerHref } from "@/domain/customer";
 import { formatVnSeconds } from "@/domain/dateTime";
@@ -35,6 +35,12 @@ const WHOLE =
 
 const confirmText = (awarded: number, dispute: ViewDispute) =>
   `Xác nhận người mua thắng và được nhận ${formatMoney(awarded)}? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận.${isWholeAward(awarded, dispute) ? WHOLE : ""}`;
+
+const REFUSE_TEXT =
+  "Từ chối khiếu nại này? Khiếu nại sẽ đóng và người mua đọc được ghi chú xử lý.";
+
+const SELLER_WINS_TEXT =
+  "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận tiền.";
 
 const LABEL: Record<DisputeAction, string> = {
   investigate: "Bắt đầu điều tra",
@@ -82,7 +88,11 @@ function DisputeCard({
   const [note, setNote] = useState(dispute.resolution);
   const [ruling, setRuling] = useState<DisputeRulingName>("");
   const [amount, setAmount] = useState(String(dispute.awardLimit));
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"resolve" | "reject" | null>(
+    null,
+  );
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const actions = canDecide ? allowedDisputeActions(dispute, settled) : [];
@@ -97,6 +107,21 @@ function DisputeCard({
   const noteHelpId = `${noteId}-help`;
   const amountId = `amount-${dispute.id}`;
   const amountHelpId = `${amountId}-help`;
+
+  useEffect(() => {
+    if (confirming) dialogRef.current?.focus();
+  }, [confirming]);
+
+  function question() {
+    if (confirming === "reject") return REFUSE_TEXT;
+    if (ruling === "SELLER_FAVOUR") return SELLER_WINS_TEXT;
+    return awarded === null ? "" : confirmText(awarded, dispute);
+  }
+
+  function cancel() {
+    setConfirming(null);
+    openerRef.current?.focus();
+  }
 
   async function send(action: DisputeAction) {
     const result = await run(() => {
@@ -117,27 +142,29 @@ function DisputeCard({
       router.push(`/admin/disputes?dispute=${dispute.id}`);
     } else {
       setError(res.error);
-      setConfirming(false);
+      setConfirming(null);
     }
   }
 
-  function onAction(action: DisputeAction) {
+  function onAction(action: DisputeAction, opener: HTMLElement) {
     setError("");
+    openerRef.current = opener;
     if (action === "resolve") {
       if (ruling === "") {
         setError("Vui lòng chọn phán quyết.");
         return;
       }
-      if (ruling === "BUYER_FAVOUR") {
-        if (awarded === null) {
-          setConfirming(false);
-          setError(awardError(dispute.awardLimit));
-          return;
-        }
-        setConfirming(true);
+      if (ruling === "BUYER_FAVOUR" && awarded === null) {
+        setConfirming(null);
+        setError(awardError(dispute.awardLimit));
         return;
       }
     }
+    if (action === "resolve" || action === "reject") {
+      setConfirming(action);
+      return;
+    }
+    setConfirming(null);
     void send(action);
   }
 
@@ -198,7 +225,10 @@ function DisputeCard({
               aria-describedby={noteHelpId}
               className="w-full rounded border p-1"
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setConfirming(null);
+              }}
             />
             <p id={noteHelpId} className="text-xs text-text-secondary">
               Người mua đọc được ghi chú này.
@@ -215,7 +245,7 @@ function DisputeCard({
                 value={ruling}
                 onChange={(e) => {
                   setRuling(e.target.value as DisputeRulingName);
-                  setConfirming(false);
+                  setConfirming(null);
                 }}
               >
                 <option value="">Chọn phán quyết</option>
@@ -246,7 +276,7 @@ function DisputeCard({
                   value={amount}
                   onChange={(e) => {
                     setAmount(e.target.value);
-                    setConfirming(false);
+                    setConfirming(null);
                   }}
                 />
                 <p id={amountHelpId} className="text-xs text-text-secondary">
@@ -255,18 +285,20 @@ function DisputeCard({
               </div>
             )
           ) : null}
-          {confirming && awarded !== null ? (
+          {confirming ? (
             <div
+              ref={dialogRef}
+              tabIndex={-1}
               role="alertdialog"
               aria-labelledby={confirmId}
               className="space-y-2"
             >
-              <p id={confirmId}>{confirmText(awarded, dispute)}</p>
+              <p id={confirmId}>{question()}</p>
               <div className="flex gap-2">
                 <Button
                   size="xs"
                   disabled={pending}
-                  onClick={() => void send("resolve")}
+                  onClick={() => void send(confirming)}
                 >
                   Xác nhận
                 </Button>
@@ -274,7 +306,7 @@ function DisputeCard({
                   size="xs"
                   variant="outline"
                   disabled={pending}
-                  onClick={() => setConfirming(false)}
+                  onClick={cancel}
                 >
                   Hủy
                 </Button>
@@ -293,7 +325,7 @@ function DisputeCard({
                   size="xs"
                   variant={a === "reject" ? "outline" : undefined}
                   disabled={pending}
-                  onClick={() => onAction(a)}
+                  onClick={(e) => onAction(a, e.currentTarget)}
                 >
                   {LABEL[a]}
                 </Button>
