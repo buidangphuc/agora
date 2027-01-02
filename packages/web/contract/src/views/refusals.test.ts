@@ -86,6 +86,18 @@ describe("every refusal that an app reads", () => {
     }
   });
 
+  it.each(cases.filter(([, row]) => row.audience.join() === "admin"))(
+    "%s gives no words to a reader other than staff",
+    (_key, row) => {
+      for (const reader of ["buyer", "seller", "shipping"] as const) {
+        for (const language of ["vi", "en"] as const) {
+          const err = refused(row.domain, row.reason, full(row));
+          expect(refusalText(err, reader, language)).toBeUndefined();
+        }
+      }
+    },
+  );
+
   it.each(Object.entries({ vi: refusalsVi, en: refusalsEn }))(
     "the %s table names only rows, readers and metadata of the contract",
     (_language, words) => {
@@ -171,6 +183,64 @@ describe("words of a refusal", () => {
       );
     expect(award("true")).toContain("đúng 150.000đ");
     expect(award("false")).toContain("không quá 150.000đ");
+  });
+
+  it("never gives an amount that cannot be withdrawn as one that can", () => {
+    const text = say(
+      "payment/SELLER_BALANCE_SHORT",
+      { balance: "500000" },
+      "admin",
+    );
+    expect(text).toContain("Số dư ví là 500.000đ");
+    expect(text).not.toContain("có thể rút");
+  });
+
+  it.each([
+    ["order/RETURN_UNITS_TAKEN", "quantity_left", "Hãy bỏ sản phẩm này."],
+    ["order/BUNDLE_OUT_OF_STOCK", "quantity_left", "Combo đã hết hàng."],
+    ["order/FLASH_BUYER_LIMIT", "allowed", "Bạn đã mua đủ"],
+  ])("ask to remove, not to lower, when %s has none left", (key, name, want) => {
+    const [domain, reason] = key.split("/");
+    const err = refused(domain, reason, { [name]: "0" });
+    expect(refusalText(err, "buyer")).toContain(want);
+    for (const language of ["vi", "en"] as const) {
+      expect(refusalText(err, "buyer", language)).not.toMatch(
+        /\b0\b|giảm|Lower/,
+      );
+    }
+  });
+
+  it("give the cause of a refused goodwill refund", () => {
+    expect(say("order/ORDER_NOT_REFUNDABLE", {}, "admin")).toContain(
+      "chưa trả tiền",
+    );
+    const cancel = say("order/CANCEL_ORDER_INSTEAD", {}, "admin");
+    expect(cancel).toContain("không để lại gì để giao");
+    expect(cancel).toContain("số tiền nhỏ hơn");
+  });
+
+  it("say that the reports of the cap are the open ones", () => {
+    expect(say("engagement/REPORT_CAP_REACHED", { limit: "20" })).toContain(
+      "20 báo cáo chờ xử lý",
+    );
+    for (const [key, words] of Object.entries(refusalsVi))
+      if (key.startsWith("engagement/REPORT_"))
+        expect(JSON.stringify(words), key).not.toContain("tố cáo");
+  });
+
+  it.each(["UNAVAILABLE", "RESERVATION_RELEASED"])(
+    "add no second advice to the voucher refusal %s",
+    (refusal) => {
+      expect(
+        say("order/VOUCHER_REJECTED", {
+          voucher_refusal: `VOUCHER_REFUSAL_${refusal}`,
+        }),
+      ).not.toContain("Hãy bỏ mã");
+    },
+  );
+
+  it("name both edit and delete for a locked listing", () => {
+    expect(say("listing/LISTING_LOCKED", {}, "seller")).toContain("sửa hoặc xóa");
   });
 
   it("differ by reader where the advice differs", () => {

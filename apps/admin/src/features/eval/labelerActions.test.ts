@@ -133,6 +133,17 @@ describe("createLabelerAction", () => {
     expect(createLabeler).toHaveBeenNthCalledWith(2, { identifier: email });
   });
 
+  it("marks the identifier field with the words of a duplicate", async () => {
+    vi.mocked(createLabeler).mockResolvedValue({
+      status: "already_exists",
+      words: "Số điện thoại này đã có tài khoản.",
+    });
+    const res = await createLabelerAction({ identifier: "lan@example.com" });
+    expect(res).toMatchObject({
+      fieldErrors: { identifier: "Số điện thoại này đã có tài khoản." },
+    });
+  });
+
   it("maps invalid argument and unavailable (Eval admin UI: A gateway field error or outage is shown without a password)", async () => {
     vi.mocked(createLabeler).mockResolvedValue({
       status: "invalid",
