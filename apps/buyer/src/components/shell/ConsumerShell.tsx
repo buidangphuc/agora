@@ -7,6 +7,7 @@ import { CookieSettingsLink } from "@/features/consent/ConsentBanner";
 import { SellerChannelLink } from "@/features/handoff/SellerChannelLink";
 import { LegalReacceptance } from "@/features/legal/LegalReacceptance";
 import { OPERATOR_FIELDS } from "@/features/legal/operator";
+import { ProjectNotice } from "@/features/notice/ProjectNotice";
 import { SearchBar } from "@/features/search/SearchBar";
 import { getCart } from "@/lib/gateway/cart";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -270,34 +271,7 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {/* ── Architectural & Educational Disclaimer Banner ── */}
-      <div className="bg-surface-warning border-b border-border-warning-subtle text-text-primary text-xs py-2.5 px-4 shadow-xs">
-        <div className="mx-auto max-w-page flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-start sm:items-center gap-2.5">
-            <span className="text-base leading-none">💡</span>
-            <span className="text-xs text-text-secondary leading-relaxed">
-              <strong className="text-text-warning font-bold">
-                Tuyên bố đồ án & nghiên cứu kiến trúc:
-              </strong>{" "}
-              Toàn bộ giao diện và các luồng trải nghiệm này được xây dựng hoàn
-              toàn vì mục đích{" "}
-              <em>
-                học tập, nghiên cứu kiến trúc Microservices gRPC, Event-Driven
-                Kafka, CQRS & Saga Pattern
-              </em>{" "}
-              (tham khảo từ các mô hình TMĐT phổ biến),{" "}
-              <strong>
-                phi thương mại và hoàn toàn không có ý định sao chép/clone
-                thương hiệu
-              </strong>
-              .
-            </span>
-          </div>
-          <span className="inline-block self-start sm:self-auto text-xs bg-surface-warning border border-border-warning-subtle text-text-warning font-bold px-2 py-0.5 rounded uppercase tracking-wider shrink-0">
-            Agora
-          </span>
-        </div>
-      </div>
+      <ProjectNotice />
 
       {/* ── Main Content Area ── */}
       <main className="mx-auto max-w-page px-4 py-5 flex-1 w-full">

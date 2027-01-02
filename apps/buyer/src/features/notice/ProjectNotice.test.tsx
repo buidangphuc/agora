@@ -19,7 +19,7 @@ describe("Scenario: The project notice is one line with a link", () => {
     );
     const link = screen.getByRole("link", { name: "Xem chi tiết" });
     expect(link).toHaveAttribute("href", "/thong-bao-du-an");
-    expect(link.className).toContain("min-h-touch");
+    expect(link.parentElement).toHaveClass("[&>a]:min-h-touch");
   });
 
   it("the consumer shell shows the notice and no longer holds the long text", () => {

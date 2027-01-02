@@ -177,11 +177,8 @@ describe("Scenario: First visit shows a compact box", () => {
     mountPage();
     const dialog = await screen.findByRole("dialog");
     const layer = dialog.parentElement as HTMLElement;
-    expect(layer).toHaveClass(
-      "fixed",
-      "z-notice",
-      "bottom-[var(--bottom-bar-height,0px)]",
-    );
+    expect(layer).toHaveClass("fixed", "z-notice");
+    expect(layer.style.bottom).toBe("var(--bottom-bar-height, 0px)");
   });
 });
 

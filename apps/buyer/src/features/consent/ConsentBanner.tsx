@@ -8,6 +8,8 @@ import {
   readConsent,
   writeConsent,
 } from "@fe-platform/analytics/consent";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { recordBannerConsent } from "./actions";
 
 const OPEN_EVENT = "agora:consent:open";
@@ -40,6 +42,7 @@ const NONE: ConsentGroups = {
 export function ConsentBanner() {
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<ConsentGroups>(NONE);
+  const [detail, setDetail] = useState(false);
 
   useEffect(() => {
     const current = readConsent();
@@ -55,6 +58,7 @@ export function ConsentBanner() {
               personalization: c.personalization,
             },
       );
+      setDetail(true);
       setOpen(true);
     };
     window.addEventListener(OPEN_EVENT, reopen);
@@ -68,58 +72,66 @@ export function ConsentBanner() {
     writeConsent(groups);
     recordBannerConsent(prev, groups).catch(() => {});
     window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: groups }));
+    setDetail(false);
     setOpen(false);
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 p-4">
+    <div
+      className="fixed inset-x-0 z-notice p-2"
+      style={{ bottom: "var(--bottom-bar-height, 0px)" }}
+    >
       <dialog
         open
         aria-labelledby="consent-title"
-        className="static mx-auto w-full max-w-2xl rounded-lg border bg-surface-card p-4 shadow-xl text-sm text-text-secondary"
+        className="static mx-auto max-h-96 w-full max-w-2xl overflow-y-auto rounded-lg border border-border-subtle bg-surface-card p-3 text-sm text-text-secondary shadow-xl"
       >
-        <h2 id="consent-title" className="font-bold text-text-primary mb-2">
+        <h2 id="consent-title" className="font-bold text-text-primary">
           Tùy chọn cookie
         </h2>
-        <div className="space-y-2 mb-4">
-          {GROUPS.map((g) => (
-            <label key={g.key} className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                checked={choice[g.key]}
-                onChange={(e) =>
-                  setChoice((prev) => ({ ...prev, [g.key]: e.target.checked }))
-                }
-                aria-label={g.label}
-                className="mt-1"
-              />
-              <span>
-                <span className="font-medium">{g.label}</span>
-                <span className="block text-xs text-text-secondary">
-                  {g.hint}
+        <p>
+          Cookie phân tích và quảng cáo chỉ bật khi bạn đồng ý.{" "}
+          <Link href="/chinh-sach-bao-mat">Chính sách bảo mật</Link>
+        </p>
+        {detail && (
+          <div className="mt-2 space-y-2">
+            {GROUPS.map((g) => (
+              <label key={g.key} className="flex min-h-touch items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={choice[g.key]}
+                  onChange={(e) =>
+                    setChoice((prev) => ({
+                      ...prev,
+                      [g.key]: e.target.checked,
+                    }))
+                  }
+                  aria-label={g.label}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="font-medium">{g.label}</span>
+                  <span className="block text-xs text-text-secondary">
+                    {g.hint}
+                  </span>
                 </span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2 justify-end">
-          <button
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Button
             type="button"
-            className="rounded border px-3 py-1.5"
+            variant="secondary"
+            size="sm"
             onClick={() => commit(NONE)}
           >
             Từ chối tất cả
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="rounded border px-3 py-1.5"
-            onClick={() => commit(choice)}
-          >
-            Lưu lựa chọn
-          </button>
-          <button
-            type="button"
-            className="rounded bg-action-primary px-3 py-1.5 text-text-inverse"
+            variant="secondary"
+            size="sm"
             onClick={() =>
               commit({
                 analytics: true,
@@ -129,7 +141,28 @@ export function ConsentBanner() {
             }
           >
             Chấp nhận tất cả
-          </button>
+          </Button>
+          <div className="col-span-2 flex justify-center">
+            {detail ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => commit(choice)}
+              >
+                Lưu lựa chọn
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setDetail(true)}
+              >
+                Tùy chỉnh
+              </Button>
+            )}
+          </div>
         </div>
       </dialog>
     </div>
