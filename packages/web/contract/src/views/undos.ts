@@ -253,6 +253,7 @@ export function undoSentence(
     disputeBefore: at("DISPUTE_BEFORE"),
     disputeFrom: at("DISPUTE_FROM"),
     objectBefore: at("OBJECT_BEFORE"),
+    settlesAt: at("SETTLES_AT"),
     expected: u.partsUnknown ? "" : phrase("EXPECTED", language, { parts }),
   }).text;
 }

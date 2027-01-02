@@ -4,7 +4,6 @@ import { OrderDetailView } from "@/features/seller/OrderDetailView";
 import { OrderStatementCard } from "@/features/seller/OrderStatementCard";
 import { PrintButton } from "@/features/seller/PrintButton";
 import { PrintStyles } from "@/features/seller/PrintStyles";
-import { SellerDisputes } from "@/features/seller/SellerDisputes";
 import { SellerReturns } from "@/features/seller/SellerReturns";
 import { ShipOrderButton } from "@/features/seller/ShipOrderButton";
 import { isToShip } from "@/features/seller/domain/orderStatus";
@@ -80,14 +79,12 @@ export default async function SellerOrderDetailPage(props: {
         tab={tab}
         tabHref={(id) => (id === "items" ? base : `${base}?tab=${id}`)}
         returnsPanel={
-          <div className="space-y-4">
-            <SellerDisputes read={disputes} retryHref={`${base}?tab=returns`} />
-            <SellerReturns
-              orderId={order.id}
-              method={order.paymentMethod}
-              list={undos}
-            />
-          </div>
+          <SellerReturns
+            orderId={order.id}
+            method={order.paymentMethod}
+            list={undos}
+            disputes={disputes}
+          />
         }
       />
     </>

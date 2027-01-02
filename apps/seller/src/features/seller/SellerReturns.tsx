@@ -1,6 +1,7 @@
 "use client";
 
 import { type ActionResult, NO_ANSWER } from "@/lib/action-result";
+import type { SellerDisputeRead } from "@/lib/gateway/disputes";
 import type { UndoList } from "@/lib/gateway/undos";
 import {
   UndoAction,
@@ -26,6 +27,7 @@ import React, { useState } from "react";
 import { GoodsBackDialog } from "./GoodsBackDialog";
 import { RefundConfirmDialog } from "./RefundConfirmDialog";
 import { RejectReturnDialog } from "./RejectReturnDialog";
+import { DisputeRecord, SellerDisputes } from "./SellerDisputes";
 import {
   approveReturnAction,
   recordGoodsBackAction,
@@ -64,10 +66,12 @@ export function SellerReturns({
   orderId,
   method,
   list,
+  disputes = { status: "ok", disputes: [] },
 }: {
   orderId: string;
   method: PaymentMethod;
   list: UndoList;
+  disputes?: SellerDisputeRead;
 }) {
   const toast = useToast();
   const { isRunning: pending, run } = useAsyncAction();
@@ -112,8 +116,25 @@ export function SellerReturns({
     setAsking(null);
   };
 
+  const records = disputes.status === "ok" ? disputes.disputes : [];
+  const returnIds = new Set(
+    list.status === "ok" ? list.undos.map((u) => u.returnId) : [],
+  );
+  returnIds.delete("");
+  const unmatched: SellerDisputeRead =
+    disputes.status === "ok"
+      ? {
+          status: "ok",
+          disputes: records.filter((d) => !returnIds.has(d.returnId)),
+        }
+      : disputes;
+
   return (
     <div data-testid="seller-returns" className="space-y-4">
+      <SellerDisputes
+        read={unmatched}
+        retryHref={`/seller/orders/${orderId}?tab=returns`}
+      />
       {list.status === "unavailable" ? (
         <Alert
           type="error"
@@ -130,26 +151,38 @@ export function SellerReturns({
           return (
             <div
               key={undo.key}
-              data-testid="seller-return"
-              data-return-id={undo.returnId}
-              className="rounded-xl border border-border-subtle bg-surface-card p-4"
+              data-testid="seller-return-entry"
+              className="space-y-2"
             >
-              <UndoCard undo={undo} reader="seller" method={method}>
-                {acts.length > 0
-                  ? acts.map((a) => (
-                      <Button
-                        key={a.action}
-                        data-testid={a.testId}
-                        variant={
-                          a.action === UndoAction.REJECT ? "danger" : "primary"
-                        }
-                        onClick={() => press(a.action, undo)}
-                      >
-                        {labelOf("undoAction", a.label)}
-                      </Button>
-                    ))
-                  : null}
-              </UndoCard>
+              <div
+                data-testid="seller-return"
+                data-return-id={undo.returnId}
+                className="rounded-xl border border-border-subtle bg-surface-card p-4"
+              >
+                <UndoCard undo={undo} reader="seller" method={method}>
+                  {acts.length > 0
+                    ? acts.map((a) => (
+                        <Button
+                          key={a.action}
+                          data-testid={a.testId}
+                          variant={
+                            a.action === UndoAction.REJECT
+                              ? "danger"
+                              : "primary"
+                          }
+                          onClick={() => press(a.action, undo)}
+                        >
+                          {labelOf("undoAction", a.label)}
+                        </Button>
+                      ))
+                    : null}
+                </UndoCard>
+              </div>
+              {records
+                .filter((d) => undo.returnId && d.returnId === undo.returnId)
+                .map((d) => (
+                  <DisputeRecord key={d.id} dispute={d} />
+                ))}
             </div>
           );
         })
@@ -161,7 +194,7 @@ export function SellerReturns({
           orderId={orderId}
           returnId={asking.undo.returnId}
           title="Duyệt yêu cầu này?"
-          consequence="Khi bạn duyệt, người mua được hoàn theo yêu cầu này."
+          consequence="Khoản hoàn cho người mua được tính như dưới đây."
           confirmText="Xác nhận duyệt"
           onClose={close}
           onConfirm={() =>

@@ -3471,6 +3471,44 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::lets the seller report the cash that a ruling made him owe"
     notes: "seller-money-screens: VERIFIED BY the tests above."
 
+  - id: uisl.ruled-cash-report-ends
+    title: "Ruled cash: A report without an answer has an end"
+    persona: seller
+    priority: P1
+    summary: "Ruled cash: A report without an answer has an end"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the card of a reported cash has a deadline'
+      - 'Then it names the date on which the report ends by itself'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says when a report without an answer ends by itself"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.dispute-record-by-return
+    title: "Seller dispute: Each record stands by its return"
+    persona: seller
+    priority: P1
+    summary: "Seller dispute: Each record stands by its return"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When an order has disputes on two returns'
+      - 'Then each record is next to the card of its return'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::draws each record next to the card of its return"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
   - id: uisl.ruled-cash-refused-report
     title: "Ruled cash: A refused report keeps its dialog"
     persona: seller

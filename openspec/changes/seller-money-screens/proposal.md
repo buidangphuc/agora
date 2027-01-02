@@ -8,8 +8,8 @@ initiative: ui-system (round R3, SELLER-MONEY)
 
 - Approve, reject, refund, cash paid, deactivate voucher, cancel flash sale, close shop and plan changes use the shared confirm dialog. The local copy is deleted.
 - Approve and refund show `RefundQuote` in the words of the seller.
-- The returns tab shows state, ruling and reason of a dispute.
-- The cash sentence after a ruling says to report the payment.
+- The returns tab shows state, opening date, ruling and reason of a dispute, next to the card of its return.
+- The cash sentence after a ruling says to report the payment and how the hold ends; a reported cash names the date on which it ends by itself.
 - The payout form offers the account of the last payout.
 - A refused money action stays where it was decided, with no error toast.
 
@@ -25,12 +25,11 @@ None.
 
 ## Impact
 
-`apps/seller`, `packages/web/ui` (`RefundQuote` takes `reader`), `packages/web/contract` (one sentence), `e2e`. No service, no contract.
+`apps/seller`, `packages/web/ui` (`RefundQuote` takes `reader`), `packages/web/contract` (the cash sentences of the seller), `e2e`. No service, no contract.
 
 ## Non-goals
 
 - Forms of products and marketing (SELLER-FORMS).
-- A way out when the buyer never confirms cash that was reported.
 
 ## Non-functional requirements
 

@@ -506,9 +506,9 @@ export const vi: Labels = {
     REFUND_REFUSED: "Agora đang kiểm tra khoản hoàn này. Ví chưa bị trừ.",
     MONEY_PAID: "Đã hoàn xong {money} cho người mua.",
     SELLER_OWES_CASH: 'Trả {money} tiền mặt cho người mua, rồi bấm "Đã trả".',
-    SELLER_SAYS_PAID: "Chờ người mua xác nhận đã nhận {money}.",
+    SELLER_SAYS_PAID: "Chờ người mua xác nhận đã nhận {money}.{settlesAt}",
     SELLER_OWES_RULED:
-      'Agora yêu cầu bạn trả {money} tiền mặt cho người mua. Ví của bạn bị giữ tới {money} đến khi người mua xác nhận đã nhận. Trả xong hãy bấm "Đã trả".',
+      'Agora yêu cầu bạn trả {money} tiền mặt cho người mua. Ví của bạn bị giữ tới {money} đến khi người mua xác nhận đã nhận, hoặc hết hạn phản hồi của họ sau khi bạn báo đã trả. Trả xong hãy bấm "Đã trả".',
     CASH_CLOSED: "Agora đã đóng khoản tiền mặt {money} này.",
     CANCELLED_NOT_COLLECTED: "Đơn đã hủy, chưa nhận được tiền của người mua.",
     UNDO_DONE: "Khoản hoàn này đã xong.",
@@ -704,6 +704,8 @@ export const vi: Labels = {
     DISPUTE_BEFORE: " Bạn có thể khiếu nại trước {deadline}.",
     DISPUTE_FROM: " Nếu chưa nhận được, bạn có thể khiếu nại từ {deadline}.",
     OBJECT_BEFORE: " Nếu chưa nhận được, hãy báo trước {deadline}.",
+    SETTLES_AT:
+      " Nếu người mua không phản hồi, khoản này tự xong vào {deadline}.",
     EXPECTED: " {parts}",
     OF_AMOUNT: " {amount}",
     XU_BACK: " {xu} sẽ về tài khoản xu của bạn.",

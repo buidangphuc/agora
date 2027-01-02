@@ -12,7 +12,7 @@ const TIMEOUT_MS = 5000;
 
 export type SellerDispute = Pick<
   ViewDispute,
-  "id" | "status" | "ruling" | "reason" | "createdAt"
+  "id" | "returnId" | "status" | "ruling" | "reason" | "createdAt"
 > & { reasonCode: DisputeReason };
 
 export type SellerDisputeRead =
@@ -30,9 +30,11 @@ export async function listOrderDisputes(
     return {
       status: "ok",
       disputes: res.disputes.map((dispute) => {
-        const { id, status, ruling, reason, createdAt } = mapDispute(dispute);
+        const { id, returnId, status, ruling, reason, createdAt } =
+          mapDispute(dispute);
         return {
           id,
+          returnId,
           status,
           ruling,
           reason,

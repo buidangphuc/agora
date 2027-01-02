@@ -234,6 +234,7 @@ export interface Labels {
     | "LATEST"
     | "DISPUTE_BEFORE"
     | "DISPUTE_FROM"
+    | "SETTLES_AT"
     | "OBJECT_BEFORE"
     | "EXPECTED"
     | "OF_AMOUNT"
