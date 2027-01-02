@@ -8,16 +8,38 @@ import { loginAction } from "@/features/auth/actions";
 import { saveListingAction } from "@/features/listing/actions";
 import { replyToReviewAction } from "@/features/reviews/actions";
 import {
+  cancelSubscriptionAction,
+  createAdCampaignAction,
+  createBundleAction,
+  createCampaignAction,
+  createShopVoucherAction,
   requestPayoutAction,
+  subscribeAction,
   updateShopAction,
 } from "@/features/seller/actions";
+import { markNotificationReadAction } from "@/features/seller/notificationActions";
+import { submitKycAction } from "@/features/seller/verification/actions";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { makeClients } from "@/lib/gateway/client";
-import { createListing, setFeaturedListings } from "@/lib/gateway/listings";
+import {
+  createBundle,
+  createListing,
+  setFeaturedListings,
+} from "@/lib/gateway/listings";
+import { markNotificationRead } from "@/lib/gateway/notification";
 import { requestPayout } from "@/lib/gateway/payment";
+import {
+  cancelSubscription,
+  createAdCampaign,
+  createVoucher,
+  subscribe,
+} from "@/lib/gateway/promotion";
+import { promotion } from "@/lib/gateway/promotion-shared";
 import { replyToReview } from "@/lib/gateway/reviews";
 import { getPrincipal } from "@/lib/gateway/session";
+import { submitKyc } from "@/lib/gateway/verification";
 import { ErrorInfo } from "@fe-platform/contract/errors";
+import { KycDocumentType } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 import { sellerOrderError } from "./refusals";
 
@@ -28,6 +50,7 @@ vi.mock("next/headers", () => ({
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/ai", () => ({ magicListing: vi.fn() }));
 vi.mock("@/lib/gateway/listings", () => ({
+  createBundle: vi.fn(),
   createListing: vi.fn(),
   setFeaturedListings: vi.fn(),
 }));
@@ -37,7 +60,27 @@ vi.mock("@/lib/gateway/orders", () => ({
   reportCashPaid: vi.fn(),
 }));
 vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
-vi.mock("@/lib/gateway/promotion", () => ({ createCampaign: vi.fn() }));
+vi.mock("@/lib/gateway/promotion-shared", () => ({
+  promotion: vi.fn(),
+  tsMs: vi.fn(),
+  tsToIso: vi.fn(),
+}));
+vi.mock("@/lib/gateway/promotion", async () => ({
+  createCampaign: (
+    await vi.importActual<typeof import("@/lib/gateway/promotion-marketing")>(
+      "@/lib/gateway/promotion-marketing",
+    )
+  ).createCampaign,
+  cancelSubscription: vi.fn(),
+  createAdCampaign: vi.fn(),
+  createVoucher: vi.fn(),
+  subscribe: vi.fn(),
+}));
+vi.mock("@/lib/gateway/verification", () => ({ submitKyc: vi.fn() }));
+vi.mock("@/lib/gateway/notification", () => ({
+  markNotificationRead: vi.fn(),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/reviews", () => ({ replyToReview: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 
@@ -54,7 +97,16 @@ const table: RefusalRow[] = JSON.parse(
     "utf8",
   ),
 );
-const rows = table.filter((row) => row.audience.includes("seller"));
+const shownRows = table.filter((row) => row.audience.includes("seller"));
+const ELSEWHERE = [
+  "identity/ACCOUNT_NOT_ACTIVE",
+  "identity/HANDOFF_LIMIT",
+  "identity/ROLE_NOT_ELIGIBLE",
+];
+const rows = shownRows.filter(
+  (row) =>
+    row.domain !== "chat" && !ELSEWHERE.includes(`${row.domain}/${row.reason}`),
+);
 
 const refused = (row: RefusalRow) =>
   new ConnectError("raw server text", Code[row.code], undefined, [
@@ -130,9 +182,97 @@ async function loginText(err: ConnectError) {
   return res.error ?? "";
 }
 
+async function bundleText(err: ConnectError) {
+  vi.mocked(createBundle).mockRejectedValue(err);
+  const res = await createBundleAction("Combo", ["l1", "l2"], 5000);
+  return res.ok ? "" : res.error;
+}
+
+async function adText(err: ConnectError) {
+  vi.mocked(createAdCampaign).mockRejectedValue(err);
+  const res = await createAdCampaignAction("l1", 100000, 1000);
+  return res.ok ? "" : res.error;
+}
+
+async function subscribeText(err: ConnectError) {
+  vi.mocked(subscribe).mockRejectedValue(err);
+  const res = await subscribeAction("pro");
+  return res.ok ? "" : res.error;
+}
+
+async function cancelPlanText(err: ConnectError) {
+  vi.mocked(cancelSubscription).mockRejectedValue(err);
+  const res = await cancelSubscriptionAction();
+  return res.ok ? "" : res.error;
+}
+
+async function voucherText(err: ConnectError) {
+  vi.mocked(createVoucher).mockRejectedValue(err);
+  const res = await createShopVoucherAction({} as never);
+  return res.ok ? "" : res.error;
+}
+
+async function campaignText(err: ConnectError) {
+  vi.mocked(promotion).mockReturnValue({
+    flashSale: { createCampaign: vi.fn().mockRejectedValue(err) },
+  } as never);
+  const res = await createCampaignAction({
+    listingId: "l1",
+    salePrice: 1000,
+    stockCap: 1,
+    perBuyerLimit: 1,
+    startsAt: new Date(),
+    endsAt: new Date(),
+    idempotencyKey: "key-1",
+  });
+  return res.ok ? "" : res.error;
+}
+
+async function verificationText(err: ConnectError) {
+  vi.mocked(submitKyc).mockRejectedValue(err);
+  const res = await submitKycAction(KycDocumentType.NATIONAL_ID, ["d1"]);
+  return res.ok ? "" : res.error;
+}
+
+async function noticeText(err: ConnectError) {
+  vi.mocked(markNotificationRead).mockRejectedValue(err);
+  const res = await markNotificationReadAction("n1");
+  return res.ok ? "" : res.error;
+}
+
 type Show = (err: ConnectError) => string | Promise<string>;
 
 const shownBy: Record<string, Show> = {
+  "listing/BUNDLE_TITLE_REFUSED": bundleText,
+  "listing/BUNDLE_TITLE_LENGTH": bundleText,
+  "listing/BUNDLE_SCREEN_UNAVAILABLE": bundleText,
+  "listing/BUNDLE_PRICE_OUT_OF_RANGE": bundleText,
+  "listing/BUNDLE_LISTING_REPEATED": bundleText,
+  "listing/BUNDLE_LISTING_HAS_VARIANTS": bundleText,
+  "listing/BUNDLE_LISTING_COUNT": bundleText,
+  "promotion.platform/VOUCHER_QUOTA_INVALID": voucherText,
+  "promotion.platform/VOUCHER_PER_USER_LIMIT_INVALID": voucherText,
+  "promotion.platform/VOUCHER_PERIOD_INVALID": voucherText,
+  "promotion.platform/VOUCHER_PERCENT_ABOVE_MAX": voucherText,
+  "promotion.platform/VOUCHER_MIN_SPEND_INVALID": voucherText,
+  "promotion.platform/VOUCHER_MAX_DISCOUNT_INVALID": voucherText,
+  "promotion.platform/VOUCHER_DISCOUNT_VALUE_INVALID": voucherText,
+  "promotion.platform/VOUCHER_DISCOUNT_TYPE_REQUIRED": voucherText,
+  "promotion.platform/VOUCHER_CODE_TAKEN": voucherText,
+  "promotion.platform/VOUCHER_CODE_INVALID": voucherText,
+  "promotion.platform/AD_CAMPAIGN_ENDED": adText,
+  "promotion.platform/AD_BUDGET_TOO_HIGH": adText,
+  "promotion.platform/AD_BUDGET_SPENT": adText,
+  "promotion.platform/AD_BUDGET_BELOW_BID": adText,
+  "promotion.platform/AD_BID_TOO_LOW": adText,
+  "promotion.platform/AD_BID_TOO_HIGH": adText,
+  listing: newListingText,
+  shop: storefrontText,
+  verification: verificationText,
+  notification: noticeText,
+  "promotion.platform": campaignText,
+  "promotion.platform/NO_PAID_PLAN": cancelPlanText,
+  "promotion.platform/SUBSCRIPTION_BALANCE_SHORT": subscribeText,
   engagement: replyText,
   "identity/ACCOUNT_LOCKED": loginText,
   order: sellerOrderError,
@@ -146,10 +286,15 @@ const shownBy: Record<string, Show> = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to a seller", () => {
-  it("cover engagement, identity, order, payment and listing", () => {
-    expect(new Set(rows.map((row) => row.domain))).toEqual(
-      new Set(["engagement", "identity", "order", "payment", "listing"]),
-    );
+  it("come from domains that have a handler, chat apart", () => {
+    for (const domain of new Set(rows.map((row) => row.domain))) {
+      expect(
+        shownBy[domain] ?? shownBy[`${domain}/ACCOUNT_LOCKED`],
+      ).toBeDefined();
+    }
+    for (const reason of ELSEWHERE) {
+      expect(shownRows.map((r) => `${r.domain}/${r.reason}`)).toContain(reason);
+    }
   });
 
   it.each(rows)("$domain $reason has its own text", async (row) => {

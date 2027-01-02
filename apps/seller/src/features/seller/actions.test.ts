@@ -169,7 +169,7 @@ describe("seller-kyc-ui: requestPayoutAction error mapping", () => {
     );
 
   it.each([
-    ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
+    ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền."],
     [
       "FUNDS_ON_HOLD",
       "Số tiền này đang được giữ nên chưa thể rút. Xem lý do ở mục Đang giữ.",
@@ -528,7 +528,7 @@ describe("updateShopAction refusals and fields", () => {
     };
     expect(await refuse("PLAN_FEATURED_LIMIT")).toMatchObject({
       error:
-        "Chưa lưu được sản phẩm nổi bật: Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.",
+        "Chưa lưu được sản phẩm nổi bật: Gói hiện tại đã đủ sản phẩm nổi bật. Hãy bỏ bớt hoặc nâng cấp gói.",
     });
     expect(await refuse("SOMETHING_NEW")).toMatchObject({
       error: `Chưa lưu được sản phẩm nổi bật: ${GENERIC}`,

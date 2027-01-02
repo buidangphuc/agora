@@ -38,7 +38,7 @@ describe("replyToReviewAction", () => {
   it.each([
     [
       refused,
-      "Phản hồi không được chứa số điện thoại, đường link, email hoặc từ ngữ thô tục.",
+      "Nội dung có thông tin liên hệ hoặc từ ngữ không được phép. Hãy sửa rồi gửi lại.",
     ],
     [
       new ConnectError("x", Code.AlreadyExists),

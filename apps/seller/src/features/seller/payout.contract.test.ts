@@ -46,7 +46,7 @@ it("requestPayout refusal", async () => {
   );
   expect(result).toEqual({
     ok: false,
-    error: "Cần xác minh danh tính để rút tiền",
+    error: "Cần xác minh danh tính để rút tiền.",
   });
   expect(JSON.stringify(result)).not.toContain("seller verification required");
   expect(requests.map((r) => r.toJson())).toEqual([

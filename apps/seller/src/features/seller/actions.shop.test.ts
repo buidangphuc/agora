@@ -114,7 +114,7 @@ describe("updateShopAction", () => {
     expect(res).toEqual({
       ok: false,
       error:
-        "Chưa lưu được sản phẩm nổi bật: Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại. Thông tin gian hàng đã được lưu.",
+        "Chưa lưu được sản phẩm nổi bật: Gói hiện tại đã đủ sản phẩm nổi bật. Hãy bỏ bớt hoặc nâng cấp gói. Thông tin gian hàng đã được lưu.",
       saved: { ...BASE, tagline: "Mới", version: 4 },
     });
   });
