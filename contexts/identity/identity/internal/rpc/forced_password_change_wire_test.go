@@ -109,6 +109,7 @@ func TestForcedChangeWire_EveryOtherCallDeniedUntilPasswordChanged(t *testing.T)
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("ListSessions code = %v (%v), want PermissionDenied", status.Code(err), err)
 	}
+	wantCause(t, err, codes.PermissionDenied, "PASSWORD_CHANGE_REQUIRED", nil)
 	_, err = w.address.ListAddresses(ctx, &identityv1.ListAddressesRequest{})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("ListAddresses code = %v (%v), want PermissionDenied", status.Code(err), err)

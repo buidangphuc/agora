@@ -165,6 +165,7 @@ func TestForcedChange_NewPasswordMustDifferFromOneTimePassword(t *testing.T) { /
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v, want InvalidArgument", err)
 	}
+	wantCause(t, err, codes.InvalidArgument, "PASSWORD_UNCHANGED", nil)
 	r := e.labelerLogin(t, forcedOTP)
 	if !r.GetMustChangePassword() || len(r.GetPrincipal().GetScopes()) != 0 {
 		t.Fatalf("one-time password must still only allow ChangePassword: %+v", r)
@@ -177,6 +178,7 @@ func TestForcedChange_PasswordPolicyRejectsThreeChars(t *testing.T) { // scenari
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v, want InvalidArgument", err)
 	}
+	wantCause(t, err, codes.InvalidArgument, "PASSWORD_LENGTH_INVALID", map[string]string{"min": "4", "max": "72"})
 	if r := e.labelerLogin(t, forcedOTP); !r.GetMustChangePassword() {
 		t.Fatalf("flag cleared by a rejected change")
 	}

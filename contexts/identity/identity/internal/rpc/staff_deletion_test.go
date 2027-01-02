@@ -77,6 +77,7 @@ func TestAWorkAccountCannotAskForItsDeletion(t *testing.T) {
 	for _, ctx := range []context.Context{e.account(t, "member", "staff"), e.account(t, "owner", "admin")} {
 		_, err := e.handler.RequestAccountDeletion(ctx, &identityv1.RequestAccountDeletionRequest{Password: delPassword})
 		wantCode(t, err, codes.FailedPrecondition)
+		wantCause(t, err, codes.FailedPrecondition, "WORK_ACCOUNT_NOT_DELETABLE", nil)
 	}
 	if pending := e.count(t, `SELECT count(*) FROM users WHERE erase_after IS NOT NULL`); pending != 0 {
 		t.Errorf("pending = %d", pending)

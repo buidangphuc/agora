@@ -121,6 +121,7 @@ func TestRequestPasswordResetErrorCodes(t *testing.T) {
 	for _, name := range []string{"known", "nobody"} {
 		_, err := e.askReset(context.Background(), storetest.Phone(name))
 		wantMailCode(t, "full queue, "+name, err, codes.ResourceExhausted)
+		wantCause(t, err, codes.ResourceExhausted, "RESET_QUEUE_FULL", nil)
 		messages[status.Convert(err).Message()] = true
 	}
 	if len(messages) != 1 {
