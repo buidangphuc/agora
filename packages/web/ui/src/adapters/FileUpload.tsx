@@ -130,6 +130,12 @@ export function FileUpload({
     update(id, { status: "uploading", percent: 0, error: undefined });
     try {
       const key = await upload(file, (percent) => update(id, { percent }));
+      if (maxFiles === 1 && latest.current.some((item) => item.id === id)) {
+        for (const item of latest.current) {
+          if (item.id !== id) release(item);
+        }
+        setItems((all) => all.filter((item) => item.id === id));
+      }
       update(id, { status: "done", percent: 100, key });
     } catch (thrown) {
       console.error("FileUpload: the upload threw", thrown);
@@ -139,12 +145,10 @@ export function FileUpload({
 
   function pick(files: File[]) {
     if (files.length === 0) return;
-    const held =
-      maxFiles === 1 ? [] : items.filter((item) => item.status !== "refused");
-    for (const item of items) {
-      if (!held.includes(item)) release(item);
-    }
-    let room = maxFiles - held.length;
+    const single = maxFiles === 1;
+    let room = single
+      ? 1
+      : maxFiles - items.filter((item) => item.status !== "refused").length;
     let overflow = false;
     const added: Item[] = [];
     for (const file of files) {
@@ -175,6 +179,13 @@ export function FileUpload({
       } else {
         overflow = true;
       }
+    }
+    const replaced = single && added.some((item) => item.file);
+    const held = items.filter((item) =>
+      replaced ? item.key : item.status !== "refused",
+    );
+    for (const item of items) {
+      if (!held.includes(item)) release(item);
     }
     setNotice(overflow ? `Chỉ được chọn tối đa ${maxFiles} tệp.` : "");
     setItems([...held, ...added]);

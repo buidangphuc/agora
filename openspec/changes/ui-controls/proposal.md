@@ -10,7 +10,7 @@ initiative: ui-system
 - A disabled or loading `Button` is faded and has no hover in every variant; an invalid `Input`, `NativeSelect` and `Select` have a red border. The class maps hold one state at a time.
 - `Input`, `NativeSelect`, `FormItem` and the legend of `RadioGroup` share one label style. The disabled text colour is left for disabled controls and decoration.
 - One money formatter, `formatMoney` of the contract package (`100.000đ`). `format.ts` of `ui` and the hand-made formatters go, and the e2e literals follow.
-- New adapters: `ConfirmDialog`, `RefundQuote`, `Textarea`, `MoneyField`, `FileUpload`, `ReasonField`. `focusFirstError` and `useLeaveGuard` move from seller into `ui`. `Toast` is only for success, stays at least 5 s and stops on hover and focus.
+- New adapters: `ConfirmDialog`, `RefundQuote`, `Textarea`, `MoneyField`, `FileUpload`, `ReasonField`. `focusFirstError` and `useLeaveGuard` move from seller into `ui`. `Toast` stays at least 5 s and stops on hover and focus; `ConfirmDialog` shows its error in the dialog, not as a toast.
 
 ## Capabilities
 
@@ -20,6 +20,7 @@ None.
 
 ### Modified Capabilities
 - `ui-components`: states, labels, colour of information, money, the new components and the toast.
+- `ui-seller`, `seller-plan-ui`, `ui-cart-checkout`, `seo-metadata`, `ops-cockpit`, `frontend-referral-invite`, `undo-words`: the written form of money.
 
 ## Impact
 
@@ -47,7 +48,7 @@ No new data. `FileUpload` handles files that the screens already send, among the
 | Asset | Threat (STRIDE) | Mitigation |
 |---|---|---|
 | Money and goods | Mistake or Tampering: two clicks run an action twice | `ConfirmDialog` is locked while it runs and calls `onConfirm` once |
-| Money and goods | Mistake: staff believe a failed action succeeded | The dialog stays open with the error and the input after a failure or a throw; a toast only confirms success |
+| Money and goods | Mistake: staff believe a failed action succeeded | The dialog stays open with the error and the input after a failure or a throw; `ConfirmDialog` shows no toast for an error |
 | Money | Mistake: a wrong amount is typed or sent | `MoneyField` shows separators and a read-back and submits a whole number |
 | Uploaded files | Information disclosure: a file or its name reaches a log | Nothing is logged; the preview is a local object URL |
 | Limits | Tampering: a client skips a limit of a field or a file | The service checks every limit again; the component limit is only help |

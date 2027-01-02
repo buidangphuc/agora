@@ -1059,6 +1059,61 @@ features:
         - "packages/web/ui/src/adapters/FileUpload.test.tsx::refuses a large file and retries a failed one"
     notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
 
+  - id: ui.entry-pasted-money
+    title: "Entry fields: Pasted or dropped money"
+    persona: guest
+    priority: P2
+    summary: "Only the inserted text loses its decimals and replaces the selection"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Only the inserted text loses its decimals and replaces the selection"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::normalises only the pasted text when part of the amount is replaced"
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::takes a dropped amount without its decimals"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-not-an-amount
+    title: "Entry fields: Money that is not an amount"
+    persona: guest
+    priority: P2
+    summary: "The field keeps its old amount"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The field keeps its old amount"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::keeps the old amount when %s is pasted or dropped"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-kept-file
+    title: "Entry fields: A replacement that is not uploaded"
+    persona: guest
+    priority: P2
+    summary: "The held file stays until a new upload succeeds"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The held file stays until a new upload succeeds"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FileUpload.test.tsx::keeps the stored file when the new one is refused or fails"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
   - id: ui.entry-other-reason
     title: "Entry fields: Other reason without a note"
     persona: guest

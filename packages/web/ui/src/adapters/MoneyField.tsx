@@ -1,7 +1,13 @@
 "use client";
 
 import { formatMoney } from "@fe-platform/contract/views/money";
-import { type ChangeEvent, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type ClipboardEvent,
+  type DragEvent,
+  useRef,
+  useState,
+} from "react";
 
 import { Input, type InputProps } from "./Input";
 import { useFormReset } from "./useFormReset";
@@ -31,9 +37,18 @@ const grouped = (digits: string) =>
   digits === "" ? "" : formatMoney(BigInt(digits)).slice(0, -1);
 
 const textOf = (value: number | null | undefined) =>
-  value === null || value === undefined
-    ? ""
-    : grouped(digitsOf(String(Math.trunc(value))));
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? grouped(String(value))
+    : "";
+
+function insertedDigits(text: string) {
+  const amount = text
+    .trim()
+    .replace(/^(₫|VNĐ|VND)|(đ|₫|VNĐ|VND)$/gi, "")
+    .replace(/\s/g, "");
+  if (!/^[.,]?\d+([.,]\d+)*[.,]?$/.test(amount)) return null;
+  return digitsOf(amount.replace(/[.,]\d{1,2}$/, ""));
+}
 
 function caretAfter(text: string, digits: number) {
   let position = 0;
@@ -49,6 +64,8 @@ export function MoneyField({
   defaultValue,
   onValueChange,
   helperText,
+  onPaste,
+  onDrop,
   ...props
 }: MoneyFieldProps) {
   const box = useRef<HTMLInputElement>(null);
@@ -58,15 +75,31 @@ export function MoneyField({
 
   useFormReset(box, () => setInner(textOf(defaultValue)));
 
+  function apply(element: HTMLInputElement, next: string, before: number) {
+    const zeros = next.length - next.replace(/^0+(?=\d)/, "").length;
+    const amount = next.slice(zeros);
+    if (amount.length > MAX_DIGITS) {
+      const caret = caretAfter(
+        text,
+        Math.max(0, digits.length - next.length + before),
+      );
+      element.value = text;
+      element.setSelectionRange(caret, caret);
+      return;
+    }
+    const formatted = grouped(amount);
+    const position = caretAfter(formatted, Math.max(0, before - zeros));
+    element.value = formatted;
+    element.setSelectionRange(position, position);
+    setInner(formatted);
+    onValueChange?.(amount === "" ? null : Number(amount));
+  }
+
   function change(event: ChangeEvent<HTMLInputElement>) {
     const element = event.target;
     const kind = (event.nativeEvent as InputEvent).inputType ?? "";
-    let raw = element.value;
-    let caret = element.selectionStart ?? raw.length;
-    if (kind === "insertFromPaste") {
-      raw = raw.trim().replace(/[.,]\d{1,2}(?=\D*$)/, "");
-      caret = Math.min(caret, raw.length);
-    }
+    const raw = element.value;
+    const caret = element.selectionStart ?? raw.length;
     let next = digitsOf(raw);
     let before = digitsOf(raw.slice(0, caret)).length;
     if (kind.startsWith("delete") && next === digits) {
@@ -77,14 +110,40 @@ export function MoneyField({
         before--;
       }
     }
-    const zeros = next.length - next.replace(/^0+(?=\d)/, "").length;
-    next = next.slice(zeros, zeros + MAX_DIGITS);
-    const formatted = grouped(next);
-    const position = caretAfter(formatted, Math.max(0, before - zeros));
-    element.value = formatted;
-    element.setSelectionRange(position, position);
-    setInner(formatted);
-    onValueChange?.(next === "" ? null : Number(next));
+    apply(element, next, before);
+  }
+
+  function insert(element: HTMLInputElement, data: string, all: boolean) {
+    if (element.readOnly || element.disabled) return;
+    const added = insertedDigits(data);
+    if (added === null) return;
+    const start = all ? 0 : (element.selectionStart ?? text.length);
+    const end = all ? text.length : (element.selectionEnd ?? start);
+    const head = digitsOf(text.slice(0, start));
+    apply(
+      element,
+      head + added + digitsOf(text.slice(end)),
+      head.length + added.length,
+    );
+  }
+
+  function paste(event: ClipboardEvent<HTMLInputElement>) {
+    onPaste?.(event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    insert(event.currentTarget, event.clipboardData.getData("text"), false);
+  }
+
+  function drop(event: DragEvent<HTMLInputElement>) {
+    onDrop?.(event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    const element = event.currentTarget;
+    insert(
+      element,
+      event.dataTransfer.getData("text"),
+      element.selectionStart === element.selectionEnd,
+    );
   }
 
   const readBack = digits === "" ? "" : formatMoney(BigInt(digits));
@@ -99,6 +158,8 @@ export function MoneyField({
         autoComplete="off"
         value={text}
         onChange={change}
+        onPaste={paste}
+        onDrop={drop}
         helperText={
           [helperText, readBack].filter(Boolean).join(" · ") || undefined
         }

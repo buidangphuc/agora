@@ -79,6 +79,21 @@ Every app and shared component SHALL write an amount of money with `formatMoney`
 - **THEN** the field reads `1.500.000` with the caret at the edit and submits a whole number
 - **VERIFIED BY**: `packages/web/ui/src/adapters/MoneyField.test.tsx` `keeps the caret and submits a whole number`
 
+#### Scenario: Entry fields: Pasted or dropped money
+- **WHEN** an amount with decimals is pasted or dropped, also over part of the amount
+- **THEN** only the inserted text loses its decimals and replaces the selection
+- **VERIFIED BY**: `packages/web/ui/src/adapters/MoneyField.test.tsx` `normalises only the pasted text when part of the amount is replaced`, `takes a dropped amount without its decimals`
+
+#### Scenario: Entry fields: Money that is not an amount
+- **WHEN** a text with a minus sign, letters or more than 15 digits is inserted
+- **THEN** the field keeps its old amount
+- **VERIFIED BY**: `packages/web/ui/src/adapters/MoneyField.test.tsx` `keeps the old amount when %s is pasted or dropped`
+
+#### Scenario: Entry fields: A replacement that is not uploaded
+- **WHEN** a field that holds one file gets a file that is refused or whose upload fails
+- **THEN** the held file and its key stay until a new upload succeeds
+- **VERIFIED BY**: `packages/web/ui/src/adapters/FileUpload.test.tsx` `keeps the stored file when the new one is refused or fails`
+
 #### Scenario: Entry fields: A failed upload
 - **WHEN** a file is too large or its upload fails
 - **THEN** the error is shown and the failed upload can be tried again
@@ -103,9 +118,9 @@ Every app and shared component SHALL write an amount of money with `formatMoney`
 - **THEN** the focus is on the first one
 - **VERIFIED BY**: `packages/web/ui/src/adapters/focusFirstError.test.tsx` `focuses the first invalid field`
 
-### Requirement: A toast only confirms success
+### Requirement: A toast stays long enough and a dialog error is not a toast
 
-A `Toast` SHALL stay at least 5 seconds and stop its time on hover and focus. It confirms a success: `ConfirmDialog` MUST keep an error in the dialog and MUST NOT show a toast for it.
+A `Toast` SHALL stay at least 5 seconds and stop its time on hover and focus. `ConfirmDialog` MUST keep an error in the dialog and MUST NOT show a toast for it.
 
 #### Scenario: Toast: Time
 - **WHEN** a toast is shown with a shorter time, or the pointer or the focus is on it
@@ -113,6 +128,6 @@ A `Toast` SHALL stay at least 5 seconds and stop its time on hover and focus. It
 - **VERIFIED BY**: `packages/web/ui/src/adapters/ToastProvider.test.tsx` `stays at least 5 s and stops on hover and focus`
 
 #### Scenario: Toast: An error is not a toast
-- **WHEN** an action fails
-- **THEN** the error is shown at the place of the action and no success toast appears
+- **WHEN** the action of a `ConfirmDialog` answers with an error or throws
+- **THEN** the error is shown in the dialog and no toast appears
 - **VERIFIED BY**: `packages/web/ui/src/adapters/ConfirmDialog.test.tsx` `stays open with the input after a failure or a throw`
