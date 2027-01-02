@@ -14,8 +14,11 @@ import type { ViewUndo } from "@fe-platform/contract/views/undos";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  ConfirmDialog,
+  type ConfirmResult,
+} from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { UndoCard } from "@fe-platform/ui/adapters/UndoCard";
 import React, { useState } from "react";
@@ -68,53 +71,52 @@ export function SellerReturns({
 }) {
   const toast = useToast();
   const { isRunning: pending, run } = useAsyncAction();
-  const [busyKey, setBusyKey] = useState("");
   const [asking, setAsking] = useState<Asking | null>(null);
-  const [failed, setFailed] = useState({ key: "", error: "" });
+  const [failed, setFailed] = useState("");
 
   async function act(
-    key: string,
     success: string,
     call: () => Promise<ActionResult<unknown>>,
+  ): Promise<ConfirmResult> {
+    const res = await call().catch(() => ({
+      ok: false as const,
+      error: NO_ANSWER,
+    }));
+    if (!res.ok) return { ok: false, error: res.error };
+    toast.success(success);
+    return { ok: true };
+  }
+
+  async function recordGoodsBack(
+    undo: ViewUndo,
+    lines: { orderItemId: string; quantity: number }[],
   ) {
-    if (pending) return;
-    setBusyKey(key);
-    setFailed({ key: "", error: "" });
+    setFailed("");
     const ran = await run(() =>
-      call().catch(() => ({ ok: false as const, error: NO_ANSWER })),
+      act("Đã ghi nhận số lượng bán lại.", () =>
+        recordGoodsBackAction(undo.returnId, orderId, lines),
+      ),
     );
     if (!ran.ok) return;
-    setBusyKey("");
-    if (ran.value.ok) {
-      setAsking(null);
-      toast.success(success);
-    } else {
-      setFailed({ key, error: ran.value.error });
-    }
+    if (ran.value.ok) setAsking(null);
+    else setFailed(ran.value.error);
   }
 
   function press(action: UndoAction, undo: ViewUndo) {
-    if (action === UndoAction.APPROVE) {
-      void act(undo.key, "Đã duyệt yêu cầu.", () =>
-        approveReturnAction(undo.returnId, orderId),
-      );
-    } else {
-      setFailed({ key: "", error: "" });
-      setAsking({ action, undo });
-    }
+    setFailed("");
+    setAsking({ action, undo });
   }
 
   const close = () => {
     if (pending) return;
     setAsking(null);
-    setFailed({ key: "", error: "" });
   };
 
   return (
     <div data-testid="seller-returns" className="space-y-4">
       {list.status === "unavailable" ? (
         <Alert
-          type="warning"
+          type="error"
           description="Chưa tải được phần hoàn và trả."
           action={<a href={`/seller/orders/${orderId}?tab=returns`}>Thử lại</a>}
         />
@@ -139,10 +141,8 @@ export function SellerReturns({
                         key={a.action}
                         data-testid={a.testId}
                         variant={
-                          a.action === UndoAction.REJECT ? "outline" : "primary"
+                          a.action === UndoAction.REJECT ? "danger" : "primary"
                         }
-                        isLoading={pending && busyKey === undo.key}
-                        disabled={pending}
                         onClick={() => press(a.action, undo)}
                       >
                         {labelOf("undoAction", a.label)}
@@ -150,23 +150,32 @@ export function SellerReturns({
                     ))
                   : null}
               </UndoCard>
-              {!asking && failed.key === undo.key && (
-                <p role="alert" className="mt-3 text-sm text-danger">
-                  {failed.error}
-                </p>
-              )}
             </div>
           );
         })
       )}
 
+      {asking?.action === UndoAction.APPROVE && (
+        <RefundConfirmDialog
+          key={asking.undo.key}
+          orderId={orderId}
+          returnId={asking.undo.returnId}
+          title="Duyệt yêu cầu này?"
+          consequence="Khi bạn duyệt, người mua được hoàn theo yêu cầu này."
+          confirmText="Xác nhận duyệt"
+          onClose={close}
+          onConfirm={() =>
+            act("Đã duyệt yêu cầu.", () =>
+              approveReturnAction(asking.undo.returnId, orderId),
+            )
+          }
+        />
+      )}
       {asking?.action === UndoAction.REJECT && (
         <RejectReturnDialog
-          isRunning={pending}
-          error={failed.error}
           onClose={close}
           onConfirm={(reason) =>
-            act(asking.undo.key, "Đã từ chối yêu cầu.", () =>
+            act("Đã từ chối yêu cầu.", () =>
               rejectReturnAction(asking.undo.returnId, orderId, reason),
             )
           }
@@ -177,11 +186,12 @@ export function SellerReturns({
           key={asking.undo.key}
           orderId={orderId}
           returnId={asking.undo.returnId}
-          isRunning={pending}
-          error={failed.error}
+          title="Hoàn tiền cho yêu cầu này?"
+          consequence="Thao tác này không thể hoàn tác."
+          confirmText="Xác nhận hoàn tiền"
           onClose={close}
           onConfirm={() =>
-            act(asking.undo.key, "Đã gửi yêu cầu hoàn tiền.", () =>
+            act("Đã gửi yêu cầu hoàn tiền.", () =>
               refundReturnAction(asking.undo.returnId, orderId),
             )
           }
@@ -192,50 +202,24 @@ export function SellerReturns({
           key={asking.undo.key}
           lines={asking.undo.lines}
           isRunning={pending}
-          error={failed.error}
+          error={failed}
           onClose={close}
-          onConfirm={(lines) =>
-            act(asking.undo.key, "Đã ghi nhận số lượng bán lại.", () =>
-              recordGoodsBackAction(asking.undo.returnId, orderId, lines),
-            )
-          }
+          onConfirm={(lines) => recordGoodsBack(asking.undo, lines)}
         />
       )}
       {asking?.action === UndoAction.REPORT_CASH_PAID && (
-        <Modal
+        <ConfirmDialog
           isOpen
           onClose={close}
-          size="sm"
           title="Báo đã trả tiền mặt?"
-          description={`Chỉ xác nhận khi bạn đã trả ${formatMoney(asking.undo.money)} cho người mua.`}
-          footer={
-            <>
-              <Button variant="outline" disabled={pending} onClick={close}>
-                Huỷ
-              </Button>
-              <Button
-                data-testid="return-cash-paid-confirm"
-                isLoading={pending}
-                onClick={() =>
-                  act(asking.undo.key, "Đã ghi nhận bạn đã trả tiền mặt.", () =>
-                    reportCashPaidAction(asking.undo.returnId, orderId),
-                  )
-                }
-              >
-                Xác nhận đã trả
-              </Button>
-            </>
+          consequence={`Chỉ xác nhận khi bạn đã trả ${formatMoney(asking.undo.money)} cho người mua. Thao tác này không thể hoàn tác.`}
+          confirmText="Xác nhận đã trả"
+          onConfirm={() =>
+            act("Đã ghi nhận bạn đã trả tiền mặt.", () =>
+              reportCashPaidAction(asking.undo.returnId, orderId),
+            )
           }
-        >
-          <p className="text-sm text-text-secondary">
-            Thao tác này không thể hoàn tác.
-          </p>
-          {failed.error && (
-            <p role="alert" className="mt-2 text-sm text-danger">
-              {failed.error}
-            </p>
-          )}
-        </Modal>
+        />
       )}
     </div>
   );

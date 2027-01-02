@@ -17,24 +17,33 @@ function payerLines({
   xu,
   channel,
   platformVoucher = 0,
-}: RefundQuoteView): string[] {
+  reader,
+}: RefundQuoteView & { reader?: "seller" }): string[] {
   if (channel !== UndoChannel.SELLER_CASH) {
     return money + xu > 0
       ? [
-          "Agora hoàn cho người mua. Ví của người bán bị trừ khi khoản hoàn được ghi sổ.",
+          `Agora hoàn cho người mua. Ví của ${reader ? "bạn" : "người bán"} bị trừ khi khoản hoàn được ghi sổ.`,
         ]
       : [];
   }
   const debited = xu + platformVoucher;
   return [
     money > 0
-      ? "Người bán trả tiền mặt cho người mua. Agora không chuyển khoản tiền này."
+      ? `${reader ? `Bạn sẽ trả ${formatMoney(money)}` : "Người bán trả"} tiền mặt cho người mua. Agora không chuyển khoản tiền này.`
       : "",
-    debited > 0 ? `Ví của người bán bị trừ thêm ${formatMoney(debited)}.` : "",
+    debited > 0
+      ? `Ví của ${reader ? "bạn" : "người bán"} bị trừ thêm ${formatMoney(debited)}.`
+      : "",
   ].filter(Boolean);
 }
 
-export function RefundQuote({ quote }: { quote: RefundQuoteView }) {
+export function RefundQuote({
+  quote,
+  reader,
+}: {
+  quote: RefundQuoteView;
+  reader?: "seller";
+}) {
   const {
     money,
     xu,
@@ -71,7 +80,7 @@ export function RefundQuote({ quote }: { quote: RefundQuoteView }) {
           ))}
         </dl>
       )}
-      {payerLines(quote).map((line) => (
+      {payerLines({ ...quote, reader }).map((line) => (
         <p key={line}>{line}</p>
       ))}
     </div>

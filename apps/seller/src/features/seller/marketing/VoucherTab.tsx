@@ -5,8 +5,7 @@ import type { MyVoucherRow } from "@/lib/gateway/promotion";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { voucherStateText } from "@fe-platform/contract/views/vouchers";
-import { formatMoney, useAsyncAction } from "@fe-platform/ui";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { formatMoney } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import {
   Card,
@@ -14,15 +13,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@fe-platform/ui/adapters/Card";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import {
   type StatusMeaning,
   StatusTag,
 } from "@fe-platform/ui/adapters/StatusTag";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deactivateShopVoucherAction } from "../actions";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { ShopVoucherForm } from "./ShopVoucherForm";
 
 const MEANINGS: Record<MyVoucherRow["state"], StatusMeaning> = {
@@ -43,21 +43,15 @@ function discountText(r: MyVoucherRow): string {
 export function VoucherTab({ rows }: { rows: MyVoucherRow[] }) {
   const router = useRouter();
   const [target, setTarget] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
+  const toast = useToast();
 
-  async function confirm() {
-    if (!target) return;
-    const ran = await run(() => deactivateShopVoucherAction(target));
-    if (!ran.ok) return;
-    const res = ran.value;
-    setTarget(null);
+  async function confirm(id: string) {
+    const res = await deactivateShopVoucherAction(id);
     if (res.ok) {
-      setError("");
+      toast.success("Đã tắt voucher");
       router.refresh();
-    } else {
-      setError(res.error);
     }
+    return res;
   }
 
   return (
@@ -70,7 +64,6 @@ export function VoucherTab({ rows }: { rows: MyVoucherRow[] }) {
           <ShopVoucherForm />
         </CardContent>
       </Card>
-      {error && <Alert type="error" description={error} />}
       {rows.length === 0 ? (
         <Empty description="Shop chưa có voucher nào." />
       ) : (
@@ -104,12 +97,13 @@ export function VoucherTab({ rows }: { rows: MyVoucherRow[] }) {
         </ul>
       )}
       <ConfirmDialog
-        open={target !== null}
+        isOpen={target !== null}
+        onClose={() => setTarget(null)}
         title="Tắt voucher này?"
-        description="Voucher sẽ không còn dùng được."
-        pending={pending}
-        onConfirm={confirm}
-        onCancel={() => setTarget(null)}
+        consequence="Voucher sẽ không còn dùng được."
+        confirmText="Xác nhận tắt"
+        tone="danger"
+        onConfirm={() => confirm(target ?? "")}
       />
     </div>
   );

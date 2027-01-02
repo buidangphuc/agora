@@ -1,16 +1,16 @@
 import { createRouterTransport } from "@connectrpc/connect";
+import { EngagementService } from "@fe-platform/contract/platform/engagement/v1/engagement_connect";
 import {
   DisputeReason,
   DisputeRuling,
   DisputeStatus,
-  EngagementService,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import { expect, it, vi } from "vitest";
 
 const wire = vi.hoisted(() => ({ transport: null as unknown }));
 vi.mock("server-only", () => ({}));
 vi.mock("./session.js", () => ({ getToken: () => "token" }));
-vi.mock("@connectrpc/connect-web", () => ({
+vi.mock("@connectrpc/connect-node", () => ({
   createConnectTransport: () => wire.transport,
 }));
 

@@ -4,8 +4,7 @@ import { formatDateTime } from "@/domain/dateTime";
 import type { MyCampaignRow } from "@/lib/gateway/promotion";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
-import { formatMoney, useAsyncAction } from "@fe-platform/ui";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { formatMoney } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import {
   Card,
@@ -13,15 +12,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@fe-platform/ui/adapters/Card";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import {
   type StatusMeaning,
   StatusTag,
 } from "@fe-platform/ui/adapters/StatusTag";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cancelCampaignAction } from "../actions";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { FlashSaleForm } from "./FlashSaleForm";
 
 const MEANINGS: Partial<Record<CampaignStatus, StatusMeaning>> = {
@@ -40,21 +40,13 @@ export function FlashSaleTab({
 }) {
   const router = useRouter();
   const [target, setTarget] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
+  const toast = useToast();
 
-  async function confirm() {
-    if (!target) return;
-    const ran = await run(() => cancelCampaignAction(target));
-    if (!ran.ok) return;
-    const res = ran.value;
-    setTarget(null);
-    if (res.ok) {
-      setError("");
-    } else {
-      setError(res.error);
-    }
+  async function confirm(id: string) {
+    const res = await cancelCampaignAction(id);
+    if (res.ok) toast.success("Đã hủy flash sale");
     router.refresh();
+    return res;
   }
 
   return (
@@ -67,7 +59,6 @@ export function FlashSaleTab({
           <FlashSaleForm />
         </CardContent>
       </Card>
-      {error && <Alert type="error" description={error} />}
       {rows.length === 0 ? (
         <Empty description="Shop chưa có flash sale nào." />
       ) : (
@@ -96,7 +87,7 @@ export function FlashSaleTab({
                 <span>{r.soldText}</span>
                 {r.status === CampaignStatus.SCHEDULED && (
                   <Button variant="outline" onClick={() => setTarget(r.id)}>
-                    Huỷ
+                    Hủy flash sale
                   </Button>
                 )}
               </div>
@@ -105,12 +96,13 @@ export function FlashSaleTab({
         </ul>
       )}
       <ConfirmDialog
-        open={target !== null}
-        title="Huỷ flash sale này?"
-        description="Flash sale sắp diễn ra sẽ bị huỷ."
-        pending={pending}
-        onConfirm={confirm}
-        onCancel={() => setTarget(null)}
+        isOpen={target !== null}
+        onClose={() => setTarget(null)}
+        title="Hủy flash sale này?"
+        consequence="Flash sale sắp diễn ra sẽ bị hủy."
+        confirmText="Xác nhận hủy"
+        tone="danger"
+        onConfirm={() => confirm(target ?? "")}
       />
     </div>
   );

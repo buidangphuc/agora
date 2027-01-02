@@ -508,7 +508,7 @@ export const vi: Labels = {
     SELLER_OWES_CASH: 'Trả {money} tiền mặt cho người mua, rồi bấm "Đã trả".',
     SELLER_SAYS_PAID: "Chờ người mua xác nhận đã nhận {money}.",
     SELLER_OWES_RULED:
-      "Agora yêu cầu bạn trả {money} tiền mặt cho người mua. Ví của bạn bị giữ tới {money} đến khi người mua xác nhận đã nhận.",
+      'Agora yêu cầu bạn trả {money} tiền mặt cho người mua. Ví của bạn bị giữ tới {money} đến khi người mua xác nhận đã nhận. Trả xong hãy bấm "Đã trả".',
     CASH_CLOSED: "Agora đã đóng khoản tiền mặt {money} này.",
     CANCELLED_NOT_COLLECTED: "Đơn đã hủy, chưa nhận được tiền của người mua.",
     UNDO_DONE: "Khoản hoàn này đã xong.",

@@ -97,6 +97,7 @@ const DEFINITE_REFUSALS = new Set([
   Code.AlreadyExists,
   Code.PermissionDenied,
   Code.Unauthenticated,
+  Code.NotFound,
 ]);
 
 function payoutFailure(err: unknown): PayoutResult {
@@ -118,7 +119,7 @@ export async function requestPayoutAction(
   if (!Number.isFinite(details.amount) || details.amount <= 0) {
     return fail("Số tiền rút phải lớn hơn 0.");
   }
-  const invalid = bankDetailsError(details);
+  const invalid = "fromPayoutId" in details ? null : bankDetailsError(details);
   if (invalid) return fail(invalid);
   try {
     await requestPayout(sellerId, details, idempotencyKey);

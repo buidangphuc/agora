@@ -176,7 +176,7 @@ describe("payout bank details", () => {
       await waitFor(() =>
         expect(screen.getAllByRole("alert").length).toBeGreaterThan(0),
       );
-      fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+      fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
       rerender(<PayoutButton sellerId="s1" withdrawable={0} />);
@@ -220,7 +220,7 @@ describe("payout bank details", () => {
     expect(within(dialog).getByText("Từ chối")).toBeInTheDocument();
     expect(screen.getByLabelText(/Số tài khoản/)).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
     for (const label of [

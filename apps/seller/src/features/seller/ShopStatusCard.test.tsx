@@ -72,8 +72,11 @@ describe("ShopStatusCard", () => {
     press("Tạm đóng cửa hàng");
     press("Xác nhận đóng");
     await waitFor(() =>
-      expect(screen.getByText("Chưa tạm đóng được.")).toBeTruthy(),
+      expect(screen.getByRole("dialog").textContent).toContain(
+        "Chưa tạm đóng được.",
+      ),
     );
+    press("Hủy");
     expect(button("Tạm đóng cửa hàng")).toBeTruthy();
   });
 });
