@@ -7,6 +7,7 @@ export interface ErrorStateProps {
   error: React.ReactNode;
   /** Retry handler. Without it no retry button is shown. */
   onRetry?: () => void;
+  retrying?: boolean;
   requestId?: string;
   className?: string;
 }
@@ -18,6 +19,7 @@ export interface ErrorStateProps {
 export function ErrorState({
   error,
   onRetry,
+  retrying,
   requestId,
   className,
 }: ErrorStateProps) {
@@ -37,7 +39,12 @@ export function ErrorState({
         }
         action={
           onRetry ? (
-            <Button size="sm" variant="outline" onClick={onRetry}>
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={retrying}
+              onClick={onRetry}
+            >
               Thử lại
             </Button>
           ) : undefined

@@ -82,7 +82,7 @@ describe("room for the bottom bar before its height is measured", () => {
 
   it("is held below lg by the style sheet alone, on a page with a bar", () => {
     expect(css).toMatch(
-      /@media \(max-width: 1023px\)\s*\{\s*:root:has\(\[data-bottom-bar\]\)\s*\{\s*--bottom-bar-height: 12rem;/,
+      /@media \(max-width: 1023px\)\s*\{\s*:root:has\(\[data-bottom-bar\]\)\s*\{\s*--bottom-bar-height: 8rem;/,
     );
     const markup = renderToStaticMarkup(<BottomBar action={null} />);
     expect(markup).toContain("data-bottom-bar");
@@ -228,6 +228,17 @@ describe("phone header", () => {
     ]) {
       expect(shell).not.toContain(dead);
     }
+  });
+
+  it("keeps the utility row on one line at lg: two links are icons below xl", () => {
+    expect(header).toContain("lg:block");
+    expect(header).not.toContain("flex-wrap");
+    for (const label of ["Thông Báo", "Kho Voucher"]) {
+      expect(header).toContain(
+        `<span className="hidden xl:inline">${label}</span>`,
+      );
+    }
+    expect(shell).toContain("max-w-24 truncate xl:max-w-32");
   });
 
   it("gives every header and footer control 44 px", () => {

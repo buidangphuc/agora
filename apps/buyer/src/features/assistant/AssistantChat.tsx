@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -161,7 +162,7 @@ export function AssistantChat({
           fail(res.error);
         }
       } catch {
-        fail("Có lỗi xảy ra khi thêm vào giỏ hàng.");
+        fail(GENERIC_ERROR_MESSAGE);
       }
     });
   };

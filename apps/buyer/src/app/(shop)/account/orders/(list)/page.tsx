@@ -1,7 +1,7 @@
+import { ReadFailure } from "@/components/ReadFailure";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import Link from "next/link";
 
-import { RetryButton } from "@/features/account/RetryButton";
 import { OrderList } from "@/features/order/OrderList";
 import { OrderStatusTabs, ordersHref } from "@/features/order/OrderStatusTabs";
 import {
@@ -11,7 +11,6 @@ import {
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import { batchGetShops } from "@/lib/gateway/shops";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 
 export const dynamic = "force-dynamic";
@@ -66,11 +65,9 @@ export default async function AccountOrdersPage(props: {
           </div>
         </div>
       ) : (
-        <Alert
-          type="error"
+        <ReadFailure
           title="Không tải được danh sách đơn hàng"
-          description="Đã có lỗi khi tải đơn hàng của bạn. Vui lòng thử lại."
-          action={<RetryButton />}
+          message="Đã có lỗi khi tải đơn hàng của bạn. Vui lòng thử lại."
         />
       )}
     </section>

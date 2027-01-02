@@ -105,6 +105,196 @@ features:
         - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::has no control that does nothing and no link that leads elsewhere than its label"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer-screens.confirm.cart-clear
+    title: "Clearing the cart asks in a dialog"
+    persona: buyer
+    priority: P2
+    summary: "Clearing the cart asks in a dialog (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/ClearCartButton.test.tsx::asks in a dialog, is busy while pending, then toasts and closes"
+        - "apps/buyer/src/features/cart/ClearCartButton.test.tsx::does nothing when the confirmation is declined"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.confirm.failure-stays
+    title: "A refused action stays in the dialog"
+    persona: buyer
+    priority: P2
+    summary: "A refused action stays in the dialog (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/ClearCartButton.test.tsx::keeps the dialog with the error on failure"
+        - "apps/buyer/src/features/address/address.test.tsx::a failed delete keeps the confirm open with the error"
+        - "apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx::Order lifecycle: a refused confirm shows the server error - keeps the dialog with the action error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.read-failure.retry
+    title: "A failed read offers a retry"
+    persona: buyer
+    priority: P2
+    summary: "A failed read offers a retry (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/ReadFailure.test.tsx::shows what failed and reads again on Thử lại"
+        - "apps/buyer/src/components/ReadFailure.test.tsx::keeps Thử lại busy while the page is read again"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::[Dispute list failure leaves the order page intact] shows only the error text when the load failed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.touch.chat
+    title: "The chat reads at body size"
+    persona: buyer
+    priority: P2
+    summary: "The chat reads at body size (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/ChatView.test.tsx::reads at body size and gives each control 44 px"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.touch.assistant
+    title: "The assistant reads at body size"
+    persona: buyer
+    priority: P2
+    summary: "The assistant reads at body size (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChatView.test.tsx::reads at body size and gives each control 44 px"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.touch.small-buttons
+    title: "Small buttons are 44 px"
+    persona: buyer
+    priority: P2
+    summary: "Small buttons are 44 px (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/shop/AddBundleButton.test.tsx::is 44 px high"
+        - "apps/buyer/src/features/engagement/LoyaltyWidget.test.tsx::has a 44 px check-in button"
+        - "apps/buyer/src/features/engagement/FollowSellerButton.test.tsx::is 44 px high and shows the shared generic text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.wording.plain
+    title: "No developer words or hand-typed generic sentence"
+    persona: buyer
+    priority: P2
+    summary: "No developer words or hand-typed generic sentence (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/wording.test.ts::types no generic sentence of its own"
+        - "apps/buyer/src/app/wording.test.ts::shows no developer words to a shopper"
+        - "apps/buyer/src/features/assistant/AssistantChatView.test.tsx::speaks to a shopper, without developer words"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.checkout.idle-after-leave
+    title: "The form goes while an order is placed"
+    persona: buyer
+    priority: P2
+    summary: "The form goes while an order is placed (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::goes back to idle when the form is gone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.checkout.success-after-form-gone
+    title: "The order succeeds after the form went"
+    persona: buyer
+    priority: P2
+    summary: "The order succeeds after the form went (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::goes back to idle when the form is gone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.dispute.in-its-refund
+    title: "Dispute stands with its refund"
+    persona: buyer
+    priority: P2
+    summary: "Dispute stands with its refund (change buyer-screens)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::stands inside the card of its refund"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::leaves no separate list when every dispute has its card"
+    notes: "VERIFIED BY the tests above; the e2e scenario of the ruling reads the same entry."
+
   - id: nav.shell-touch
     title: "Controls of the shell are 44 px"
     persona: buyer
@@ -6790,6 +6980,7 @@ features:
     tests:
       unit:
         - "packages/web/ui/src/adapters/ErrorState.test.tsx::shows the words, the request id and a retry"
+        - "packages/web/ui/src/adapters/ErrorState.test.tsx::shows the retry as busy while it runs"
     notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
 
   - id: ui-frames.undo-card-speaks-to-its-reader
@@ -13831,6 +14022,22 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `confirm after auto-complete is explained`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.olc-a-refusal-stays-readable
+    title: "Order lifecycle: a refusal stays readable until the dialog is left"
+    persona: buyer
+    priority: P2
+    summary: "Unit-verified scenario of change buyer-screens."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "Order lifecycle: a refusal stays readable until the dialog is left"
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx::keeps a refusal readable and reads the order again only when the dialog is left"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-confirm-before-delivery-is-explained
     title: "Order lifecycle: a confirm before delivery is explained"

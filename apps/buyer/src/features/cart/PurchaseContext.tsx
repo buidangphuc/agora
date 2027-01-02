@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useRouter } from "next/navigation";
 import {
   type ReactNode,
@@ -152,7 +153,7 @@ export function PurchaseProvider({
           error(failureMessage(res));
         }
       } catch {
-        error("Có lỗi xảy ra khi thêm vào giỏ hàng.");
+        error(GENERIC_ERROR_MESSAGE);
       } finally {
         setPending(null);
       }

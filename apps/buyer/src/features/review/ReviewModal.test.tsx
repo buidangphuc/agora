@@ -115,7 +115,7 @@ describe("ReviewModal", () => {
     await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
     await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Có lỗi xảy ra khi gửi đánh giá.",
+      "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
     );
   });
 

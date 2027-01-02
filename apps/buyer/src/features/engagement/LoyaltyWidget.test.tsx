@@ -112,3 +112,12 @@ describe("LoyaltyWidget display", () => {
     expect(screen.queryByText("Chưa tải được số xu")).toBeNull();
   });
 });
+
+describe("LoyaltyWidget size", () => {
+  it("has a 44 px check-in button", () => {
+    render(<LoyaltyWidget initial={initial as never} />);
+    expect(screen.getByRole("button", { name: "Điểm danh" })).toHaveClass(
+      "min-h-touch",
+    );
+  });
+});

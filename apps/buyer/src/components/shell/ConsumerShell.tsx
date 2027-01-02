@@ -22,7 +22,7 @@ async function AuthNav() {
   const principal = getPrincipal();
   if (!principal) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 text-sm text-text-inverse">
+      <div className="flex items-center gap-x-2 text-sm text-text-inverse">
         {GUEST_LINKS.map((link) => (
           <NextLink
             key={link.href}
@@ -37,7 +37,7 @@ async function AuthNav() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 text-sm text-text-inverse">
+    <div className="flex items-center gap-x-2 text-sm text-text-inverse">
       {ACCOUNT_LINKS.map((link) => (
         <NextLink key={link.href} href={link.href} className={TOP_LINK}>
           {link.label}
@@ -47,7 +47,7 @@ async function AuthNav() {
         <div className="grid h-5 w-5 place-items-center rounded-full bg-text-inverse/20 text-xs text-text-inverse">
           👤
         </div>
-        <span className="max-w-32 truncate">{principal.name}</span>
+        <span className="max-w-24 truncate xl:max-w-32">{principal.name}</span>
       </div>
       <form action={logoutAction} className="inline">
         <button
@@ -75,9 +75,9 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
       <header className="bg-gradient-to-r from-primary-600 via-primary-500 to-primary-600 text-text-inverse sticky top-0 z-sticky shadow-md">
         {/* 1. Top Utility Navigation Bar */}
         <div className="hidden border-b border-text-inverse/10 text-sm lg:block">
-          <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4">
+          <div className="mx-auto flex max-w-page items-center justify-between gap-x-3 whitespace-nowrap px-4">
             {/* Left Side Links */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-text-inverse/90">
+            <div className="flex items-center gap-x-2 text-text-inverse/90">
               <SellerChannelLink className={`${TOP_LINK} font-normal`}>
                 Kênh Người Bán
               </SellerChannelLink>
@@ -91,8 +91,11 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
             </div>
 
             {/* Right Side Links */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-text-inverse/90">
-              <NextLink href="/notifications" className={TOP_LINK}>
+            <div className="flex items-center gap-x-2 text-text-inverse/90">
+              <NextLink
+                href="/notifications"
+                className={`${TOP_LINK} min-w-touch justify-center`}
+              >
                 <svg
                   className="w-3.5 h-3.5 fill-current"
                   viewBox="0 0 16 16"
@@ -102,9 +105,12 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
                   <title>Thông báo</title>
                   <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM14.2 11.2c-.6-.7-1.7-1.5-1.7-4.5 0-2.6-1.8-4.7-4.2-5.1V1a.8.8 0 0 0-1.6 0v.6C4.3 2 2.5 4.1 2.5 6.7c0 3-1.1 3.8-1.7 4.5-.3.4-.4.8-.4 1.1 0 .9.7 1.7 1.6 1.7h12c.9 0 1.6-.8 1.6-1.7 0-.3-.1-.7-.4-1.1z" />
                 </svg>
-                <span>Thông Báo</span>
+                <span className="hidden xl:inline">Thông Báo</span>
               </NextLink>
-              <NextLink href="/vouchers" className={TOP_LINK}>
+              <NextLink
+                href="/vouchers"
+                className={`${TOP_LINK} min-w-touch justify-center`}
+              >
                 <svg
                   className="w-3.5 h-3.5 fill-current"
                   viewBox="0 0 24 24"
@@ -114,7 +120,7 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
                   <title>Kho Voucher</title>
                   <path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-3.5c.83 0 1.5-.67 1.5-1.5s-.67-1.5-1.5-1.5V6h16v3.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5V18z" />
                 </svg>
-                <span>Kho Voucher</span>
+                <span className="hidden xl:inline">Kho Voucher</span>
               </NextLink>
               <span className="text-text-inverse/30">|</span>
               <AuthNav />
@@ -218,7 +224,7 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
         data-testid="shell-footer"
         className="mt-16 border-t-4 border-action-primary bg-surface-card text-text-secondary text-xs"
       >
-        <div className="mx-auto max-w-page px-4 py-10 grid grid-cols-2 md:grid-cols-5 gap-8">
+        <div className="mx-auto max-w-page px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
           <div>
             <h4 className="font-bold text-text-primary uppercase mb-3 text-xs tracking-wider">
               CHĂM SÓC KHÁCH HÀNG
@@ -318,19 +324,6 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
               <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center font-bold text-action-primary shadow-2xs">
                 {SHIPPING_BRAND.vi}
               </span>
-            </div>
-          </div>
-
-          <div>
-            <h4 className="font-bold text-text-primary uppercase mb-3 text-xs tracking-wider">
-              KIẾN TRÚC HỆ THỐNG
-            </h4>
-            <div className="space-y-1.5 text-text-secondary text-xs">
-              <p className="font-bold text-text-primary">Microservices</p>
-              <p>• Next.js 14 App Router SSR</p>
-              <p>• Envoy / Connect Edge Gateway</p>
-              <p>• 8 Go gRPC Services</p>
-              <p>• Kafka CQRS & OpenSearch</p>
             </div>
           </div>
         </div>

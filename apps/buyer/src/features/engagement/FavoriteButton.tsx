@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { usePathname, useRouter } from "next/navigation";
 import { useContext, useEffect, useTransition } from "react";
 
@@ -55,7 +56,7 @@ export function FavoriteButton({
         }
       } catch {
         store.change(id, before);
-        toast.error("Có lỗi xảy ra khi cập nhật yêu thích.");
+        toast.error(GENERIC_ERROR_MESSAGE);
       } finally {
         store.setPending(id, false);
       }

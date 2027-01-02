@@ -138,7 +138,9 @@ describe("PurchasePanel", () => {
     vi.mocked(addToCartAction).mockRejectedValueOnce(new Error("network"));
     await user.click(inlineAdd());
     expect(
-      await screen.findByText("Có lỗi xảy ra khi thêm vào giỏ hàng."),
+      await screen.findByText(
+        "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+      ),
     ).toBeInTheDocument();
     expect(inlineAdd()).toBeEnabled();
   });
@@ -314,7 +316,9 @@ describe("Cart selection: Mua ngay", () => {
     renderPanel();
     await user.click(inlineBuy());
     expect(
-      await screen.findByText("Có lỗi xảy ra khi thêm vào giỏ hàng."),
+      await screen.findByText(
+        "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+      ),
     ).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });

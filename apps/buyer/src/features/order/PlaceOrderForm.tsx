@@ -17,7 +17,7 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCheckoutPending } from "./CheckoutPending";
 import { checkoutAction } from "./actions";
 import { PAYMENT_TYPES } from "./domain/paymentOptions";
@@ -102,6 +102,15 @@ export function PlaceOrderForm({
   const platformVoucherCode =
     valid.find((v) => v.scope === CheckoutVoucherScope.PLATFORM)?.code ?? "";
 
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      setPending(false);
+    };
+  }, [setPending]);
+
   function release() {
     inFlight.current = false;
     setPhase("idle");
@@ -165,7 +174,7 @@ export function PlaceOrderForm({
       });
       attempt.current = null; // the next checkout is a new attempt
       setPhase("done");
-      setPlaced();
+      if (mounted.current) setPlaced();
       router.push(res.data?.nextUrl || "/account/orders?success=1");
     } catch {
       const message = GENERIC_ERROR_MESSAGE;

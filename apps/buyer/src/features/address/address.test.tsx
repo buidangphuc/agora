@@ -282,7 +282,7 @@ describe("AddressActions", () => {
     ).toBeEnabled();
   });
 
-  it("a failed delete keeps the confirm open with an error toast", async () => {
+  it("a failed delete keeps the confirm open with the error", async () => {
     const user = setupUser();
     vi.mocked(deleteAddressAction).mockResolvedValue({
       ok: false,
@@ -291,7 +291,7 @@ describe("AddressActions", () => {
     render(<AddressActions address={office} />);
     await user.click(screen.getByRole("button", { name: "Xóa" }));
     await user.click(screen.getByRole("button", { name: "Xóa địa chỉ" }));
-    expect(toast.error).toHaveBeenCalledWith("Xóa thất bại.");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Xóa thất bại.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -10,8 +11,6 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { PaidResult } from "./PaymentOutcome";
 import { startPaymentAction } from "./actions";
-
-const START_FAILED = "Có lỗi xảy ra khi mở trang thanh toán.";
 
 export function PayButton({
   orderId,
@@ -44,7 +43,7 @@ export function PayButton({
         window.location.assign(res.next);
       }
     } catch {
-      toast.error(START_FAILED);
+      toast.error(GENERIC_ERROR_MESSAGE);
       router.refresh();
     }
   }

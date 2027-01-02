@@ -97,7 +97,7 @@ describe("OrderDetailView", () => {
       ),
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Order #order-12",
+      "Mã đơn: #order-12",
     );
     expect(
       screen.getByRole("navigation", { name: "Breadcrumb" }),
@@ -733,7 +733,9 @@ describe("OrderDetailView lifecycle", () => {
       expect(
         screen.getByText("Xác nhận bạn đã nhận được hàng?", { exact: false }),
       ).toBeInTheDocument();
-      expect(screen.getByTestId("receipt-confirm")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Đã nhận đủ hàng" }),
+      ).toBeInTheDocument();
     },
   );
 

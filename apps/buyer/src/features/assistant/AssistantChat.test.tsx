@@ -796,7 +796,7 @@ describe("AssistantChat buy now", () => {
     vi.mocked(buyNowFromAssistantAction).mockRejectedValue(new Error("down"));
     await clickBuy();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Có lỗi xảy ra khi thêm vào giỏ hàng.",
+      "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
     );
     expect(push).not.toHaveBeenCalled();
   });

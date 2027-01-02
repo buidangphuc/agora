@@ -46,6 +46,11 @@ export const vi: Labels = {
     BUYER_FAVOUR: "Người mua thắng",
     SELLER_FAVOUR: "Người bán thắng",
   },
+  disputeRulingBuyer: {
+    UNSPECIFIED: "",
+    BUYER_FAVOUR: "Agora đồng ý với bạn",
+    SELLER_FAVOUR: "Agora đồng ý với người bán",
+  },
   voucherRefusal: {
     UNSPECIFIED: "Mã giảm giá không hợp lệ.",
     CODE_REQUIRED: "Vui lòng nhập mã giảm giá.",

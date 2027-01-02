@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
 import NextLink from "next/link";
 import { useState } from "react";
@@ -43,10 +44,10 @@ export function SavedSearches({
           ]);
           toast.success("Đã lưu tìm kiếm.");
         } else if (!res.ok) {
-          toast.error(res.error || "Có lỗi xảy ra.");
+          toast.error(res.error || GENERIC_ERROR_MESSAGE);
         }
       } catch {
-        toast.error("Có lỗi xảy ra.");
+        toast.error(GENERIC_ERROR_MESSAGE);
       }
     });
   }
@@ -61,11 +62,11 @@ export function SavedSearches({
           toast.success("Đã xóa tìm kiếm.");
         } else {
           setSaved(before);
-          toast.error(res.error || "Có lỗi xảy ra.");
+          toast.error(res.error || GENERIC_ERROR_MESSAGE);
         }
       } catch {
         setSaved(before);
-        toast.error("Có lỗi xảy ra.");
+        toast.error(GENERIC_ERROR_MESSAGE);
       }
     });
   }

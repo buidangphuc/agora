@@ -114,6 +114,7 @@ export interface Labels {
   screenFlagSource: Record<keyof typeof ScreenFlagSource, string>;
   disputeStatus: Record<keyof typeof DisputeStatus, string>;
   disputeRuling: Record<keyof typeof DisputeRuling, string>;
+  disputeRulingBuyer: Record<keyof typeof DisputeRuling, string>;
   voucherRefusal: Record<keyof typeof VoucherRefusal, string>;
   discountType: Record<keyof typeof DiscountType, string>;
   voucherScope: Record<keyof typeof VoucherScope, string>;

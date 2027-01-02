@@ -191,6 +191,32 @@ describe("PlaceOrderForm double-submit guard", () => {
     expect(bar()).not.toHaveAttribute("aria-busy", "true");
   });
 
+  it("goes back to idle when the form is gone", async () => {
+    const d = deferred();
+    vi.mocked(checkoutAction).mockReturnValue(d.promise);
+    const tree = (form: boolean) => (
+      <CheckoutPendingProvider>
+        {form && <PlaceOrderForm {...props} />}
+        <MobilePlaceOrderButton />
+      </CheckoutPendingProvider>
+    );
+    const { rerender } = render(tree(true));
+    const bar = () =>
+      screen.getAllByRole("button", { name: "Đặt hàng" }).at(-1);
+    act(() => {
+      fireEvent.click(bar() as HTMLElement);
+    });
+    expect(bar()).toHaveAttribute("aria-busy", "true");
+    rerender(tree(false));
+    expect(bar()).toBeEnabled();
+    expect(bar()).not.toHaveAttribute("aria-busy", "true");
+    await act(async () => {
+      d.resolve({ ok: true, data: { orderIds: ["o1"], nextUrl: "/pay/o1" } });
+      await d.promise;
+    });
+    expect(bar()).toBeEnabled();
+  });
+
   it.each([
     ["the button of the bar when the in-page one is not shown", null, 1],
     ["the in-page button when it is shown", document.body, 0],

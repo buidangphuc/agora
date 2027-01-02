@@ -99,7 +99,9 @@ class OrderDetailPage(BasePage):
         self.return_cash_received.wait_for(state="visible")
         self.wait_until_interactive(self.return_cash_received)
         self.return_cash_received.click()
-        confirm = self.page.get_by_test_id("undo-action-confirm-cash-confirm")
+        confirm = self.page.get_by_role("dialog", name="Xác nhận đã nhận tiền?").get_by_role(
+            "button", name="Xác nhận đã nhận"
+        )
         confirm.wait_for(state="visible")
         self.wait_until_interactive(confirm)
         confirm.click()

@@ -214,7 +214,7 @@ export function OrderDetailView({
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-                  Order #{order.id.slice(0, 8)}
+                  Mã đơn: #{order.id.slice(0, 8)}
                 </h1>
                 <OrderStatusBadge
                   status={order.status}
