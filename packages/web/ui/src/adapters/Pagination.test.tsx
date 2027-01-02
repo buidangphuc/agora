@@ -120,3 +120,26 @@ describe("Pagination with cursors", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("two cursor lists on one page", () => {
+  it("pages by its own keys and keeps the other list", () => {
+    render(
+      <Pagination
+        pathname="/admin/adjustments"
+        prefix="items"
+        label="Phân trang sai lệch"
+        params={{ cursor: "a1", page: "2", items: "i2", items_page: "2" }}
+        nextCursor="i3"
+      />,
+    );
+    const href = (name: string) =>
+      screen.getByRole("link", { name }).getAttribute("href");
+    expect(
+      screen.getByRole("navigation", { name: "Phân trang sai lệch" }),
+    ).toBeInTheDocument();
+    expect(href("Trang đầu")).toBe("/admin/adjustments?cursor=a1&page=2");
+    expect(href("Trang sau")).toBe(
+      "/admin/adjustments?cursor=a1&page=2&items=i3&items_back=i2&items_page=3",
+    );
+  });
+});

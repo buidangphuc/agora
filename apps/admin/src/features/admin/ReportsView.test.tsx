@@ -118,7 +118,7 @@ describe("ReportsView", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/reports?status=ACTIONED&cursor=20",
+      "/admin/reports?status=ACTIONED&cursor=20&page=2",
     );
     rerender(<ReportsView {...base} status="ACTIONED" nextCursor="" />);
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();

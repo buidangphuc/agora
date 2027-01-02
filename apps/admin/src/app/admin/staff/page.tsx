@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { CreateStaffForm } from "@/features/staff/CreateStaffForm";
@@ -65,6 +66,8 @@ export default async function StaffPage({
         members={staff.members}
         groups={groups.groups}
         nextCursor={staff.nextCursor}
+        cursor={cursor}
+        trail={trailOf(sp)}
       />
     </section>
   );

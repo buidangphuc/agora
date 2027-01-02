@@ -1,6 +1,8 @@
+import type { Trail } from "@/domain/cursorTrail";
 import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { formatVnMinutes } from "@/domain/dateTime";
@@ -12,7 +14,7 @@ import type { DebtRow, ListDebtsResult } from "@/lib/gateway/debts";
 
 import { AdjustmentButton } from "./AdjustmentDesk";
 import { debtCauseText } from "./domain/adjustment";
-import { debtsHref, walletHref } from "./domain/financeParams";
+import { DEBTS_PATH, walletHref } from "./domain/financeParams";
 
 const WAIT = "Hãy xử lý yêu cầu rút tiền trước khi xóa nợ.";
 
@@ -22,12 +24,16 @@ export function DebtsView({
   linkPayouts,
   canAdjust,
   now,
+  cursor = "",
+  trail,
 }: {
   list: ListDebtsResult;
   linkOrders: boolean;
   linkPayouts: boolean;
   canAdjust: boolean;
   now: number;
+  cursor?: string;
+  trail?: Trail;
 }) {
   if (list.status !== "ok") {
     return <ReadFailure text="Chưa tải được danh sách nợ." />;
@@ -139,18 +145,11 @@ export function DebtsView({
           emptyText="Không có người bán nào đang nợ."
         />
       </Card>
-      {list.nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={debtsHref(list.nextCursor)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname={DEBTS_PATH}
+        params={{ cursor, ...trail }}
+        nextCursor={list.nextCursor}
+      />
     </>
   );
 }

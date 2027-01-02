@@ -241,7 +241,7 @@ describe("ReviewsView hidden view", () => {
     showHidden();
     expect(screen.getByRole("link", { name: "Đã ẩn" })).toHaveAttribute(
       "aria-current",
-      "page",
+      "true",
     );
     expect(screen.getByRole("link", { name: "Đang hiện" })).toHaveAttribute(
       "href",

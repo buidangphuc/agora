@@ -114,7 +114,7 @@ describe("ModerationQueueView", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/listings?cursor=20",
+      "/admin/listings?cursor=20&page=2",
     );
     rerender(<ModerationQueueView {...base} nextCursor="" />);
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
@@ -131,7 +131,7 @@ describe("ModerationQueueView", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/listings?cursor=20",
+      "/admin/listings?cursor=20&page=2",
     );
   });
 

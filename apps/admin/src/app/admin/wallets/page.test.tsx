@@ -174,7 +174,7 @@ describe("WalletsPage", () => {
     expect(screen.getAllByText("Thanh toán đơn hàng")).toHaveLength(20);
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/wallets?seller=s-1&cursor=c2",
+      "/admin/wallets?seller=s-1&cursor=c2&page=2",
     );
 
     await open({ seller: "s-1", cursor: "c2" });

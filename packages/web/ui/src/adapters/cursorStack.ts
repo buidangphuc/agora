@@ -10,7 +10,11 @@ export type CursorParams =
   | URLSearchParams
   | Record<string, string | string[] | undefined>;
 
-const KEYS = ["cursor", "back", "page"];
+function keysOf(prefix?: string) {
+  return prefix
+    ? { cursor: prefix, back: `${prefix}_back`, page: `${prefix}_page` }
+    : { cursor: "cursor", back: "back", page: "page" };
+}
 
 function toSearch(params: CursorParams): URLSearchParams {
   if (params instanceof URLSearchParams) return new URLSearchParams(params);
@@ -27,12 +31,16 @@ export function firstPage(): CursorPage {
   return { cursor: "", back: [], page: 1 };
 }
 
-export function readCursorPage(params: CursorParams): CursorPage {
+export function readCursorPage(
+  params: CursorParams,
+  prefix?: string,
+): CursorPage {
   const search = toSearch(params);
-  const cursor = search.get("cursor") ?? "";
+  const keys = keysOf(prefix);
+  const cursor = search.get(keys.cursor) ?? "";
   if (!cursor) return firstPage();
-  const back = search.getAll("back").filter(Boolean);
-  const page = Number(search.get("page"));
+  const back = search.getAll(keys.back).filter(Boolean);
+  const page = Number(search.get(keys.page));
   return {
     cursor,
     back: back.slice(-CURSOR_STACK_LIMIT),
@@ -61,13 +69,15 @@ export function cursorHref(
   pathname: string,
   params: CursorParams,
   to: CursorPage,
+  prefix?: string,
 ): string {
   const search = toSearch(params);
-  for (const key of KEYS) search.delete(key);
+  const keys = keysOf(prefix);
+  for (const key of Object.values(keys)) search.delete(key);
   if (to.cursor) {
-    search.set("cursor", to.cursor);
-    for (const cursor of to.back) search.append("back", cursor);
-    search.set("page", String(to.page));
+    search.set(keys.cursor, to.cursor);
+    for (const cursor of to.back) search.append(keys.back, cursor);
+    search.set(keys.page, String(to.page));
   }
   const query = search.toString();
   return query ? `${pathname}?${query}` : pathname;

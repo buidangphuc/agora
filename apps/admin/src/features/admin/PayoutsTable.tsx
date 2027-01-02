@@ -1,4 +1,5 @@
 import { formatVnMinutes } from "@/domain/dateTime";
+import { payoutMeaning } from "@/domain/statusMeaning";
 import { ageText } from "@/features/undos/domain/queues";
 import type { PayoutRow } from "@/lib/gateway/payouts";
 import {
@@ -9,6 +10,7 @@ import { labelOf } from "@fe-platform/contract/views/labels";
 import { formatMoney } from "@fe-platform/ui";
 import { Badge } from "@fe-platform/ui/adapters/Badge";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { PayoutRowControls } from "./PayoutRowControls";
@@ -114,7 +116,11 @@ function columnsFor({
     ...only(["UNCLAIMED", "SEARCH"], {
       key: "status",
       title: "Trạng thái",
-      render: (p) => labelOf("payoutStatusStaff", p.status),
+      render: (p) => (
+        <StatusTag meaning={payoutMeaning(p.status)}>
+          {labelOf("payoutStatusStaff", p.status)}
+        </StatusTag>
+      ),
     }),
     {
       key: "amount",

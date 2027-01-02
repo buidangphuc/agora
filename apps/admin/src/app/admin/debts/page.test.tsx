@@ -104,7 +104,7 @@ describe("DebtsPage", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/debts?cursor=c2",
+      "/admin/debts?cursor=c2&page=2",
     );
     expect(metadata.referrer).toBe("no-referrer");
     expect(await violations(document.body)).toEqual([]);

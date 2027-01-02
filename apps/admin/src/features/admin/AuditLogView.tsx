@@ -1,6 +1,11 @@
+import type { Trail } from "@/domain/cursorTrail";
 import { formatVnSeconds } from "@/domain/dateTime";
+import { ReadFailure } from "@/features/undos/ReadFailure";
+import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "./domain/auditCatalogue";
 import type { AuditFilterError, AuditParams } from "./domain/auditFilters";
 
@@ -40,15 +45,36 @@ const KEYS = [
   "to",
 ] as const;
 
-function nextHref(params: AuditParams, cursor: string): string {
-  const q = new URLSearchParams();
-  for (const k of KEYS) {
-    const v = params[k];
-    if (v) q.set(k, v);
-  }
-  q.set("cursor", cursor);
-  return `/admin/audit?${q.toString()}`;
-}
+const COLUMNS: TableColumn<AuditEventRow>[] = [
+  {
+    key: "time",
+    title: "Thời gian",
+    render: (e) => formatVnSeconds(e.createdAt),
+  },
+  { key: "actor", title: "Người thực hiện", dataIndex: "actorId" },
+  {
+    key: "action",
+    title: "Hành động",
+    render: (e) => (
+      <Coded label={AUDIT_ACTIONS.get(e.action)} code={e.action} />
+    ),
+  },
+  {
+    key: "target",
+    title: "Đối tượng",
+    render: (e) => (
+      <Coded
+        label={AUDIT_TARGET_TYPES.get(e.targetType)}
+        code={`${e.targetType}/${e.targetId}`}
+      />
+    ),
+  },
+  {
+    key: "detail",
+    title: "Chi tiết",
+    render: (e) => formatMetadata(e.metadata),
+  },
+];
 
 const inputClass =
   "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
@@ -129,11 +155,15 @@ export function AuditLogView({
   nextCursor,
   params,
   error,
+  cursor = "",
+  trail,
 }: {
   events: AuditEventRow[];
   nextCursor: string;
   params: AuditParams;
   error?: AuditViewError;
+  cursor?: string;
+  trail?: Trail;
 }) {
   return (
     <div className="mx-auto max-w-6xl p-6">
@@ -183,7 +213,11 @@ export function AuditLogView({
         </div>
       </form>
 
-      {error ? (
+      {error === "unavailable" ? (
+        <div className="mt-4">
+          <ReadFailure text={ERROR_TEXT.unavailable} />
+        </div>
+      ) : error ? (
         <div
           role="alert"
           className="mt-4 rounded-md border border-border-strong bg-surface-muted p-3 text-sm text-text-primary"
@@ -194,46 +228,26 @@ export function AuditLogView({
         <p className="mt-6 text-sm text-text-secondary">Không có sự kiện nào</p>
       ) : (
         <>
-          <table className="mt-4 w-full text-left text-sm">
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Người thực hiện</th>
-                <th>Hành động</th>
-                <th>Đối tượng</th>
-                <th>Chi tiết</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((e) => (
-                <tr key={e.id}>
-                  <td>{formatVnSeconds(e.createdAt)}</td>
-                  <td>{e.actorId}</td>
-                  <td>
-                    <Coded
-                      label={AUDIT_ACTIONS.get(e.action)}
-                      code={e.action}
-                    />
-                  </td>
-                  <td>
-                    <Coded
-                      label={AUDIT_TARGET_TYPES.get(e.targetType)}
-                      code={`${e.targetType}/${e.targetId}`}
-                    />
-                  </td>
-                  <td>{formatMetadata(e.metadata)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {nextCursor ? (
-            <p className="mt-4">
-              <span className="text-sm">
-                <Link href={nextHref(params, nextCursor)}>Trang sau</Link>
-              </span>
-            </p>
-          ) : null}
+          <Card>
+            <Table<AuditEventRow>
+              caption="Nhật ký kiểm toán"
+              columns={COLUMNS}
+              dataSource={events}
+              rowKey="id"
+            />
+          </Card>
         </>
+      )}
+      {error ? null : (
+        <Pagination
+          pathname="/admin/audit"
+          params={{
+            ...Object.fromEntries(KEYS.map((k) => [k, params[k] || undefined])),
+            cursor,
+            ...trail,
+          }}
+          nextCursor={nextCursor}
+        />
       )}
     </div>
   );

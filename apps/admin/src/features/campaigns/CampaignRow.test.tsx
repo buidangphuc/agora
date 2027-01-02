@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CampaignView } from "@/lib/gateway/campaigns";
 
-import { CampaignRow } from "./CampaignRow";
+import { CampaignTable } from "./CampaignRow";
 import { cancelCampaignAction, updateCampaignAction } from "./actions";
 
 vi.mock("./actions", () => ({
@@ -33,13 +33,7 @@ const withStatus = (status: CampaignView["status"]): CampaignView => ({
 });
 
 function renderRow(campaign: CampaignView) {
-  return render(
-    <table>
-      <tbody>
-        <CampaignRow canEdit campaign={campaign} />
-      </tbody>
-    </table>,
-  );
+  return render(<CampaignTable canEdit campaigns={[campaign]} />);
 }
 
 const statusOf = () =>

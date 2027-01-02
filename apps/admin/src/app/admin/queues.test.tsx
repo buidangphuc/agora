@@ -146,7 +146,10 @@ const moderation = (over: object = {}) => (
     {...over}
   />
 );
-const debts = (over: { cursor?: string; trail?: object }, nextCursor = "") => (
+const debts = (
+  over: { cursor?: string; trail?: Record<string, string[] | string> },
+  nextCursor = "",
+) => (
   <DebtsView
     list={{ status: "ok", rows: [], nextCursor }}
     linkOrders={false}
@@ -192,11 +195,7 @@ describe("a queue can go back", () => {
     ["audit", audit(paged), "/admin/audit?"],
     ["campaigns", campaigns(paged), "/admin/campaigns?"],
     ["vouchers", vouchers(paged), "/admin/vouchers?"],
-    [
-      "shops",
-      shops("c2", { nextCursor: "c3", trail }),
-      "/admin/shops?",
-    ],
+    ["shops", shops("c2", { nextCursor: "c3", trail }), "/admin/shops?"],
     ["staff", staff(paged), "/admin/staff?"],
     ["referrals", referrals(paged), "/admin/referrals?status=HELD&"],
     ["cash flags", codFlags(paged), "/admin/cod-flags?status=open&"],
@@ -274,12 +273,13 @@ describe("a failed queue read offers a retry", () => {
     ["payouts", payouts({ error: "Không tải được." })],
     [
       "a refused page",
-      <OrderUnavailable key="o" title="Báo cáo" description="Không tải được." />,
+      <OrderUnavailable
+        key="o"
+        title="Báo cáo"
+        description="Không tải được."
+      />,
     ],
-    [
-      "staff",
-      <StaffRefusal key="s" title="Nhân viên" forbidden={false} />,
-    ],
+    ["staff", <StaffRefusal key="s" title="Nhân viên" forbidden={false} />],
     ["audit", audit({ error: "unavailable" })],
     ["campaigns", campaigns({ error: "unavailable" })],
     ["vouchers", vouchers({ error: "unavailable" })],
@@ -324,8 +324,15 @@ describe("a queue state is a tag", () => {
     render(
       shops("", {
         rows: [
-          { shopId: "1", name: "A", slug: "a", ownerId: "o", province: 1,
-            status: "suspended", suspendReason: "" },
+          {
+            shopId: "1",
+            name: "A",
+            slug: "a",
+            ownerId: "o",
+            province: 1,
+            status: "suspended",
+            suspendReason: "",
+          },
         ],
       }),
     );
@@ -336,13 +343,22 @@ describe("a queue state is a tag", () => {
     render(
       reports({
         reports: [
-          { id: "r1", listingId: "l", reason: 0, note: "", reporterId: "u",
-            status: "open", createdAt: "2026-01-01T00:00:00Z",
-            resolutionNote: "" },
+          {
+            id: "r1",
+            listingId: "l",
+            reason: 0,
+            note: "",
+            reporterId: "u",
+            status: "open",
+            createdAt: "2026-01-01T00:00:00Z",
+            resolutionNote: "",
+          },
         ],
       }),
     );
-    expect(screen.getByRole("table", { name: "Báo cáo vi phạm" })).toBeDefined();
+    expect(
+      screen.getByRole("table", { name: "Báo cáo vi phạm" }),
+    ).toBeDefined();
     tagged("Đang mở", "waiting");
   });
 });

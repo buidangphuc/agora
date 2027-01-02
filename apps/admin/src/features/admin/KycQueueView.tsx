@@ -1,12 +1,14 @@
 "use client";
 
+import type { Trail } from "@/domain/cursorTrail";
 import { labelOf } from "@/domain/labels";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { useState } from "react";
 
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
 import { Card } from "@fe-platform/ui/adapters/Card";
-import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
@@ -96,30 +98,30 @@ export function KycQueueView({
   status,
   canOpen,
   canDecide,
+  cursor = "",
+  trail,
 }: {
   items: KycSubmissionView[];
   nextCursor: string;
   status: KycStatus;
   canOpen: boolean;
   canDecide: boolean;
+  cursor?: string;
+  trail?: Trail;
 }) {
   const [changed, setChanged] = useState<Record<string, string>>({});
   return (
     <div className="mt-6 space-y-4">
       <PageHeader app="work" title="Hồ sơ xác minh" />
-      <nav aria-label="Lọc hồ sơ xác minh" className="flex gap-3 text-sm">
-        {FILTERS.map((f) => (
-          <Link
-            key={f.status}
-            href={kycHref(f.status)}
-            variant="secondary"
-            size="sm"
-            aria-current={f.status === status ? "true" : undefined}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+      <FilterBar
+        label="Lọc hồ sơ xác minh"
+        filters={FILTERS.map((f) => ({
+          id: f.status,
+          label: f.label,
+        }))}
+        current={status}
+        hrefFor={(id) => kycHref(id as KycStatus)}
+      />
       <Card>
         {items.length === 0 ? (
           <p className="p-4 text-sm text-text-secondary">
@@ -136,18 +138,11 @@ export function KycQueueView({
           />
         )}
       </Card>
-      {nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={kycHref(status, nextCursor)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname={"/admin/kyc"}
+        params={{ status: status.toLowerCase(), cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

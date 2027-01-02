@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import {
@@ -62,6 +63,7 @@ export default async function VouchersPage({
       vouchers={result.vouchers}
       nextCursor={result.nextCursor}
       cursor={cursor}
+      trail={trailOf(sp)}
       now={now}
     />
   ) : (
@@ -70,6 +72,7 @@ export default async function VouchersPage({
       vouchers={[]}
       nextCursor=""
       cursor={cursor}
+      trail={trailOf(sp)}
       now={now}
       error="unavailable"
     />

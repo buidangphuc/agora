@@ -34,6 +34,43 @@ const DISPUTE: Record<string, StatusMeaning> = {
   REJECTED: "refused",
 };
 
+const PAYOUT: Record<string, StatusMeaning> = {
+  PENDING: "waiting",
+  PROCESSING: "running",
+  COMPLETED: "done",
+  FAILED: "refused",
+  REJECTED: "refused",
+};
+
+const KYC: Record<string, StatusMeaning> = {
+  PENDING: "waiting",
+  VERIFIED: "done",
+  REJECTED: "refused",
+};
+
+const REPORT: Record<string, StatusMeaning> = {
+  open: "waiting",
+  actioned: "done",
+  dismissed: "stopped",
+};
+
+const CAMPAIGN: Record<string, StatusMeaning> = {
+  scheduled: "waiting",
+  active: "running",
+  ended: "done",
+};
+
+const VOUCHER: Record<string, StatusMeaning> = {
+  upcoming: "waiting",
+  active: "running",
+  ended: "done",
+};
+
+const SHOP: Record<string, StatusMeaning> = {
+  active: "done",
+  suspended: "refused",
+};
+
 const ACCOUNT: Record<string, StatusMeaning> = {
   active: "done",
   restricted: "waiting",
@@ -55,3 +92,21 @@ export const disputeMeaning = (status: string): StatusMeaning =>
 
 export const accountMeaning = (status: string): StatusMeaning =>
   ACCOUNT[status] ?? "stopped";
+
+export const payoutMeaning = (status: string): StatusMeaning =>
+  PAYOUT[status] ?? "stopped";
+
+export const kycMeaning = (status: string): StatusMeaning =>
+  KYC[status] ?? "stopped";
+
+export const reportMeaning = (status: string): StatusMeaning =>
+  REPORT[status] ?? "stopped";
+
+export const campaignMeaning = (status: string): StatusMeaning =>
+  CAMPAIGN[status] ?? "stopped";
+
+export const voucherMeaning = (status: string): StatusMeaning =>
+  VOUCHER[status] ?? "stopped";
+
+export const shopMeaning = (status: string): StatusMeaning =>
+  SHOP[status] ?? "stopped";

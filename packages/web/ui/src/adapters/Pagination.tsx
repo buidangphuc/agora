@@ -26,6 +26,8 @@ export interface CursorPaginationProps {
   pathname: string;
   params: CursorParams;
   nextCursor?: string;
+  prefix?: string;
+  label?: string;
 }
 
 export type PaginationProps = NumberedPaginationProps | CursorPaginationProps;
@@ -63,14 +65,16 @@ function CursorPagination({
   pathname,
   params,
   nextCursor,
+  prefix,
+  label = "Phân trang",
 }: CursorPaginationProps) {
-  const here = readCursorPage(params);
+  const here = readCursorPage(params, prefix);
   if (here.page === 1 && !nextCursor) return null;
   const to = (page: CursorPage | null) =>
-    page && cursorHref(pathname, params, page);
+    page && cursorHref(pathname, params, page, prefix);
   const previous = previousPage(here);
   return (
-    <nav aria-label="Phân trang">
+    <nav aria-label={label}>
       <ul className={pagination.list}>
         <Step label="Trang đầu" href={to(here.page > 1 ? firstPage() : null)} />
         <Step label="Trang trước" rel="prev" href={to(previous)} />

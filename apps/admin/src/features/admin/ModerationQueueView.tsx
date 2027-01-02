@@ -1,15 +1,17 @@
 "use client";
 
+import type { Trail } from "@/domain/cursorTrail";
 import { type ViewScreenFlag, screenFlagText } from "@/domain/labels";
 import { formatMoney } from "@fe-platform/ui";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { useState } from "react";
+import { joinQueueCursor } from "./domain/queueCursor";
 
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { ReviewItemView } from "@/lib/gateway/eval";
 
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
-import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { ModerationRowControls } from "./ModerationRowControls";
@@ -27,13 +29,6 @@ export interface QueueItem {
 type Row =
   | { kind: "listing"; id: string; item: QueueItem }
   | { kind: "review"; id: string; item: ReviewItemView };
-
-function nextHref(basePath: string, cursor: string, reviewToken: string) {
-  const q = new URLSearchParams();
-  if (cursor) q.set("cursor", cursor);
-  if (reviewToken) q.set("rt", reviewToken);
-  return `${basePath}?${q.toString()}`;
-}
 
 function ReviewTitle({ item }: { item: ReviewItemView }) {
   return (
@@ -117,6 +112,8 @@ export function ModerationQueueView({
   canDecide,
   reviewItems = [],
   reviewNextToken = "",
+  cursor = "",
+  trail,
 }: {
   items: QueueItem[];
   nextCursor: string;
@@ -124,6 +121,8 @@ export function ModerationQueueView({
   canDecide: boolean;
   reviewItems?: ReviewItemView[];
   reviewNextToken?: string;
+  cursor?: string;
+  trail?: Trail;
 }) {
   const [resolved, setResolved] = useState<string[]>([]);
   const rows: Row[] = [
@@ -167,18 +166,11 @@ export function ModerationQueueView({
           />
         )}
       </Card>
-      {nextCursor || reviewNextToken ? (
-        <div className="flex justify-end">
-          <Link
-            href={nextHref(basePath, nextCursor, reviewNextToken)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname={basePath}
+        params={{ cursor, ...trail }}
+        nextCursor={joinQueueCursor(nextCursor, reviewNextToken)}
+      />
     </div>
   );
 }

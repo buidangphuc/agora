@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import type { Metadata } from "next";
 
@@ -36,9 +37,8 @@ export default async function AuditPage({
 
   if (!allowed) return <OrderForbidden />;
 
-  const { filters, cursor, params, error } = parseAuditFilters(
-    await searchParams,
-  );
+  const sp = await searchParams;
+  const { filters, cursor, params, error } = parseAuditFilters(sp);
   if (error) {
     return (
       <AuditLogView events={[]} nextCursor="" params={params} error={error} />
@@ -57,6 +57,8 @@ export default async function AuditPage({
         events={result.events}
         nextCursor={result.nextCursor}
         params={params}
+        cursor={cursor}
+        trail={trailOf(sp)}
       />
     );
   }

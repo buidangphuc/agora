@@ -1,6 +1,6 @@
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { XuLiabilityView } from "@/lib/gateway/xu";
 import { labelOf } from "@fe-platform/contract/views/labels";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
@@ -54,11 +54,7 @@ export function XuLiabilityCard({ xu: view }: { xu: XuLiabilityView | null }) {
               </div>
             </div>
           ) : (
-            <Alert
-              type="error"
-              title="Chưa tải được số xu"
-              description="Vui lòng tải lại trang sau."
-            />
+            <ReadFailure text="Chưa tải được số xu" />
           )}
         </CardContent>
       </Card>

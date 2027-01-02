@@ -1,11 +1,11 @@
 import { formatVnMinutes } from "@/domain/dateTime";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { ReviewRow } from "@/lib/gateway/reviews";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
-
-import Link from "next/link";
 
 import { ReviewVisibilityControl } from "./ReviewVisibilityControl";
 import { REVIEWS_PAGE_SIZE, STARS, reviewsHref } from "./domain/reviewParams";
@@ -103,21 +103,15 @@ function ReviewViews({
   hidden,
 }: { listing: string; hidden: boolean }) {
   return (
-    <nav aria-label="Trạng thái đánh giá" className="flex gap-4 border-b">
-      {[
-        { label: "Đang hiện", view: false },
-        { label: "Đã ẩn", view: true },
-      ].map(({ label, view }) => (
-        <Link
-          key={label}
-          href={reviewsHref(listing, 0, 1, view)}
-          aria-current={view === hidden ? "page" : undefined}
-          className={`px-2 py-2 text-sm ${view === hidden ? "border-b-2 font-semibold text-text-primary" : "text-text-secondary"}`}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <FilterBar
+      label="Trạng thái đánh giá"
+      filters={[
+        { id: "visible", label: "Đang hiện" },
+        { id: "hidden", label: "Đã ẩn" },
+      ]}
+      current={hidden ? "hidden" : "visible"}
+      hrefFor={(id) => reviewsHref(listing, 0, 1, id === "hidden")}
+    />
   );
 }
 
@@ -202,9 +196,7 @@ export function ReviewsView({
       </form>
       {listing ? <ReviewViews listing={listing} hidden={hidden} /> : null}
       {error ? (
-        <p role="alert" className="text-sm text-text-secondary">
-          {error}
-        </p>
+        <ReadFailure text={error} />
       ) : listing ? (
         <>
           <Card>

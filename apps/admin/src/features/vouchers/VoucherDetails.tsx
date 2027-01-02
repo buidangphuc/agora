@@ -1,3 +1,4 @@
+import { voucherMeaning } from "@/domain/statusMeaning";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import {
@@ -6,18 +7,10 @@ import {
   voucherStateText,
 } from "@fe-platform/contract/views/vouchers";
 import { formatMoney } from "@fe-platform/ui";
-import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 
 import { describeUsage, formatVnDateTime } from "./domain/voucherFormat";
-
-const STATE_VARIANT: Record<VoucherState, BadgeVariant> = {
-  upcoming: "neutral",
-  active: "success",
-  ended: "neutral",
-  exhausted: "warning",
-  stopped: "neutral",
-};
 
 export function describeDiscount(
   v: Pick<VoucherView, "discountType" | "discountValue" | "maxDiscount">,
@@ -48,9 +41,9 @@ export function VoucherStateBadge({
 }) {
   const state = voucherState(voucher, now);
   return (
-    <Badge variant={STATE_VARIANT[state]} data-testid="voucher-state">
+    <StatusTag meaning={voucherMeaning(state)} data-testid="voucher-state">
       {voucherStateText(state)}
-    </Badge>
+    </StatusTag>
   );
 }
 

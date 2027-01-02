@@ -65,7 +65,7 @@ describe("ReferralRewardsView", () => {
     }
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/referrals?status=HELD&cursor=20",
+      "/admin/referrals?status=HELD&cursor=20&page=2",
     );
     expect(screen.getByRole("link", { name: "Đã hủy" })).toHaveAttribute(
       "href",

@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { ReportsView } from "@/features/admin/ReportsView";
@@ -52,6 +53,8 @@ export default async function ReportsPage({
   }
   return (
     <ReportsView
+      cursor={cursor}
+      trail={trailOf(sp)}
       reports={result.items}
       nextCursor={result.nextCursor}
       status={status}

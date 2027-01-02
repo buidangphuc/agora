@@ -2175,7 +2175,7 @@
         },
         {
           "name": "filters",
-          "type": "{ id: string; label: string; count?: number; }[]",
+          "type": "{ id: string; label: string; count?: number; testId?: string; }[]",
           "required": true
         },
         {
@@ -2682,6 +2682,16 @@
         },
         {
           "name": "nextCursor",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "prefix",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "label",
           "type": "string",
           "required": false
         }
