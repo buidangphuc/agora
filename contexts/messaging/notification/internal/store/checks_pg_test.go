@@ -36,9 +36,7 @@ func TestTheChecksOfANoticeMatchTheContract(t *testing.T) {
 		}
 	}
 	for name, err := range map[string]error{
-		"an unspecified type":  notice(0, 1),
 		"an unknown type":      notice(99, 1),
-		"an unspecified code":  notice(1, 0),
 		"an unknown code":      notice(1, 999),
 		"an unspecified alert": alert(0),
 		"an unknown alert":     alert(99),

@@ -121,9 +121,9 @@ func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalid}, args...)...)
 }
 
-func text(value string, min, max int, length, characters error) (string, error) {
+func text(value string, atLeast, atMost int, length, characters error) (string, error) {
 	v := strings.TrimSpace(value)
-	if n := utf8.RuneCountInString(v); !utf8.ValidString(v) || n < min || n > max {
+	if n := utf8.RuneCountInString(v); !utf8.ValidString(v) || n < atLeast || n > atMost {
 		return "", length
 	}
 	if strings.ContainsFunc(v, unicode.IsControl) {

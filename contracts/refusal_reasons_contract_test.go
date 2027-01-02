@@ -224,10 +224,13 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 }
 
 var refusingServices = map[string]string{
+	"chat":               "../contexts/messaging/chat",
 	"engagement":         "../contexts/community/engagement",
 	"identity":           "../contexts/identity/identity",
 	"identity.platform":  "../contexts/identity/identity",
 	"listing":            "../contexts/catalog/listing",
+	"logistics":          "../contexts/logistics/logistics",
+	"notification":       "../contexts/messaging/notification",
 	"order":              "../contexts/ordering/order",
 	"payment":            "../contexts/payment/payment",
 	"promotion.platform": "../contexts/growth/promotion",
@@ -266,7 +269,7 @@ func TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead(t *testing.T) {
 }
 
 func TestEveryRefusalRowNamesAnAppThatShowsIt(t *testing.T) {
-	apps := []string{"admin", "buyer", "seller"}
+	apps := []string{"admin", "buyer", "seller", "shipping"}
 	seen := map[string]bool{}
 	for _, row := range sharedRefusals(t) {
 		if refusingServices[row.Domain] == "" {

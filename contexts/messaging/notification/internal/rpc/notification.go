@@ -21,6 +21,8 @@ import (
 const (
 	defaultPageSize = 20
 	maxPageSize     = 100
+
+	refusalDomain = "notification"
 )
 
 type Inbox interface {
@@ -57,7 +59,7 @@ func NewHandler(in Inbox, al *alerts.Service, pr *prefs.Service, logger *slog.Lo
 		grpcx.Rule{Target: alerts.ErrInvalidType, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: alerts.ErrEmptySubID, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: prefs.ErrNilPrefs, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: prefs.ErrMoneyMandatory, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: prefs.ErrMoneyMandatory, Code: codes.InvalidArgument, Reason: "MONEY_NOTICES_MANDATORY", Domain: refusalDomain},
 		grpcx.Rule{Target: inbox.ErrNotFound, Code: codes.NotFound, Message: "notification not found"},
 	)
 	if err != nil {

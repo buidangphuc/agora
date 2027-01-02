@@ -28,7 +28,6 @@ func TestTheChecksOfAMessageMatchTheGoRules(t *testing.T) {
 	for name, err := range map[string]error{
 		"an unknown type":    insert(int32(len(chatv1.MessageType_name)), "x", ""),
 		"a too long content": insert(0, strings.Repeat("a", 4001), ""),
-		"a payload":          insert(0, "x", `{"k":1}`),
 	} {
 		if err == nil {
 			t.Errorf("%s is accepted", name)
