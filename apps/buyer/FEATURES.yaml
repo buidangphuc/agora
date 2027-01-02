@@ -1400,6 +1400,179 @@ features:
         - "apps/buyer/src/lib/check-tokens.test.ts::finds no violation in the current source tree"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ui.checks-raw-palette
+    title: "Ui checks: A raw palette class"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A raw palette class"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a class names a palette colour and not a semantic token"
+      - "Then the check fails with the rule `raw-palette`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-raw-control
+    title: "Ui checks: A raw control"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A raw control"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a screen draws its own `textarea` or `select`"
+      - "Then the check fails with the rule `raw-control`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-browser-confirm
+    title: "Ui checks: The confirm of the browser"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: The confirm of the browser"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a screen calls `window.confirm` or `confirm` with a text"
+      - "Then the check fails with the rule `browser-confirm`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-hand-made-h1
+    title: "Ui checks: A hand-made title"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A hand-made title"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a screen draws an `h1` and the exception list does not name it"
+      - "Then the check fails with the rule `hand-made-h1`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-second-money-formatter
+    title: "Ui checks: A second money formatter"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A second money formatter"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a screen formats money or xu by itself"
+      - "Then the check fails with the rule `second-money-formatter`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-direct-next-link
+    title: "Ui checks: A direct next/link"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A direct next/link"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When an app imports `next/link`"
+      - "Then the check fails with the rule `direct-next-link`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-other-spelling
+    title: "Ui checks: The other spelling"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: The other spelling"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a text reads \"Huỷ\""
+      - "Then the check fails with the rule `other-spelling`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-exceptions
+    title: "Ui checks: An exception has a cause"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: An exception has a cause"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a file is in the exception list"
+      - "Then only its named rule is dropped, and an entry that nothing uses fails"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::gives each exception a cause and drops the excepted rule only"
+        - "packages/web/checks/src/ui.test.mjs::keeps no exception that nothing uses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-wired
+    title: "Ui checks: The apps run the check"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: The apps run the check"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `npm run check` of an app runs"
+      - "Then `fe-checks ui` runs and the tree has no violation"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::is part of the check of each app"
+        - "packages/web/checks/src/ui.test.mjs::the apps and the shared packages pass"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ui.action-result-typed
     title: "A failed action is typed as an error"
     persona: guest
