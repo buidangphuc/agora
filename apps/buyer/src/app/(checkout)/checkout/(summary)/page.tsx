@@ -264,7 +264,7 @@ export default async function CheckoutPage(props: {
   } as const;
 
   return (
-    <section>
+    <section className="space-y-4 md:space-y-6">
       <BeginCheckoutBeacon value={subtotal} items={trackItems} />
       {heading}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">

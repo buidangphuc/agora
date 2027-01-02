@@ -417,7 +417,7 @@ export const components = {
     empty: "p-6 text-center text-sm text-text-secondary",
   },
   statistic: {
-    title: "block h-4 text-xs font-medium text-text-secondary",
+    title: "block min-h-4 text-xs font-medium text-text-secondary",
     value:
       "mt-2 flex h-8 items-baseline gap-1 text-2xl font-bold text-text-primary",
     danger: "text-text-danger",
