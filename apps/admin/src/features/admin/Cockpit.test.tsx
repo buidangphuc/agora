@@ -324,6 +324,60 @@ describe("CockpitView with real data", () => {
     expect(screen.queryByText(/Jaeger/)).toBeNull();
   });
 
+  it("claims no time window for the recent orders and dates each one", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(
+      <Cockpit
+        linkListings
+        linkReports
+        linkUsers
+        initial={{
+          ...REAL,
+          recent_orders: [
+            {
+              order_id: "ord-old",
+              seller_id: "s-1",
+              total: 1000,
+              paid_at: "2026-10-01T03:04:05Z",
+            },
+          ],
+        }}
+      />,
+    );
+    const card = screen.getByTestId("cockpit_orders");
+    expect(card.textContent).not.toContain("24 giờ");
+    expect(card.textContent).toContain("01/10/2026 10:04");
+  });
+
+  it("names the figure as the goods value of all sellers", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);
+    const cards = screen.getByTestId("cockpit_metrics");
+    expect(cards.textContent).toContain("Giá trị hàng bán trong 24 giờ");
+    expect(cards.textContent).toContain(
+      "Tiền hàng của mọi người bán, không phải phí sàn thu",
+    );
+    expect(cards.textContent).not.toContain("Doanh thu");
+  });
+
+  it("links each trace under the configured Jaeger address", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(
+      <Cockpit
+        linkListings
+        linkReports
+        linkUsers
+        tools={{ jaeger: "https://jaeger.example" }}
+        initial={REAL}
+      />,
+    );
+    const traces = screen.getByTestId("cockpit_traces");
+    expect(within(traces).getByRole("link")).toHaveAttribute(
+      "href",
+      "https://jaeger.example/trace/abc123def456",
+    );
+  });
+
   it("speaks Vietnamese to staff", () => {
     mockFetch(() => new Promise(() => {}));
     render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);

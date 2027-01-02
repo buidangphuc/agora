@@ -54,6 +54,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("the list of the shops", () => {
+  it("names the address of a shop in Vietnamese", () => {
+    render(view("active"));
+    expect(
+      screen.getByRole("columnheader", { name: "Đường dẫn" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Tên hoặc đường dẫn")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/slug/i);
+  });
+
   it("asks for a reason before it suspends", async () => {
     const page = render(view("active"));
     fireEvent.click(screen.getByRole("button", { name: "Tạm dừng" }));

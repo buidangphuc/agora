@@ -130,6 +130,14 @@ describe("InsightsSection", () => {
   });
 });
 
+describe("InsightsSection language", () => {
+  it("labels the report forms and notes in Vietnamese", () => {
+    const { container } = render(ui(base()));
+    expect(screen.getByLabelText("Mã thử nghiệm")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/flag|slug/i);
+  });
+});
+
 describe("InsightsSection forms", () => {
   it("keeps the other choices when one report form is sent", () => {
     render(
