@@ -6896,7 +6896,7 @@ features:
       login: seller
     acceptance:
       - "When a seller confirms \"Huỷ\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
-      - "Then the message \"Flash sale đã bắt đầu hoặc đã hủy nên không sửa hay hủy được. Hãy tải lại trang.\" is shown and the row refreshes to Đang chạy"
+      - "Then the message \"Flash sale đã bắt đầu nên không hủy được nữa.\" is shown and the row refreshes to Đang chạy"
     tags: [seller, promo]
     status: not-testable
     tests:

@@ -1,4 +1,5 @@
 import { proto3 } from "@bufbuild/protobuf";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -172,7 +173,7 @@ describe("other cart actions", () => {
     );
     expect(await addToCartAction("l1")).toEqual({
       ok: false,
-      error: "Sản phẩm không còn được bán.",
+      error: reasonText("order/LISTING_NOT_FOUND", "buyer"),
     });
   });
 

@@ -10,6 +10,7 @@ initiative: ui-system (wave R3a, WORDS)
 - `refusalText` and `errorText` turn an error into words, and the four apps use them in place of their own maps.
 - Words for the reason codes of the forms, the order saga detail, the shipping zone and the brand, origin and weight of a listing.
 - The rows of `listing` and `search` that a screen can receive name their readers; the identity rows that staff of shipping can hit name `shipping`.
+- Each sentence is checked against the code that raises its reason. The staff audience leaves `DOCUMENT_MISMATCH` and `DOCUMENT_NOT_UPLOADED`, and the seller joins `LISTING_UNAVAILABLE`.
 
 ## Capabilities
 

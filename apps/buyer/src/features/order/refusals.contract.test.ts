@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { join } from "node:path";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -103,7 +104,7 @@ const DISPUTE_TEXTS = [
     reason: "DISPUTE_NOT_ALLOWED",
     code: "FailedPrecondition",
     audience: ["buyer"],
-    text: "Khoản này không còn khiếu nại được. Hãy tải lại trang để xem trạng thái mới.",
+    text: reasonText("engagement/DISPUTE_NOT_ALLOWED", "buyer"),
   },
   {
     domain: "engagement",

@@ -1,4 +1,5 @@
 import { proto3 } from "@bufbuild/protobuf";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -279,7 +280,7 @@ describe("order refusals by reason", () => {
     [
       "OUT_OF_STOCK",
       Code.ResourceExhausted,
-      "Có sản phẩm không còn đủ hàng. Vui lòng kiểm tra lại giỏ hàng.",
+      reasonText("order/OUT_OF_STOCK", "buyer"),
     ],
     [
       "OWN_LISTING",
@@ -289,7 +290,7 @@ describe("order refusals by reason", () => {
     [
       "VOUCHER_REJECTED",
       Code.FailedPrecondition,
-      "Mã giảm giá không còn áp dụng được. Vui lòng bỏ mã hoặc chọn mã khác.",
+      reasonText("order/VOUCHER_REJECTED", "buyer"),
     ],
     [
       "RESERVATION_LOST",
@@ -344,8 +345,7 @@ describe("order refusals by reason", () => {
     );
     expect(await checkoutAction(input)).toEqual({
       ok: false,
-      error:
-        "Số lượng vượt quá giới hạn flash sale cho mỗi người. Vui lòng giảm số lượng trong giỏ hàng.",
+      error: reasonText("order/FLASH_BUYER_LIMIT", "buyer"),
     });
   });
 
@@ -386,7 +386,7 @@ describe("order refusals by reason", () => {
     );
     expect(await reorderAction("o1")).toEqual({
       ok: false,
-      error: "Sản phẩm không còn được bán.",
+      error: reasonText("order/LISTING_NOT_FOUND", "buyer"),
     });
   });
 });
@@ -561,8 +561,7 @@ describe("confirm before delivery", () => {
     );
     await expect(confirmReceiptAction("o1")).resolves.toEqual({
       ok: false,
-      error:
-        "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng.",
+      error: reasonText("order/ORDER_NOT_DELIVERED", "buyer"),
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

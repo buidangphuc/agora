@@ -11499,6 +11499,22 @@ features:
         - "packages/web/contract/src/views/refusals.test.ts::%s gives no words to a reader other than staff"
     notes: "refusal-words: no user journey; verified by the named tests."
 
+  - id: contracts.refusal-words-the-real-rule
+    title: "Refusal words: The real rule"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a screen shows a refusal"
+      - "Then its words name the cause that the service checks and no step that the reader cannot take"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::state the real rule of %s with %j"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
   - id: contracts.refusal-words-nothing-is-left
     title: "Refusal words: Nothing is left"
     persona: guest
@@ -11507,12 +11523,12 @@ features:
     services: [contracts]
     acceptance:
       - "When a refusal says that zero units, bundles or flash sale items are left"
-      - "Then the words ask to remove the item and not to lower the quantity"
+      - "Then the words say what is left to do and do not ask to lower the quantity"
     tags: [refusal-words, contract]
     status: not-testable
     tests:
       unit:
-        - "packages/web/contract/src/views/refusals.test.ts::ask to remove, not to lower, when %s has none left"
+        - "packages/web/contract/src/views/refusals.test.ts::do not ask to lower the quantity when %s has none left"
     notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-unknown-stays-generic

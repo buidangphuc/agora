@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShopTheme } from "@fe-platform/contract/platform/shop/v1/shop_pb";
@@ -113,8 +114,7 @@ describe("updateShopAction", () => {
     });
     expect(res).toEqual({
       ok: false,
-      error:
-        "Chưa lưu được sản phẩm nổi bật: Gói hiện tại đã đủ sản phẩm nổi bật. Hãy bỏ bớt hoặc nâng cấp gói. Thông tin gian hàng đã được lưu.",
+      error: `Chưa lưu được sản phẩm nổi bật: ${reasonText("listing/PLAN_FEATURED_LIMIT", "seller")} Thông tin gian hàng đã được lưu.`,
       saved: { ...BASE, tagline: "Mới", version: 4 },
     });
   });
