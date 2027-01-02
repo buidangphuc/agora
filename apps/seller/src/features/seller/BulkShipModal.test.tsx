@@ -130,6 +130,9 @@ describe("BulkShipModal refusal", () => {
         "Bạn không có quyền gửi hàng.",
       ),
     );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Bạn không có quyền gửi hàng.",
+    );
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

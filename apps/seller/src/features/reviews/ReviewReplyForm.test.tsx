@@ -34,6 +34,8 @@ describe("ReviewReplyForm", () => {
       screen.getByText("Sau khi gửi, bạn không thể sửa phản hồi."),
     ).toBeInTheDocument();
     expect(screen.getByText("0/500")).toBeInTheDocument();
+    fireEvent.change(field(), { target: { value: "a".repeat(501) } });
+    expect(field()).toHaveValue("a".repeat(500));
   });
 
   it("sends one trimmed reply", async () => {

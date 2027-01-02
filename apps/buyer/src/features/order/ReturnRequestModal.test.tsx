@@ -1,7 +1,7 @@
 import { setupUser } from "@/test/user";
 import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within fireEvent, } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ViewOrderItem } from "@/lib/gateway/orders";
@@ -328,6 +328,9 @@ describe("ReturnRequestModal", () => {
     expect(screen.getByText("Vui lòng mô tả lý do.")).toBeInTheDocument();
     expect(note()).toHaveFocus();
     expect(screen.getByText("0/500")).toBeInTheDocument();
+    fireEvent.change(note(), { target: { value: "a".repeat(501) } });
+    expect(note()).toHaveValue("a".repeat(500));
+    fireEvent.change(note(), { target: { value: "" } });
 
     await user.click(moneyChoice());
     await user.selectOptions(reason(), "DAMAGED");

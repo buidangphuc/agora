@@ -23,16 +23,23 @@ const WRONG = {
     '<div className="bg-gradient-to-r from-purple-600" />',
     '<p className="border-orange-200/80" />',
     'headerText: "text-white",',
+    '<div className="border-s-red-500" />',
+    '<div className="border-e-red-500" />',
+    '<div className="inset-ring-red-500" />',
   ],
   "raw-control": [
     "<select\n  id={id}>",
     "<textarea />",
     "<textarea\n  rows={3}\n/>",
+    '<input accept="image/*" />\n<textarea />\n{/* c */}',
   ],
   "browser-confirm": [
     'if (window.confirm("Xoá?")) remove();',
     "globalThis.confirm(text);",
     'if (!confirm("Xoá?")) return;',
+    "confirm(message);",
+    "if (!confirm(text)) return;",
+    'self.confirm("x");',
   ],
   "hand-made-h1": ['<h1 className="text-2xl">Đơn</h1>', "<h1>{title}</h1>"],
   "second-money-formatter": [
@@ -43,12 +50,22 @@ const WRONG = {
     "const xu = (n) => `${number.format(n)} xu`;",
     "function formatPrice(n) {",
     "const formatCurrency = (n) => n;",
+    'n.toLocaleString("vi-VN") + "đ"',
+    '{n.toLocaleString("vi-VN")} <span>đ</span>',
+    '{n.toLocaleString("vi-VN")}\n  đ',
+    '{n.toLocaleString("vi-VN")} đồng',
   ],
   "direct-next-link": [
     'import Link from "next/link";',
     "import NextLink from 'next/link';",
+    'const Link = await import("next/link");',
   ],
-  "other-spelling": ["<Button>Huỷ</Button>", 'title="Đã huỷ"'],
+  "other-spelling": [
+    "<Button>Huỷ</Button>",
+    'title="Đã huỷ"',
+    "<b>HUỶ</b>",
+    "<b>Huỷ</b>".normalize("NFD"),
+  ],
 };
 
 const RIGHT = {
@@ -66,6 +83,8 @@ const RIGHT = {
     "async function confirm() {",
     "onConfirm={confirm}",
     "await dialog.confirm();",
+    "function confirm(id) {}\nconfirm(id);",
+    "const { confirm } = useDialog();\nconfirm(options);",
     "onClick={() => confirm()}",
   ],
   "hand-made-h1": [
@@ -77,6 +96,7 @@ const RIGHT = {
     'const n = new Intl.NumberFormat("vi-VN");',
     'currency: "VND",',
     "{count} đơn",
+    'n.toLocaleString("vi-VN") + " đơn"',
     "{days} đánh giá",
     '<MoneyField suffix="đ" />',
   ],

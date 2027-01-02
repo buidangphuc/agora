@@ -16,10 +16,23 @@ const sources = (dir: string): string[] =>
       : [];
   });
 
+const SERVER_ACTIONS = new Set(
+  APPS.flatMap((app) => sources(join(ROOT, "apps", app, "src"))).flatMap(
+    (path) => {
+      const text = readFileSync(path, "utf8");
+      if (!text.startsWith('"use server"')) return [];
+      return [
+        ...text.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm),
+      ].map((m) => m[1]);
+    },
+  ),
+);
+
 const callsTheServer = (node: ts.Node): boolean =>
   (ts.isCallExpression(node) &&
     ts.isIdentifier(node.expression) &&
-    CALLS_THE_SERVER.test(node.expression.text)) ||
+    (CALLS_THE_SERVER.test(node.expression.text) ||
+      SERVER_ACTIONS.has(node.expression.text))) ||
   (ts.forEachChild(node, callsTheServer) ?? false);
 
 function swallowed(name: string, text: string): number[] {
@@ -76,5 +89,10 @@ describe("a caught server action", () => {
       const b = () => saveAction().catch(() => null);
     `;
     expect(swallowed("wrong.ts", wrong)).toEqual([2, 3]);
+  });
+
+  it("is found by the use server file, whatever the name", () => {
+    const wrong = "const b = () => startSellerHandoff('/').catch(() => null);";
+    expect(swallowed("wrong.ts", wrong)).toEqual([1]);
   });
 });
