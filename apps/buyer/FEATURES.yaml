@@ -295,6 +295,157 @@ features:
         - "apps/buyer/src/features/order/UndoSection.test.tsx::leaves no separate list when every dispute has its card"
     notes: "VERIFIED BY the tests above; the e2e scenario of the ruling reads the same entry."
 
+  - id: buyer-forms.pictures.signed-address
+    title: "Buyer pictures: A picture goes to its signed address"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A picture goes to its signed address (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A picture goes to its signed address"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/upload/pictures.test.ts::puts the file with its type and If-None-Match and answers the key"
+        - "apps/buyer/src/lib/upload/actions.test.ts::asks for an address of %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.progress-retry-removal
+    title: "Buyer pictures: Progress, retry and removal"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: Progress, retry and removal (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: Progress, retry and removal"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/upload/pictures.test.ts::reports the percent sent"
+        - "apps/buyer/src/components/PictureField.test.tsx::offers a retry after a failed upload"
+        - "apps/buyer/src/components/PictureField.test.tsx::uploads, reports the keys and drops a removed picture"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.refused-address
+    title: "Buyer pictures: A refused address says why"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A refused address says why (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A refused address says why"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/PictureField.test.tsx::shows the words of a refused grant"
+        - "apps/buyer/src/lib/upload/pictures.test.ts::gives the words of a refused grant and puts nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.review-keys
+    title: "Buyer pictures: A review sends its keys"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A review sends its keys (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A review sends its keys"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/ReviewModal.test.tsx::sends the keys of the uploaded pictures"
+        - "apps/buyer/src/features/review/ReviewModal.test.tsx::does not send while a picture is still uploading"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.dispute-code-and-evidence
+    title: "Buyer pictures: A dispute sends its code and evidence"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A dispute sends its code and evidence (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A dispute sends its code and evidence"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::sends a code without a note and the keys of the evidence"
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::does not send while evidence is still uploading"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.review-links
+    title: "Buyer pictures: A review shows the links of the store"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A review shows the links of the store (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A review shows the links of the store"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/reviews.test.ts::shows the links of the store and not the keys"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.dispute-shown
+    title: "Buyer pictures: A dispute shows its reason and evidence"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A dispute shows its reason and evidence (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A dispute shows its reason and evidence"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/disputes.test.ts::reads the reason code and the evidence links of a dispute"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::shows the reason of the code and the pictures of the evidence"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.store-reachable
+    title: "Buyer pictures: The store is in the policy and answers the app"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: The store is in the policy and answers the app (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: The store is in the policy and answers the app"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/next.config.test.ts::is allowed for uploads and pictures in %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: nav.shell-touch
     title: "Controls of the shell are 44 px"
     persona: buyer

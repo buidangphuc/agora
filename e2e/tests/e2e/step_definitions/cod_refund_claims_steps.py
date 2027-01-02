@@ -51,7 +51,8 @@ def buyer_reports(world: World, label: str) -> None:
     open_order_as_buyer(world)
     page = world.page
     page.get_by_role("button", name=label).click()
-    page.get_by_test_id("dispute-reason").fill("Tôi chưa nhận được tiền")
+    page.get_by_label("Lý do khiếu nại").select_option("OTHER")
+    page.get_by_label("Mô tả").fill("Tôi chưa nhận được tiền")
     page.get_by_test_id("dispute-submit").click()
     w = world_of(world)
     d.remember_order_disputes(w, w.actors["buyer"], w.orders["order"])

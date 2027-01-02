@@ -43,7 +43,8 @@ def dispute_in_browser(world: World, dh: OicWorld) -> None:
     button = card.get_by_test_id("undo-action-dispute")
     world.get_page(PageName.ORDER_DETAIL).wait_until_interactive(button)
     button.click()
-    world.page.get_by_test_id("dispute-reason").fill("Hàng không đúng mô tả")
+    world.page.get_by_label("Lý do khiếu nại").select_option("NOT_AS_DESCRIBED")
+    world.page.get_by_label("Mô tả").fill("Hàng không đúng mô tả")
     world.page.get_by_test_id("dispute-submit").click()
     (dispute,) = d.remember_order_disputes(dh, dh.actors["buyer"], dh.orders["order"])
     dh.data["dispute_id"] = dispute["id"]

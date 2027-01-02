@@ -5171,7 +5171,7 @@ features:
       - "Reason at the length limit"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx > accepts 1000 characters and refuses 1001"
+    notes: "Verified by Vitest: apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx > accepts 1000 characters and holds no more"
 
   - id: frontend.dce-unit-server-says-the-return-cannot-be-escalated
     title: "Server says the return cannot be escalated"
