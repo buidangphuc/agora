@@ -75,3 +75,5 @@ func closedShopSellerSQL(sellerColumn string) string {
 	return `EXISTS (SELECT 1 FROM promotion_shop_status s WHERE s.owner_id = ` + sellerColumn +
 		` AND s.status IN ('` + ShopStatusClosed + `', '` + ShopStatusSuspended + `'))`
 }
+
+var ShopStatuses = []string{ShopStatusActive, ShopStatusClosed, ShopStatusSuspended}

@@ -19,7 +19,7 @@ func shopVoucher(code string, perUser int32, newUserOnly bool) *promotionv1.Crea
 func TestCreateAcceptsPerUserFields(t *testing.T) {
 	rec := &recordingAudit{}
 	r := startRig(t, rigOpts{audit: rec})
-	resp, err := r.vc.CreateVoucher(sellerCtx(t), shopVoucher("SHOP-PU", 1, true))
+	resp, err := r.vc.CreateVoucher(sellerCtx(t), shopVoucher("SHOPPU", 1, true))
 	if err != nil {
 		t.Fatalf("CreateVoucher: %v", err)
 	}
@@ -27,12 +27,12 @@ func TestCreateAcceptsPerUserFields(t *testing.T) {
 	if v.GetPerUserLimit() != 1 || !v.GetNewUserOnly() || v.GetKind() != promotionv1.VoucherKind_VOUCHER_KIND_STANDARD || v.GetOwnerUserId() != "" {
 		t.Fatalf("voucher = per_user_limit %d new_user_only %v kind %v owner %q, want 1 true STANDARD ''", v.GetPerUserLimit(), v.GetNewUserOnly(), v.GetKind(), v.GetOwnerUserId())
 	}
-	stored, err := r.vouchers.GetByCode(t.Context(), "SHOP-PU")
+	stored, err := r.vouchers.GetByCode(t.Context(), "SHOPPU")
 	if err != nil || stored.PerUserLimit != 1 || !stored.NewUserOnly || stored.Kind != store.VoucherKindStandard || stored.OwnerUserID != "" {
 		t.Fatalf("stored = %+v err=%v", stored, err)
 	}
 
-	pReq := platformVoucher("PLAT-PU", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
+	pReq := platformVoucher("PLATPU", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
 	pReq.PerUserLimit = 3
 	pReq.NewUserOnly = true
 	if _, err := r.vc.CreateVoucher(adminCtx(t), pReq); err != nil {
@@ -54,10 +54,10 @@ func TestPerUserLimitBounds(t *testing.T) {
 		n    int32
 		want codes.Code
 	}{
-		{"PU-NEG", -1, codes.InvalidArgument},
-		{"PU-1001", 1001, codes.InvalidArgument},
-		{"PU-0", 0, codes.OK},
-		{"PU-1000", 1000, codes.OK},
+		{"PUNEG", -1, codes.InvalidArgument},
+		{"PU1001", 1001, codes.InvalidArgument},
+		{"PU0", 0, codes.OK},
+		{"PU1000", 1000, codes.OK},
 	} {
 		_, err := r.vc.CreateVoucher(sellerCtx(t), shopVoucher(tc.code, tc.n, false))
 		if code(err) != tc.want {

@@ -13,8 +13,8 @@ func TestEraseUserEndsTheShopVouchersAndFlashSales(t *testing.T) {
 	pool := newTestPool(t)
 	repo := store.NewPostgresErasureRepository(pool)
 	vouchers, flash := store.NewPostgresVoucherRepository(pool), store.NewPostgresFlashSaleRepository(pool)
-	seedErasureVoucher(t, pool, "v-u", "SHOP-U", store.VoucherKindStandard, "", "U")
-	seedErasureVoucher(t, pool, "v-w", "SHOP-W", store.VoucherKindStandard, "", "W")
+	seedErasureVoucher(t, pool, "v-u", "SHOPU", store.VoucherKindStandard, "", "U")
+	seedErasureVoucher(t, pool, "v-w", "SHOPW", store.VoucherKindStandard, "", "W")
 	for _, id := range []string{"v-u", "v-w"} {
 		if err := vouchers.Save(t.Context(), "B", id, erasedAt, 100); err != nil {
 			t.Fatalf("save %s: %v", id, err)

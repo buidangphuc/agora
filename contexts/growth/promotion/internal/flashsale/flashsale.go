@@ -7,12 +7,15 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/refusal"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
@@ -58,6 +61,30 @@ func New(
 // ErrInvalidCampaign is returned for malformed CreateCampaign input.
 var ErrInvalidCampaign = errors.New("invalid flash sale campaign")
 
+func invalidField(field, why string) error {
+	return fmt.Errorf("%w: %s %s", ErrInvalidCampaign, field, why)
+}
+
+var (
+	ErrListingRequired   = invalidField("listing_id", "is required")
+	ErrSalePrice         = invalidField("sale_price", "must be positive")
+	ErrStockCap          = invalidField("stock_cap", "must be positive")
+	ErrPerBuyerLimit     = invalidField("per_buyer_limit", "must not be negative")
+	ErrPeriod            = invalidField("ends_at", "must be after starts_at")
+	ErrEndsInPast        = invalidField("ends_at", "must be in the future")
+	ErrListingUnknown    = invalidField("listing_id", "not found")
+	ErrPriceNotBelow     = invalidField("sale_price", "must be below the listing price")
+	ErrVariantNotListing = invalidField("variant_id", "is not a variant of the listing")
+)
+
+func priceNotBelow(listingPrice int64) error {
+	return refusal.With(ErrPriceNotBelow, map[string]string{"listing_price": refusal.Number(listingPrice)})
+}
+
+func hasVariant(l *listingv1.Listing, id string) bool {
+	return slices.ContainsFunc(l.GetVariants(), func(v *listingv1.Variant) bool { return v.GetId() == id })
+}
+
 // CreateCampaignParams is the validated input for CreateCampaign.
 type CreateCampaignParams struct {
 	ListingID     string
@@ -80,10 +107,6 @@ type idempotentCreator interface {
 	CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c store.FlashSaleCampaign, now time.Time) (store.FlashSaleCampaign, bool, error)
 }
 
-func invalidField(field, why string) error {
-	return fmt.Errorf("%w: %s %s", ErrInvalidCampaign, field, why)
-}
-
 func payloadHash(c store.FlashSaleCampaign) string {
 	raw := strings.Join([]string{
 		c.ListingID, c.VariantID,
@@ -97,19 +120,19 @@ func payloadHash(c store.FlashSaleCampaign) string {
 
 func (s *Service) validateFields(c store.FlashSaleCampaign) error {
 	if c.SalePrice <= 0 {
-		return invalidField("sale_price", "must be positive")
+		return ErrSalePrice
 	}
 	if c.StockCap <= 0 {
-		return invalidField("stock_cap", "must be positive")
+		return ErrStockCap
 	}
 	if c.PerBuyerLimit < 0 {
-		return invalidField("per_buyer_limit", "must not be negative")
+		return ErrPerBuyerLimit
 	}
 	if !c.EndsAt.After(c.StartsAt) {
-		return invalidField("ends_at", "must be after starts_at")
+		return ErrPeriod
 	}
 	if !c.EndsAt.After(s.nowFn()) {
-		return invalidField("ends_at", "must be in the future")
+		return ErrEndsInPast
 	}
 	return nil
 }
@@ -117,11 +140,11 @@ func (s *Service) validateFields(c store.FlashSaleCampaign) error {
 func (s *Service) CreateCampaign(ctx context.Context, p CreateCampaignParams) (store.FlashSaleCampaign, error) {
 	listingID := strings.TrimSpace(p.ListingID)
 	if listingID == "" {
-		return store.FlashSaleCampaign{}, invalidField("listing_id", "is required")
+		return store.FlashSaleCampaign{}, ErrListingRequired
 	}
 	c := store.FlashSaleCampaign{
 		ListingID:     listingID,
-		VariantID:     p.VariantID,
+		VariantID:     strings.TrimSpace(p.VariantID),
 		SalePrice:     p.SalePrice,
 		StockCap:      p.StockCap,
 		PerBuyerLimit: p.PerBuyerLimit,
@@ -147,16 +170,16 @@ func (s *Service) CreateCampaign(ctx context.Context, p CreateCampaignParams) (s
 	if err := s.validateFields(c); err != nil {
 		return store.FlashSaleCampaign{}, err
 	}
-	if p.IsAdmin && !useKey {
+	if p.IsAdmin && !useKey && c.VariantID == "" {
 		if l, err := listing.Get(ctx, s.listings, s.logger, listingID); err == nil {
 			c.SellerID = l.GetSellerId()
 		}
 	}
-	if !p.IsAdmin || useKey {
+	if !p.IsAdmin || useKey || c.VariantID != "" {
 		l, err := listing.Get(ctx, s.listings, s.logger, listingID)
 		if err != nil {
 			if errors.Is(err, listing.ErrNotFound) {
-				return store.FlashSaleCampaign{}, invalidField("listing_id", "not found")
+				return store.FlashSaleCampaign{}, ErrListingUnknown
 			}
 			return store.FlashSaleCampaign{}, err
 		}
@@ -168,8 +191,11 @@ func (s *Service) CreateCampaign(ctx context.Context, p CreateCampaignParams) (s
 		if p.IsAdmin {
 			c.SellerID = l.GetSellerId()
 		}
+		if c.VariantID != "" && !hasVariant(l, c.VariantID) {
+			return store.FlashSaleCampaign{}, ErrVariantNotListing
+		}
 		if c.SalePrice >= l.GetPrice() {
-			return store.FlashSaleCampaign{}, invalidField("sale_price", "must be below the listing price")
+			return store.FlashSaleCampaign{}, priceNotBelow(l.GetPrice())
 		}
 	}
 	if !p.IsAdmin {

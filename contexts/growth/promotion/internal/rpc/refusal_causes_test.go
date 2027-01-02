@@ -172,17 +172,17 @@ func TestEachAdLimitHasItsOwnReasonAndTheListSendsTheLimits(t *testing.T) {
 		_, err := r.ads.CreateAdCampaign(sellerCtx(t), &promotionv1.CreateAdCampaignRequest{ListingId: "l1", Budget: budget, Bid: bid})
 		return err
 	}
-	wantRefusal(t, create(10000, 499), codes.InvalidArgument, "AD_BID_TOO_LOW", map[string]string{"min_bid": "500"})
-	wantRefusal(t, create(10_000_000, 1_000_001), codes.InvalidArgument, "AD_BID_TOO_HIGH", map[string]string{"max_bid": "1000000"})
-	wantRefusal(t, create(1_000_000_001, 500), codes.InvalidArgument, "AD_BUDGET_TOO_HIGH", map[string]string{"max_budget": "1000000000"})
-	wantRefusal(t, create(999, 1000), codes.InvalidArgument, "AD_BUDGET_BELOW_BID", map[string]string{"bid": "1000"})
+	wantRefusal(t, create(100, 0), codes.InvalidArgument, "AD_BID_TOO_LOW", map[string]string{"min_bid": "1"})
+	wantRefusal(t, create(5000, 1001), codes.InvalidArgument, "AD_BID_TOO_HIGH", map[string]string{"max_bid": "1000"})
+	wantRefusal(t, create(5001, 500), codes.InvalidArgument, "AD_BUDGET_TOO_HIGH", map[string]string{"max_budget": "5000"})
+	wantRefusal(t, create(99, 100), codes.InvalidArgument, "AD_BUDGET_BELOW_BID", map[string]string{"bid": "100"})
 
 	res, err := r.ads.ListMyAdCampaigns(sellerCtx(t), &promotionv1.ListMyAdCampaignsRequest{})
 	if err != nil {
 		t.Fatalf("ListMyAdCampaigns: %v", err)
 	}
-	if res.GetMinBid() != 500 || res.GetMaxBid() != 1_000_000 || res.GetMaxBudget() != 1_000_000_000 {
-		t.Fatalf("limits = %d %d %d, want 500 1000000 1000000000", res.GetMinBid(), res.GetMaxBid(), res.GetMaxBudget())
+	if res.GetMinBid() != 1 || res.GetMaxBid() != 1000 || res.GetMaxBudget() != 5000 {
+		t.Fatalf("limits = %d %d %d, want 1 1000 5000", res.GetMinBid(), res.GetMaxBid(), res.GetMaxBudget())
 	}
 }
 

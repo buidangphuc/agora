@@ -61,7 +61,7 @@ type staffCall struct {
 
 func createVoucherCall(name string, scope promotionv1.VoucherScope, allows ...string) staffCall {
 	return staffCall{name, allows, func(ctx context.Context, r *rig, _, _ string) error {
-		_, err := r.vc.CreateVoucher(ctx, platformVoucher("STAFF-NEW", scope))
+		_, err := r.vc.CreateVoucher(ctx, platformVoucher("STAFFNEW", scope))
 		return err
 	}}
 }
@@ -77,7 +77,7 @@ func updateVoucherCall(ctx context.Context, r *rig, v, _ string) error {
 }
 
 func deleteVoucherCall(ctx context.Context, r *rig, _, _ string) error {
-	stopped, err := r.vc.GetVoucher(context.WithoutCancel(ctx), &promotionv1.GetVoucherRequest{Code: "STAFF-STOPPED"})
+	stopped, err := r.vc.GetVoucher(context.WithoutCancel(ctx), &promotionv1.GetVoucherRequest{Code: "STAFFSTOPPED"})
 	if err != nil {
 		return err
 	}
@@ -124,11 +124,11 @@ func staffCalls() []staffCall {
 func seedStaffFixtures(t *testing.T) (*campaignRig, string, string) {
 	t.Helper()
 	c := newCampaignRig(t)
-	v, err := c.vc.CreateVoucher(adminCtx(t), platformVoucher("STAFF-SEED", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
+	v, err := c.vc.CreateVoucher(adminCtx(t), platformVoucher("STAFFSEED", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
 	if err != nil {
 		t.Fatalf("seed voucher: %v", err)
 	}
-	stopped, err := c.vc.CreateVoucher(adminCtx(t), platformVoucher("STAFF-STOPPED", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
+	stopped, err := c.vc.CreateVoucher(adminCtx(t), platformVoucher("STAFFSTOPPED", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
 	if err != nil {
 		t.Fatalf("seed voucher to delete: %v", err)
 	}
@@ -154,14 +154,14 @@ func (c *campaignRig) auditFails(err error) {
 
 func (c *campaignRig) requireSeedUnchanged(t *testing.T, campaignID string) {
 	t.Helper()
-	v, err := c.vc.GetVoucher(t.Context(), &promotionv1.GetVoucherRequest{Code: "STAFF-SEED"})
+	v, err := c.vc.GetVoucher(t.Context(), &promotionv1.GetVoucherRequest{Code: "STAFFSEED"})
 	if err != nil || !v.GetVoucher().GetActive() || v.GetVoucher().GetQuota() != 5 {
 		t.Fatalf("seeded voucher changed: %+v %v", v.GetVoucher(), err)
 	}
 	if st := c.statusOf(t, campaignID); st != promotionv1.CampaignStatus_CAMPAIGN_STATUS_SCHEDULED {
 		t.Fatalf("seeded campaign changed: %v", st)
 	}
-	if _, err := c.vc.GetVoucher(t.Context(), &promotionv1.GetVoucherRequest{Code: "STAFF-NEW"}); code(err) != codes.NotFound {
+	if _, err := c.vc.GetVoucher(t.Context(), &promotionv1.GetVoucherRequest{Code: "STAFFNEW"}); code(err) != codes.NotFound {
 		t.Fatalf("a voucher was created: %v", err)
 	}
 }
@@ -239,11 +239,11 @@ func TestARefusedStaffCallChangesAndAuditsNothing(t *testing.T) {
 
 func TestAShopVoucherNeedsSellerRights(t *testing.T) {
 	r := startRig(t, rigOpts{})
-	_, err := r.vc.CreateVoucher(callerCtx(t, voucherTeam), platformVoucher("STAFF-SHOP", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP))
+	_, err := r.vc.CreateVoucher(callerCtx(t, voucherTeam), platformVoucher("STAFFSHOP", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP))
 	if code(err) != codes.PermissionDenied {
 		t.Fatalf("got %v, want PermissionDenied", err)
 	}
-	if _, err := r.vc.GetVoucher(t.Context(), &promotionv1.GetVoucherRequest{Code: "STAFF-SHOP"}); code(err) != codes.NotFound {
+	if _, err := r.vc.GetVoucher(t.Context(), &promotionv1.GetVoucherRequest{Code: "STAFFSHOP"}); code(err) != codes.NotFound {
 		t.Fatalf("voucher must not exist: %v", err)
 	}
 }

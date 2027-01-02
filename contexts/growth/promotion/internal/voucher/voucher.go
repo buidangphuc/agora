@@ -3,6 +3,7 @@ package voucher
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/refusal"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
@@ -107,6 +109,8 @@ func (s *Service) ListMyVouchers(ctx context.Context, userID string) ([]store.Vo
 
 var ErrNotSavable = errors.New("voucher cannot be saved")
 
+var ErrBoundToCaller = fmt.Errorf("%w: it already belongs to the caller", ErrNotSavable)
+
 func (s *Service) SaveVoucher(ctx context.Context, userID, voucherID string) (store.Voucher, error) {
 	v, err := s.vouchers.GetByID(ctx, voucherID)
 	if err != nil {
@@ -116,10 +120,15 @@ func (s *Service) SaveVoucher(ctx context.Context, userID, voucherID string) (st
 	switch {
 	case !v.ArchivedAt.IsZero() || (v.OwnerUserID != "" && v.OwnerUserID != userID):
 		return store.Voucher{}, store.ErrVoucherNotFound
-	case v.OwnerUserID != "" || !v.Runs(now):
+	case v.OwnerUserID != "":
+		return store.Voucher{}, ErrBoundToCaller
+	case !v.Runs(now):
 		return store.Voucher{}, ErrNotSavable
 	}
 	if err := s.vouchers.Save(ctx, userID, v.ID, now, maxSavedVouchers); err != nil {
+		if errors.Is(err, store.ErrSaveLimit) {
+			err = refusal.With(err, map[string]string{"limit": refusal.Number(maxSavedVouchers)})
+		}
 		return store.Voucher{}, err
 	}
 	v.Saved = true

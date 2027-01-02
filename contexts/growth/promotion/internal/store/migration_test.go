@@ -201,25 +201,25 @@ func TestNewUserUniqueIndex(t *testing.T) {
 		return ""
 	}
 
-	if err := insert("n1", "NEWU-1", "user-a", 2); err != nil {
+	if err := insert("n1", "NEWU1", "user-a", 2); err != nil {
 		t.Fatalf("first new-user voucher: %v", err)
 	}
-	if err := insert("n2", "NEWU-2", "user-a", 2); pgCode(err) != "23505" {
+	if err := insert("n2", "NEWU2", "user-a", 2); pgCode(err) != "23505" {
 		t.Fatalf("second kind-2 voucher for the same owner: err=%v, want unique violation 23505", err)
 	}
-	if err := insert("n3", "NEWU-3", "user-b", 2); err != nil {
+	if err := insert("n3", "NEWU3", "user-b", 2); err != nil {
 		t.Fatalf("kind-2 voucher for another owner: %v", err)
 	}
-	if err := insert("n4", "NEWU-4", "", 2); pgCode(err) != "23514" {
+	if err := insert("n4", "NEWU4", "", 2); pgCode(err) != "23514" {
 		t.Fatalf("kind-2 voucher without owner: err=%v, want check violation 23514", err)
 	}
-	if err := insert("s1", "STD-1", "user-a", 1); err != nil {
+	if err := insert("s1", "STD1", "user-a", 1); err != nil {
 		t.Fatalf("kind-1 voucher with the same owner must stay allowed by the partial index: %v", err)
 	}
-	if err := insert("s2", "STD-2", "", 1); err != nil {
+	if err := insert("s2", "STD2", "", 1); err != nil {
 		t.Fatalf("public standard voucher: %v", err)
 	}
-	if err := insert("s3", "STD-3", "", 1); err != nil {
+	if err := insert("s3", "STD3", "", 1); err != nil {
 		t.Fatalf("second public standard voucher: %v", err)
 	}
 	var n int

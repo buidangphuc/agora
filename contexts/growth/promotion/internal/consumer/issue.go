@@ -22,7 +22,7 @@ func newCode() (string, error) {
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("generate voucher code: %w", err)
 	}
-	return "NU-" + strings.ToUpper(hex.EncodeToString(b)), nil
+	return "NU" + strings.ToUpper(hex.EncodeToString(b)), nil
 }
 
 func issue(ctx context.Context, tx pgx.Tx, cfg Config, userID string, amount int64, now time.Time) error {

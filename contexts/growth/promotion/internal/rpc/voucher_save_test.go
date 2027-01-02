@@ -100,7 +100,7 @@ func TestOnlyAPublicRunningVoucherCanBeSaved(t *testing.T) {
 		"no principal":               {t.Context(), public.ID, codes.Unauthenticated, ""},
 		"a service":                  {orderSvcCtx(t), public.ID, codes.PermissionDenied, ""},
 		"a voucher of another buyer": {buyer, seedOwned(t, r, "THEIRS", "user-b", nil).ID, codes.NotFound, ""},
-		"an own bound voucher":       {buyer, seedOwned(t, r, "OWN", "user-a", nil).ID, codes.FailedPrecondition, "VOUCHER_NOT_SAVABLE"},
+		"an own bound voucher":       {buyer, seedOwned(t, r, "OWN", "user-a", nil).ID, codes.FailedPrecondition, "VOUCHER_BOUND_TO_YOU"},
 		"an unknown id":              {buyer, "no-such-id", codes.NotFound, ""},
 		"a stopped voucher":          {buyer, stopped.ID, codes.FailedPrecondition, "VOUCHER_NOT_SAVABLE"},
 		"an ended voucher":           {buyer, ended.ID, codes.FailedPrecondition, "VOUCHER_NOT_SAVABLE"},

@@ -39,7 +39,7 @@ func seedOwned(t *testing.T, url, id, owner string) {
 	t.Helper()
 	c := dial(t, url)
 	if _, err := c.Exec(t.Context(), `INSERT INTO vouchers (id, code, scope, discount_type, discount_value, quota, kind, owner_user_id, active)
-		VALUES ($1,$2,2,2,20000,1,2,$3,true)`, id, "NU-"+owner, owner); err != nil {
+		VALUES ($1,$2,2,2,20000,1,2,$3,true)`, id, "NU"+owner, owner); err != nil {
 		t.Fatalf("seed voucher: %v", err)
 	}
 	if _, err := c.Exec(t.Context(), `INSERT INTO new_user_voucher_state (user_id, registered, has_code, verdict, registered_at, issued_at, updated_at)

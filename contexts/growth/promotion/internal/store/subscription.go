@@ -268,3 +268,5 @@ func (r *PostgresSubscriptionRepository) GetActiveSubscriptionBySeller(ctx conte
 func (r *PostgresSubscriptionRepository) Ping(ctx context.Context) error {
 	return r.pool.Ping(ctx)
 }
+
+var SubscriptionStatuses = []string{SubscriptionStatusActive, SubscriptionStatusExpired, SubscriptionStatusCancelled}

@@ -43,8 +43,8 @@ func assertDuplicateCodeStatus(t *testing.T, err error, value string) {
 
 func TestCreateVoucherTypedDuplicateMapsToAlreadyExistsNamingCode_V18_V18c(t *testing.T) {
 	r := startRig(t, rigOpts{vouchers: duplicateOnCreate{store.VoucherRepository(nil)}})
-	_, err := r.vc.CreateVoucher(adminCtx(t), platformVoucher("RACE-LOSER", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
-	assertDuplicateCodeStatus(t, err, "RACE-LOSER")
+	_, err := r.vc.CreateVoucher(adminCtx(t), platformVoucher("RACELOSER", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
+	assertDuplicateCodeStatus(t, err, "RACELOSER")
 }
 
 func TestCreateVoucherTakenCodeNamesCodeField_V18(t *testing.T) {
@@ -53,10 +53,10 @@ func TestCreateVoucherTakenCodeNamesCodeField_V18(t *testing.T) {
 		vouchers:     store.NewPostgresVoucherRepository(pool),
 		reservations: store.NewPostgresReservationRepository(pool),
 	})
-	req := platformVoucher("DUP-NAMED", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
+	req := platformVoucher("DUPNAMED", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
 	if _, err := r.vc.CreateVoucher(adminCtx(t), req); err != nil {
 		t.Fatalf("first create: %v", err)
 	}
 	_, err := r.vc.CreateVoucher(adminCtx(t), req)
-	assertDuplicateCodeStatus(t, err, "DUP-NAMED")
+	assertDuplicateCodeStatus(t, err, "DUPNAMED")
 }
