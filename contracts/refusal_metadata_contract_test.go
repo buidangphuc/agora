@@ -5,6 +5,7 @@ import (
 	"go/types"
 	"maps"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -16,6 +17,8 @@ import (
 var metadataWithoutAnchor = map[string][]string{
 	"catalog/listing/internal/rpc.withDetail sku": {"SKU_TAKEN"},
 }
+
+var passedThrough = map[string]bool{}
 
 var pythonMetadata = regexp.MustCompile(`ErrorInfo\(\s*reason=([A-Z_]+),\s*domain=\w+,\s*metadata=\{([^}]*)\}`)
 
@@ -38,6 +41,7 @@ type metadataScan struct {
 	links   map[string]set
 	facts   map[string]set
 	loose   map[string]set
+	opaque  set
 }
 
 func sentinelName(e ast.Expr) string {
@@ -321,11 +325,11 @@ func (s *metadataScan) sites(pkg sourcePackage, file *ast.File, name string, dec
 	})
 }
 
-func sentMetadata(t *testing.T, root string, reasons set) (map[string]set, map[string]set) {
+func sentMetadata(t *testing.T, root string, reasons set) (map[string]set, map[string]set, set) {
 	t.Helper()
 	pkgs := slices.DeleteFunc(productionPackages(t, root), func(p sourcePackage) bool { return strings.HasSuffix(p.dir, "/fake") })
 	s := &metadataScan{reasons: reasons, texts: map[string]string{}, returns: map[string]set{}, writers: map[string]set{},
-		carries: map[string]set{}, links: map[string]set{}, facts: map[string]set{}, loose: map[string]set{}}
+		carries: map[string]set{}, links: map[string]set{}, facts: map[string]set{}, loose: map[string]set{}, opaque: set{}}
 	for _, pkg := range pkgs {
 		for _, file := range pkg.files {
 			ast.Inspect(file, func(n ast.Node) bool {
@@ -357,7 +361,7 @@ func sentMetadata(t *testing.T, root string, reasons set) (map[string]set, map[s
 			into(sent, reason, keys)
 		}
 	}
-	return sent, s.loose
+	return sent, s.loose, s.opaque
 }
 
 func sharedMetadata(t *testing.T) map[string][]string {
@@ -389,7 +393,14 @@ func TestEveryRefusalRowNamesTheMetadataTheServiceSends(t *testing.T) {
 				owner[row.Reason] = row.Domain
 			}
 		}
-		found, loose := sentMetadata(t, root, reasons)
+		found, loose, opaque := sentMetadata(t, root, reasons)
+		for where := range opaque {
+			short := strings.TrimPrefix(where, "../contexts/")
+			if !passedThrough[short] {
+				t.Errorf("%s: metadata with keys that the scan cannot read", short)
+			}
+			used.add(short)
+		}
 		for where, keys := range loose {
 			short := strings.TrimPrefix(where, "../contexts/")
 			if len(metadataWithoutAnchor[short]) == 0 {
@@ -408,6 +419,11 @@ func TestEveryRefusalRowNamesTheMetadataTheServiceSends(t *testing.T) {
 	for where := range metadataWithoutAnchor {
 		if !used[where] {
 			t.Errorf("%s is listed, but no such metadata is written", where)
+		}
+	}
+	for where := range passedThrough {
+		if !used[where] {
+			t.Errorf("%s is listed, but it passes no metadata on", where)
 		}
 	}
 	for domain, path := range pythonRefusingServices {
@@ -435,4 +451,37 @@ func quoted(keys []string) string {
 		out[i] = strconv.Quote(k)
 	}
 	return "[" + strings.Join(out, ", ") + "]"
+}
+
+func TestTheScanReportsMetadataItCannotRead(t *testing.T) {
+	root := t.TempDir()
+	source := `package broken
+
+var rule = Rule{Target: ErrBroken, Reason: "BROKEN"}
+
+func detail(owner string) error {
+	return &DetailError{Err: ErrBroken, Meta: map[string]string{"owner_id": owner}}
+}
+
+func private(c Campaign) error { return refusal.With(ErrSpent, c.PrivateFacts) }
+
+func facts(c Campaign) error { return &Refused{Cause: ErrShort, Facts: c.PrivateFacts} }
+
+func param(meta map[string]string) Rule { return Rule{Reason: "BROKEN", Metadata: meta} }
+
+func info(c Campaign) any { return &ErrorInfo{Reason: "BROKEN", Metadata: c.PrivateFacts} }
+`
+	if err := os.WriteFile(filepath.Join(root, "broken.go"), []byte(source), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	found, _, opaque := sentMetadata(t, root, set{"BROKEN": true})
+	dir := filepath.ToSlash(root)
+	for _, name := range []string{"private", "facts", "param", "info"} {
+		if !opaque[dir+"."+name] {
+			t.Errorf("%s: unreadable metadata is not reported", name)
+		}
+	}
+	if !found["BROKEN"]["owner_id"] {
+		t.Errorf("the key of a detail literal is not found: %v", found)
+	}
 }
