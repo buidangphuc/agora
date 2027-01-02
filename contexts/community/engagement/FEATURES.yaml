@@ -585,6 +585,76 @@ features:
         - "contexts/community/engagement/internal/rpc/pictures_test.go::TestAReviewCarriesThePublicAddressOfItsPictures"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer-picture-uploads.hiding-a-review-moves-its-pictures
+    title: "Picture uploads: Hiding a review moves its pictures"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: Hiding a review moves its pictures (change buyer-picture-uploads)"
+    entry_route: /admin
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Hiding a review moves its pictures"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestHidingAReviewMovesItsPicturesAndShowingMovesThemBack"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAPictureThatAShownReviewAlsoHoldsStaysPublic"
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestCopyAsksTheStoreToCopyFromTheOtherBucket"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-move-that-stops-is-finished
+    title: "Picture uploads: A move that stops is finished"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: A move that stops is finished (change buyer-picture-uploads)"
+    entry_route: /admin
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A move that stops is finished"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAMoveThatFailsAtAnyStepKeepsACopyAndIsRepeated"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestTheJobMovesEveryReviewWhosePicturesAreElsewhere"
+      integration:
+        - "contexts/community/engagement/internal/store/picture_moves_pg_test.go::TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-new-upload-does-not-replace-a-hidden-picture
+    title: "Picture uploads: A new upload does not replace a hidden picture"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: A new upload does not replace a hidden picture (change buyer-picture-uploads)"
+    entry_route: /admin
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A new upload does not replace a hidden picture"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAPrivateCopyIsNotOverwrittenByANewUploadUnderItsKey"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestTheSweepDeletesANewUploadUnderTheKeyOfAPrivatePicture"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.staff-read-hidden-pictures-through-signed-links
+    title: "Picture uploads: Staff read hidden pictures through signed links"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: Staff read hidden pictures through signed links (change buyer-picture-uploads)"
+    entry_route: /admin
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Staff read hidden pictures through signed links"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/pictures_hidden_test.go::TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: buyer-picture-uploads.evidence-links-are-for-the-claimant-and-staff
     title: "Picture uploads: Evidence links are for the claimant and staff"
     persona: buyer
@@ -615,6 +685,7 @@ features:
     tests:
       unit:
         - "contexts/community/engagement/internal/engagement/pictures_test.go::TestErasingAnAccountDeletesItsObjectsBeforeItsKeys"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestErasureDeletesAnUnusedReviewPictureFromBothBuckets"
       integration:
         - "contexts/community/engagement/internal/store/uploads_pg_test.go::TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure"
     notes: "VERIFIED BY the tests above; no e2e scenario."
