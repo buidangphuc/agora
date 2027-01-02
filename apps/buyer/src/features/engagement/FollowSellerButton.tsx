@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useState, useTransition } from "react";
 
 import { trackEcommerce } from "@fe-platform/analytics";
@@ -36,7 +37,7 @@ export function FollowSellerButton({
         toast.success(next ? "✓ Đã theo dõi shop." : "Đã bỏ theo dõi shop.");
       } else {
         setFollowing(!next);
-        toast.error(res.message || "Có lỗi xảy ra.");
+        toast.error(res.message || GENERIC_ERROR_MESSAGE);
       }
     });
   }
@@ -46,7 +47,7 @@ export function FollowSellerButton({
       type="button"
       onClick={toggle}
       disabled={pending}
-      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
+      className={`min-h-touch rounded-lg px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 ${
         following
           ? "bg-text-inverse/20 text-text-inverse"
           : "bg-surface-card text-action-primary hover:bg-surface-warning"

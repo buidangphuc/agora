@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useState } from "react";
 
@@ -83,7 +84,7 @@ export function ReviewModal({
         onSuccess?.();
         onClose();
       } catch {
-        setError("Có lỗi xảy ra khi gửi đánh giá.");
+        setError(GENERIC_ERROR_MESSAGE);
       }
     });
   }

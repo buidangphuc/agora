@@ -131,7 +131,7 @@ export function ChatView({
               value={searchFilter}
               onChange={(e) => onSearchFilterChange(e.target.value)}
               placeholder="Tìm kiếm cuộc trò chuyện..."
-              className="w-full rounded-xl border border-border-subtle bg-neutral-50/80 px-3.5 py-1.5 text-xs text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:outline-hidden transition"
+              className="w-full rounded-xl border border-border-subtle bg-neutral-50/80 min-h-touch px-3.5 py-1.5 text-base text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:outline-hidden transition"
             />
           </div>
         </div>
@@ -161,7 +161,7 @@ export function ChatView({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
-                      <p className="truncate text-xs font-bold text-text-primary">
+                      <p className="truncate text-sm font-bold text-text-primary">
                         {senderName(m)}
                       </p>
                       {m.createdAt && (
@@ -213,7 +213,7 @@ export function ChatView({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
-                      <p className="truncate text-xs font-bold text-text-primary">
+                      <p className="truncate text-sm font-bold text-text-primary">
                         {partner}
                       </p>
                       {t.lastMessageAt && (
@@ -259,7 +259,7 @@ export function ChatView({
                 <button
                   type="button"
                   onClick={onCloseThread}
-                  className="sm:hidden flex items-center justify-center h-8 w-8 rounded-lg bg-surface-page border border-border-subtle text-text-secondary hover:text-action-primary transition cursor-pointer"
+                  className="sm:hidden flex items-center justify-center min-h-touch min-w-touch rounded-lg bg-surface-page border border-border-subtle text-text-secondary hover:text-action-primary transition cursor-pointer"
                   aria-label="Quay lại danh sách trò chuyện"
                 >
                   ←
@@ -367,7 +367,7 @@ export function ChatView({
                       {isListingCard ? (
                         <NextLink
                           href={`/listing/${m.listingId}`}
-                          className="max-w-bubble rounded-2xl border border-primary-600/30 bg-surface-card p-3 text-xs shadow-2xs transition hover:border-action-primary"
+                          className="max-w-bubble rounded-2xl border border-primary-600/30 bg-surface-card p-3 text-sm shadow-2xs transition hover:border-action-primary"
                         >
                           <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-action-primary">
                             📦 Sản phẩm
@@ -382,7 +382,7 @@ export function ChatView({
                         </NextLink>
                       ) : (
                         <div
-                          className={`max-w-bubble rounded-2xl px-4 py-2.5 text-xs shadow-2xs leading-relaxed ${
+                          className={`max-w-bubble rounded-2xl px-4 py-2.5 text-base shadow-2xs leading-relaxed ${
                             isMe
                               ? "bg-action-primary text-text-inverse rounded-tr-xs"
                               : "bg-surface-card text-text-primary border border-neutral-200/80 rounded-tl-xs"
@@ -404,12 +404,12 @@ export function ChatView({
 
             {/* ✨ AI Seller Copilot Quick Replies (from ai via the gateway) */}
             {isSeller && (
-              <div className="px-4 py-2 bg-gradient-to-r from-primary-50/90 to-blue-50/60 border-t border-primary-100 flex items-center gap-2 overflow-x-auto text-xs [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              <div className="px-4 py-2 bg-gradient-to-r from-primary-50/90 to-blue-50/60 border-t border-primary-100 flex items-center gap-2 overflow-x-auto text-sm [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <button
                   type="button"
                   onClick={onLoadCopilot}
                   disabled={copilotLoading || copilotDisabled}
-                  className="text-primary-900 font-bold shrink-0 flex items-center gap-1 hover:text-primary-700 disabled:opacity-50 cursor-pointer"
+                  className="min-h-touch text-primary-900 font-bold shrink-0 flex items-center gap-1 hover:text-primary-700 disabled:opacity-50 cursor-pointer"
                   title="Gợi ý trả lời bằng AI"
                 >
                   <span>
@@ -422,7 +422,7 @@ export function ChatView({
                     key={sug}
                     type="button"
                     onClick={() => onInsertSuggestion(sug)}
-                    className="px-3 py-1 bg-surface-card hover:bg-primary-100/80 text-primary-700 border border-primary-200/90 rounded-full shrink-0 font-medium transition shadow-2xs hover:border-primary-300 cursor-pointer"
+                    className="min-h-touch px-3 py-1 bg-surface-card hover:bg-primary-100/80 text-primary-700 border border-primary-200/90 rounded-full shrink-0 font-medium transition shadow-2xs hover:border-primary-300 cursor-pointer"
                   >
                     {sug}
                   </button>
@@ -432,7 +432,7 @@ export function ChatView({
 
             {/* 💬 Buyer quick-reply chips (built in, from chat) */}
             {!isSeller && quickReplies.length > 0 && (
-              <div className="px-4 py-2 bg-surface-page border-t border-border-subtle flex items-center gap-2 overflow-x-auto text-xs [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              <div className="px-4 py-2 bg-surface-page border-t border-border-subtle flex items-center gap-2 overflow-x-auto text-sm [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <span className="shrink-0 font-bold text-text-secondary">
                   Trả lời nhanh:
                 </span>
@@ -441,7 +441,7 @@ export function ChatView({
                     key={qr}
                     type="button"
                     onClick={() => onQuickReply(quickReplyText(qr))}
-                    className="px-3 py-1 bg-surface-card hover:bg-primary-50 text-text-secondary border border-border-subtle rounded-full shrink-0 font-medium transition hover:border-action-primary cursor-pointer"
+                    className="min-h-touch px-3 py-1 bg-surface-card hover:bg-primary-50 text-text-secondary border border-border-subtle rounded-full shrink-0 font-medium transition hover:border-action-primary cursor-pointer"
                   >
                     {quickReplyText(qr)}
                   </button>
@@ -460,13 +460,13 @@ export function ChatView({
                   value={text}
                   onChange={(e) => onComposerChange(e.target.value)}
                   placeholder="Nhập nội dung tin nhắn trao đổi..."
-                  className="w-full rounded-xl border border-border-strong bg-neutral-50/50 px-4 py-2.5 text-xs text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:ring-1 focus:ring-action-primary focus:outline-hidden transition"
+                  className="w-full rounded-xl border border-border-strong bg-neutral-50/50 min-h-touch px-4 py-2.5 text-base text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:ring-1 focus:ring-action-primary focus:outline-hidden transition"
                 />
               </div>
               <button
                 type="submit"
                 disabled={sending || !text.trim()}
-                className="rounded-xl bg-action-primary px-5 py-2.5 text-xs font-bold text-text-inverse shadow-sm hover:bg-action-primary-hover active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer"
+                className="min-h-touch rounded-xl bg-action-primary px-5 py-2.5 text-sm font-bold text-text-inverse shadow-sm hover:bg-action-primary-hover active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer"
               >
                 {sending ? (
                   <span>Đang gửi...</span>

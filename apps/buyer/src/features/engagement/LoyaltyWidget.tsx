@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { formatXu } from "@fe-platform/ui";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -22,7 +23,7 @@ export function LoyaltyWidget({ initial }: { initial: ViewXu | null }) {
     start(async () => {
       const res = await checkInAction();
       if (!res.ok || !res.result) {
-        toast.error(res.message || "Có lỗi xảy ra.");
+        toast.error(res.message || GENERIC_ERROR_MESSAGE);
         return;
       }
       const { streak, balance, earned } = res.result;
@@ -77,7 +78,7 @@ export function LoyaltyWidget({ initial }: { initial: ViewXu | null }) {
         type="button"
         onClick={checkIn}
         disabled={pending}
-        className="rounded-md bg-action-primary px-4 py-1.5 text-xs font-semibold text-text-inverse shadow-xs transition hover:opacity-90 disabled:opacity-50"
+        className="min-h-touch rounded-md bg-action-primary px-4 py-1.5 text-sm font-semibold text-text-inverse shadow-xs transition hover:opacity-90 disabled:opacity-50"
       >
         {pending ? "Đang điểm danh..." : "Điểm danh"}
       </button>

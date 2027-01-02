@@ -119,7 +119,7 @@ export function SearchBar() {
         className="flex items-center gap-1 rounded-lg border border-transparent bg-surface-card p-1 shadow-sm transition duration-150 focus-within:border-primary-300 focus-within:ring-2 focus-within:ring-focus-ring"
       >
         <svg
-          className="ml-3 mr-1 hidden h-4 w-4 shrink-0 text-text-disabled md:block"
+          className="ml-3 mr-1 hidden h-4 w-4 shrink-0 text-text-disabled lg:block"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -147,17 +147,17 @@ export function SearchBar() {
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Tìm kiếm sản phẩm, thương hiệu, hoặc deal hời hôm nay..."
-          className="min-h-touch min-w-0 flex-1 bg-transparent px-1 text-sm text-text-primary outline-none placeholder:text-text-disabled"
+          className="min-h-touch min-w-0 flex-1 bg-transparent px-1 text-base text-text-primary outline-none placeholder:text-text-disabled"
         />
         <button
           type="submit"
           aria-label="Tìm Kiếm"
-          className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-xl bg-action-primary text-base font-semibold text-text-inverse hover:bg-action-primary-hover focus-visible:ring-2 focus-visible:ring-focus-ring md:px-6 md:py-3"
+          className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-xl bg-action-primary text-base font-semibold text-text-inverse hover:bg-action-primary-hover focus-visible:ring-2 focus-visible:ring-focus-ring lg:px-6 lg:py-3"
         >
-          <span className="md:hidden">
+          <span className="lg:hidden">
             <Icon name="search" />
           </span>
-          <span className="hidden md:inline">Tìm Kiếm</span>
+          <span className="hidden lg:inline">Tìm Kiếm</span>
         </button>
       </form>
 

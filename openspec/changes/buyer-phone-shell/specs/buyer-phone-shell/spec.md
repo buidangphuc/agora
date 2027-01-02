@@ -3,7 +3,7 @@
 ### Requirement: The header below lg is one row
 
 Below `lg` the header of the buyer app SHALL be one row of menu, search and cart. Every other header link, the account
-links and sign-out SHALL be in the menu, which closes when a link is chosen and when the buyer signs out. Below `md` the search
+links and sign-out SHALL be in the menu, which closes when a link is chosen and when the buyer signs out. Below `lg` the search
 SHALL have an icon button, so the query keeps the room.
 
 #### Scenario: A phone shows menu, search and cart

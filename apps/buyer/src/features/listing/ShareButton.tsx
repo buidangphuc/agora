@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useState, useTransition } from "react";
 
 import { trackEcommerce } from "@fe-platform/analytics";
@@ -45,7 +46,7 @@ export function ShareButton({ id }: { id: string }) {
         toast.success("✓ Đã tạo & sao chép liên kết chia sẻ.");
         trackShare();
       } else {
-        toast.error(res.message || "Có lỗi xảy ra.");
+        toast.error(res.message || GENERIC_ERROR_MESSAGE);
       }
     });
   }

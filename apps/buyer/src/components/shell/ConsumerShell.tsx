@@ -218,7 +218,7 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
         data-testid="shell-footer"
         className="mt-16 border-t-4 border-action-primary bg-surface-card text-text-secondary text-xs"
       >
-        <div className="mx-auto max-w-page px-4 py-10 grid grid-cols-2 md:grid-cols-5 gap-8">
+        <div className="mx-auto max-w-page px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
           <div>
             <h4 className="font-bold text-text-primary uppercase mb-3 text-xs tracking-wider">
               CHĂM SÓC KHÁCH HÀNG
@@ -318,19 +318,6 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
               <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center font-bold text-action-primary shadow-2xs">
                 {SHIPPING_BRAND.vi}
               </span>
-            </div>
-          </div>
-
-          <div>
-            <h4 className="font-bold text-text-primary uppercase mb-3 text-xs tracking-wider">
-              KIẾN TRÚC HỆ THỐNG
-            </h4>
-            <div className="space-y-1.5 text-text-secondary text-xs">
-              <p className="font-bold text-text-primary">Microservices</p>
-              <p>• Next.js 14 App Router SSR</p>
-              <p>• Envoy / Connect Edge Gateway</p>
-              <p>• 8 Go gRPC Services</p>
-              <p>• Kafka CQRS & OpenSearch</p>
             </div>
           </div>
         </div>

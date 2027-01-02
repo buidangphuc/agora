@@ -201,7 +201,8 @@ describe("PlaceOrderForm double-submit guard", () => {
       </CheckoutPendingProvider>
     );
     const { rerender } = render(tree(true));
-    const bar = () => screen.getAllByRole("button", { name: "Đặt hàng" }).at(-1);
+    const bar = () =>
+      screen.getAllByRole("button", { name: "Đặt hàng" }).at(-1);
     act(() => {
       fireEvent.click(bar() as HTMLElement);
     });

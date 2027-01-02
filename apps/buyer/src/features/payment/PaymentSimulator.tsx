@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -14,8 +15,6 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { completeMockPaymentAction } from "./actions";
-
-const SIMULATOR_FAILED = "Có lỗi xảy ra khi xử lý thanh toán giả lập.";
 
 export function PaymentSimulator({ attemptId }: { attemptId: string }) {
   const toast = useToast();
@@ -33,7 +32,7 @@ export function PaymentSimulator({ attemptId }: { attemptId: string }) {
       }
       toast.error(res.error);
     } catch {
-      toast.error(SIMULATOR_FAILED);
+      toast.error(GENERIC_ERROR_MESSAGE);
     }
     setPending(null);
   }

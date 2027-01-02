@@ -51,6 +51,8 @@ describe("AssistantChatView", () => {
   it("speaks to a shopper, without developer words", () => {
     const { container } = view(true);
     expect(container.textContent).not.toMatch(/RAG|vector|catalog|COPILOT/i);
-    expect(screen.getByText("Đang tìm sản phẩm phù hợp...")).toBeInTheDocument();
+    expect(
+      screen.getByText("Đang tìm sản phẩm phù hợp..."),
+    ).toBeInTheDocument();
   });
 });

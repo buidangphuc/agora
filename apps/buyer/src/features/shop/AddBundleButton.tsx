@@ -59,7 +59,7 @@ export function AddBundleButton({
         type="button"
         onClick={onClick}
         disabled={action.isRunning}
-        className="mt-1 rounded-xs bg-action-primary px-3 py-1 text-text-inverse disabled:opacity-50"
+        className="mt-1 min-h-touch rounded-xs bg-action-primary px-3 py-1 text-text-inverse disabled:opacity-50"
       >
         Thêm combo vào giỏ
       </button>

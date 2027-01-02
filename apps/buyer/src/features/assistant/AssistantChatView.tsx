@@ -67,9 +67,6 @@ export function AssistantChatView({
       <div className="bg-gradient-to-r from-purple-600 via-primary-600 to-blue-600 rounded-2xl p-6 text-text-inverse shadow-lg mb-4 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-text-inverse/20 backdrop-blur-sm">
-              ✨ RAG AI COPILOT
-            </span>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">
               Trợ Lý Mua Sắm AI Thông Minh
             </h1>
@@ -97,7 +94,7 @@ export function AssistantChatView({
               )}
 
               <div
-                className={`p-4 rounded-2xl text-sm leading-relaxed ${
+                className={`p-4 rounded-2xl text-base leading-relaxed ${
                   msg.sender === "user"
                     ? "bg-primary-600 text-text-inverse rounded-tr-none shadow-md"
                     : "bg-surface-page text-text-primary border border-border-subtle rounded-tl-none"
@@ -214,7 +211,7 @@ export function AssistantChatView({
                       aria-label={b.label}
                       aria-pressed={votes[requestId] === b.helpful}
                       onClick={() => onVote?.(requestId, b.helpful)}
-                      className="px-2 py-1 rounded-full text-xs border border-border-subtle aria-pressed:bg-primary-100"
+                      className="min-h-touch min-w-touch rounded-full text-sm border border-border-subtle aria-pressed:bg-primary-100"
                     >
                       <span aria-hidden="true">{b.icon}</span>
                     </button>
@@ -231,7 +228,7 @@ export function AssistantChatView({
                     key={f}
                     type="button"
                     onClick={() => onSend(f)}
-                    className="px-3 py-1 bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-200 rounded-full text-xs font-medium transition-all shadow-2xs text-left"
+                    className="min-h-touch px-3 py-1 bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-200 rounded-full text-sm font-medium transition-all shadow-2xs text-left"
                   >
                     <span aria-hidden="true">💡 </span>
                     <span>{f}</span>
@@ -247,7 +244,7 @@ export function AssistantChatView({
             <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce" />
             <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce [animation-delay:0.2s]" />
             <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce [animation-delay:0.4s]" />
-            <span>AI đang truy vấn catalog và phân tích vector...</span>
+            <span>Đang tìm sản phẩm phù hợp...</span>
           </div>
         )}
       </div>
@@ -265,12 +262,12 @@ export function AssistantChatView({
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           placeholder="Nhập câu hỏi mua sắm (VD: 'Tìm tai nghe pin trâu dưới 5 triệu')..."
-          className="flex-1 px-4 py-3 bg-surface-card border border-border-strong rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500 shadow-sm"
+          className="min-h-touch min-w-0 flex-1 px-4 py-3 bg-surface-card border border-border-strong rounded-xl text-base focus:outline-hidden focus:ring-2 focus:ring-primary-500 shadow-sm"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="px-6 py-3 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-text-inverse font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-2"
+          className="min-h-touch px-6 py-3 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-text-inverse font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-2"
         >
           <span>Gửi</span>
           <span>➔</span>
