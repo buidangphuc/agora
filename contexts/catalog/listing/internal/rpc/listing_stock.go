@@ -46,9 +46,6 @@ func (h *ListingHandler) ReserveStock(
 				Message: "insufficient stock",
 			}, nil
 		}
-		if errors.Is(err, store.ErrReservationReleased) {
-			return nil, status.Error(codes.FailedPrecondition, "reservation already released; reserve with a new reservation_id")
-		}
 		return nil, fail(ctx, err)
 	}
 	return &listingv1.ReserveStockResponse{Success: true}, nil

@@ -13,6 +13,8 @@ import (
 // ErrCategoryNotFound is returned when a category lookup misses.
 var ErrCategoryNotFound = errors.New("category not found")
 
+var ErrBrandUnknown = errors.New("brand is not in the list")
+
 // Category is the domain model for product categories.
 type Category struct {
 	ID           string

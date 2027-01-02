@@ -28,9 +28,9 @@ _FACET_SEED: list[tuple[int, str]] = [
     (50_000, "cat-electronics"),  # 0-100000
     (60_000, "cat-electronics"),  # 0-100000
     (250_000, "cat-electronics"),  # 100000-500000
-    (300_000, "cat-laptop"),  # 100000-500000
-    (400_000, "cat-laptop"),  # 100000-500000
-    (700_000, "cat-laptop"),  # 500000-1000000
+    (300_000, "cat-electronics"),  # 100000-500000
+    (400_000, "cat-electronics"),  # 100000-500000
+    (700_000, "cat-electronics"),  # 500000-1000000
 ]
 _FACET_TOTAL = len(_FACET_SEED)  # 6
 _MID_BUCKET_COUNT = 3

@@ -9750,7 +9750,7 @@ features:
     entry_route: /
     services: [promotion]
     acceptance:
-      - "Given an ads seller with an ACTIVE campaign that a buyer is served in a fresh category"
+      - "Given an ads seller with an ACTIVE campaign that a buyer is served in a seeded category"
       - "When a `UserErased` event for that seller is consumed"
       - "Then the slots for that category no longer contain the listing, a click on the earlier token is not charged, and the seller's listed campaign reads status ENDED and spent 0"
     tags: [promotion, user-erasure, monetization]

@@ -198,17 +198,19 @@ func optionAttrs(ctx context.Context, listingID string, v *listingv1.Variant) []
 func toDoc(l *listingv1.Listing, version int64) index.ListingDoc {
 	stock := l.GetStock()
 	return index.ListingDoc{
-		Stock:       &stock,
-		ID:          l.GetId(),
-		Title:       l.GetTitle(),
-		Description: l.GetDescription(),
-		Status:      statusString(l.GetStatus()),
-		Currency:    l.GetCurrency(),
-		Price:       l.GetPrice(),
-		CategoryID:  l.GetCategoryId(),
-		SellerID:    l.GetSellerId(),
-		ShopID:      l.GetShopId(),
-		Version:     version,
+		Stock:         &stock,
+		ID:            l.GetId(),
+		Title:         l.GetTitle(),
+		Description:   l.GetDescription(),
+		Status:        statusString(l.GetStatus()),
+		Currency:      l.GetCurrency(),
+		Price:         l.GetPrice(),
+		CategoryID:    l.GetCategoryId(),
+		SellerID:      l.GetSellerId(),
+		ShopID:        l.GetShopId(),
+		BrandCode:     l.GetBrandCode(),
+		OriginCountry: l.GetOriginCountry(),
+		Version:       version,
 	}
 }
 

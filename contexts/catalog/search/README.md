@@ -25,9 +25,9 @@ missing scope gives `PermissionDenied`.
 
 | RPC | Required scope | Notes |
 |---|---|---|
-| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (`category_id`, `seller_id`, `shop_id`, `currency`, `status`, `in_stock="true"`, `tag.<group>`, `sku.<group>`; any other key is `InvalidArgument`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`, `seller_id`) and facets |
+| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (`category_id`, `seller_id`, `shop_id`, `currency`, `status`, `in_stock="true"`, `brand_code`, `origin_country`, `tag.<group>`, `sku.<group>`; any other key is `InvalidArgument`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`, `seller_id`) and facets |
 | `Suggest` | `search:read` | Prefix completion over titles; default limit 5, max 20 |
-| `SaveSearch` | `search:write` | User principals only, like the three saved-search RPCs below (a service principal is `PermissionDenied`). Needs a non-empty `query` or at least one filter; `filters_json` must be a JSON object of string values with the filter keys of `SearchListings` plus `min_price`, `max_price` and `min_rating` |
+| `SaveSearch` | `search:write` | User principals only, like the three saved-search RPCs below (a service principal is `PermissionDenied`). Needs a non-empty `query` or at least one filter; the words are trimmed and at most 200 characters (`SAVED_SEARCH_TOO_LONG`); the same words (case ignored) and filters return the stored row; `filters_json` must be a JSON object of string values with the filter keys of `SearchListings` plus `min_price`, `max_price` and `min_rating` |
 | `ListSavedSearches` | `search:read` | Caller's own searches, newest first |
 | `DeleteSavedSearch` | `search:write` | Owner-scoped; another user's id returns `NotFound` |
 | `RunSavedSearch` | `search:read` | Owner-scoped; re-runs the saved query and filters (first page, size 10) |
@@ -74,7 +74,7 @@ Behaviour of `SearchListings`:
 - Filters constrain every leg: the structured filters (status, `in_stock`, category, seller, price,
   `tag.*`, `sku.*`) go into the k-NN query's own `filter` (faiss engine, efficient filtering), so the k
   neighbours are found among matching listings rather than post-filtered.
-- Facets (`categories`, `sellers`, `price_ranges`) are computed over the filtered lexical set (in hybrid,
+- Facets (`categories`, `sellers`, `brands`, `price_ranges`) are computed over the filtered lexical set (in hybrid,
   over the fused candidate set when it differs from the lexical set, via `FacetsForIDs`; the hybrid
   total is the fused count, at most `HYBRID_FUSION_WINDOW`, or the lexical total when that is larger than the window, not the k-NN leg's k);
   see `facetAggs` in `internal/index/facets.go` for buckets. `ratings` holds the cumulative buckets `4` and `3`
@@ -161,7 +161,8 @@ Handling (`internal/events/listing.go`):
   graph: the graph missed the nearest listing and SEMANTIC mode then answered nothing. The cost grows with the number of
   listings (about 12 ms at 90,000). An index created before this setting keeps its engine until it is rebuilt.
 - Postgres `search_db`, table `saved_searches` (`id`, `user_id`, `query`, `filters` JSONB,
-  `created_at`; index on `(user_id, created_at DESC)`), from `contexts/catalog/migrations/search/0001_init.{up,down}.sql`.
+  `created_at`; index on `(user_id, created_at DESC)`), from `contexts/catalog/migrations/search/0001_init.{up,down}.sql`;
+  `0002` limits `query` to 200 characters and makes a search unique per user, words and filters.
   The server and the indexer log in as `search_app`, which reads and writes rows only.
 - Neither binary holds a migration or migrates at boot. The image `agora-catalog-migrations`
   (`infra/docker/migrations.Dockerfile`, argument `search`) applies the SQL as the role `search_owner`. In root

@@ -50,7 +50,7 @@ def create(
         {
             "listing": {
                 "title": title,
-                "categoryId": "cat-laptop",
+                "categoryId": "cat-electronics",
                 "price": price,
                 "stock": stock,
                 "status": "LISTING_STATUS_PUBLISHED",

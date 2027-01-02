@@ -62,7 +62,7 @@ func TestRunIndexerErasesTheSavedSearchesOfAnErasedUserAfterAnUndecodableRecord(
 		t.Cleanup(pool.Close)
 		saved := store.NewPostgresSavedSearchRepository(pool)
 		for id, user := range map[string]string{"s1": erased, "s2": erased, "s3": other} {
-			if _, err := saved.Create(t.Context(), store.SavedSearch{ID: id, UserID: user, Query: "bike"}); err != nil {
+			if _, err := saved.Create(t.Context(), store.SavedSearch{ID: id, UserID: user, Query: "bike " + id}); err != nil {
 				t.Fatalf("seed saved search: %v", err)
 			}
 		}

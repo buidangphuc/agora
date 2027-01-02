@@ -7,6 +7,8 @@ server assigns the variant ids, which are read back so URL assertions can compar
 
 from __future__ import annotations
 
+import uuid
+
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
@@ -55,19 +57,19 @@ def seed_variant_listing(
         variants=[
             {
                 "options": variant_options(other_size=first),
-                "sku": "SKU-A",
+                "sku": f"SKU-A-{uuid.uuid4().hex[:8]}",
                 "price": first_price,
                 "stock": 10,
             },
             {
                 "options": variant_options(other_size=second),
-                "sku": "SKU-B",
+                "sku": f"SKU-B-{uuid.uuid4().hex[:8]}",
                 "price": second_price,
                 "stock": 3,
             },
             {
                 "options": variant_options(other_size=_OUT_OF_STOCK_NAME),
-                "sku": "SKU-C",
+                "sku": f"SKU-C-{uuid.uuid4().hex[:8]}",
                 "price": second_price * 2,
                 "stock": 0,
             },

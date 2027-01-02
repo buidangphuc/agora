@@ -36,11 +36,17 @@ type ListingHandler struct {
 
 	svc        *listing.ListingService
 	categories store.CategoryRepository
+	brands     store.BrandRepository
 	storage    objects.StorageClient
 	featured   *listing.FeaturedService
 	// bundles backs the Listing Bundle RPCs (F5). Optional: nil until wired via
 	// WithBundles, in which case those RPCs report Unavailable.
 	bundles *listing.BundleService
+}
+
+func (h *ListingHandler) WithBrands(b store.BrandRepository) *ListingHandler {
+	h.brands = b
+	return h
 }
 
 // WithBundles attaches the bundle service (F5) and returns the handler for
@@ -331,6 +337,27 @@ func (h *ListingHandler) ListCategories(
 		})
 	}
 	return &listingv1.ListCategoriesResponse{Categories: wire}, nil
+}
+
+func (h *ListingHandler) ListBrands(
+	ctx context.Context,
+	_ *listingv1.ListBrandsRequest,
+) (*listingv1.ListBrandsResponse, error) {
+	if _, err := auth.RequireScopesAllowAnonymous(ctx, "listing.read"); err != nil {
+		return nil, err
+	}
+	if h.brands == nil {
+		return &listingv1.ListBrandsResponse{}, nil
+	}
+	items, err := h.brands.List(ctx)
+	if err != nil {
+		return nil, fail(ctx, err)
+	}
+	wire := make([]*listingv1.Brand, 0, len(items))
+	for _, b := range items {
+		wire = append(wire, &listingv1.Brand{Code: b.Code, Name: b.Name})
+	}
+	return &listingv1.ListBrandsResponse{Brands: wire}, nil
 }
 
 // GetCategory returns a single category by id.

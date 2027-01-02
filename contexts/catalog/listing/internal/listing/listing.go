@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -37,28 +38,76 @@ type Screener interface {
 
 var (
 	ErrTitleInvalid        = errors.New("title must be 1 to 200 characters")
+	ErrDescriptionTooLong  = errors.New("description must be at most 5000 characters")
+	ErrCurrencyUnsupported = errors.New("currency must be VND")
+	ErrSKUInvalid          = errors.New("sku must be 1 to 64 letters, digits, dots, dashes or underscores")
+	ErrVariantImageInvalid = errors.New("variant image must be a key of the upload service")
 	ErrPriceInvalid        = errors.New("price must be between 1 and 1000000000000")
 	ErrStockInvalid        = errors.New("stock must not be negative")
 	ErrVariantPriceInvalid = errors.New("variant price must be between 0 and 1000000000000")
 )
 
 const (
-	maxTitleRunes = 200
-	maxPrice      = 1_000_000_000_000
+	MaxTitleRunes       = 200
+	MaxDescriptionRunes = 5000
+	MaxSKULength        = 64
+	MaxPrice            = 1_000_000_000_000
+	Currency            = "VND"
 )
 
+var (
+	skuPattern      = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+	imageKeyPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|gif)$`)
+)
+
+func normalize(l store.Listing) store.Listing {
+	l.Title = strings.TrimSpace(l.Title)
+	l.BrandOther = strings.TrimSpace(l.BrandOther)
+	if l.Currency == "" {
+		l.Currency = Currency
+	}
+	l.Variants = slices.Clone(l.Variants)
+	for i := range l.Variants {
+		l.Variants[i].SKU = strings.TrimSpace(l.Variants[i].SKU)
+	}
+	return l
+}
+
 func validateListing(l store.Listing) error {
+	if err := validateAttributes(l); err != nil {
+		return err
+	}
 	title := strings.TrimSpace(l.Title)
-	if n := utf8.RuneCountInString(title); n < 1 || n > maxTitleRunes {
+	if n := utf8.RuneCountInString(title); n < 1 || n > MaxTitleRunes {
 		return ErrTitleInvalid
 	}
-	if l.Price < 1 || l.Price > maxPrice {
+	if utf8.RuneCountInString(l.Description) > MaxDescriptionRunes {
+		return ErrDescriptionTooLong
+	}
+	if l.Currency != Currency {
+		return ErrCurrencyUnsupported
+	}
+	if l.Price < 1 || l.Price > MaxPrice {
 		return ErrPriceInvalid
 	}
+	skus := map[string]bool{}
 	for _, v := range l.Variants {
-		if v.Price < 0 || v.Price > maxPrice {
+		if v.Price < 0 || v.Price > MaxPrice {
 			return ErrVariantPriceInvalid
 		}
+		if v.ImageURL != "" && !imageKeyPattern.MatchString(v.ImageURL) {
+			return ErrVariantImageInvalid
+		}
+		if v.SKU == "" {
+			continue
+		}
+		if !skuPattern.MatchString(v.SKU) {
+			return ErrSKUInvalid
+		}
+		if skus[v.SKU] {
+			return &store.SKUTakenError{SKU: v.SKU}
+		}
+		skus[v.SKU] = true
 	}
 	return nil
 }
@@ -234,7 +283,8 @@ func (s *ListingService) Create(ctx context.Context, l store.Listing, ownerID st
 	if err := s.ensureMaySell(ctx, ownerID, l.RequireSelling); err != nil {
 		return store.Listing{}, err
 	}
-	return s.repo.CreateCapped(ctx, l, limit)
+	created, err := s.repo.CreateCapped(ctx, l, limit)
+	return created, capError(err, limit)
 }
 
 func (s *ListingService) ensureMaySell(ctx context.Context, sellerID string, publishing bool) error {
@@ -277,6 +327,7 @@ func (s *ListingService) Delete(ctx context.Context, id, ownerID string) (store.
 // listing to enqueue (which builds the EventEnvelope) inside the write tx. When
 // no transactional writer is wired it falls back to a plain create with no event.
 func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, ownerID string, enqueue store.EnqueueFn) (store.Listing, error) {
+	l = normalize(l)
 	if err := validateCreate(l); err != nil {
 		return store.Listing{}, err
 	}
@@ -299,9 +350,11 @@ func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, o
 		return store.Listing{}, err
 	}
 	if s.tx == nil {
-		return s.repo.CreateCapped(ctx, l, limit)
+		created, err := s.repo.CreateCapped(ctx, l, limit)
+		return created, capError(err, limit)
 	}
-	return s.tx.CreateCappedTx(ctx, l, limit, enqueue)
+	created, err := s.tx.CreateCappedTx(ctx, l, limit, enqueue)
+	return created, capError(err, limit)
 }
 
 // UpdateWithEvent replaces an existing listing of the caller and records its
@@ -314,6 +367,7 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 	if existing.SellerID != ownerID {
 		return store.Listing{}, ErrForbidden
 	}
+	l = normalize(l)
 	if err := validateUpdate(l); err != nil {
 		return store.Listing{}, err
 	}
@@ -473,7 +527,30 @@ func (s *ListingService) resolveSellerUpdate(ctx context.Context, existing store
 }
 
 func contentChanged(existing, l store.Listing) bool {
-	return l.Title != existing.Title || l.Description != existing.Description || l.CategoryID != existing.CategoryID
+	return l.Title != existing.Title || l.Description != existing.Description || l.CategoryID != existing.CategoryID || addsScreenedText(existing, l)
+}
+
+func screenedExtraText(l store.Listing) []string {
+	var out []string
+	if l.BrandOther != "" {
+		out = append(out, l.BrandOther)
+	}
+	for _, v := range l.Variants {
+		for _, o := range v.Options {
+			if o.CustomText != "" {
+				out = append(out, o.CustomText)
+			}
+		}
+		if v.SKU != "" {
+			out = append(out, v.SKU)
+		}
+	}
+	return out
+}
+
+func addsScreenedText(existing, l store.Listing) bool {
+	stored := screenedExtraText(existing)
+	return slices.ContainsFunc(screenedExtraText(l), func(text string) bool { return !slices.Contains(stored, text) })
 }
 
 func (s *ListingService) resolveHeldUpdate(ctx context.Context, existing store.Listing, requested store.ListingStatus, l *store.Listing) {
@@ -503,9 +580,12 @@ func (s *ListingService) applyScreen(ctx context.Context, l *store.Listing) {
 	}
 }
 
+const maxAIDescriptionRunes = 8000
+
 func (s *ListingService) screen(ctx context.Context, l store.Listing) (store.ListingStatus, []store.ScreenFlag) {
+	description := strings.Join(append(screenedExtraText(l), l.Description), "\n")
 	if s.kw != nil {
-		if hits := s.kw.Match(l.Title + "\n" + l.Description); len(hits) > 0 {
+		if hits := s.kw.Match(l.Title + "\n" + description); len(hits) > 0 {
 			flags := make([]store.ScreenFlag, 0, len(hits))
 			for _, h := range hits {
 				flags = append(flags, store.ScreenFlag{Keyword: h})
@@ -513,10 +593,10 @@ func (s *ListingService) screen(ctx context.Context, l store.Listing) (store.Lis
 			return store.StatusPendingReview, flags
 		}
 	}
-	if s.ai == nil {
+	if s.ai == nil || utf8.RuneCountInString(description) > maxAIDescriptionRunes {
 		return store.StatusPendingReview, nil
 	}
-	res, err := s.ai.ScreenListing(ctx, screen.ScreenInput{ListingID: l.ID, Title: l.Title, Description: l.Description, CategoryID: l.CategoryID})
+	res, err := s.ai.ScreenListing(ctx, screen.ScreenInput{ListingID: l.ID, Title: l.Title, Description: description, CategoryID: l.CategoryID})
 	if err != nil {
 		slog.WarnContext(ctx, "listing screen failed, routing to review", "listing_id", l.ID, "err", err)
 		return store.StatusPendingReview, nil

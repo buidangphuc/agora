@@ -126,7 +126,7 @@ func checkFeaturedPlan(ctx context.Context, plans EntitlementsPort, n int, owner
 		return fmt.Errorf("%w: %w", ErrEntitlementsUnavailable, err)
 	}
 	if ent.FeaturedListings >= 0 && int64(n) > ent.FeaturedListings {
-		return ErrFeaturedLimit
+		return limitError(ErrFeaturedLimit, "limit", ent.FeaturedListings)
 	}
 	return nil
 }

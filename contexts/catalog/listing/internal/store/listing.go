@@ -38,6 +38,10 @@ var (
 	ErrVariantInvalid  = errors.New("variant id does not belong to the listing")
 	ErrVariantReserved = errors.New("variant has an active reservation")
 
+	ErrSKUTaken = errors.New("the seller already uses this sku")
+
+	ErrCategoryUnknown = errors.New("the category does not exist")
+
 	// ErrListingCapReached: the seller is at or over the plan listing cap.
 	ErrListingCapReached = errors.New("seller listing cap reached")
 )
@@ -85,19 +89,23 @@ type VariantStockDelta struct {
 // from the generated protobuf Listing: the handler maps between wire and domain
 // so the contract and the storage model can evolve independently.
 type Listing struct {
-	ID          string
-	Title       string
-	Description string
-	Price       int64  // minor units (e.g. VND), integer to avoid float money
-	Currency    string // ISO 4217
-	Status      ListingStatus
-	SellerID    string // owner Principal id (server-assigned on create)
-	ShopID      string
-	ShipFrom    string
-	ImageKeys   []string  // storage keys in object store
-	CategoryID  string    // category ID
-	Stock       int32     // base stock if no variants
-	Variants    []Variant // product variants
+	ID            string
+	Title         string
+	Description   string
+	Price         int64  // minor units (e.g. VND), integer to avoid float money
+	Currency      string // ISO 4217
+	Status        ListingStatus
+	SellerID      string // owner Principal id (server-assigned on create)
+	ShopID        string
+	ShipFrom      string
+	ImageKeys     []string // storage keys in object store
+	CategoryID    string   // category ID
+	Stock         int32    // base stock if no variants
+	BrandCode     string
+	BrandOther    string
+	OriginCountry string
+	WeightGrams   int32
+	Variants      []Variant // product variants
 
 	StockDelta         int32
 	VariantStockDeltas []VariantStockDelta
@@ -207,3 +215,9 @@ const (
 	// ReleaseUnknown: no reservation with that id exists; nothing changed.
 	ReleaseUnknown
 )
+
+type SKUTakenError struct{ SKU string }
+
+func (e *SKUTakenError) Error() string { return ErrSKUTaken.Error() }
+
+func (e *SKUTakenError) Unwrap() error { return ErrSKUTaken }

@@ -17,6 +17,7 @@ from tests.e2e.step_definitions.flash_sale_ownership_steps import _register_sell
 from tests.e2e.support.world import World
 
 _SPONSORED = "/platform.promotion.v1.SponsoredService/"
+_CATEGORY = "cat-appliances"
 
 
 def _x(world: World) -> dict:
@@ -75,10 +76,10 @@ def _my_campaign(world: World) -> dict:
     raise AssertionError(f"campaign {st['ad_campaign']} not in ListMyAdCampaigns: {data}")
 
 
-@given("an ads seller with a published listing in a fresh category")
+@given("an ads seller with a published listing in a seeded category")
 def ads_seller(world: World) -> None:
     token = _register_seller(world, "ads_seller")
-    category = f"cat-ads-{uuid.uuid4().hex[:10]}"
+    category = _CATEGORY
     listing = Listing(
         title=f"[E2E][Ads] {uuid.uuid4().hex[:8]}",
         category_id=category,
@@ -109,6 +110,9 @@ def ads_campaign(world: World, bid: int, budget: int) -> None:
     assert campaign.get("id"), data
     assert campaign.get("status") == "AD_CAMPAIGN_STATUS_ACTIVE", campaign
     st["ad_campaign"] = campaign["id"]
+    world.add_cleanup(
+        lambda: _ok(_call(st["ad_seller"], "PauseAdCampaign", {"campaignId": campaign["id"]}))
+    )
 
 
 @given("a buyer is served a sponsored slot for that listing in that category")
@@ -116,9 +120,9 @@ def buyer_served(world: World) -> None:
     st = _x(world)
     st["ad_resp"] = _list(_buyer_token(world), "search", st["ad_category"], 2)
     slot = _slot_for(world)
-    assert slot and slot.get(
-        "impressionToken"
-    ), f"listing not served with a token: {st['ad_resp'].text}"
+    assert slot and slot.get("impressionToken"), (
+        f"listing not served with a token: {st['ad_resp'].text}"
+    )
     st["ad_token"] = slot["impressionToken"]
 
 

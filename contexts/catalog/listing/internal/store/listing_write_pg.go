@@ -17,18 +17,26 @@ func (r *PostgresListingRepository) Create(ctx context.Context, l Listing) (List
 
 // createListing inserts a listing + variants over any DBTX (pool or tx).
 func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
-	const sql = `INSERT INTO listings (id, title, description, price, currency, status, seller_id, image_keys, category_id, stock, screen_flags, submitted_at, shop_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, (SELECT shop_id FROM shops_copy WHERE owner_id = $7))
+	const sql = `INSERT INTO listings (id, title, description, price, currency, status, seller_id, image_keys, category_id, stock, screen_flags, submitted_at, shop_id, brand_code, brand_other, origin_country, weight_grams)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, (SELECT shop_id FROM shops_copy WHERE owner_id = $7),
+			NULLIF($13, ''), $14, $15, NULLIF($16::integer, 0))
 		RETURNING ` + listingColumns
 	var out Listing
 	imageKeys := l.ImageKeys
 	if imageKeys == nil {
 		imageKeys = []string{}
 	}
-	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID, l.Stock, screenFlagTexts(l.ScreenFlags), nullTime(l.SubmittedAt))
+	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID, l.Stock, screenFlagTexts(l.ScreenFlags), nullTime(l.SubmittedAt),
+		l.BrandCode, l.BrandOther, l.OriginCountry, l.WeightGrams)
 	if err := scanListing(row, &out); err != nil {
 		if lacksShop(err) {
 			return Listing{}, ErrShopRequired
+		}
+		if unknownCategory(err) {
+			return Listing{}, ErrCategoryUnknown
+		}
+		if unknownBrand(err) {
+			return Listing{}, ErrBrandUnknown
 		}
 		return Listing{}, fmt.Errorf("create listing %q: %w", l.ID, err)
 	}
@@ -41,10 +49,10 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 		}
 		// clock_timestamp() (not the transaction's now()) gives each variant its own created_at,
 		// so loadVariants can return them in the order the seller listed them.
-		const vq = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), clock_timestamp())`
+		const vq = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, seller_id, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (SELECT seller_id FROM listings WHERE id = $2), clock_timestamp(), clock_timestamp())`
 		if _, err := q.Exec(ctx, vq, vID, l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL, storedOptions(v.Options)); err != nil {
-			return Listing{}, fmt.Errorf("create variant for listing %q: %w", l.ID, err)
+			return Listing{}, variantWriteError(v.SKU, fmt.Errorf("create variant for listing %q: %w", l.ID, err))
 		}
 	}
 	variants, err := loadVariants(ctx, q, l.ID)
@@ -53,6 +61,24 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	}
 	out.Variants = variants
 	return out, nil
+}
+
+func unknownCategory(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.ConstraintName == "listings_category_fk"
+}
+
+func unknownBrand(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.ConstraintName == "listings_brand_code_fkey"
+}
+
+func variantWriteError(sku string, err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.ConstraintName == "listing_variants_seller_sku_key" {
+		return &SKUTakenError{SKU: sku}
+	}
+	return err
 }
 
 func lacksShop(err error) bool {
@@ -73,7 +99,8 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 		SET title = $2, description = $3, price = $4, currency = $5, status = $6, seller_id = $7, image_keys = $8, category_id = $9,
 		    held_prior_status = CASE WHEN $6 = $14 THEN held_prior_status END,
 		    moderation_reason_code = CASE WHEN status = $14 AND $6 <> $14 THEN '' ELSE moderation_reason_code END,
-		    screen_flags = COALESCE($10, screen_flags), submitted_at = COALESCE($11, submitted_at), updated_at = now()
+		    screen_flags = COALESCE($10, screen_flags), submitted_at = COALESCE($11, submitted_at), updated_at = now(),
+		    brand_code = NULLIF($15, ''), brand_other = $16, origin_country = $17, weight_grams = NULLIF($18::integer, 0)
 		WHERE id = $1 AND ($12::timestamptz IS NULL OR (status = $13 AND updated_at = $12))
 		RETURNING ` + listingColumns
 	var out Listing
@@ -86,13 +113,20 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 		flags = screenFlagTexts(l.ScreenFlags)
 	}
 	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID,
-		flags, nullTime(l.SubmittedAt), nullTime(l.LoadedUpdatedAt), l.LoadedStatus, StatusHeld)
+		flags, nullTime(l.SubmittedAt), nullTime(l.LoadedUpdatedAt), l.LoadedStatus, StatusHeld,
+		l.BrandCode, l.BrandOther, l.OriginCountry, l.WeightGrams)
 	if err := scanListing(row, &out); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			if !l.LoadedUpdatedAt.IsZero() {
 				return Listing{}, conditionalMiss(ctx, q, l.ID)
 			}
 			return Listing{}, ErrNotFound
+		}
+		if unknownCategory(err) {
+			return Listing{}, ErrCategoryUnknown
+		}
+		if unknownBrand(err) {
+			return Listing{}, ErrBrandUnknown
 		}
 		return Listing{}, fmt.Errorf("update listing %q: %w", l.ID, err)
 	}
@@ -232,21 +266,25 @@ func syncVariants(ctx context.Context, q DBTX, l Listing) error {
 		}
 	}
 
+	if _, err := q.Exec(ctx, `UPDATE listing_variants SET sku = '' WHERE listing_id = $1 AND sku <> ''`, l.ID); err != nil {
+		return fmt.Errorf("release skus of %q: %w", l.ID, err)
+	}
+
 	for _, v := range l.Variants {
 		if v.ID == "" {
 			// clock_timestamp() (not the transaction's now()) gives each variant its own created_at,
 			// so loadVariants can return them in the order the seller listed them.
-			const ins = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), clock_timestamp())`
+			const ins = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, seller_id, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (SELECT seller_id FROM listings WHERE id = $2), clock_timestamp(), clock_timestamp())`
 			if _, err := q.Exec(ctx, ins, uuid.NewString(), l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL, storedOptions(v.Options)); err != nil {
-				return fmt.Errorf("insert variant for %q: %w", l.ID, err)
+				return variantWriteError(v.SKU, fmt.Errorf("insert variant for %q: %w", l.ID, err))
 			}
 			continue
 		}
 		const upd = `UPDATE listing_variants SET name = $3, sku = $4, price = $5, image_url = $6, options = $7, updated_at = clock_timestamp()
 			WHERE id = $1 AND listing_id = $2`
 		if _, err := q.Exec(ctx, upd, v.ID, l.ID, v.Name, v.SKU, v.Price, v.ImageURL, storedOptions(v.Options)); err != nil {
-			return fmt.Errorf("update variant %q: %w", v.ID, err)
+			return variantWriteError(v.SKU, fmt.Errorf("update variant %q: %w", v.ID, err))
 		}
 	}
 
