@@ -77,8 +77,10 @@ func TestCreateRefusalsNameTheirCause(t *testing.T) {
 		"long description": {func(l *listingv1.Listing) { l.Description = strings.Repeat("ă", 5001) }, "DESCRIPTION_TOO_LONG", map[string]string{"max": "5000"}},
 		"currency":         {func(l *listingv1.Listing) { l.Currency = "USD" }, "CURRENCY_NOT_SUPPORTED", map[string]string{"currency": "VND"}},
 		"price":            {func(l *listingv1.Listing) { l.Price = 0 }, "PRICE_OUT_OF_RANGE", map[string]string{"min": "1", "max": "1000000000000"}},
-		"sku characters": {func(l *listingv1.Listing) { l.Variants = []*listingv1.Variant{colorVariant("a b", "do", "")} }, "SKU_INVALID",
-			map[string]string{"max": "64"}},
+		"sku characters": {
+			func(l *listingv1.Listing) { l.Variants = []*listingv1.Variant{colorVariant("a b", "do", "")} }, "SKU_INVALID",
+			map[string]string{"max": "64"},
+		},
 		"sku length": {func(l *listingv1.Listing) {
 			l.Variants = []*listingv1.Variant{colorVariant(strings.Repeat("a", 65), "do", "")}
 		}, "SKU_INVALID", nil},
