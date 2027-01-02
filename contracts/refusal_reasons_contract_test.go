@@ -16,6 +16,7 @@ type refusalRow struct {
 	Reason   string   `json:"reason"`
 	Code     string   `json:"code"`
 	Audience []string `json:"audience"`
+	Metadata []string `json:"metadata"`
 }
 
 type refusal struct{ domain, reason, code string }
