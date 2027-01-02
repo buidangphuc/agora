@@ -14,9 +14,11 @@ import {
   ListOrderUndosResponse,
   type QuoteUndoRequest,
   QuoteUndoResponse,
+  ReturnKind,
   ReturnStatus,
   UndoAction,
   UndoChannel,
+  UndoKind,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 
@@ -90,6 +92,25 @@ describe("the undos over the generated contract", () => {
       ],
     });
   });
+
+  it.each([
+    [ReturnKind.REFUND_ONLY, UndoStage.UNDO_DONE, true],
+    [ReturnKind.REFUND_ONLY, UndoStage.RETURN_REJECTED, false],
+    [ReturnKind.GOODS, UndoStage.UNDO_DONE, false],
+  ])(
+    "reads whether a claim without goods stands (kind %i, stage %i)",
+    async (returnKind, stage, stands) => {
+      serve({
+        listOrderUndos: () =>
+          new ListOrderUndosResponse({
+            undos: [{ kind: UndoKind.RETURN, returnKind, stage }],
+          }),
+      });
+      await expect(listOrderUndos("o1")).resolves.toMatchObject({
+        claimedWithoutGoods: stands,
+      });
+    },
+  );
 
   it.each([Code.Unavailable, Code.DeadlineExceeded, Code.PermissionDenied])(
     "says that the list was not read on code %i",

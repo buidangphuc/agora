@@ -6620,6 +6620,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/order/OrderDetailView.test.tsx::asks only for more money while a claim without goods stands (%s)"
+        - "apps/buyer/src/lib/gateway/undos.contract.test.ts::reads whether a claim without goods stands (kind %i, stage %i)"
     notes: "Change cash-debt-follow-ups: VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: buyer.undo-screens.the-window-stays-readable

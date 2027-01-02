@@ -7,7 +7,11 @@ import {
   type UndoChannel,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { alreadyAnswered } from "@fe-platform/contract/views/returnForm";
-import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
+import {
+  type ViewUndo,
+  claimedWithoutGoods,
+  mapUndo,
+} from "@fe-platform/contract/views/undos";
 
 import { gateway } from "./orders-shared.js";
 
@@ -19,6 +23,7 @@ export type UndoList =
       undos: ViewUndo[];
       canRequestReturn: boolean;
       canCancel: boolean;
+      claimedWithoutGoods: boolean;
     }
   | { status: "unavailable" };
 
@@ -61,11 +66,13 @@ export type QuoteResult =
 export async function listOrderUndos(orderId: string): Promise<UndoList> {
   try {
     const res = await gateway().order.listOrderUndos({ orderId });
+    const undos = res.undos.map(mapUndo);
     return {
       status: "ok",
-      undos: res.undos.map(mapUndo),
+      undos,
       canRequestReturn: res.orderActions.includes(UndoAction.REQUEST_RETURN),
       canCancel: res.orderActions.includes(UndoAction.CANCEL_ORDER),
+      claimedWithoutGoods: undos.some(claimedWithoutGoods),
     };
   } catch {
     return { status: "unavailable" };

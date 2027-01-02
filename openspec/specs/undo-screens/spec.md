@@ -150,7 +150,7 @@ The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos`
 
 - **WHEN** a completed order with REQUEST_RETURN has a claim without goods that waits, is refunded, is in dispute or is rejected, or a refunded claim with goods
 - **THEN** the button reads "Yêu cầu hoàn thêm tiền" for the first three and "Yêu cầu trả hàng" for the others
-- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `asks only for more money while a claim without goods stands (%s)`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `asks only for more money while a claim without goods stands (%s)`, `apps/buyer/src/lib/gateway/undos.contract.test.ts` `reads whether a claim without goods stands (kind %i, stage %i)`
 
 #### Scenario: Undo screens: The window stays readable
 
