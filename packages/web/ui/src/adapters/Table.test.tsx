@@ -2,6 +2,10 @@ import { render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { components, preset } from "@fe-platform/tokens";
+import postcss from "postcss";
+import tailwind from "tailwindcss";
+
 import { setupUser } from "@fe-platform/config/test-user";
 import { Table, type TableColumn } from "./Table";
 
@@ -170,5 +174,86 @@ describe("Table", () => {
     );
     expect(screen.getAllByText("Tên")).toHaveLength(1);
     expect(screen.getAllByRole("cell")[0]).not.toHaveClass("max-md:flex");
+  });
+
+  const stackedColumns = columns.map((c) =>
+    c.key === "act" ? { ...c, action: true } : c,
+  );
+
+  it.each([
+    ["loading", { loading: true, loadingRows: 2 }],
+    ["empty", { dataSource: [] }],
+    ["error", { error: "Không tải được" }],
+  ])("a stacked %s state fills the width", (state, props) => {
+    render(
+      <Table
+        stack
+        columns={stackedColumns}
+        dataSource={data}
+        rowKey="id"
+        caption="Sản phẩm"
+        {...props}
+      />,
+    );
+    const row = screen.getAllByRole("row")[1] as HTMLElement;
+    const cell = within(row).getAllByRole("cell")[0] as HTMLElement;
+    if (state === "loading") {
+      expect(row).toHaveClass(...components.table.stack.row.split(" "));
+      expect(cell).toHaveClass(...components.table.stack.cell.split(" "));
+    } else {
+      expect(row).toHaveClass("max-md:block");
+      expect(cell).toHaveClass("max-md:block");
+    }
+  });
+
+  it("a stacked table shows every column, in the head and in the rows", async () => {
+    const hidden: Record<string, "sm" | "md"> = { name: "sm", qty: "md" };
+    const { container } = render(
+      <Table
+        stack
+        columns={stackedColumns.map((c) => ({
+          ...c,
+          hideBelow: hidden[c.key],
+        }))}
+        dataSource={data}
+        rowKey="id"
+        caption="Sản phẩm"
+      />,
+    );
+    const raw = [...container.querySelectorAll("th, td")]
+      .map((cell) => cell.className)
+      .join(" ");
+    const { css } = await postcss([
+      tailwind({
+        presets: [preset],
+        content: [{ raw, extension: "html" }],
+        corePlugins: { preflight: false },
+      }),
+    ]).process("@tailwind utilities;", { from: undefined });
+    expect(css).toContain("display: flex");
+    expect(css).not.toContain("display: none");
+  });
+
+  it("a stacked table states its roles, because its display changes", () => {
+    const { container } = render(
+      <Table
+        stack
+        columns={stackedColumns}
+        dataSource={data}
+        rowKey="id"
+        caption="Sản phẩm"
+      />,
+    );
+    const roles = (selector: string) =>
+      new Set(
+        [...container.querySelectorAll(selector)].map((element) =>
+          element.getAttribute("role"),
+        ),
+      );
+    expect(roles("table")).toEqual(new Set(["table"]));
+    expect(roles("thead, tbody")).toEqual(new Set(["rowgroup"]));
+    expect(roles("tr")).toEqual(new Set(["row"]));
+    expect(roles("th")).toEqual(new Set(["columnheader"]));
+    expect(roles("td")).toEqual(new Set(["cell"]));
   });
 });

@@ -78,6 +78,47 @@ describe("WorkNav", () => {
     ).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("a folded link with a count keeps its icon, with the count on its corner", () => {
+    draw(true);
+    const link = screen.getByRole("link", { name: /Chi trả/ });
+    expect(link).toHaveClass("relative", "justify-center");
+    expect(link).not.toHaveClass("px-3");
+    expect(screen.getByText("99+")).toHaveClass("absolute", "right-0", "top-0");
+    expect(link.querySelector("svg")).toHaveClass("shrink-0");
+  });
+
+  it("draws the folded footer when folded and the footer when open", () => {
+    render(
+      <WorkNav
+        label="Quản trị"
+        title="Agora"
+        groups={groups}
+        footer={<button type="button">Đăng xuất</button>}
+        foldedFooter={<button type="button" aria-label="Thoát" />}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Thoát" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Thu gọn menu" }));
+    expect(screen.getByRole("button", { name: "Thoát" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Đăng xuất" })).toBeNull();
+  });
+
+  it("a count says what it counts", () => {
+    const item = {
+      href: "/seller/notifications",
+      label: "Thông báo",
+      icon: "bell" as const,
+      count: 3,
+      countLabel: "chưa đọc",
+    };
+    render(
+      <WorkNav label="Người bán" title="Agora" groups={[{ items: [item] }]} />,
+    );
+    expect(screen.getByRole("link")).toHaveAccessibleName(
+      "Thông báo 3 chưa đọc",
+    );
+  });
+
   it("opens the same groups in a drawer and closes it on a link", async () => {
     draw();
     fireEvent.click(screen.getByRole("button", { name: "Mở menu" }));

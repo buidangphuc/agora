@@ -58,6 +58,9 @@ describe("cursorStack", () => {
       back: [],
       page: 2,
     });
+    expect(readCursorPage({ cursor: "c", page: "1e21", back: ["b"] }).page).toBe(
+      3,
+    );
     expect(
       readCursorPage({
         cursor: "c",
