@@ -53,11 +53,11 @@ function Body({
         </>
       );
     case "no_flag":
-      return <Note>Nhập flag key để xem kết quả</Note>;
+      return <Note>Nhập mã thử nghiệm để xem kết quả</Note>;
     case "bad_flag":
-      return <Note>Flag key không hợp lệ</Note>;
+      return <Note>Mã thử nghiệm không hợp lệ</Note>;
     case "empty":
-      return <Note>Chưa có lượt hiển thị cho flag này</Note>;
+      return <Note>Chưa có lượt hiển thị cho mã này</Note>;
     case "invalid":
       return <Note>Tham số không hợp lệ</Note>;
     default:
@@ -79,7 +79,12 @@ export function ExperimentsPanel({
   return (
     <Report testId="insights_experiments" title="Thử nghiệm">
       <ReportForm keep={keep} own={["flag", "range"]}>
-        <Input key={flag} label="Flag key" name="flag" defaultValue={flag} />
+        <Input
+          key={flag}
+          label="Mã thử nghiệm"
+          name="flag"
+          defaultValue={flag}
+        />
         <RangeSelect rangeDays={rangeDays} />
       </ReportForm>
       <Body result={result} />

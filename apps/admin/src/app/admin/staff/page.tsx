@@ -32,7 +32,7 @@ export default async function StaffPage({
     redirectGuestToLogin("/admin/staff", sp);
     return null;
   }
-  if (!allowed) return <StaffRefusal forbidden />;
+  if (!allowed) return <StaffRefusal title="Nhân viên" forbidden />;
 
   const raw = Array.isArray(sp.cursor) ? sp.cursor[0] : sp.cursor;
   const cursor = raw && raw.length <= MAX_CURSOR ? raw : "";
@@ -50,6 +50,7 @@ export default async function StaffPage({
   if (staff.status !== "ok" || groups.status !== "ok") {
     return (
       <StaffRefusal
+        title="Nhân viên"
         forbidden={
           staff.status === "forbidden" || groups.status === "forbidden"
         }

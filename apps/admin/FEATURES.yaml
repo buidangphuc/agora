@@ -84,6 +84,11 @@ features:
         - "apps/admin/src/features/admin/Cockpit.test.tsx::offers no tool whose address is not configured"
         - "apps/admin/src/features/admin/Cockpit.test.tsx::speaks Vietnamese to staff"
         - "apps/admin/src/lib/engineerTools.test.ts::offers no tool without an address"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::links each trace under the configured Jaeger address"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::claims no time window for the recent orders and dates each one"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::names the figure as the goods value of all sellers"
+        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::labels the report forms and notes in Vietnamese"
+        - "apps/admin/src/features/shops/ShopsView.test.tsx::names the address of a shop in Vietnamese"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
   - id: admin.frames-tool-without-address
@@ -778,6 +783,7 @@ features:
       unit:
         - "apps/admin/src/app/pageHeaders.test.ts::draws the shared page header on every page of the areas"
         - "apps/admin/src/app/pageHeaders.test.ts::leaves no hand-made h1 in the admin app"
+        - "apps/admin/src/app/failedReads.test.tsx::keeps its one title"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
   - id: admin.staff-groups-admin-guard-a-foreign-area
@@ -6484,7 +6490,7 @@ features:
     services: [admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit` without a `flag` parameter"
-      - "Then the panel shows \"Nhập flag key để xem kết quả\" and `GetExperimentReadout` is not called"
+      - "Then the panel shows \"Nhập mã thử nghiệm để xem kết quả\" and `GetExperimentReadout` is not called"
     tags: [admin, analytics, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/lib/gateway/insights.test.ts` `makes no call without a flag`. Asserts server-side mapping or component rendering that no browser-level e2e can force (upstream errors, parameter allowlists, escaped text)."
@@ -6498,7 +6504,7 @@ features:
     services: [admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?flag=` followed by 65 characters or a value containing a space or markup"
-      - "Then the panel shows \"Flag key không hợp lệ\", `GetExperimentReadout` is not called and the value is rendered as escaped text"
+      - "Then the panel shows \"Mã thử nghiệm không hợp lệ\", `GetExperimentReadout` is not called and the value is rendered as escaped text"
     tags: [admin, analytics, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/insights/ExperimentsPanel.test.tsx` `rejects a malformed flag key`. Asserts server-side mapping or component rendering that no browser-level e2e can force (upstream errors, parameter allowlists, escaped text)."
@@ -6526,7 +6532,7 @@ features:
     services: [admin, gateway, analytics]
     acceptance:
       - "When the readout returns no variants for a valid flag"
-      - "Then the panel shows \"Chưa có lượt hiển thị cho flag này\" and no zero rows"
+      - "Then the panel shows \"Chưa có lượt hiển thị cho mã này\" and no zero rows"
     tags: [admin, analytics, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/insights/ExperimentsPanel.test.tsx` `no variants shows the empty state`. Asserts server-side mapping or component rendering that no browser-level e2e can force (upstream errors, parameter allowlists, escaped text)."

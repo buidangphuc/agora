@@ -3,7 +3,7 @@
 import { formatMoney } from "@fe-platform/ui";
 import React, { type ReactNode } from "react";
 
-import { formatVnClock } from "@/domain/dateTime";
+import { formatVnClock, formatVnDayFirst } from "@/domain/dateTime";
 import type { EngineerTools } from "@/lib/engineerTools";
 import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Card, CardFooter, CardHeader } from "@fe-platform/ui/adapters/Card";
@@ -137,7 +137,7 @@ export function CockpitView({
       <PageHeader
         app="work"
         title="Tổng quan"
-        description="Đơn hàng, doanh thu và các báo cáo của sàn."
+        description="Đơn hàng, giá trị hàng bán và các báo cáo của sàn."
         actions={
           <>
             {linkAudit ? (
@@ -201,10 +201,13 @@ export function CockpitView({
 
         <Card padded>
           <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            Doanh thu trong 24 giờ
+            Giá trị hàng bán trong 24 giờ
           </div>
           <div className="mt-3 flex items-baseline gap-2 text-2xl font-bold text-text-primary md:text-3xl">
             {revenue(data?.total_revenue_24h)}
+          </div>
+          <div className="mt-2 text-sm text-text-secondary">
+            Tiền hàng của mọi người bán, không phải phí sàn thu
           </div>
           {typeof data?.total_revenue_24h !== "number" && (
             <div className="mt-2 text-sm text-text-secondary">
@@ -221,7 +224,7 @@ export function CockpitView({
               Đơn hàng gần đây
             </h2>
             <Badge variant="neutral" pill>
-              24 giờ qua
+              Mới nhất
             </Badge>
           </CardHeader>
 
@@ -241,6 +244,7 @@ export function CockpitView({
                       {o.order_id}
                     </div>
                     <div className="font-mono text-xs text-text-secondary">
+                      {formatVnDayFirst(o.paid_at)?.slice(0, 10)}{" "}
                       {clock(o.paid_at)}
                     </div>
                   </div>
@@ -489,7 +493,7 @@ export function CockpitView({
                   {traces.map((t) => (
                     <a
                       key={t.trace_id}
-                      href={t.jaeger_url}
+                      href={`${tools.jaeger}/trace/${encodeURIComponent(t.trace_id)}`}
                       target="_blank"
                       rel="noreferrer"
                       className="block min-w-0 rounded-2xl border border-border-subtle bg-surface-muted p-4 text-sm text-text-primary transition duration-150 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-focus-ring"

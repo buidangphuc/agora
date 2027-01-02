@@ -38,7 +38,11 @@ export function ShopsView({
         action={SHOPS_PATH}
         className="grid grid-cols-1 gap-3 md:grid-cols-3"
       >
-        <Input label="Tên hoặc slug" name="q" defaultValue={filters.query} />
+        <Input
+          label="Tên hoặc đường dẫn"
+          name="q"
+          defaultValue={filters.query}
+        />
         <Input
           label="Mã chủ shop"
           name="owner"
@@ -73,7 +77,7 @@ export function ShopsView({
             { key: "name", title: "Tên", render: (s) => s.name },
             {
               key: "slug",
-              title: "Slug",
+              title: "Đường dẫn",
               hideBelow: "md",
               render: (s) => s.slug,
             },

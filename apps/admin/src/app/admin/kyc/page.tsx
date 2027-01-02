@@ -41,7 +41,10 @@ export default async function KycPage({
   if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status !== "ok") {
     return (
-      <OrderUnavailable description="Không tải được danh sách hồ sơ xác minh. Vui lòng thử lại sau." />
+      <OrderUnavailable
+        title="Hồ sơ xác minh"
+        description="Không tải được danh sách hồ sơ xác minh. Vui lòng thử lại sau."
+      />
     );
   }
   return (

@@ -17,10 +17,7 @@ import {
   paymentsHref,
 } from "@/features/finance/domain/financeParams";
 import { goodwillOf } from "@/features/finance/domain/goodwillOffer";
-import {
-  OrderForbidden,
-  OrderUnavailable,
-} from "@/features/orders/OrderRefusal";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { getOrderStatement, getPayment } from "@/lib/gateway/payments";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
@@ -118,7 +115,10 @@ export default async function PaymentsPage({
           <p className="text-sm">Đơn này không có thanh toán qua Agora.</p>
         ) : null}
         {found?.status === "unavailable" ? (
-          <OrderUnavailable description="Không tải được thanh toán. Vui lòng thử lại sau." />
+          <Alert
+            type="error"
+            description="Không tải được thanh toán. Vui lòng thử lại sau."
+          />
         ) : null}
         {found?.status === "ok" ? (
           <PaymentView

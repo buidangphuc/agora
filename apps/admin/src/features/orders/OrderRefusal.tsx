@@ -1,5 +1,6 @@
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export function OrderForbidden() {
@@ -13,9 +14,16 @@ export function OrderForbidden() {
   );
 }
 
-export function OrderUnavailable({ description }: { description: string }) {
+export function OrderUnavailable({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <PageHeader app="work" title={title} />
       <Alert type="error" description={description} />
     </div>
   );

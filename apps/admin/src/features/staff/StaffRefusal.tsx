@@ -1,8 +1,15 @@
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
-export function StaffRefusal({ forbidden }: { forbidden: boolean }) {
-  return (
+export function StaffRefusal({
+  title,
+  forbidden,
+}: {
+  title: string;
+  forbidden: boolean;
+}) {
+  const result = (
     <Result
       status={forbidden ? "403" : "error"}
       title={forbidden ? "Không có quyền" : "Chưa tải được dữ liệu"}
@@ -13,5 +20,12 @@ export function StaffRefusal({ forbidden }: { forbidden: boolean }) {
       }
       extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
     />
+  );
+  if (forbidden) return result;
+  return (
+    <section className="flex flex-col gap-6">
+      <PageHeader app="work" title={title} />
+      {result}
+    </section>
   );
 }

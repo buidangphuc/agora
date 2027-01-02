@@ -21,9 +21,9 @@ The admin app SHALL draw its menu with the shared side navigation, with each are
 
 ### Requirement: Every page has the shared title
 
-Every page below `/admin` and `/label` SHALL draw its title with the shared page header, and the admin app SHALL hold no hand-made `h1`.
+Every page below `/admin` and `/label` SHALL draw its title with the shared page header, and the admin app SHALL hold no hand-made `h1`. A page below `/admin` whose read fails SHALL keep its one title.
 
 #### Scenario: Admin frames: Every page has the shared title
 - **WHEN** a page of an area draws no shared header
 - **THEN** the test fails and names the file
-- **VERIFIED BY**: `apps/admin/src/app/pageHeaders.test.ts` `draws the shared page header on every page of the areas`; `apps/admin/src/app/pageHeaders.test.ts` `leaves no hand-made h1 in the admin app`
+- **VERIFIED BY**: `apps/admin/src/app/pageHeaders.test.ts` `draws the shared page header on every page of the areas`; `apps/admin/src/app/failedReads.test.tsx` `keeps its one title`; `apps/admin/src/app/pageHeaders.test.ts` `leaves no hand-made h1 in the admin app`

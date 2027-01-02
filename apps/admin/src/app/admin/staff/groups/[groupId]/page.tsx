@@ -31,7 +31,7 @@ export default async function StaffGroupPage({
     redirectGuestToLogin(path);
     return null;
   }
-  if (!allowed) return <StaffRefusal forbidden />;
+  if (!allowed) return <StaffRefusal title="Nhóm quyền" forbidden />;
 
   const result = await listStaffGroups();
   if (result.status === "unauthenticated") {
@@ -39,7 +39,12 @@ export default async function StaffGroupPage({
     return null;
   }
   if (result.status !== "ok") {
-    return <StaffRefusal forbidden={result.status === "forbidden"} />;
+    return (
+      <StaffRefusal
+        title="Nhóm quyền"
+        forbidden={result.status === "forbidden"}
+      />
+    );
   }
   const group = result.groups.find((g) => g.id === groupId);
   if (!group) {

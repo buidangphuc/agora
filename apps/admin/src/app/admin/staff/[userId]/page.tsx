@@ -33,7 +33,7 @@ export default async function StaffDetailPage({
     redirectGuestToLogin(path);
     return null;
   }
-  if (!allowed) return <StaffRefusal forbidden />;
+  if (!allowed) return <StaffRefusal title="Nhân viên" forbidden />;
 
   const notFound = (
     <Result
@@ -62,6 +62,7 @@ export default async function StaffDetailPage({
   if (staff.status !== "ok" || groups.status !== "ok") {
     return (
       <StaffRefusal
+        title="Nhân viên"
         forbidden={
           staff.status === "forbidden" || groups.status === "forbidden"
         }
