@@ -97,6 +97,12 @@ describe("delivery details", () => {
     expect(view.container.textContent).toContain("Áo thun (Đỏ, M) × 2");
   });
 
+  it("offers no retry for a refused address", () => {
+    render(<Delivery problem="forbidden" />);
+    expect(screen.queryByText("Không có quyền")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+  });
+
   it("keeps the parcel and its moves when the address does not load", () => {
     const view = page();
     expect(view.container.textContent).toContain("Chưa tải được địa chỉ");

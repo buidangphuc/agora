@@ -1,4 +1,5 @@
 import { ParcelState } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -137,6 +138,20 @@ describe("parcel list frames", () => {
     expect(await violations(filtered.container)).toEqual([]);
   });
 
+  it("keeps the other filters when a shop is chosen", () => {
+    render(list({ state: "6", to_province: "48", cursor: "c2", page: "2" }));
+    expect(href("Tiệm Lá")).toBe(
+      "/parcels?state=6&to_province=48&shop_id=shop-1",
+    );
+  });
+
+  it("carries the place in the list to the parcel", () => {
+    render(list({ state: "6", cursor: "c2", page: "2" }));
+    expect(href("CC1")).toBe(
+      `/parcels/CC1?from=${encodeURIComponent("/parcels?state=6&cursor=c2&page=2")}`,
+    );
+  });
+
   it("empties the fields when the filters are cleared", async () => {
     const user = userEvent.setup();
     const view = render(list({ search: "CC1" }));
@@ -155,6 +170,28 @@ describe("pages", () => {
     render(<ParcelDetailView parcel={row} events={[]} canEdit />);
     expect(href("Tiệm Lá")).toBe("/parcels?shop_id=shop-1");
     expect(href("Kiện hàng")).toBe("/parcels");
+  });
+
+  it("goes back to the list that the parcel was opened from", () => {
+    render(
+      <ParcelDetailView
+        parcel={row}
+        events={[]}
+        canEdit
+        listPath="/parcels?state=6"
+      />,
+    );
+    expect(href("Kiện hàng")).toBe("/parcels?state=6");
+  });
+
+  it("tones the state of one parcel", () => {
+    render(<ParcelDetailView parcel={row} events={[]} canEdit={false} />);
+    const shown = screen.getByText("Giao không thành công").outerHTML;
+    cleanup();
+    const tag = render(
+      <StatusTag meaning="refused">Giao không thành công</StatusTag>,
+    );
+    expect(shown).toBe(tag.container.innerHTML);
   });
 
   it.each([
