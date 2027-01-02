@@ -82,7 +82,7 @@ const AMOUNT = "Số tiền người mua được nhận";
 const REFUSE =
   "Từ chối khiếu nại này? Khiếu nại sẽ đóng và người mua đọc được ghi chú xử lý.";
 const SELLER_WINS =
-  "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận tiền.";
+  "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận thêm tiền.";
 
 const opened = (over: Partial<ViewDispute> = {}, settled = false) =>
   render(

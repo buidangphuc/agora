@@ -40,7 +40,7 @@ const REFUSE_TEXT =
   "Từ chối khiếu nại này? Khiếu nại sẽ đóng và người mua đọc được ghi chú xử lý.";
 
 const SELLER_WINS_TEXT =
-  "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận tiền.";
+  "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận thêm tiền.";
 
 const LABEL: Record<DisputeAction, string> = {
   investigate: "Bắt đầu điều tra",

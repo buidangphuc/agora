@@ -141,7 +141,7 @@ Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives i
 
 ## 7. Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (1085 features: 80 `automated`, 1005 `not-testable`, 0 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
+- Feature manifest: `FEATURES.yaml` (1201 features: 94 `automated`, 1107 `not-testable`, 0 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
 - E2E: `e2e` (pytest-bdd + Playwright) drives `buyer:3000` through the gateway `:8080`. Gates: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Changes are specified through OpenSpec (`openspec/changes/<id>`), then `FEATURES.yaml`, then e2e, then `npm run check`, per the root README's ASDLC.
 

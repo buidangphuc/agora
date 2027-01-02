@@ -91,7 +91,7 @@ Change `dispute-decisions-ask-first`. Touches `apps/admin/src/features/admin/Dis
 
 Refusing a dispute and ruling for the seller are sent with one click, also from the list. Both SHALL first show a confirmation in the same inline `alertdialog` that a ruling for the buyer has, with "Xác nhận" and "Hủy", because e2e finds it by role and name:
 - refuse: "Từ chối khiếu nại này? Khiếu nại sẽ đóng và người mua đọc được ghi chú xử lý."
-- for the seller: "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận tiền."
+- for the seller: "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận thêm tiền."
 Check both sentences against what `order` and `payment` do after the ruling, also for a cash order, and report a difference. The dialog takes the focus, and "Hủy" gives it back. A changed ruling, note or amount closes an open confirmation. "Bắt đầu điều tra" and "Cập nhật ghi chú" stay without one. The end of a settled case ("Từ chối") asks too. Change every e2e step that refuses or rules for the seller.
 Modified requirement: `dispute-cases-ui` "Staff rule on a dispute with an amount".
 
