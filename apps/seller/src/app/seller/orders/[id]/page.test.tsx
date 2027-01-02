@@ -18,8 +18,8 @@ import {
   UndoStockState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
-  UndoBookingState,
   PaymentMethod,
+  UndoBookingState,
   UndoRefusal,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { render, screen } from "@testing-library/react";

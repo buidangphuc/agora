@@ -20,10 +20,12 @@ const OPTIONS = [
 
 export function RejectReturnDialog({
   isRunning,
+  error,
   onClose,
   onConfirm,
 }: {
   isRunning: boolean;
+  error?: string;
   onClose: () => void;
   onConfirm: (reason: ReturnRejectReason) => void;
 }) {
@@ -68,6 +70,11 @@ export function RejectReturnDialog({
           setMissing(false);
         }}
       />
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
     </Modal>
   );
 }

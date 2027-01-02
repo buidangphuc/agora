@@ -72,12 +72,14 @@ export function RefundConfirmDialog({
   orderId,
   returnId,
   isRunning,
+  error,
   onClose,
   onConfirm,
 }: {
   orderId: string;
   returnId: string;
   isRunning: boolean;
+  error?: string;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -138,6 +140,11 @@ export function RefundConfirmDialog({
           </>
         )}
       </div>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
     </Modal>
   );
 }

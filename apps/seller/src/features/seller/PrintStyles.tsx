@@ -1,10 +1,10 @@
 /**
- * Print stylesheet of the packing slip: hides the site header and footer, the
- * seller navigation chrome (already `print:hidden`) and the toast stack, so only
- * the slip region prints. Plain selectors, no `>` (React escapes it in text).
+ * Print stylesheet of the packing slip: one rule that hides every element that is
+ * not the slip, around it or inside it. Plain selectors, no `>` and no quotes
+ * (React escapes them in text).
  */
 const PRINT_CSS =
-  "@media print { header, footer, [data-print-hidden], .pointer-events-none.fixed { display: none !important; } body { background: white; } }";
+  "@media print { body :not(:has([data-testid=packing-slip])):not([data-testid=packing-slip]):not([data-testid=packing-slip] *), [data-print-hidden] { display: none !important; } body { background: white; } }";
 
 export function PrintStyles() {
   return <style>{PRINT_CSS}</style>;
