@@ -4,7 +4,6 @@ export const PAYMENTS_PATH = "/admin/payments";
 export const WALLETS_PATH = "/admin/wallets";
 export const DEBTS_PATH = "/admin/debts";
 export const ADJUSTMENTS_PATH = "/admin/adjustments";
-export const REFUND_REASON_MAX = 200;
 
 const MAX_ID = 128;
 const MAX_CURSOR = 512;
@@ -104,14 +103,6 @@ export function isRefundBearer(value: unknown): value is RefundBearer {
 
 export function isRefundId(id: string): boolean {
   return REFUND_ID.test(id);
-}
-
-export function refundReasonError(reason: string): string | null {
-  const length = [...reason.trim()].length;
-  if (length === 0) return "Vui lòng nhập lý do hoàn tiền.";
-  return length > REFUND_REASON_MAX
-    ? `Lý do hoàn tiền tối đa ${REFUND_REASON_MAX} ký tự.`
-    : null;
 }
 
 export function isRefundPart(amount: number): boolean {

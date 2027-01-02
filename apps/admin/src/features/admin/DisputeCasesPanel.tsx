@@ -3,7 +3,7 @@
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import type { Trail } from "@/domain/cursorTrail";
 import { customerHref } from "@/domain/customer";
@@ -23,6 +23,7 @@ import { ageText } from "@/features/undos/domain/queues";
 import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
@@ -96,8 +97,6 @@ function DisputeCard({
   const [confirming, setConfirming] = useState<"resolve" | "reject" | null>(
     null,
   );
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const actions = canDecide ? allowedDisputeActions(dispute, settled) : [];
@@ -108,14 +107,9 @@ function DisputeCard({
     : parseAward(amount, dispute.awardLimit);
   const noteId = `note-${dispute.id}${detail ? "-detail" : ""}`;
   const rulingId = `ruling-${dispute.id}${detail ? "-detail" : ""}`;
-  const confirmId = `confirm-${dispute.id}${detail ? "-detail" : ""}`;
   const noteHelpId = `${noteId}-help`;
   const amountId = `amount-${dispute.id}`;
   const amountHelpId = `${amountId}-help`;
-
-  useEffect(() => {
-    if (confirming) dialogRef.current?.focus();
-  }, [confirming]);
 
   function question() {
     if (confirming === "reject") return REFUSE_TEXT;
@@ -123,38 +117,34 @@ function DisputeCard({
     return awarded === null ? "" : confirmText(awarded, dispute);
   }
 
-  function cancel() {
-    setConfirming(null);
-    openerRef.current?.focus();
+  function resolve(action: DisputeAction) {
+    const sendRuling =
+      action === "resolve" && ruling !== "" ? ruling : undefined;
+    return resolveDisputeAction({
+      disputeId: dispute.id,
+      status: TARGET[action],
+      resolution: note,
+      ...(sendRuling ? { ruling: sendRuling } : {}),
+      awardedValue: sendRuling === "BUYER_FAVOUR" ? (awarded ?? 0) : 0,
+    });
+  }
+
+  function opened() {
+    router.push(`/admin/disputes?dispute=${dispute.id}`);
   }
 
   async function send(action: DisputeAction) {
     const result = await run(() => {
       setError("");
-      const sendRuling =
-        action === "resolve" && ruling !== "" ? ruling : undefined;
-      return resolveDisputeAction({
-        disputeId: dispute.id,
-        status: TARGET[action],
-        resolution: note,
-        ...(sendRuling ? { ruling: sendRuling } : {}),
-        awardedValue: sendRuling === "BUYER_FAVOUR" ? (awarded ?? 0) : 0,
-      });
+      return resolve(action);
     });
     if (!result.ok) return;
-    const res = result.value;
-    if (res.ok) {
-      router.push(`/admin/disputes?dispute=${dispute.id}`);
-    } else {
-      setError(res.error);
-      setConfirming(null);
-    }
+    if (result.value.ok) opened();
+    else setError(result.value.error);
   }
 
-  function onAction(action: DisputeAction, opener: HTMLElement) {
+  function onAction(action: DisputeAction) {
     setError("");
-    openerRef.current = opener;
-    setConfirming(null);
     if (action === "resolve") {
       if (ruling === "") {
         setError("Vui lòng chọn phán quyết.");
@@ -229,10 +219,7 @@ function DisputeCard({
               aria-describedby={noteHelpId}
               className="w-full rounded border p-1"
               value={note}
-              onChange={(e) => {
-                setNote(e.target.value);
-                setConfirming(null);
-              }}
+              onChange={(e) => setNote(e.target.value)}
             />
             <p id={noteHelpId} className="text-xs text-text-secondary">
               Người mua đọc được ghi chú này.
@@ -247,10 +234,7 @@ function DisputeCard({
                 id={rulingId}
                 className="rounded border p-1"
                 value={ruling}
-                onChange={(e) => {
-                  setRuling(e.target.value as DisputeRulingName);
-                  setConfirming(null);
-                }}
+                onChange={(e) => setRuling(e.target.value as DisputeRulingName)}
               >
                 <option value="">Chọn phán quyết</option>
                 <option value="BUYER_FAVOUR">
@@ -278,44 +262,13 @@ function DisputeCard({
                   aria-describedby={amountHelpId}
                   className="rounded border p-1"
                   value={amount}
-                  onChange={(e) => {
-                    setAmount(e.target.value);
-                    setConfirming(null);
-                  }}
+                  onChange={(e) => setAmount(e.target.value)}
                 />
                 <p id={amountHelpId} className="text-xs text-text-secondary">
                   {`Gồm tiền và xu, nhiều nhất ${formatMoney(dispute.awardLimit)}.`}
                 </p>
               </div>
             )
-          ) : null}
-          {confirming ? (
-            <div
-              ref={dialogRef}
-              tabIndex={-1}
-              role="alertdialog"
-              aria-labelledby={confirmId}
-              className="space-y-2"
-            >
-              <p id={confirmId}>{question()}</p>
-              <div className="flex gap-2">
-                <Button
-                  size="xs"
-                  disabled={pending}
-                  onClick={() => void send(confirming)}
-                >
-                  Xác nhận
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={pending}
-                  onClick={cancel}
-                >
-                  Huỷ
-                </Button>
-              </div>
-            </div>
           ) : null}
           <div className="flex gap-2">
             {actions.map((a) =>
@@ -329,7 +282,7 @@ function DisputeCard({
                   size="xs"
                   variant={a === "reject" ? "outline" : undefined}
                   disabled={pending}
-                  onClick={(e) => onAction(a, e.currentTarget)}
+                  onClick={() => onAction(a)}
                 >
                   {LABEL[a]}
                 </Button>
@@ -338,6 +291,20 @@ function DisputeCard({
           </div>
         </div>
       ) : null}
+      <ConfirmDialog
+        isOpen={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={confirming ? LABEL[confirming] : ""}
+        consequence={question()}
+        facts={[{ label: "Đơn", value: dispute.orderId }]}
+        confirmText="Xác nhận"
+        tone={confirming === "reject" ? "danger" : "normal"}
+        onConfirm={async () => {
+          const res = await resolve(confirming ?? "reject");
+          if (res.ok) opened();
+          return res;
+        }}
+      />
       {error ? (
         <p role="alert" className="mt-2 text-danger">
           {error}

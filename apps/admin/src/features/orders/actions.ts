@@ -4,11 +4,13 @@ import { wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import {
+  CaseCloseReason,
   ReturnDecision as Decision,
   type ReturnRejectReason,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
+import { isReason, noteError } from "@/domain/reasonCodes";
 import {
   type OrderErrorStatus,
   closeCashClaim,
@@ -20,9 +22,9 @@ import { requirePermission } from "@/lib/gateway/permission";
 
 import { orderHref } from "./domain/orderFilters";
 import {
+  CASH_NOTE_MAX,
   REJECT_REASONS,
   type ReturnDecision,
-  cashNoteError,
 } from "./domain/orderRules";
 
 export type OrderActionResult =
@@ -143,13 +145,17 @@ export async function decideReturnAction(
 
 export async function closeCashClaimAction(
   returnId: string,
+  reason: CaseCloseReason,
   note: string,
 ): Promise<OrderActionResult> {
   return run(
     "return.decide",
     QUEUE,
-    text(returnId) && typeof note === "string" && !cashNoteError(note),
-    () => closeCashClaim(returnId, note.trim()),
+    text(returnId) &&
+      isReason(CaseCloseReason, reason) &&
+      typeof note === "string" &&
+      !noteError(note, reason === CaseCloseReason.OTHER, CASH_NOTE_MAX),
+    () => closeCashClaim(returnId, reason, note.trim()),
     () => "Đã đóng khoản tiền mặt.",
   );
 }

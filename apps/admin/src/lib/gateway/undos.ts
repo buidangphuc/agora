@@ -4,6 +4,7 @@ import "server-only";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorMetadata, errorReason } from "@fe-platform/contract/errors";
 import {
+  type CaseCloseReason,
   UndoChannel,
   UndoQueue,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -29,9 +30,12 @@ export interface ViewQuote {
   asked: number;
   money: number;
   xu: number;
+  goods: number;
+  shipping: number;
+  platformVoucher: number;
+  channel: UndoChannel;
   goodsLeft: number;
   shippingLeft: number;
-  cash: boolean;
 }
 
 export type QuoteAnswer =
@@ -116,9 +120,12 @@ export async function quoteUndo(ask: QuoteAsk): Promise<QuoteAnswer> {
         asked: Number(res.askedValue),
         money: Number(res.money),
         xu: Number(res.xu),
+        goods: Number(res.goodsValue),
+        shipping: Number(res.shippingValue),
+        platformVoucher: Number(res.platformVoucher),
+        channel: res.channel,
         goodsLeft: Number(res.goodsLeft),
         shippingLeft: Number(res.shippingLeft),
-        cash: res.channel === UndoChannel.SELLER_CASH,
       },
     };
   } catch (err) {
@@ -220,11 +227,12 @@ export type CloseHoldResult = {
 
 export async function closeDisputeHold(
   returnId: string,
+  reasonCode: CaseCloseReason,
   note: string,
 ): Promise<CloseHoldResult> {
   try {
     await makeClients(getToken()).order.closeDisputeHold(
-      { returnId, note },
+      { returnId, reasonCode, note },
       CALL,
     );
     return { status: "ok" };

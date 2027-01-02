@@ -306,7 +306,7 @@ describe("DisputeCasesPanel", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
 
-    click("Huỷ");
+    click("Hủy");
     expect(screen.queryByText(text)).toBeNull();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
 
@@ -335,7 +335,7 @@ describe("DisputeCasesPanel", () => {
       expect(
         screen.getByText("Số tiền phải từ 1đ đến 200.000đ."),
       ).toBeInTheDocument();
-      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.getByLabelText(AMOUNT)).toHaveValue(value);
     }
     expect(resolveDisputeAction).not.toHaveBeenCalled();
@@ -380,7 +380,7 @@ describe("DisputeCasesPanel", () => {
     }
     type("Ghi chú xử lý", "Đã nhận tiền");
     click("Từ chối");
-    expect(screen.getByRole("alertdialog", { name: REFUSE })).toBeVisible();
+    expect(screen.getByRole("dialog", { description: REFUSE })).toBeVisible();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
     click("Xác nhận");
     await waitFor(() => expect(resolveDisputeAction).toHaveBeenCalledTimes(1));
@@ -402,13 +402,14 @@ describe("DisputeCasesPanel", () => {
       draw();
       type("Ghi chú xử lý", "Không đủ bằng chứng");
       const refuse = screen.getByRole("button", { name: "Từ chối" });
+      refuse.focus();
       fireEvent.click(refuse);
-      const dialog = screen.getByRole("alertdialog", { name: REFUSE });
-      expect(dialog).toHaveFocus();
+      const dialog = screen.getByRole("dialog", { description: REFUSE });
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
       expect(resolveDisputeAction).not.toHaveBeenCalled();
-      click("Huỷ");
-      expect(screen.queryByRole("alertdialog")).toBeNull();
-      expect(refuse).toHaveFocus();
+      click("Hủy");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await waitFor(() => expect(refuse).toHaveFocus());
       expect(resolveDisputeAction).not.toHaveBeenCalled();
       fireEvent.click(refuse);
       click("Xác nhận");
@@ -431,12 +432,13 @@ describe("DisputeCasesPanel", () => {
     opened();
     pickRuling("SELLER_FAVOUR");
     const resolve = screen.getByRole("button", { name: "Giải quyết" });
+    resolve.focus();
     fireEvent.click(resolve);
     expect(
-      screen.getByRole("alertdialog", { name: SELLER_WINS }),
-    ).toHaveFocus();
-    click("Huỷ");
-    expect(resolve).toHaveFocus();
+      screen.getByRole("dialog", { description: SELLER_WINS }),
+    ).toContainElement(document.activeElement as HTMLElement);
+    click("Hủy");
+    await waitFor(() => expect(resolve).toHaveFocus());
     expect(resolveDisputeAction).not.toHaveBeenCalled();
     fireEvent.click(resolve);
     click("Xác nhận");
@@ -462,15 +464,19 @@ describe("DisputeCasesPanel", () => {
     for (const [ruling, button, change] of changes) {
       pickRuling(ruling);
       click(button);
-      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("combobox")).toBeNull();
+      click("Hủy");
       change();
-      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
     }
     pickRuling("");
     click("Từ chối");
+    click("Hủy");
     click("Giải quyết");
     expect(screen.getByText("Vui lòng chọn phán quyết.")).toBeInTheDocument();
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
   });
 
@@ -478,8 +484,12 @@ describe("DisputeCasesPanel", () => {
     resolved();
     opened();
     click("Từ chối");
+    expect(
+      screen.queryByRole("button", { name: "Cập nhật ghi chú" }),
+    ).toBeNull();
+    click("Hủy");
     click("Cập nhật ghi chú");
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(resolveDisputeAction).toHaveBeenCalledTimes(1));
     expect(resolveDisputeAction).toHaveBeenCalledWith(
       expect.objectContaining({ status: "INVESTIGATING" }),
@@ -582,9 +592,10 @@ describe("DisputeCasesPanel accessibility", () => {
       screen.getByText(confirmText("200.000đ") + WHOLE),
     ).toBeInTheDocument();
     expect(await violations(document.body)).toEqual([]);
+    click("Hủy");
     fireEvent.click(screen.getAllByRole("button", { name: "Từ chối" })[0]);
     expect(
-      screen.getByRole("alertdialog", { name: REFUSE }),
+      screen.getByRole("dialog", { description: REFUSE }),
     ).toBeInTheDocument();
     expect(await violations(document.body)).toEqual([]);
   });

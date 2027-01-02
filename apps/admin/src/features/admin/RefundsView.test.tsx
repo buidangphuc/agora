@@ -1,3 +1,4 @@
+import { RefundByHandReason } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,6 +54,13 @@ const press = (name: string) =>
   });
 
 beforeEach(() => vi.clearAllMocks());
+
+const reason = (code: RefundByHandReason) =>
+  fireEvent.change(screen.getByRole("combobox"), {
+    target: { value: String(code) },
+  });
+const note = (value: string) =>
+  fireEvent.change(screen.getByLabelText(/^Ghi chú/), { target: { value } });
 
 describe("RefundsView", () => {
   it("draws no decision without refund.decide", () => {
@@ -125,6 +133,7 @@ describe("RefundsView", () => {
     vi.mocked(retryRefundAction).mockResolvedValue({ ok: true, message: "Đã" });
     show([row()]);
     await press("Gửi lại");
+    await press("Xác nhận gửi lại");
     expect(retryRefundAction).toHaveBeenCalledWith("r1");
     expect(toast.success).toHaveBeenCalledWith("Đã");
   });
@@ -139,16 +148,22 @@ describe("RefundsView", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(
       /Chỉ xác nhận sau khi đã chuyển [\d.]+đ cho người mua\./,
     );
-    fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
+    fireEvent.change(screen.getByLabelText(/Mã giao dịch ngân hàng/), {
       target: { value: "FT1" },
     });
     await press("Xác nhận đã trả tiền");
     expect(refundPaidByHandAction).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Ghi chú"), {
-      target: { value: "CK 123" },
-    });
+    reason(RefundByHandReason.OTHER);
     await press("Xác nhận đã trả tiền");
-    expect(refundPaidByHandAction).toHaveBeenCalledWith("r1", "CK 123", "FT1");
+    expect(refundPaidByHandAction).not.toHaveBeenCalled();
+    note("CK 123");
+    await press("Xác nhận đã trả tiền");
+    expect(refundPaidByHandAction).toHaveBeenCalledWith(
+      "r1",
+      RefundByHandReason.OTHER,
+      "CK 123",
+      "FT1",
+    );
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -159,19 +174,19 @@ describe("RefundsView", () => {
     });
     const { baseElement } = show([row()]);
     await press("Đã trả thủ công");
-    fireEvent.change(screen.getByLabelText("Ghi chú"), {
-      target: { value: "CK 123" },
-    });
+    reason(RefundByHandReason.OTHER);
+    note("CK 123");
     await press("Xác nhận đã trả tiền");
     expect(refundPaidByHandAction).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Mã giao dịch ngân hàng")).toBeInvalid();
+    expect(screen.getByLabelText(/Mã giao dịch ngân hàng/)).toBeInvalid();
     expect(await violations(baseElement)).toEqual([]);
-    fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
+    fireEvent.change(screen.getByLabelText(/Mã giao dịch ngân hàng/), {
       target: { value: "FT123" },
     });
     await press("Xác nhận đã trả tiền");
     expect(refundPaidByHandAction).toHaveBeenCalledWith(
       "r1",
+      RefundByHandReason.OTHER,
       "CK 123",
       "FT123",
     );
@@ -197,10 +212,8 @@ describe("RefundsView", () => {
     });
     show([row()]);
     await press("Đã trả thủ công");
-    fireEvent.change(screen.getByLabelText("Ghi chú"), {
-      target: { value: "CK 123" },
-    });
-    fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
+    reason(RefundByHandReason.ACCOUNT_CLOSED);
+    fireEvent.change(screen.getByLabelText(/Mã giao dịch ngân hàng/), {
       target: { value: "FT1" },
     });
     await press("Xác nhận đã trả tiền");

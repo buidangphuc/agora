@@ -168,8 +168,7 @@ describe("PayoutRowControls", () => {
       "lý do khác, hãy liên hệ Agora",
     ]);
     expect(screen.queryByRole("radio", { checked: true })).toBeNull();
-    press("Xác nhận từ chối");
-    screen.getByText("Vui lòng chọn lý do.");
+    expect(button("Xác nhận từ chối")).toBeDisabled();
     expect(actions.rejectPayoutAction).not.toHaveBeenCalled();
     expect(await violations(document.body)).toEqual([]);
     fireEvent.click(screen.getByLabelText("bạn đã đề nghị hủy"));
@@ -187,8 +186,7 @@ describe("PayoutRowControls", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(5);
     expect(screen.queryByRole("radio", { checked: true })).toBeNull();
     expect(screen.queryByText(/ngân hàng trả lại/)).toBeNull();
-    press("Xác nhận không thành công");
-    screen.getByText("Vui lòng chọn lý do.");
+    expect(button("Xác nhận không thành công")).toBeDisabled();
     expect(actions.failPayoutAction).not.toHaveBeenCalled();
     expect(await violations(document.body)).toEqual([]);
     fireEvent.click(screen.getByLabelText("tài khoản nhận tiền đã đóng"));
@@ -296,11 +294,11 @@ describe("PayoutRowControls", () => {
     press("Xác nhận duyệt");
     await waitFor(() => screen.getByText("Số dư có thể rút không đủ."));
     expect(onDone).not.toHaveBeenCalled();
-    press("Huỷ");
+    press("Hủy");
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(router.refresh).not.toHaveBeenCalled();
     press("Duyệt");
-    press("Huỷ");
+    press("Hủy");
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -320,7 +318,7 @@ describe("PayoutRowControls", () => {
     expect(dialog()).toHaveTextContent(CODE);
     expect(button("Xác nhận đã chuyển tiền")).toBeDisabled();
     expect(router.refresh).not.toHaveBeenCalled();
-    press("Huỷ");
+    press("Hủy");
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(1);
   });

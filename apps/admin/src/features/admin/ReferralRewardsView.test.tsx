@@ -123,8 +123,7 @@ describe("ReferralRewardsView", () => {
     const confirm = within(dialog).getByRole("button", {
       name: "Xác nhận hủy thưởng",
     });
-    await user.click(confirm);
-    expect(within(dialog).getByText("Vui lòng nhập ghi chú.")).toBeVisible();
+    expect(confirm).toBeDisabled();
     expect(resolveReferralRewardAction).not.toHaveBeenCalled();
 
     await user.type(within(dialog).getByLabelText(/Ghi chú/), "Tự mua");

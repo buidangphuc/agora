@@ -1,4 +1,8 @@
 import {
+  GoodwillReason,
+  UndoChannel,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
   act,
   cleanup,
   fireEvent,
@@ -27,9 +31,12 @@ const quoted = (money: number, xu = 0): QuoteResult => ({
     asked: money + xu,
     money,
     xu,
+    goods: 0,
+    shipping: 0,
+    platformVoucher: 0,
+    channel: UndoChannel.UNSPECIFIED,
     goodsLeft: 300000,
     shippingLeft: 32000,
-    cash: false,
   },
 });
 
@@ -72,10 +79,16 @@ const press = async (name: string) => {
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+const reason = (code: GoodwillReason) =>
+  fireEvent.change(screen.getByRole("combobox", { hidden: true }), {
+    target: { value: String(code) },
+  });
+
 const fill = (goods: string, shipping: string, note: string) => {
   type(/Tiền hàng/, goods);
   type(/Phí vận chuyển/, shipping);
-  type(/Lý do/, note);
+  reason(GoodwillReason.LATE_DELIVERY);
+  type(/^Ghi chú/, note);
 };
 
 const choose = (name: string) =>
@@ -106,7 +119,7 @@ describe("GoodwillRefundForm", () => {
       "32.000đ phí vận chuyển",
     );
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "Người mua nhận lại 132.000đ.",
+      "Người mua nhận lại132.000đ",
     );
     await press("Xác nhận hoàn tiền");
     expect(screen.getByRole("dialog")).toHaveTextContent(
@@ -136,6 +149,7 @@ describe("GoodwillRefundForm", () => {
       first,
       100000,
       32000,
+      GoodwillReason.LATE_DELIVERY,
       "Hàng lỗi",
       "seller",
     );
@@ -170,7 +184,7 @@ describe("GoodwillRefundForm", () => {
     choose("Agora");
     await press("Hoàn tiền");
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "Người chịu khoản hoàn: Agora.",
+      "Người chịu khoản hoànAgora",
     );
     await press("Xác nhận hoàn tiền");
     expect(createGoodwillRefundAction).toHaveBeenCalledWith(
@@ -178,6 +192,7 @@ describe("GoodwillRefundForm", () => {
       expect.any(String),
       1000,
       0,
+      GoodwillReason.LATE_DELIVERY,
       "Hàng lỗi",
       "agora",
     );
@@ -212,9 +227,10 @@ describe("GoodwillRefundForm", () => {
       "Nhập tiền hàng hoặc phí vận chuyển cần hoàn.",
     );
     fill("0", "1000", "   ");
+    reason(GoodwillReason.OTHER);
     await press("Hoàn tiền");
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "Vui lòng nhập lý do hoàn tiền.",
+      "Vui lòng nhập ghi chú.",
     );
     expect(createGoodwillRefundAction).not.toHaveBeenCalled();
   });

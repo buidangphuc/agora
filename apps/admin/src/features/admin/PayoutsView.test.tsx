@@ -306,7 +306,7 @@ describe("PayoutsView approve", () => {
   it("cancels without a call", () => {
     show([row()]);
     press("Duyệt");
-    press("Huỷ");
+    press("Hủy");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(approve()).not.toHaveBeenCalled();
   });

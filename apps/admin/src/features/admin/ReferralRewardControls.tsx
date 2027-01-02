@@ -3,10 +3,9 @@
 import { useState } from "react";
 
 import type { RewardDecision } from "@/lib/gateway/referralRewards";
-import { useAsyncAction } from "@fe-platform/ui";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import {
@@ -37,41 +36,13 @@ export function ReferralRewardControls({ rewardId }: { rewardId: string }) {
   const [decision, setDecision] = useState<RewardDecision>("RELEASE");
   const [isOpen, setOpen] = useState(false);
   const [note, setNote] = useState("");
-  const [fieldError, setFieldError] = useState("");
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
-  const id = `reward-${rewardId}`;
   const text = TEXT[decision];
 
   function show(next: RewardDecision) {
     setDecision(next);
     setNote("");
-    setFieldError("");
-    setError("");
     setOpen(true);
-  }
-
-  function close() {
-    if (!pending) setOpen(false);
-  }
-
-  async function confirm() {
-    if (pending) return;
-    setError("");
-    const refusal = rewardNoteError(note);
-    setFieldError(refusal ?? "");
-    if (refusal) return;
-    const result = await run(() =>
-      resolveReferralRewardAction(rewardId, decision, note.trim()),
-    );
-    if (!result.ok) return;
-    if (result.value.ok) {
-      setOpen(false);
-      toast.success(result.value.message);
-    } else {
-      setError(result.value.error);
-    }
   }
 
   return (
@@ -84,52 +55,32 @@ export function ReferralRewardControls({ rewardId }: { rewardId: string }) {
           Hủy thưởng
         </Button>
       </div>
-      <Modal
+      <ConfirmDialog
         isOpen={isOpen}
-        onClose={close}
-        size="sm"
+        onClose={() => setOpen(false)}
         title={text.title}
-        description={text.description}
-        footer={
-          <>
-            <Button variant="outline" onClick={close} disabled={pending}>
-              Đóng
-            </Button>
-            <Button
-              variant={decision === "VOID" ? "danger" : "primary"}
-              onClick={confirm}
-              isLoading={pending}
-              disabled={pending}
-            >
-              {text.confirm}
-            </Button>
-          </>
-        }
+        consequence={text.description}
+        confirmText={text.confirm}
+        tone={decision === "VOID" ? "danger" : "normal"}
+        disabled={Boolean(rewardNoteError(note))}
+        onConfirm={async () => {
+          const res = await resolveReferralRewardAction(
+            rewardId,
+            decision,
+            note.trim(),
+          );
+          if (res.ok) toast.success(res.message);
+          return res;
+        }}
       >
-        <div className="space-y-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-note`} className="text-xs">
-              Ghi chú (tối đa 500 ký tự, không ghi thông tin cá nhân)
-            </label>
-            <textarea
-              id={`${id}-note`}
-              value={note}
-              maxLength={REWARD_NOTE_MAX}
-              required
-              aria-invalid={fieldError ? true : undefined}
-              aria-describedby={fieldError ? `${id}-error` : undefined}
-              onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary"
-            />
-          </div>
-          {fieldError ? (
-            <p id={`${id}-error`} className="text-sm text-danger">
-              {fieldError}
-            </p>
-          ) : null}
-          {error ? <Alert type="error" description={error} /> : null}
-        </div>
-      </Modal>
+        <Textarea
+          label="Ghi chú (không ghi thông tin cá nhân)"
+          limit={REWARD_NOTE_MAX}
+          required
+          value={note}
+          onValueChange={setNote}
+        />
+      </ConfirmDialog>
     </>
   );
 }

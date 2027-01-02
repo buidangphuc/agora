@@ -3,9 +3,11 @@
 import { wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
+import { CaseCloseReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
-import { cashNoteError } from "@/features/orders/domain/orderRules";
+import { isReason, noteError } from "@/domain/reasonCodes";
+import { CASH_NOTE_MAX } from "@/features/orders/domain/orderRules";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
 import { requirePermission } from "@/lib/gateway/permission";
 import {
@@ -124,6 +126,7 @@ function readHoldListsAgain() {
 export async function closeDisputeHoldAction(
   orderId: string,
   returnId: string,
+  reason: CaseCloseReason,
   note: string,
 ): Promise<RetryActionResult> {
   const { principal, allowed } = requirePermission("dispute.decide");
@@ -132,8 +135,9 @@ export async function closeDisputeHoldAction(
   if (
     !isId(orderId) ||
     !isId(returnId) ||
+    !isReason(CaseCloseReason, reason) ||
     typeof note !== "string" ||
-    cashNoteError(note)
+    noteError(note, reason === CaseCloseReason.OTHER, CASH_NOTE_MAX)
   )
     return { ok: false, error: INVALID };
   const held = await heldDispute(orderId, returnId);
@@ -141,7 +145,7 @@ export async function closeDisputeHoldAction(
     readHoldListsAgain();
     return { ok: false, error: held.status === "open" ? STORED : UNCHECKED };
   }
-  const result = await closeDisputeHold(returnId, note.trim());
+  const result = await closeDisputeHold(returnId, reason, note.trim());
   if (result.status === "unauthenticated")
     return redirectGuestToLogin(UNDOS, {});
   readHoldListsAgain();

@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  CaseCloseReason,
+  GoodwillReason,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -170,6 +174,7 @@ async function goodwillText(err: ConnectError) {
     "id-1",
     1000,
     0,
+    GoodwillReason.LATE_DELIVERY,
     "x",
     "seller",
   );
@@ -278,7 +283,12 @@ async function closeHoldText(err: ConnectError) {
     engagement: { listOrderDisputes },
     order: { closeDisputeHold },
   } as never);
-  const res = await closeDisputeHoldAction("o1", "r1", "ghi chú");
+  const res = await closeDisputeHoldAction(
+    "o1",
+    "r1",
+    CaseCloseReason.AGREED,
+    "ghi chú",
+  );
   return res.ok ? "" : res.error;
 }
 

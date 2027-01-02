@@ -69,8 +69,7 @@ const draw = (node: React.ReactNode) =>
 const press = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 const dialog = () => screen.getByRole("dialog");
-const button = (name: string) =>
-  within(dialog()).getByRole("button", { name });
+const button = (name: string) => within(dialog()).getByRole("button", { name });
 const choose = (value: number) =>
   fireEvent.change(within(dialog()).getByRole("combobox"), {
     target: { value: String(value) },
@@ -199,9 +198,7 @@ describe("a goodwill refund", () => {
     });
     fireEvent.click(screen.getByLabelText("Người bán"));
     choose(GoodwillReason.LATE_DELIVERY);
-    await waitFor(() =>
-      expect(button("Hoàn tiền")).not.toBeDisabled(),
-    );
+    await waitFor(() => expect(button("Hoàn tiền")).not.toBeDisabled());
     fireEvent.click(button("Hoàn tiền"));
 
     expect(
