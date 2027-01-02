@@ -159,6 +159,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	sweeper := listing.NewReservationSweeper(svc, s.ReservationSweepInterval(logger), logger)
 
 	h := rpc.NewListingHandler(svc, store.NewPostgresCategoryRepository(pool), objects.NewS3Storage(s.Storage)).
+		WithBrands(store.NewPostgresBrandRepository(pool)).
 		WithFeatured(featured).
 		WithBundles(listing.NewBundleService(store.NewPostgresBundleRepository(pool), repo).WithShopLinker(linker).WithScreener(kw, aiClient))
 

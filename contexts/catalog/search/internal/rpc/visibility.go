@@ -17,7 +17,7 @@ const (
 	filterInStock  = "in_stock"
 )
 
-var filterKeys = []string{"category_id", "currency", filterInStock, filterSellerID, filterShopID, filterStatus}
+var filterKeys = []string{"brand_code", "category_id", "currency", filterInStock, "origin_country", filterSellerID, filterShopID, filterStatus}
 
 func effectiveFilters(p auth.Principal, filters map[string]string) (map[string]string, error) {
 	out := make(map[string]string, len(filters))

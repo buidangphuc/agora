@@ -6,6 +6,7 @@ import (
 	"maps"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -31,7 +32,11 @@ func (h *Handler) SaveSearch(ctx context.Context, req *searchv1.SaveSearchReques
 		return nil, err
 	}
 	filtersJSON := req.GetFiltersJson()
-	if req.GetQuery() == "" && !hasFilters(filtersJSON) {
+	query := strings.TrimSpace(req.GetQuery())
+	if utf8.RuneCountInString(query) > maxSavedQueryRunes {
+		return nil, h.fail(ctx, errSavedQueryTooLong)
+	}
+	if query == "" && !hasFilters(filtersJSON) {
 		return nil, status.Error(codes.InvalidArgument, "query or filters_json required")
 	}
 	parsed, err := parseFilters(filtersJSON)
@@ -41,7 +46,7 @@ func (h *Handler) SaveSearch(ctx context.Context, req *searchv1.SaveSearchReques
 	if _, _, err := storedFilters(p, parsed); err != nil {
 		return nil, err
 	}
-	saved, err := h.saved.Create(ctx, store.SavedSearch{UserID: p.ID, Query: req.GetQuery(), FiltersJSON: filtersJSON})
+	saved, err := h.saved.Create(ctx, store.SavedSearch{UserID: p.ID, Query: query, FiltersJSON: filtersJSON})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

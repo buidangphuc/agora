@@ -47,6 +47,7 @@ func (r *PostgresSavedSearchRepository) Create(ctx context.Context, s SavedSearc
 	}
 	const q = `INSERT INTO saved_searches (id, user_id, query, filters, created_at)
 		VALUES ($1, $2, $3, $4::jsonb, now())
+		ON CONFLICT (user_id, lower(query), md5(filters::text)) DO UPDATE SET user_id = EXCLUDED.user_id
 		RETURNING ` + savedSearchColumns
 	out, err := scanSavedSearch(r.pool.QueryRow(ctx, q, s.ID, s.UserID, s.Query, s.FiltersJSON))
 	if err != nil {

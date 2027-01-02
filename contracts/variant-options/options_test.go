@@ -56,7 +56,7 @@ func TestValuesDependOnTheCategory(t *testing.T) {
 		{"size", "l", "", false},
 		{"color", "do", "cat-fashion", true},
 		{"color", "do", "cat-electronics", true},
-		{"color", "do", "cat-food", false},
+		{"color", "do", "cat-food", true},
 		{"color", "titan-tu-nhien", "cat-electronics", true},
 		{"color", "titan-tu-nhien", "cat-fashion", false},
 		{"color", "khong-co", "cat-fashion", false},

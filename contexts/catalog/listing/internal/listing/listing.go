@@ -62,6 +62,7 @@ var (
 
 func normalize(l store.Listing) store.Listing {
 	l.Title = strings.TrimSpace(l.Title)
+	l.BrandOther = strings.TrimSpace(l.BrandOther)
 	if l.Currency == "" {
 		l.Currency = Currency
 	}
@@ -73,6 +74,9 @@ func normalize(l store.Listing) store.Listing {
 }
 
 func validateListing(l store.Listing) error {
+	if err := validateAttributes(l); err != nil {
+		return err
+	}
 	title := strings.TrimSpace(l.Title)
 	if n := utf8.RuneCountInString(title); n < 1 || n > MaxTitleRunes {
 		return ErrTitleInvalid
@@ -526,8 +530,11 @@ func contentChanged(existing, l store.Listing) bool {
 	return l.Title != existing.Title || l.Description != existing.Description || l.CategoryID != existing.CategoryID || addsScreenedText(existing, l)
 }
 
-func screenedVariantText(l store.Listing) []string {
+func screenedExtraText(l store.Listing) []string {
 	var out []string
+	if l.BrandOther != "" {
+		out = append(out, l.BrandOther)
+	}
 	for _, v := range l.Variants {
 		for _, o := range v.Options {
 			if o.CustomText != "" {
@@ -542,8 +549,8 @@ func screenedVariantText(l store.Listing) []string {
 }
 
 func addsScreenedText(existing, l store.Listing) bool {
-	stored := screenedVariantText(existing)
-	return slices.ContainsFunc(screenedVariantText(l), func(text string) bool { return !slices.Contains(stored, text) })
+	stored := screenedExtraText(existing)
+	return slices.ContainsFunc(screenedExtraText(l), func(text string) bool { return !slices.Contains(stored, text) })
 }
 
 func (s *ListingService) resolveHeldUpdate(ctx context.Context, existing store.Listing, requested store.ListingStatus, l *store.Listing) {
@@ -574,7 +581,7 @@ func (s *ListingService) applyScreen(ctx context.Context, l *store.Listing) {
 }
 
 func (s *ListingService) screen(ctx context.Context, l store.Listing) (store.ListingStatus, []store.ScreenFlag) {
-	description := strings.Join(append([]string{l.Description}, screenedVariantText(l)...), "\n")
+	description := strings.Join(append([]string{l.Description}, screenedExtraText(l)...), "\n")
 	if s.kw != nil {
 		if hits := s.kw.Match(l.Title + "\n" + description); len(hits) > 0 {
 			flags := make([]store.ScreenFlag, 0, len(hits))

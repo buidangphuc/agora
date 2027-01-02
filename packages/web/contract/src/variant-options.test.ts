@@ -25,7 +25,11 @@ describe("variant options", () => {
     const sizes = optionChoices("size", "cat-fashion");
     expect(sizes).toContainEqual({ value: "l", label: "Cỡ áo quần: L" });
     expect(sizes).toContainEqual({ value: "39", label: "Cỡ giày: 39" });
-    expect(optionChoices("size", "cat-electronics")).toEqual([]);
+    expect(optionChoices("size", "cat-electronics")).toContainEqual({
+      value: "256gb",
+      label: "Dung lượng lưu trữ: 256GB",
+    });
+    expect(optionChoices("size", "")).toEqual([]);
     expect(optionChoices("color", "cat-electronics")).toContainEqual({
       value: "titan-tu-nhien",
       label: "Titan tự nhiên",

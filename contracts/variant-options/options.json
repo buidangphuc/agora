@@ -7,7 +7,7 @@
       "sets": [
         {
           "id": "basic",
-          "categories": ["cat-electronics", "cat-fashion", "cat-home", "cat-beauty", "cat-sports", "cat-books", "cat-appliances"],
+          "categories": ["cat-electronics", "cat-fashion", "cat-home", "cat-beauty", "cat-sports", "cat-books", "cat-appliances", "cat-food"],
           "values": [
             { "slug": "den", "label": "Đen" },
             { "slug": "trang", "label": "Trắng" },
@@ -103,6 +103,95 @@
             { "slug": "44", "label": "44" },
             { "slug": "45", "label": "45" },
             { "slug": "46", "label": "46" }
+          ]
+        },
+        {
+          "id": "storage",
+          "label": "Dung lượng lưu trữ",
+          "categories": ["cat-electronics"],
+          "values": [
+            { "slug": "32gb", "label": "32GB" },
+            { "slug": "64gb", "label": "64GB" },
+            { "slug": "128gb", "label": "128GB" },
+            { "slug": "256gb", "label": "256GB" },
+            { "slug": "512gb", "label": "512GB" },
+            { "slug": "1tb", "label": "1TB" },
+            { "slug": "2tb", "label": "2TB" }
+          ]
+        },
+        {
+          "id": "volume",
+          "label": "Dung tích",
+          "categories": ["cat-home", "cat-beauty", "cat-food"],
+          "values": [
+            { "slug": "10ml", "label": "10ml" },
+            { "slug": "30ml", "label": "30ml" },
+            { "slug": "50ml", "label": "50ml" },
+            { "slug": "100ml", "label": "100ml" },
+            { "slug": "200ml", "label": "200ml" },
+            { "slug": "250ml", "label": "250ml" },
+            { "slug": "330ml", "label": "330ml" },
+            { "slug": "500ml", "label": "500ml" },
+            { "slug": "750ml", "label": "750ml" },
+            { "slug": "1l", "label": "1L" },
+            { "slug": "1-5l", "label": "1,5L" },
+            { "slug": "2l", "label": "2L" }
+          ]
+        },
+        {
+          "id": "capacity",
+          "label": "Công suất và dung tích máy",
+          "categories": ["cat-appliances"],
+          "values": [
+            { "slug": "1-8l", "label": "1,8L" },
+            { "slug": "3l", "label": "3L" },
+            { "slug": "5l", "label": "5L" },
+            { "slug": "10l", "label": "10L" },
+            { "slug": "20l", "label": "20L" },
+            { "slug": "150l", "label": "150L" },
+            { "slug": "300l", "label": "300L" },
+            { "slug": "7kg", "label": "7kg" },
+            { "slug": "9kg", "label": "9kg" },
+            { "slug": "12kg", "label": "12kg" }
+          ]
+        },
+        {
+          "id": "weight",
+          "label": "Khối lượng",
+          "categories": ["cat-food"],
+          "values": [
+            { "slug": "100g", "label": "100g" },
+            { "slug": "200g", "label": "200g" },
+            { "slug": "250g", "label": "250g" },
+            { "slug": "500g", "label": "500g" },
+            { "slug": "1kg", "label": "1kg" },
+            { "slug": "2kg", "label": "2kg" },
+            { "slug": "5kg", "label": "5kg" },
+            { "slug": "10kg", "label": "10kg" }
+          ]
+        },
+        {
+          "id": "dimensions",
+          "label": "Kích thước",
+          "categories": ["cat-home"],
+          "values": [
+            { "slug": "40x60cm", "label": "40x60 cm" },
+            { "slug": "50x70cm", "label": "50x70 cm" },
+            { "slug": "120x200cm", "label": "1m2 x 2m" },
+            { "slug": "160x200cm", "label": "1m6 x 2m" },
+            { "slug": "180x200cm", "label": "1m8 x 2m" },
+            { "slug": "200x220cm", "label": "2m x 2m2" }
+          ]
+        },
+        {
+          "id": "book-format",
+          "label": "Khổ sách",
+          "categories": ["cat-books"],
+          "values": [
+            { "slug": "a4", "label": "A4" },
+            { "slug": "a5", "label": "A5" },
+            { "slug": "a6", "label": "A6" },
+            { "slug": "b5", "label": "B5" }
           ]
         }
       ]

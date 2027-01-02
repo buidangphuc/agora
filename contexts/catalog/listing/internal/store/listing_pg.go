@@ -44,13 +44,15 @@ func NewPostgresListingRepository(pool *pgxpool.Pool) *PostgresListingRepository
 
 const listingColumns = `id, title, description, price, currency, status, seller_id, image_keys, category_id, stock,
 	moderation_reason_code, moderation_note, screen_flags, moderation_decided_at, submitted_at, created_at, updated_at, shop_id,
-	coalesce((SELECT province FROM shops_copy WHERE shops_copy.shop_id = listings.shop_id), '')`
+	coalesce((SELECT province FROM shops_copy WHERE shops_copy.shop_id = listings.shop_id), ''),
+	coalesce(brand_code, ''), brand_other, origin_country, coalesce(weight_grams, 0)`
 
 func scanListing(row pgx.Row, l *Listing) error {
 	var decided, submitted *time.Time
 	var flags []string
 	if err := row.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.Currency, &l.Status, &l.SellerID, &l.ImageKeys, &l.CategoryID, &l.Stock,
-		&l.ModerationReasonCode, &l.ModerationNote, &flags, &decided, &submitted, &l.CreatedAt, &l.UpdatedAt, &l.ShopID, &l.ShipFrom); err != nil {
+		&l.ModerationReasonCode, &l.ModerationNote, &flags, &decided, &submitted, &l.CreatedAt, &l.UpdatedAt, &l.ShopID, &l.ShipFrom,
+		&l.BrandCode, &l.BrandOther, &l.OriginCountry, &l.WeightGrams); err != nil {
 		return err
 	}
 	l.ScreenFlags = make([]ScreenFlag, 0, len(flags))

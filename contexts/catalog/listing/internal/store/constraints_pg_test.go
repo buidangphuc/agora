@@ -185,6 +185,10 @@ func TestBrandsAreSeeded(t *testing.T) {
 	if n < 61 || none != 1 {
 		t.Errorf("brands = %d with %d NO_BRAND, want at least 61 and one", n, none)
 	}
+	brands, err := store.NewPostgresBrandRepository(pool).List(ctx)
+	if err != nil || len(brands) != n {
+		t.Fatalf("list = %d brands, %v, want %d", len(brands), err, n)
+	}
 	var def string
 	if err := pool.QueryRow(ctx, `SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'listings_origin_check'`).Scan(&def); err != nil {
 		t.Fatal(err)
