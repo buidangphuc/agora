@@ -111,6 +111,11 @@ type escFixture struct {
 
 func newEscFixture(t *testing.T) *escFixture {
 	t.Helper()
+	return newEscFixtureWith(t, uploadedPictures(t, "buyer-1", store.UploadPurposeEvidence, pictureKey))
+}
+
+func newEscFixtureWith(t *testing.T, pictures *engagement.Pictures) *escFixture {
+	t.Helper()
 	repo := &factRepo{FakeDisputeRepository: storetest.NewFakeDisputeRepository()}
 	audit := &auditSpy{}
 	orders := &countingOrders{orders: fakeOrders{
@@ -123,8 +128,9 @@ func newEscFixture(t *testing.T) *escFixture {
 		"r-other": {orderID: "o-2", canEscalate: true},
 	}}
 	h := newHandler(t, deps{
-		disputes: engagement.NewDisputeService(repo, holds, auditx.NewGate(audit, nil), nil),
+		disputes: engagement.NewDisputeService(repo, holds, auditx.NewGate(audit, nil), nil).WithPictures(pictures),
 		orders:   orders,
+		options:  []rpc.Option{rpc.WithPictures(pictures)},
 	})
 	return &escFixture{h: h, repo: repo, audit: audit, orders: orders, holds: holds}
 }

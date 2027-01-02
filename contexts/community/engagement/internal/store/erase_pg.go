@@ -36,6 +36,7 @@ func (r *PostgresRepository) Erase(ctx context.Context, userID string) (int64, e
 			{"delete helpful votes", `DELETE FROM review_helpful_votes WHERE user_id = $1`},
 			{"delete favorites", `DELETE FROM favorites WHERE user_id = $1`},
 			{"delete follows", `DELETE FROM follows WHERE user_id = $1 OR seller_id = $1`},
+			{"detach picture uploads", `UPDATE picture_uploads SET user_id = '' WHERE user_id = $1`},
 			{"delete reports", `DELETE FROM reports WHERE reporter_id = $1`},
 			{"delete collections", `DELETE FROM collections WHERE user_id = $1`},
 			{"delete history", `DELETE FROM view_history WHERE user_id = $1`},

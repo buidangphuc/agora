@@ -17,5 +17,6 @@ def test_minio_init_never_changes_the_objects_of_a_bucket():
         "mc mb --ignore-existing local/mlflow-artifacts"
     ]
     allowed = ("mc alias set local ", "mc mb --ignore-existing local/", "mc anonymous set download local/listing-images", "printf '%s' ",
-               "mc anonymous set-json /tmp/read-shop-images.json local/shop-images", "exit 0")
+               "mc anonymous set-json /tmp/read-shop-images.json local/shop-images",
+               "mc anonymous set-json /tmp/read-review-pictures.json local/review-pictures", "exit 0")
     assert [line for line in statements if not line.startswith(allowed)] == []

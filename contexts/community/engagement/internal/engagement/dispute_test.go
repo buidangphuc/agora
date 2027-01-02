@@ -24,7 +24,8 @@ import (
 func TestDisputeService(t *testing.T) {
 	ctx := context.Background()
 	repo := storetest.NewFakeDisputeRepository()
-	svc := engagement.NewDisputeService(repo, heldBy("seller-101"), auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), nil)
+	svc := engagement.NewDisputeService(repo, heldBy("seller-101"), auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), nil).
+		WithPictures(uploaded(t, "buyer-101", store.UploadPurposeEvidence, "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"))
 
 	t.Run("CreateDispute Validations", func(t *testing.T) {
 		for _, c := range []struct {
@@ -623,7 +624,8 @@ func (unstoredRepo) CreateDispute(context.Context, store.Dispute) (store.Dispute
 func TestAHoldWithoutADisputeIsLoggedWithoutThePerson(t *testing.T) {
 	var out bytes.Buffer
 	svc := engagement.NewDisputeService(unstoredRepo{storetest.NewFakeDisputeRepository()}, heldBy("seller-9"),
-		auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), slog.New(slog.NewTextHandler(&out, nil)))
+		auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), slog.New(slog.NewTextHandler(&out, nil))).
+		WithPictures(uploaded(t, "buyer-9", store.UploadPurposeEvidence, "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"))
 	_, err := svc.CreateDispute(context.Background(), engagement.DisputeInput{
 		ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER,
 		OrderID:    "o-1", ReturnID: "r-1", BuyerID: "buyer-9", Reason: "typed-reason",

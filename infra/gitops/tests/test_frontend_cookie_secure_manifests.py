@@ -81,6 +81,7 @@ class PublicHosts(unittest.TestCase):
                 self.assertEqual(gateway["TRUSTED_PROXIES"].split(","), list(APPS))
                 self.assertEqual(rendered_in("notification", env)["BUYER_APP_URL"], url["buyer"])
                 self.assertEqual(rendered_in("verification", env)["STORAGE_PUBLIC_ENDPOINT"], f"https://storage.{env}.localtest.me")
+                self.assertEqual(rendered_in("engagement", env)["STORAGE_PUBLIC_ENDPOINT"], f"https://storage.{env}.localtest.me")
                 listing = rendered_in("listing", env)
                 self.assertEqual((listing["STORAGE_ENDPOINT"], listing["STORAGE_USE_SSL"], listing["STORAGE_PUBLIC_BASE_URL"]),
                                  (f"storage.{env}.localtest.me", "true", media))

@@ -19,5 +19,6 @@ func TestTheFieldLimitsOfTheFileAreTheLimitsOfTheService(t *testing.T) {
 		"report_note":        {Max: engagement.MaxReportNoteRunes, Unit: "characters"},
 		"collection_name":    {Max: engagement.MaxCollectionNameRunes, Unit: "characters"},
 		"pictures":           {Max: engagement.MaxPictures, Unit: "items"},
+		"picture_size":       {Max: engagement.MaxPictureBytes, Unit: "bytes"},
 	})
 }

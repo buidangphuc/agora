@@ -58,10 +58,16 @@ type DisputeHolds interface {
 const disputeWriteTimeout = 2 * time.Second
 
 type DisputeService struct {
-	repo   store.DisputeRepository
-	holds  DisputeHolds
-	gate   *auditx.Gate
-	logger *slog.Logger
+	pictures *Pictures
+	repo     store.DisputeRepository
+	holds    DisputeHolds
+	gate     *auditx.Gate
+	logger   *slog.Logger
+}
+
+func (s *DisputeService) WithPictures(p *Pictures) *DisputeService {
+	s.pictures = p
+	return s
 }
 
 func NewDisputeService(repo store.DisputeRepository, holds DisputeHolds, gate *auditx.Gate, logger *slog.Logger) *DisputeService {
@@ -85,6 +91,10 @@ func (s *DisputeService) CreateDispute(ctx context.Context, in DisputeInput) (st
 	}
 	if open {
 		return store.Dispute{}, store.ErrOpenDisputeExists
+	}
+
+	if err := s.pictures.Check(ctx, in.BuyerID, store.UploadPurposeEvidence, in.EvidenceURLs); err != nil {
+		return store.Dispute{}, err
 	}
 
 	id := uuid.NewString()

@@ -488,6 +488,8 @@ var publicMetadataKeys = map[string][]string{
 	"engagement/DISPUTE_NOTE_TOO_LONG":                      {"limit"},
 	"engagement/EVIDENCE_TOO_MANY":                          {"limit"},
 	"engagement/MODERATION_NOTE_TOO_LONG":                   {"limit"},
+	"engagement/PICTURE_SIZE":                               {"max_bytes"},
+	"engagement/PICTURE_UPLOAD_LIMIT":                       {"limit"},
 	"engagement/QUESTION_TOO_LONG":                          {"limit"},
 	"engagement/REPLY_TOO_LONG":                             {"limit"},
 	"engagement/REPORT_CAP_REACHED":                         {"limit"},

@@ -21,6 +21,8 @@ notification:
   mock mail sender: [MOCK_DATA]
 verification:
   each environment names its own host in its folder: [STORAGE_PUBLIC_ENDPOINT]
+engagement:
+  each environment names its own host in its folder: [STORAGE_PUBLIC_ENDPOINT]
 shop:
   each environment names its own host in its folder: [STORAGE_PUBLIC_ENDPOINT]
 analytics:

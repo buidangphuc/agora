@@ -6,6 +6,7 @@ export const FIELD_LIMITS = {
   "engagement.dispute_reason": { max: 1000, unit: "characters" },
   "engagement.dispute_resolution": { max: 1000, unit: "characters" },
   "engagement.moderation_note": { max: 500, unit: "characters" },
+  "engagement.picture_size": { max: 5242880, unit: "bytes" },
   "engagement.pictures": { max: 5, unit: "items" },
   "engagement.question": { max: 1000, unit: "characters" },
   "engagement.report_note": { max: 500, unit: "characters" },

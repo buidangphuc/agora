@@ -134,7 +134,7 @@ Every host is https only. `cluster-up` calls `ingress-cert.sh`, which makes a ce
 |---|---|
 | `<env>.localtest.me`, `seller.<env>.localtest.me`, `admin.<env>.localtest.me`, `shipping.<env>.localtest.me` | the four apps |
 | `api.<env>.localtest.me` | the gateway |
-| `storage.<env>.localtest.me` | MinIO: images of listings and shop banners, and signed addresses for uploads (up to 12 MB). KYC documents are private and encrypted |
+| `storage.<env>.localtest.me` | MinIO: images of listings, shop banners and review pictures, and signed addresses for uploads (up to 12 MB). KYC documents and dispute evidence are private and encrypted |
 
 `cluster-up` also gives ingress-nginx the settings of `infra/gitops/platform/ingress-nginx/configmap.yaml`: the log format that hides hand-off codes, and the permission for the snippets that `buyer` and `seller` need.
 
@@ -226,7 +226,7 @@ In `http://localhost:3030/ci/agora/actions` as user `ci`: `ci` with a context to
 - To add a service: skill `new-go-service`, steps 8 and 9. In short: a file in `infra/gitops/services/` and in `envs/<env>/services/` of every environment, and for a new context its `ci.yaml` and an entry in the forms `ci`, `deploy` and `rollback`; with a database, it sets `secrets.enabled: true`. The next deploy creates its Secrets. A store: its manifest in `stores.yaml` of every environment.
 - The gateway gets ready only when `identity` runs, because it fetches the public keys there.
 - `env-secrets.sh <env>` generates every key that `secrets.keys` of a service and `secrets.extraKeys` of the environment name, and every database password. `cluster-up` and each deploy run it. A new cluster gets new values, so old sessions become invalid. It never changes a value that exists; it adds a key that is missing. A key that it cannot generate stops it with the name: add a line for it to the script, or add the key to the Secret by hand. A running pod reads an added key only after a restart.
-- With MinIO among the stores it generates `minio-credentials`: the login, and the key that encrypts the KYC documents. `listing`, `shop` and `verification` get the same login. Without that key the stored KYC documents cannot be read, so keep the Secret as long as the claim `minio-data`.
+- With MinIO among the stores it generates `minio-credentials`: the login, and the key that encrypts the KYC documents. `engagement`, `listing`, `shop` and `verification` get the same login. Without that key the stored KYC documents and dispute evidence cannot be read, so keep the Secret as long as the claim `minio-data`.
 - `postgres-passwords` and the `DATABASE_URL` of the services belong together: never delete only one of them. The simplest way to new passwords is a new cluster (`cluster-delete`, then `cluster-up`), which loses all data.
 - A cluster from before 2026-12-25 has Secrets named `<service>-dev`, or fixed database passwords and the login `<service>_svc`. Delete it with `cluster-delete` and create it again.
 

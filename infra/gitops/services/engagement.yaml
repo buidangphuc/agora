@@ -17,6 +17,7 @@ env:
   UPSTREAM_IDENTITY_ADDR: "identity:50053"
   # audit sink: audited admin mutations fail closed (Unavailable) when unset.
   UPSTREAM_AUDIT_ADDR: "audit:50066"
+  STORAGE_ENDPOINT: "minio:9000"
 probes:
   livenessService: liveness
 migrate:
@@ -24,6 +25,6 @@ migrate:
   image: agora-community-migrations
 secrets:
   enabled: true
-  keys: [DATABASE_URL, LOG_KEY_FP_SECRET]
+  keys: [DATABASE_URL, LOG_KEY_FP_SECRET, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY]
 networkPolicy:
   allowFrom: [gateway]

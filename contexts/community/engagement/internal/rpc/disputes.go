@@ -35,8 +35,12 @@ func (h *Handler) CreateDispute(
 		return nil, h.fail(ctx, err)
 	}
 
+	wire := toWireDispute(disp)
+	if err := h.withEvidenceLinks(ctx, wire); err != nil {
+		return nil, err
+	}
 	return &engagementv1.CreateDisputeResponse{
-		Dispute: toWireDispute(disp),
+		Dispute: wire,
 	}, nil
 }
 
@@ -68,6 +72,9 @@ func (h *Handler) GetDispute(
 	wire := toWireDispute(disp)
 	if caller.ID != disp.ClaimantID && !staff {
 		asSeller(wire)
+	}
+	if err := h.withEvidenceLinks(ctx, wire); err != nil {
+		return nil, err
 	}
 	return &engagementv1.GetDisputeResponse{
 		Dispute: wire,
@@ -136,6 +143,9 @@ func (h *Handler) ListOrderDisputes(
 		if !buyer && !staff {
 			asSeller(wire)
 		}
+		if err := h.withEvidenceLinks(ctx, wire); err != nil {
+			return nil, err
+		}
 		out = append(out, wire)
 	}
 	return &engagementv1.ListOrderDisputesResponse{Disputes: out}, nil
@@ -153,7 +163,11 @@ func (h *Handler) ListDisputes(
 	}
 	out := make([]*engagementv1.Dispute, 0, len(ds))
 	for _, d := range ds {
-		out = append(out, toWireDispute(d))
+		wire := toWireDispute(d)
+		if err := h.withEvidenceLinks(ctx, wire); err != nil {
+			return nil, err
+		}
+		out = append(out, wire)
 	}
 	return &engagementv1.ListDisputesResponse{Disputes: out, Page: &commonv1.PageResponse{NextCursor: next}}, nil
 }

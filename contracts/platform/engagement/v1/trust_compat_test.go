@@ -182,7 +182,7 @@ func TestTrustContract_DisputeFieldsHaveFixedNumbers(t *testing.T) {
 		"reason": "5 string", "evidence_urls": "6 repeated string", "status": "7 " + dspStatus,
 		"resolution": "8 string", "created_at": "9 " + engTS, "updated_at": "10 " + engTS,
 		"return_id": "11 string", "ruling": "12 " + dspRuling, "awarded_value": "13 int64", "award_limit": "14 int64",
-		"award_fixed": "15 bool", "version": "16 int32", "reason_code": "17 enum:platform.engagement.v1.DisputeReason",
+		"award_fixed": "15 bool", "version": "16 int32", "reason_code": "17 enum:platform.engagement.v1.DisputeReason", "evidence_links": "18 repeated string",
 	})
 	tcShape(t, fd, "CreateDisputeRequest", map[string]string{
 		"order_id": "1 string", "reason": "3 string",

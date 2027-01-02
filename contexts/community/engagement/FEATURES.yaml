@@ -468,6 +468,157 @@ features:
         - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestADisputeNeedsACodeAndOtherNeedsWords"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer-picture-uploads.a-buyer-gets-an-upload-address
+    title: "Picture uploads: A buyer gets an upload address"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A buyer gets an upload address (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A buyer gets an upload address"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAPictureUploadIsSignedIntoTheBucketOfItsPurpose"
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestSignedAndPublicAddressesNameTheBucketAndThePublicHost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.an-address-writes-once
+    title: "Picture uploads: An address writes once"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: An address writes once (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: An address writes once"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestSignedAndPublicAddressesNameTheBucketAndThePublicHost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.type-size-and-number-are-limited
+    title: "Picture uploads: Type, size and number are limited"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: Type, size and number are limited (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Type, size and number are limited"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/pictures_test.go::TestCreatePictureUploadAnswersAnAddressOrSaysWhy"
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAPictureUploadIsRefusedForTypeSizePurposeAndCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-key-needs-its-owner-purpose-and-object
+    title: "Picture uploads: A key needs its owner, purpose and object"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A key needs its owner, purpose and object (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A key needs its owner, purpose and object"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAKeyIsAcceptedOnlyFromItsOwnerForItsPurposeOnceTheObjectIsThere"
+        - "contexts/community/engagement/internal/rpc/pictures_test.go::TestADisputeTakesOnlyTheCallersEvidenceAndHoldsNoMoneyOtherwise"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-late-key-is-refused
+    title: "Picture uploads: A late key is refused"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A late key is refused (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A late key is refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAKeyThatNoFormAttachedInTimeIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.the-sweep-removes-abandoned-uploads
+    title: "Picture uploads: The sweep removes abandoned uploads"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: The sweep removes abandoned uploads (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: The sweep removes abandoned uploads"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestTheSweepRemovesExpiredUploadsAndKeepsAttachedPictures"
+      integration:
+        - "contexts/community/engagement/internal/store/uploads_pg_test.go::TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-review-shows-its-pictures
+    title: "Picture uploads: A review shows its pictures"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A review shows its pictures (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A review shows its pictures"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/pictures_test.go::TestAReviewCarriesThePublicAddressOfItsPictures"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.evidence-links-are-for-the-claimant-and-staff
+    title: "Picture uploads: Evidence links are for the claimant and staff"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: Evidence links are for the claimant and staff (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Evidence links are for the claimant and staff"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/pictures_test.go::TestEvidenceLinksGoToTheClaimantAndStaffAndNeverToTheSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.erasure-deletes-the-objects
+    title: "Picture uploads: Erasure deletes the objects"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: Erasure deletes the objects (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Erasure deletes the objects"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestErasingAnAccountDeletesItsObjectsBeforeItsKeys"
+      integration:
+        - "contexts/community/engagement/internal/store/uploads_pg_test.go::TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: community-codes-and-limits.other-without-a-note-is-refused
     title: "Community codes: OTHER without a note is refused"
     persona: buyer
