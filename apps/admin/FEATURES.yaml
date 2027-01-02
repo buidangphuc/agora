@@ -840,6 +840,132 @@ features:
       unit:
         - "apps/admin/src/features/decisions.test.tsx::asks before it sends the refund again"
     notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-ban-names-account
+    title: "Admin decisions: A ban names the account and keeps the form"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A ban names the account and keeps the form (change admin-decisions)."
+    entry_route: /admin/users
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff submits a ban and the call is refused"
+      - "Then nothing was sent before the confirmation that names the account, and the typed note stays"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::names the user and the new status before a ban is sent, and keeps the form on a refusal"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-shop-code
+    title: "Admin decisions: A shop is suspended with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A shop is suspended with a code (change admin-decisions)."
+    entry_route: /admin/shops
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff suspends a shop with 'Khác'"
+      - "Then the confirmation waits for the note, and the code and the note are sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::suspends a shop only with a reason code, and a note for Khác"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-review-code
+    title: "Admin decisions: A review is hidden with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A review is hidden with a code (change admin-decisions)."
+    entry_route: /admin/reviews
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff hides a review"
+      - "Then the confirmation waits for a code, which is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::hides a review with a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-answer-code
+    title: "Admin decisions: An AI answer is rejected with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: An AI answer is rejected with a code (change admin-decisions)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff rejects an AI answer"
+      - "Then the confirmation waits for a code, which is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::rejects an AI answer with a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-flag-handover
+    title: "Admin decisions: A flag and a hand-over are confirmed"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A flag and a hand-over are confirmed (change admin-decisions)."
+    entry_route: /admin/cod-flags
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff closes a cash flag without a note, or hands an order over"
+      - "Then the flag cannot be confirmed, and the order is handed over only after the confirmation"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::asks before a COD flag is closed and before an order is handed over"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-listing-facts
+    title: "Admin decisions: A listing is read before it is approved"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A listing is read before it is approved (change admin-decisions)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the queue holds a listing with a picture and a description"
+      - "Then both are shown with a link to its staff page, and approval asks first"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows pictures, description and a link on a listing to moderate, and asks before approving"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-kyc-opened
+    title: "Admin decisions: Identity documents are opened before approval"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: Identity documents are opened before approval (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a submission has two documents"
+      - "Then each is shown on the page and approval is usable only after both"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows identity documents on the page and approves only after all were opened"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.decisions-reject-needs-reason
     title: "Admin decisions: A return is rejected only with a reason"
     persona: admin
@@ -4478,7 +4604,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/ReviewsView.test.tsx::sends 500 characters and refuses 501"
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::cuts the note at 500 characters"
         - "apps/admin/src/features/admin/reviewActions.test.ts::refuses a reason outside 1 to 500 characters without a gateway call"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -7376,7 +7502,7 @@ features:
       - "Moderation UI: Reject without a reason is refused"
     tags: [admin, eval, unit]
     status: not-testable
-    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject without a reason`"
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject with the code %j`"
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-the-reason-is-capped-at-2000-code-points
     title: "Moderation UI: The reason is capped at 2000 code points"
@@ -7388,7 +7514,7 @@ features:
       - "Moderation UI: The reason is capped at 2000 code points"
     tags: [admin, eval, unit]
     status: not-testable
-    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `caps the reason at 2000 code points`"
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `caps the note at 500 code points`"
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-a-failing-review-list-does-not-break-the-listing-queue
     title: "Moderation UI: A failing review list does not break the listing queue"

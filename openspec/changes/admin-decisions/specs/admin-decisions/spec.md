@@ -56,3 +56,46 @@ Closing a cash claim or a dispute hold, a goodwill refund and a refund paid by h
 - **WHEN** a server action gets no code or a code outside the list
 - **THEN** no call is made
 - **VERIFIED BY**: `apps/admin/src/features/finance/goodwillActions.test.ts` `checks the values before a call`; `apps/admin/src/features/orders/actions.test.ts` `sends no close without a note or with a long one`; `apps/admin/src/features/undos/actions.test.ts` `sends no empty id and no bad note`
+
+### Requirement: A blocking decision asks first
+
+Banning or suspending an account, suspending a shop, hiding or showing a review, rejecting an AI answer, deciding a listing or an identity submission, closing a cash flag and handing an order over SHALL run only from the shared confirm dialog.
+
+#### Scenario: Admin decisions: A ban names the account and keeps the form
+- **WHEN** a member of staff submits a ban and the call is refused
+- **THEN** nothing was sent before the confirmation that names the account, and the typed note stays
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `names the user and the new status before a ban is sent, and keeps the form on a refusal`
+
+#### Scenario: Admin decisions: A shop is suspended with a code
+- **WHEN** a member of staff suspends a shop with "Khác"
+- **THEN** the confirmation waits for the note, and the code and the note are sent
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `suspends a shop only with a reason code, and a note for Khác`
+
+#### Scenario: Admin decisions: A review is hidden with a code
+- **WHEN** a member of staff hides a review
+- **THEN** the confirmation waits for a code, which is sent
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `hides a review with a reason code`
+
+#### Scenario: Admin decisions: An AI answer is rejected with a code
+- **WHEN** a member of staff rejects an AI answer
+- **THEN** the confirmation waits for a code, which is sent
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `rejects an AI answer with a reason code`
+
+#### Scenario: Admin decisions: A flag and a hand-over are confirmed
+- **WHEN** a member of staff closes a cash flag without a note, or hands an order over
+- **THEN** the flag cannot be confirmed, and the order is handed over only after the confirmation
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `asks before a COD flag is closed and before an order is handed over`
+
+### Requirement: Staff see the facts of a case on the page
+
+The admin app SHALL show the pictures and the description of a listing to moderate with a link to its staff page, identity documents on the page, and the signed pictures of dispute evidence.
+
+#### Scenario: Admin decisions: A listing is read before it is approved
+- **WHEN** the queue holds a listing with a picture and a description
+- **THEN** both are shown with a link to `/admin/listings/[id]`, and approval asks first
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `shows pictures, description and a link on a listing to moderate, and asks before approving`
+
+#### Scenario: Admin decisions: Identity documents are opened before approval
+- **WHEN** a submission has two documents, one a picture and one not
+- **THEN** each is shown on the page and "Duyệt" is usable only after both
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `shows identity documents on the page and approves only after all were opened`

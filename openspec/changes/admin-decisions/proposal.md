@@ -23,10 +23,14 @@ initiative: ui-system (round R3, ADMIN-DECISIONS)
 ### Modified Capabilities
 
 - `dispute-cases-ui`: a ruling and a refusal are confirmed in a modal dialog.
+- `admin-moderation-ui`: approval asks first, reason codes on review and AI answer decisions.
+- `admin-kyc-queue-ui`: documents on the page, approval after all were opened.
+- `admin-user-enforcement-ui`: a status change asks first.
+- `shop-status-screens`: a suspension takes a reason code.
 
 ## Impact
 
-`apps/admin`. No service, no contract.
+`apps/admin`, plus a `frames` option of `packages/web/config` and the build setting `NEXT_PUBLIC_MEDIA_BASE_URL` of the admin app in its `Dockerfile`, the local tooling and the environments. No service, no contract.
 
 ## Non-goals
 
@@ -53,6 +57,7 @@ No new data. Reason codes and notes are stored by the services as before.
 | Money decisions | Elevation of privilege | The permission check of each action is unchanged and runs first |
 | Decisions | Repudiation | The services keep the actor, the code and the audit record as before |
 | Quote shown | Information disclosure | The quote is the one staff with the permission of the decision could already read |
+| Identity documents and evidence | Information disclosure: a signed link kept or framed | Links of 5 minutes, only after the audited call, not logged; `frame-src` and `img-src` allow the object store origin only |
 | Notes | Information disclosure: personal data typed into a note | Length limits as before; no note is logged by the app |
 
 ## Rollout and rollback
