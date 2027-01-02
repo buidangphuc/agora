@@ -533,8 +533,8 @@ message ConfirmReceiptResponse {
   Order order = 1;
 }
 
-// Why an order was cancelled. FE strings (changed_mind, wrong_item, damaged,
-// delivery_delay) map to the matching values. Values above 5 are never accepted from buyers.
+// Why an order was cancelled. FE strings (changed_mind, wrong_address, wrong_item, damaged,
+// delivery_delay) map to the matching values. Values 6 to 12 are never accepted from buyers.
 enum CancelReason {
   CANCEL_REASON_UNSPECIFIED = 0;
   CANCEL_REASON_CHANGED_MIND = 1;

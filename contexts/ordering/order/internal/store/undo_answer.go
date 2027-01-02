@@ -99,7 +99,7 @@ func (u answeredUndo) awaitsRuling(a UndoAnswer) bool {
 		return false
 	}
 	switch u.MoneyState {
-	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED:
+	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
 		return u.RuledAt.After(u.DecidedAt)
 	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED:
 		return true

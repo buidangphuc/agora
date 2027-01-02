@@ -26,7 +26,7 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code`
 
 #### Scenario: Order lifecycle: an unknown cancel reason is refused before any call
-- **WHEN** `cancelOrderAction` receives "payment_expired", "admin_force_fail" or any value outside the four options
+- **WHEN** `cancelOrderAction` receives "payment_expired", "admin_force_fail" or any value outside the five options
 - **THEN** it returns `{ ok: false, error: "Lý do hủy không hợp lệ." }` and `cancelOrder` is never called
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `unknown cancel reason is refused`
 
