@@ -14,6 +14,11 @@
 - **THEN** there is no debt before the ruling and one of the cash of the undo after it
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cash_debt_test.go` `TestARulingOnOwedCashOpensTheDebt`
 
+#### Scenario: Cash debt: A report of ruled cash opens it
+- **WHEN** the question of an owed cash return says SELLER_SAYS_PAID with `cash_ruled` and is read twice, that of another one says SELLER_SAYS_PAID without it, and the first cash then ends and its question comes again
+- **THEN** only the first has a debt, of the cash of the undo, and it stays closed after the end
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cash_debt_test.go` `TestAReportOfRuledCashOpensTheDebt`
+
 #### Scenario: Cash debt: Nothing else opens it
 - **WHEN** cash is owed without a ruling, is reported as paid, or is in dispute, when a ruling gives money through the provider, and when a ruling on cash gives only xu
 - **THEN** no debt exists
@@ -48,3 +53,27 @@
 - **WHEN** a debt with amount 0, without a seller, for an unknown undo, or a second one for the same undo is inserted
 - **THEN** the database refuses each
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestACashDebtRefusesRowsThatCannotBe`
+
+### Requirement: The end of the cash closes the debt for good
+
+CASH_DONE and CASH_CLOSED SHALL close the debt, whichever message brings them, also when they are read again. A closed debt SHALL stay as a row and SHALL never open again, and a debt SHALL NOT open for an undo whose cash has ended. A question of `order` SHALL be read by its money state and never by the stage of the decision that it repeats. So messages that are lost, repeated or out of order SHALL leave the debt as the last question says.
+
+#### Scenario: Cash debt: The buyer confirms or staff close the cash
+- **WHEN** the cash of an open debt becomes CASH_DONE, and that of another one CASH_CLOSED
+- **THEN** both debts are closed and hold nothing
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cash_debt_test.go` `TestTheEndOfTheCashClosesTheDebt`
+
+#### Scenario: Cash debt: A late ruling does not open it again
+- **WHEN** after CASH_DONE the `UndoDecided` of the ruling, its `UndoProgressed` and a question with the stage SELLER_OWES_RULED in its body and the money state CASH_DONE are read again
+- **THEN** no debt is open
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cash_debt_test.go` `TestALateRulingDoesNotOpenAClosedDebt`
+
+#### Scenario: Cash debt: A question heals a lost message
+- **WHEN** the `UndoProgressed` of a ruling is lost and a question with SELLER_OWES_RULED follows, and for another undo that of CASH_CLOSED is lost and a question with CASH_CLOSED follows
+- **THEN** the first debt is open and the second is closed
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cash_debt_test.go` `TestAQuestionHealsALostStateOfTheCash`
+
+#### Scenario: Cash debt: No order of messages leaves a wrong debt
+- **WHEN** the messages of any life of a cash, also of a ruled cash that the seller then reports, are read in any order, some twice and some never, and the last question, which may be an old SELLER_OWES_RULED, comes at the end
+- **THEN** a debt of the cash is open exactly when that question says SELLER_OWES_RULED, or SELLER_SAYS_PAID with `cash_ruled`, and no end was read once `payment` knew the undo
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cash_debt_test.go` `TestNoOrderOfMessagesLeavesAWrongDebt`

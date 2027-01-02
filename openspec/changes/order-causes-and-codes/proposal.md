@@ -38,11 +38,11 @@ None.
 - `cash-refund-claims`: a report after a ruling, the close reason.
 - `goodwill-refunds`: the reason code.
 - `seller-cod-flags`: a report after a ruling.
-- `cash-debts`, `money-reconciliation`: ruled cash that is reported stays a debt (the code of `payment` is task 2.10).
+- `cash-debts`, `money-reconciliation`: ruled cash that is reported stays a debt (`payment` opens the debt from the question and compares it every night).
 
 ## Impact
 
-`contracts/platform/order/v1/order.proto` (added fields and enums only), `contexts/ordering/order`, a migration of
+`contracts/platform/order/v1/order.proto` (added fields and enums only), `contexts/ordering/order`, `contexts/payment/payment`, a migration of
 `order_db`, `contracts/testdata/refusal-reasons.json`. The apps get words for the new reasons in the change
 `refusal-words`; until then their tests of the reason table fail for the new rows.
 

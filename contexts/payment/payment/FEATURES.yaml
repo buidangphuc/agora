@@ -3975,6 +3975,23 @@ features:
         - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestARulingOnOwedCashOpensTheDebt"
     notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: payment.cash-debt-a-report-of-ruled-cash-opens-it
+    title: "Cash debt: A report of ruled cash opens it"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A report of ruled cash opens it (change order-causes-and-codes)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the question of an owed cash return says SELLER_SAYS_PAID with `cash_ruled`"
+      - "Then the seller has one open debt of the cash of the undo, and none without `cash_ruled`"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestAReportOfRuledCashOpensTheDebt"
+    notes: "Change order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: payment.cash-debt-nothing-else-opens-it
     title: "Cash debt: Nothing else opens it"
     persona: seller
@@ -4350,6 +4367,23 @@ features:
       integration:
         - "contexts/payment/payment/internal/reconcile/cash_debt_test.go::TestAWrongCashDebtIsFound"
     notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.money-reconciliation-reported-ruled-cash-keeps-its-debt
+    title: "Money reconciliation: Reported ruled cash keeps its debt"
+    persona: seller
+    priority: P1
+    summary: "Money reconciliation: Reported ruled cash keeps its debt (change order-causes-and-codes)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When `order` says SELLER_SAYS_PAID with `cash_ruled` for a cash without a debt"
+      - "Then `cash_debt` names it, and finds nothing once its debt is open"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/reconcile/cash_debt_test.go::TestReportedRuledCashKeepsItsDebt"
+    notes: "Change order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: payment.money-reconciliation-an-open-debt-is-compared-whatever-its-age
     title: "Money reconciliation: An open debt is compared whatever its age"
