@@ -8,7 +8,7 @@ links and sign-out SHALL be in the menu, which closes when a link is chosen.
 #### Scenario: A phone shows menu, search and cart
 
 - **WHEN** a page of the shop is drawn below `md`
-- **THEN** the utility row and the logo are hidden and the menu button, the search and the cart share one row
+- **THEN** the utility row and the logo are not shown and the menu button, the search and the cart share one row, without the utility row or the logo
 - **VERIFIED BY**: `apps/buyer/src/components/shell/ConsumerShell.test.tsx` `is one row below md: menu, search and cart, with the utility row and the logo hidden`
 
 #### Scenario: The menu holds the rest
@@ -22,10 +22,10 @@ links and sign-out SHALL be in the menu, which closes when a link is chosen.
 The header and footer SHALL hold no control that does nothing and no link that leads elsewhere than its label says, and
 their controls SHALL be at least 44 px high.
 
-#### Scenario: No dead or misleading entry
+#### Scenario: No dead or misleading entry is left
 
 - **WHEN** the shell is drawn
-- **THEN** it has no help, language or social placeholder and no help entry that leads to the search or the chat
+- **THEN** it does not show a help, language or social placeholder, and not a help entry that leads to the search or the chat
 - **VERIFIED BY**: `apps/buyer/src/components/shell/ConsumerShell.test.tsx` `has no control that does nothing and no link that leads elsewhere than its label`
 
 #### Scenario: Controls of the shell are 44 px
@@ -41,5 +41,5 @@ Below `lg` the continue and place-order actions SHALL be in the bottom bar only.
 #### Scenario: The page holds no second button
 
 - **WHEN** a buyer is on a checkout step below `lg`
-- **THEN** the in-page "Tiếp tục" and "Đặt hàng" are hidden and the bar holds the action
+- **THEN** the in-page "Tiếp tục" and "Đặt hàng" are not shown and the bar holds the action
 - **VERIFIED BY**: `apps/buyer/src/features/order/CheckoutSteps.test.tsx` `hides the in-page continue below lg, where the bottom bar holds it`; `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `hides the in-page button below lg, where the bottom bar holds it`

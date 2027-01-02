@@ -34,5 +34,5 @@ Below `lg` the bar of the cart SHALL show above its buy button each notice that 
 
 #### Scenario: The chat bubble stands above the bottom bar
 - **WHEN** a page below `lg` has the bar
-- **THEN** the bubble stands above it
+- **THEN** the bubble stands above it and does not cover it
 - **VERIFIED BY**: `apps/buyer/src/components/ui/FloatingChatBubble.test.tsx` `sits above whatever bottom bar the page has, by its measured height`; `e2e/tests/e2e/features/frontend/buyer_stop_harm.feature` `A phone cart with nothing chosen says why and keeps the chat above its bar`

@@ -86,10 +86,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: nav.shell-links
-    title: "No dead or misleading entry"
+    title: "No dead or misleading entry is left"
     persona: buyer
     priority: P2
-    summary: "No dead or misleading entry (change buyer-phone-shell)."
+    summary: "No dead or misleading entry is left (change buyer-phone-shell)."
     entry_route: /
     services: [buyer]
     preconditions:
