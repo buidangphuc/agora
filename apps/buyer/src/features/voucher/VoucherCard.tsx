@@ -10,6 +10,7 @@ import { Progress } from "@fe-platform/ui/adapters/Progress";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 import { SaveVoucherButton } from "./SaveVoucherButton";
+import { isShopVoucher } from "./domain/offers";
 
 function title(v: ViewVoucher): string {
   if (v.discountType === DiscountType.PERCENT) {
@@ -89,9 +90,11 @@ export function VoucherCard({
                 ) : (
                   <SaveVoucherButton voucherId={v.id} saved={v.saved} />
                 ))}
-              <Link href="/search" variant="primary" size="sm">
-                Dùng ngay
-              </Link>
+              {isShopVoucher(v) && (
+                <Link href={`/shop/${v.sellerId}`} variant="primary" size="sm">
+                  Xem shop
+                </Link>
+              )}
             </span>
           </div>
         </div>

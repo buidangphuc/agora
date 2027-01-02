@@ -68,7 +68,7 @@ export default async function CartPage(props: {
   const applied = preview?.valid ? code : undefined;
   const discount = preview?.valid ? preview.discountAmount : 0;
   return (
-    <section className="space-y-6 py-4 pb-24 sm:py-6 lg:pb-8">
+    <section className="space-y-6 py-4 sm:py-6 lg:pb-8">
       <div className="hidden lg:block">
         <Breadcrumb
           items={[{ label: "Trang chủ", href: "/" }, { label: "Giỏ hàng" }]}

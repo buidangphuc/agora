@@ -47,8 +47,141 @@ features:
     status: automated
     covered_by: "frontend/shell.feature::Home landing renders the catalog"
 
+  - id: nav.phone-header
+    title: "A phone shows menu, search and cart"
+    persona: buyer
+    priority: P2
+    summary: "A phone shows menu, search and cart (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::is one row below lg: the utility row gives way to the menu, and the logo shows from md"
+        - "apps/buyer/src/features/search/SearchBar.test.tsx::leaves the room of a phone to the query: an icon button and no lead icon"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: nav.phone-menu
+    title: "The menu holds the rest"
+    persona: buyer
+    priority: P2
+    summary: "The menu holds the rest (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::holds the rest of the header for a signed-in buyer"
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::offers a guest sign-up and sign-in, and no account links"
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::closes when a link is chosen"
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::closes when the buyer signs out on the page it is on"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: nav.shell-links
+    title: "No dead or misleading entry is left"
+    persona: buyer
+    priority: P2
+    summary: "No dead or misleading entry is left (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::has no control that does nothing and no link that leads elsewhere than its label"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: nav.shell-touch
+    title: "Controls of the shell are 44 px"
+    persona: buyer
+    priority: P2
+    summary: "Controls of the shell are 44 px (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::gives every header and footer control 44 px"
+        - "apps/buyer/src/features/search/SearchBar.test.tsx::has a 44 px input"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.one-action
+    title: "The page holds no second button"
+    persona: buyer
+    priority: P2
+    summary: "The page holds no second button (change buyer-phone-shell)."
+    entry_route: /checkout
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/CheckoutSteps.test.tsx::hides the in-page continue below lg, where the bottom bar holds it"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::hides the in-page button below lg, where the bottom bar holds it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.bar-progress
+    title: "The button of the bar shows the order is being placed"
+    persona: buyer
+    priority: P2
+    summary: "The button of the bar shows the order is being placed (change buyer-phone-shell)."
+    entry_route: /checkout
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::the button of the bar shows that the order is being placed, and only until it is placed"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::Thử lại focuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promo.voucher-card-link
+    title: "A card links only to where its label says"
+    persona: buyer
+    priority: P2
+    summary: "A card links only to where its label says (change buyer-phone-shell)."
+    entry_route: /vouchers
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::a shop voucher leads to its shop, and no card has a link that drops the code"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promo.vouchers-page
-    title: Vouchers hub browse
+    title: "Visitor browses available vouchers"
     persona: guest
     priority: P2
     summary: Visitors can browse available vouchers on the Vouchers Hub.
@@ -68,7 +201,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/app/(shop)/vouchers/page.test.tsx::renders the real vouchers filtered by ?type="
-        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::shows real figures: code, discount, min spend, expiry, usage, and Dùng ngay"
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::shows real figures: code, discount, min spend, expiry, usage, and no link that drops the code"
         - "apps/buyer/src/features/voucher/VouchersView.test.tsx::never touches localStorage"
       contract:
         - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListVouchersHidesOwnedAndOwnerIDs"
@@ -239,7 +372,7 @@ features:
       login: buyer
     acceptance:
       - 'When a buyer on a phone unticks every line'
-      - 'Then the bar says to choose a product above the disabled button and the chat bubble is not shown'
+      - 'Then the bar says to choose a product above the disabled button and the chat bubble stands above the bar'
     tags: [buyer]
     status: automated
     covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat off its bar"
@@ -305,20 +438,21 @@ features:
     title: "The chat bubble gives way to the cart bar"
     persona: buyer
     priority: P1
-    summary: "The chat bubble gives way to the cart bar (change buyer-stop-harm)."
+    summary: "The chat bubble gives way to the cart bar (change buyer-phone-shell)."
     entry_route: /cart
     services: [buyer]
     no_backend: true
     preconditions:
       login: buyer
     acceptance:
-      - 'When a page below lg has the bar, the bubble is not drawn'
+      - 'When a page below lg has the bar, the bubble stands above it'
     tags: [buyer]
     status: automated
     covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat off its bar"
     tests:
       unit:
         - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::gives way to the cart bar below lg, whatever its height"
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::is held below lg by the style sheet alone, on a page with a bar"
 
   - id: cart.item-management
     title: Cart quantity and item clearing

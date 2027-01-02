@@ -15,4 +15,4 @@ Feature: The buyer app buys what was clicked and says why the cart cannot buy
     And the bsh browser is a phone
     When the bsh buyer opens the cart and unticks every line
     Then the bsh bar asks for a product above the disabled buy button
-    And the bsh chat bubble is not shown
+    And the bsh chat bubble stands above the bar

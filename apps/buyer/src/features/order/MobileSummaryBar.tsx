@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 
+import { BottomBar } from "@fe-platform/ui/adapters/BottomBar";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Drawer } from "@fe-platform/ui/adapters/Drawer";
 import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
@@ -27,26 +28,31 @@ export function MobileSummaryBar({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div
-        data-testid="mobile-summary-bar"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface-card px-4 py-3 lg:hidden"
-      >
-        {notice ? (
-          <div data-testid="mobile-summary-notice" className="mb-2 space-y-1">
-            {notice}
+      <BottomBar
+        testId="mobile-summary-bar"
+        spacer={false}
+        reason={
+          notice ? (
+            <div data-testid="mobile-summary-notice" className="space-y-1">
+              {notice}
+            </div>
+          ) : undefined
+        }
+        action={
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-text-secondary">{label}</p>
+                <PriceTag price={total} size="lg" />
+              </div>
+              <Button variant="outline" size="md" onClick={() => setOpen(true)}>
+                Chi tiết
+              </Button>
+            </div>
+            <div className="flex flex-col">{action}</div>
           </div>
-        ) : null}
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-text-secondary">{label}</p>
-            <PriceTag price={total} size="lg" />
-          </div>
-          <Button variant="outline" size="md" onClick={() => setOpen(true)}>
-            Chi tiết
-          </Button>
-          {action}
-        </div>
-      </div>
+        }
+      />
       <Drawer
         isOpen={open}
         onClose={() => setOpen(false)}

@@ -53,15 +53,17 @@ function StepActions({
       ) : (
         <span />
       )}
-      {nextHref ? (
-        <Link href={nextHref} variant="primary">
-          Tiếp tục
-        </Link>
-      ) : (
-        <Button size="lg" disabled>
-          Tiếp tục
-        </Button>
-      )}
+      <span className="hidden lg:block">
+        {nextHref ? (
+          <Link href={nextHref} variant="primary">
+            Tiếp tục
+          </Link>
+        ) : (
+          <Button size="lg" disabled>
+            Tiếp tục
+          </Button>
+        )}
+      </span>
     </div>
   );
 }

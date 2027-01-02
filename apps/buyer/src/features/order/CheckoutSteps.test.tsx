@@ -162,3 +162,21 @@ describe("PaymentStep scoped voucher entry", () => {
     ).toBeNull();
   });
 });
+
+describe("one main action per step on a phone", () => {
+  it("hides the in-page continue below lg, where the bottom bar holds it", () => {
+    render(
+      <PaymentStep
+        xu={NO_XU}
+        total={100000}
+        state={state}
+        groups={[]}
+        quotes={[]}
+        enabledMethods={[]}
+      />,
+    );
+    const next = screen.getByRole("link", { name: "Tiếp tục" });
+    expect(next.parentElement).toHaveClass("hidden", "lg:block");
+    expect(screen.getByRole("link", { name: "Quay lại" })).toBeVisible();
+  });
+});
