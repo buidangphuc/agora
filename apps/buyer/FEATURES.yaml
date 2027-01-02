@@ -141,6 +141,23 @@ features:
       unit:
         - "apps/buyer/src/features/order/CheckoutSteps.test.tsx::hides the in-page continue below lg, where the bottom bar holds it"
         - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::hides the in-page button below lg, where the bottom bar holds it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.bar-progress
+    title: "The button of the bar shows the order is being placed"
+    persona: buyer
+    priority: P2
+    summary: "The button of the bar shows the order is being placed (change buyer-phone-shell)."
+    entry_route: /checkout
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
         - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::the button of the bar shows that the order is being placed, and only until it is placed"
         - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::Thử lại focuses %s"
     notes: "VERIFIED BY the tests above; no e2e scenario."
