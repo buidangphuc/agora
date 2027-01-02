@@ -17,6 +17,8 @@ function safeArea({ addUtilities }) {
   addUtilities({
     ".pt-safe": { paddingTop: "env(safe-area-inset-top)" },
     ".pb-safe": { paddingBottom: "env(safe-area-inset-bottom)" },
+    ".h-bottom-bar": { height: "var(--bottom-bar-height, 0px)" },
+    ".bottom-bar-offset": { bottom: "var(--bottom-bar-height, 0px)" },
   });
 }
 
@@ -34,6 +36,13 @@ const preset = {
     fontFamily: primitives.fontFamily,
     screens: pxScale(primitives.breakpoint),
     minHeight: { touch: px(primitives.touchTarget) },
+    extend: {
+      zIndex: Object.fromEntries(
+        Object.entries(primitives.layer).map(([k, v]) => [k, String(v)]),
+      ),
+      minWidth: { touch: px(primitives.touchTarget) },
+      width: { sidebar: px(primitives.sidebar) },
+    },
     aspectRatio: {
       auto: "auto",
       square: "1 / 1",
