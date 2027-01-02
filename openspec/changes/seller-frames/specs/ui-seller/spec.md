@@ -135,8 +135,8 @@ stays in view, with the groups "Bán hàng", "Sản phẩm", "Khuyến mãi", "T
 link named as the title of its page, `aria-current="page"` on the longest matching path (the edit and reviews pages of a
 listing count as the product list), a toggle that folds it, and a shop card (`Avatar`, the real shop display name, `Tag`;
 "Shop #" followed by the first 6 characters of the seller id only when the name is empty). The folded state SHALL be kept in a
-cookie and drawn by the server. Below 768px it SHALL show a top bar with a menu button that opens the same groups in a
-`Drawer`; the Drawer SHALL close on a link and on Escape and return focus to the menu button. A principal without
+cookie and drawn by the server. Without that cookie the menu SHALL fold between 768px and 1023px once the page runs. Below 768px it SHALL show a top bar with a menu button that opens the same groups in a
+`Drawer`; the Drawer SHALL close on a link, on a route change and on Escape and return focus to the menu button. A principal without
 `listing.write` SHALL see a `Result` (403) with a recovery link to `/`, not the cockpit; an unauthenticated visitor SHALL
 be redirected to `/login`.
 
@@ -146,6 +146,18 @@ be redirected to `/login`.
 - **THEN** the menu becomes narrow, labels are hidden but each link keeps an accessible name, and the
   content area expands
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `folds, keeps accessible link names and remembers the choice in a cookie`
+
+#### Scenario: A tablet starts with the folded menu
+
+- **WHEN** a seller without a stored choice opens a page at a 768px viewport
+- **THEN** the menu is folded
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `folds the menu below lg when no choice is stored`
+
+#### Scenario: A route change closes the Drawer
+
+- **WHEN** the page changes while the Drawer is open, without a menu link
+- **THEN** the Drawer is closed
+- **VERIFIED BY**: `packages/web/ui/src/adapters/WorkNav.test.tsx` `closes the drawer on a route change and does not reopen on the way back`
 
 #### Scenario: Navigation opens as a Drawer at 375px
 
@@ -257,3 +269,26 @@ client islands on the lists; the tables and the pagination are server-rendered.
 - **WHEN** a filter matches no rows
 - **THEN** the table shows an `Empty` ("Không có kết quả") with a "Xoá bộ lọc" link to the unfiltered route
 - **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `offers clearing the filter when a search matches no product`
+
+### Requirement: Layouts are responsive at 375px and desktop
+
+At 375px the seller pages SHALL have no horizontal page scroll: KPI `Statistic` cells in a two-column grid,
+table rows shown as stacked blocks below 768px, the filter bar stacked, form actions in a sticky bottom bar, and
+`Pagination` links that fit the width. At >= 1024px the layout SHALL show the sidebar, a four-up KPI row and full
+tables.
+
+#### Scenario: No page-level horizontal scroll at 375px
+
+- **WHEN** `/seller`, `/seller/orders` and `/seller/orders/<id>` are opened at a 375px viewport
+- **THEN** `document.documentElement.scrollWidth` equals the viewport width
+
+#### Scenario: Form actions stay reachable on mobile
+
+- **WHEN** the listing studio is scrolled to the middle at 375px
+- **THEN** the Save button remains visible in the sticky bottom bar
+
+#### Scenario: Desktop shows a four-up KPI row
+
+- **WHEN** `/seller` is opened at 1280px
+- **THEN** the four KPI `Statistic` cells appear in one row next to the sidebar
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `puts the four KPI cells in one row on desktop`
