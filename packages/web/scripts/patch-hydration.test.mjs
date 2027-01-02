@@ -9,20 +9,17 @@ const apps = ["apps/buyer", "apps/seller", "apps/admin", "apps/shipping"];
 
 function lazyChild(element) {
   let value;
-  const pending = {
-    status: "pending",
-    then: (resolve) => {
-      value = element;
-      pending.status = "fulfilled";
-      resolve(element);
-    },
-  };
+  const pending = Promise.resolve();
+  pending.status = "pending";
   return {
     $$typeof: Symbol.for("react.lazy"),
     _payload: null,
     _init: () => {
       if (value) return value;
-      queueMicrotask(() => pending.then(() => {}));
+      pending.then(() => {
+        value = element;
+        pending.status = "fulfilled";
+      });
       throw pending;
     },
   };
