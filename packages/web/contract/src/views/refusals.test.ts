@@ -1,0 +1,190 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { Code, ConnectError } from "@connectrpc/connect";
+import { describe, expect, it } from "vitest";
+
+import { GENERIC_ERROR_MESSAGE } from "../action-result";
+import { ErrorInfo } from "../errors";
+import type { RefusalText, RefusalWords } from "./labels/refusals";
+import { refusalsEn } from "./labels/refusals.en";
+import { refusalsVi } from "./labels/refusals.vi";
+import { type Reader, errorText, refusalText } from "./refusals";
+
+interface Row {
+  domain: string;
+  reason: string;
+  audience: string[];
+  metadata: string[];
+}
+
+const table: Row[] = JSON.parse(
+  readFileSync(
+    join(
+      __dirname,
+      "../../../../../contracts/testdata/refusal-reasons.json",
+    ),
+    "utf8",
+  ),
+);
+const read = table.filter((row) => !row.audience.includes("none"));
+const keyOf = (row: Row) => `${row.domain}/${row.reason}`;
+const cases = read.map((row) => [keyOf(row), row] as const);
+
+const SAMPLES: Record<string, string> = {
+  retry_at: "2026-11-05T03:00:00Z",
+  ends_at: "2026-11-05T03:00:00Z",
+  payment_due_at: "2026-11-05T03:00:00Z",
+  window_seconds: "1296000",
+  max_account_age_seconds: "604800",
+  voucher_refusal: "VOUCHER_REFUSAL_EXPIRED",
+  award_fixed: "false",
+};
+
+const refused = (
+  domain: string,
+  reason: string,
+  metadata: Record<string, string> = {},
+) =>
+  new ConnectError("raw server text", Code.FailedPrecondition, undefined, [
+    new ErrorInfo({ domain, reason, metadata }),
+  ]);
+
+const full = (row: Row) =>
+  Object.fromEntries(
+    row.metadata.map((key) => [key, SAMPLES[key] ?? "7340032"]),
+  );
+
+function templates(words: RefusalWords): [string, string[]][] {
+  const list = (text: RefusalText) =>
+    (Array.isArray(text) ? text : [text]).map((item) =>
+      typeof item === "string" ? item : `{${item.when[0]}}${item.text}`,
+    );
+  if (typeof words === "string" || Array.isArray(words))
+    return [["all", list(words)]];
+  return Object.entries(words).map(([reader, text]) => [reader, list(text)]);
+}
+
+describe("every refusal that an app reads", () => {
+  it.each(cases)("%s has words for each of its readers", (_key, row) => {
+    for (const reader of row.audience as Reader[]) {
+      for (const language of ["vi", "en"] as const) {
+        for (const metadata of [full(row), {}]) {
+          const text = refusalText(
+            refused(row.domain, row.reason, metadata),
+            reader,
+            language,
+          );
+          expect(text, `${reader} ${language}`).toBeTruthy();
+          expect(text).not.toMatch(/[{}]|undefined|NaN/);
+          expect(text).not.toBe(GENERIC_ERROR_MESSAGE);
+        }
+      }
+    }
+  });
+
+  it.each(Object.entries({ vi: refusalsVi, en: refusalsEn }))(
+    "the %s table names only rows, readers and metadata of the contract",
+    (_language, words) => {
+      const rows = new Map(read.map((row) => [keyOf(row), row]));
+      for (const [key, entry] of Object.entries(words)) {
+        const row = rows.get(key);
+        expect(row, key).toBeDefined();
+        for (const [reader, texts] of templates(entry)) {
+          if (reader !== "all") expect(row?.audience, key).toContain(reader);
+          for (const text of texts)
+            for (const [, name] of text.matchAll(/\{(\w+)(?::\w+)?\}/g))
+              expect(row?.metadata, key).toContain(name);
+        }
+      }
+    },
+  );
+
+  it("includes the refusals of listing and search that a screen shows", () => {
+    const readers = (key: string) =>
+      table.find((row) => keyOf(row) === key)?.audience;
+    expect(readers("listing/SKU_TAKEN")).toEqual(["seller"]);
+    expect(readers("listing/LISTING_CHANGED")).toEqual(["admin", "seller"]);
+    expect(readers("listing/MODERATION_NOT_ALLOWED")).toEqual(["admin"]);
+    expect(readers("search/SAVED_SEARCH_TOO_LONG")).toEqual(["buyer"]);
+    expect(readers("identity/ACCOUNT_LOCKED")).toContain("shipping");
+  });
+});
+
+describe("words of a refusal", () => {
+  const say = (
+    key: string,
+    metadata: Record<string, string> = {},
+    reader: Reader = "buyer",
+  ) => {
+    const [domain, reason] = key.split("/");
+    return errorText(refused(domain, reason, metadata), reader);
+  };
+
+  it("carry the number and the date of the metadata", () => {
+    expect(
+      say("order/RETURN_WINDOW_CLOSED", {
+        window_seconds: "1296000",
+        ends_at: "2026-11-04T20:00:00Z",
+      }),
+    ).toContain("15 ngày");
+    expect(
+      say("order/RETURN_WINDOW_CLOSED", {
+        window_seconds: "604800",
+        ends_at: "2026-11-04T20:00:00Z",
+      }),
+    ).toContain("05/11/2026");
+    expect(
+      say("payment/INSUFFICIENT_BALANCE", { balance: "150000" }, "seller"),
+    ).toContain("150.000đ");
+    expect(
+      say("engagement/PICTURE_SIZE", { max_bytes: "5242880" }),
+    ).toContain("5 MB");
+    expect(say("chat/CHAT_MESSAGE_LENGTH", { max: "4000" })).toContain(
+      "4.000 ký tự",
+    );
+  });
+
+  it("drop a value that cannot be read", () => {
+    expect(say("chat/CHAT_MESSAGE_LENGTH", { max: "many" })).not.toMatch(
+      /many|NaN/,
+    );
+  });
+
+  it("name why a voucher is refused", () => {
+    expect(
+      say("order/VOUCHER_REJECTED", {
+        voucher_refusal: "VOUCHER_REFUSAL_EXPIRED",
+      }),
+    ).toContain("Mã giảm giá đã hết hạn.");
+  });
+
+  it("say whether an award is fixed or a limit", () => {
+    const award = (fixed: string) =>
+      say(
+        "engagement/AWARD_INVALID",
+        { award_fixed: fixed, award_limit: "150000" },
+        "admin",
+      );
+    expect(award("true")).toContain("đúng 150.000đ");
+    expect(award("false")).toContain("không quá 150.000đ");
+  });
+
+  it("differ by reader where the advice differs", () => {
+    const texts = (["buyer", "seller", "admin"] as const).map((reader) =>
+      say("order/SHIP_FROM_UNKNOWN", {}, reader),
+    );
+    expect(new Set(texts).size).toBe(3);
+  });
+
+  it.each([
+    ["an unknown reason", refused("order", "SOMETHING_NEW")],
+    ["a reason of another domain", refused("chat", "PRICE_CHANGED")],
+    ["a name of an object", refused("order", "constructor")],
+    ["no reason", new ConnectError("raw server text", Code.Internal)],
+    ["a thrown error", new Error("raw")],
+  ])("are the generic text for %s", (_name, err) => {
+    expect(refusalText(err, "buyer")).toBeUndefined();
+    expect(errorText(err, "buyer")).toBe(GENERIC_ERROR_MESSAGE);
+  });
+});

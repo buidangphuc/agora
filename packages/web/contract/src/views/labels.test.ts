@@ -11,7 +11,11 @@ import {
   DisputeRuling,
   DisputeStatus,
   ReportStatus,
+  HideReviewReason,
+  UnhideReviewReason,
+  DisputeReason,
 } from "../generated/platform/engagement/v1/engagement_pb";
+import { ReviewRejectReason } from "../generated/platform/eval/v1/eval_pb";
 import {
   ConsentPurpose,
   UserStatus,
@@ -41,6 +45,10 @@ import {
   UndoKind,
   UndoQueue,
   UndoStage,
+  GoodwillReason,
+  CaseCloseReason,
+  SagaStepDetail,
+  ShippingZone,
 } from "../generated/platform/order/v1/order_pb";
 import {
   AdjustmentReason,
@@ -58,6 +66,7 @@ import {
   UnmatchedMoneyReason,
   WalletEntryStatus,
   WalletTransactionType,
+  RefundByHandReason,
 } from "../generated/platform/payment/v1/payment_pb";
 import {
   AdCampaignStatus,
@@ -75,7 +84,9 @@ import {
   ReferralRewardStatus,
 } from "../generated/platform/referral/v1/referral_pb";
 import { ShareTargetType } from "../generated/platform/sharing/v1/sharing_pb";
-import { ShopStatus, ShopTheme } from "../generated/platform/shop/v1/shop_pb";
+import { ShopStatus, ShopTheme
+  ShopSuspensionReason,
+} from "../generated/platform/shop/v1/shop_pb";
 import {
   KycDocumentType,
   KycRejectReason,
@@ -271,7 +282,10 @@ type UnionSet =
   | "returnReasonChoice"
   | "quoteLine"
   | "returnAmount"
-  | "noMoney";
+  | "noMoney"
+  | "listingAttribute";
+
+const LISTING_ATTRIBUTES = { BRAND: 0, ORIGIN: 0, WEIGHT: 0 };
 
 const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   kycDocumentType: proto3.getEnumType(KycDocumentType),
@@ -323,6 +337,16 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   undoAction: proto3.getEnumType(UndoAction),
   orderStatus: proto3.getEnumType(OrderStatus),
   returnStatus: proto3.getEnumType(ReturnStatus),
+  hideReviewReason: proto3.getEnumType(HideReviewReason),
+  unhideReviewReason: proto3.getEnumType(UnhideReviewReason),
+  disputeReason: proto3.getEnumType(DisputeReason),
+  shopSuspensionReason: proto3.getEnumType(ShopSuspensionReason),
+  goodwillReason: proto3.getEnumType(GoodwillReason),
+  caseCloseReason: proto3.getEnumType(CaseCloseReason),
+  refundByHandReason: proto3.getEnumType(RefundByHandReason),
+  reviewRejectReason: proto3.getEnumType(ReviewRejectReason),
+  sagaStepDetail: proto3.getEnumType(SagaStepDetail),
+  shippingZone: proto3.getEnumType(ShippingZone),
   sagaStepKind: proto3.getEnumType(SagaStepKind),
   sagaStepStatus: proto3.getEnumType(SagaStepStatus),
   sellerCodFlagStatus: proto3.getEnumType(SellerCodFlagStatus),
@@ -367,6 +391,7 @@ const SETS: Record<LabelSet, string[]> = {
   quoteLine: Object.keys(QUOTE_LINES),
   returnAmount: Object.keys(RETURN_AMOUNTS),
   noMoney: Object.keys(NO_MONEY),
+  listingAttribute: Object.keys(LISTING_ATTRIBUTES),
 };
 
 const TABLES: Record<Language, typeof vi> = { vi, en };
