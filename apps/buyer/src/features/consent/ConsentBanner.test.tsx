@@ -156,6 +156,43 @@ describe("Scenario: First visit shows a compact box", () => {
     expect(
       screen.getByRole("link", { name: "Chính sách bảo mật" }),
     ).toHaveAttribute("href", "/chinh-sach-bao-mat");
+    for (const purpose of ["phân tích", "tiếp thị", "cá nhân hóa"]) {
+      expect(screen.getByRole("dialog").textContent?.toLowerCase()).toContain(
+        purpose,
+      );
+    }
+    expect(rawCookie()).toBe("");
+  });
+
+  it("stores nothing when customise is double clicked", async () => {
+    const user = userEvent.setup();
+    mountPage();
+    await user.dblClick(
+      await screen.findByRole("button", { name: "Tùy chỉnh" }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(rawCookie()).toBe("");
+    expect(ledger.recordBannerConsent).not.toHaveBeenCalled();
+  });
+
+  it("moves the focus to the first group and marks customise as expanded", async () => {
+    const user = userEvent.setup();
+    mountPage();
+    const toggle = await screen.findByRole("button", { name: "Tùy chỉnh" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    const first = screen.getByRole("checkbox", { name: "Phân tích" });
+    expect(first).toHaveFocus();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const groups = document.getElementById(
+      toggle.getAttribute("aria-controls") ?? "",
+    );
+    expect(groups).toContainElement(first);
+    expect(groups).toContainElement(
+      screen.getByRole("button", { name: "Lưu lựa chọn" }),
+    );
+    await user.keyboard("{Enter}");
     expect(rawCookie()).toBe("");
   });
 
@@ -178,7 +215,15 @@ describe("Scenario: First visit shows a compact box", () => {
     const dialog = await screen.findByRole("dialog");
     const layer = dialog.parentElement as HTMLElement;
     expect(layer).toHaveClass("fixed", "z-notice");
-    expect(layer.style.bottom).toBe("var(--bottom-bar-height, 0px)");
+    expect(layer).toHaveClass("bottom-bar-offset");
+  });
+
+  it("is never taller than the screen above the bottom bar", async () => {
+    mountPage();
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.getAttribute("style")).toContain(
+      "max-height: min(24rem, calc(100dvh - var(--bottom-bar-height, 0px) - 1rem))",
+    );
   });
 });
 
