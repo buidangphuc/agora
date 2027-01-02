@@ -97,7 +97,7 @@ A daily job, which also runs at start, deletes the share links with an empty `cr
 
 ## Data
 
-Database `referral_db` (role `referral_app`, which reads and writes rows only), two migrations in `contexts/growth/migrations/referral`: `0001_init` creates the schema, `0002_returns_closed` adds the closing of orders.
+Database `referral_db` (role `referral_app`, which reads and writes rows only), three migrations in `contexts/growth/migrations/referral`: `0001_init` creates the schema, `0002_returns_closed` adds the closing of orders, `0003_referee_note_index` indexes the referee of a reward with a note for the erasure.
 
 | Table | Purpose |
 |---|---|

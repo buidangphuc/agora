@@ -74,7 +74,7 @@ The other keys of every action hold codes, numbers and ids. `shop.set_suspension
 
 ## Impact
 
-`contexts/audit` (first consumer: `KAFKA_BROKERS`, `IDENTITY_EVENTS_TOPIC`, `AUDIT_ERASURE_CONSUMER_GROUP`, `AUDIT_ERASURE_DLQ_TOPIC`), `contexts/community/engagement` (migration `0005`), `contexts/growth/referral`, `contexts/logistics`, `contexts/payment` (migration `0016`), `infra` (topic, compose).
+`contexts/audit` (first consumer: `KAFKA_BROKERS`, `IDENTITY_EVENTS_TOPIC`, `AUDIT_ERASURE_CONSUMER_GROUP`, `AUDIT_ERASURE_DLQ_TOPIC`), `contexts/community/engagement` (migration `0005`), `contexts/growth/referral` (migration `0003`), `contexts/logistics`, `contexts/payment` (migration `0016`), `infra` (topic, compose).
 
 ## Non-goals
 
@@ -104,4 +104,4 @@ Personal data: free text about a person (staff notes), removed on erasure. `abou
 
 Released once with the pull request. Emptied text does not come back.
 
-A database that ran this change is at payment version 16 and engagement version 5, and the migrator only goes up: an image without those files cannot start from that version. A revert of the merge commit therefore keeps `0016_erased_refund_notes` and `0005_listing_owners`; the old code runs on that schema. If the schema has to go as well, a new forward migration carries the SQL of the down file.
+A database that ran this change is at payment version 16, engagement version 5 and referral version 3, and the migrator only goes up: an image without those files cannot start from that version. A revert of the merge commit therefore keeps `0016_erased_refund_notes`, `0005_listing_owners` and `0003_referee_note_index`; the old code runs on that schema. If the schema has to go as well, a new forward migration carries the SQL of the down file.
