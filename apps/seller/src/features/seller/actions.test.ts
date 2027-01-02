@@ -782,15 +782,18 @@ describe("marketing actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/seller/marketing");
   });
 
-  it("Cancelling a campaign that started meanwhile is refused: shows Flash sale đã bắt đầu, không thể huỷ and still revalidates", async () => {
+  it("Cancelling a campaign that started meanwhile is refused: shows the words of the refusal and still revalidates", async () => {
+    const words =
+      "Flash sale đã bắt đầu hoặc đã hủy nên không sửa hay hủy được. Hãy tải lại trang.";
     vi.mocked(cancelMyCampaign).mockResolvedValue({
       ok: false,
       code: "failed_precondition",
-      message: "not scheduled",
+      message: "campaign is not scheduled",
+      words,
     } as never);
     expect(await cancelCampaignAction("c1")).toEqual({
       ok: false,
-      error: "Flash sale đã bắt đầu, không thể huỷ",
+      error: words,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/seller/marketing");
   });

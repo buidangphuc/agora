@@ -228,8 +228,61 @@ describe("words of a refusal", () => {
     );
     for (const [key, words] of Object.entries(refusalsVi))
       if (key.startsWith("engagement/REPORT_"))
-        expect(JSON.stringify(words), key).not.toContain("tố cáo");
+        expect(JSON.stringify(words), key).not.toMatch(/tố cáo/i);
   });
+
+  it.each([
+    [
+      "identity/GROUP_LIMIT",
+      { limit: "20" },
+      "admin",
+      "Mỗi nhân viên thuộc tối đa 20 nhóm. Hãy bỏ chọn bớt nhóm.",
+      "Each staff member can be in at most 20 groups. Clear some of them.",
+    ],
+    [
+      "identity/GROUP_LIMIT",
+      {},
+      "admin",
+      "Nhân viên này được chọn quá nhiều nhóm. Hãy bỏ chọn bớt nhóm.",
+      "Too many groups are chosen for this staff member. Clear some of them.",
+    ],
+    [
+      "promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT",
+      { quota: "500", used: "20" },
+      "admin",
+      "Số lượt chỉ được tăng. Hiện là 500, đã dùng 20. Hãy nhập cao hơn 500.",
+      "The quota can only go up. It is 500 now, with 20 used. Type more than 500.",
+    ],
+    [
+      "promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT",
+      {},
+      "admin",
+      "Số lượt chỉ được tăng, không được giảm. Hãy tải lại trang và nhập cao hơn.",
+      "The quota can only go up, not down. Reload the page and type more.",
+    ],
+    [
+      "identity/OWNER_SHOPS",
+      {},
+      "admin",
+      "Tài khoản này có mua hoặc bán hàng nên không chuyển thành nhân viên được.",
+      "This account buys or sells, so it cannot become a staff account.",
+    ],
+    [
+      "promotion.platform/CAMPAIGN_NOT_SCHEDULED",
+      {},
+      "seller",
+      "Flash sale đã bắt đầu hoặc đã hủy nên không sửa hay hủy được. Hãy tải lại trang.",
+      "The flash sale has started or was cancelled, so it cannot be changed or cancelled. Reload the page.",
+    ],
+  ] as const)(
+    "state the real rule of %s with %j",
+    (key, metadata, reader, vi, en) => {
+      const [domain, reason] = key.split("/");
+      const err = refused(domain, reason, metadata);
+      expect(refusalText(err, reader, "vi")).toBe(vi);
+      expect(refusalText(err, reader, "en")).toBe(en);
+    },
+  );
 
   it.each(["UNAVAILABLE", "RESERVATION_RELEASED"])(
     "add no second advice to the voucher refusal %s",
