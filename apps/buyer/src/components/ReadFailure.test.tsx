@@ -1,0 +1,18 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { ReadFailure } from "./ReadFailure";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
+describe("ReadFailure", () => {
+  it("shows what failed and reads again on Thử lại", () => {
+    render(<ReadFailure title="Không tải được đơn hàng" message="Thử sau." />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Không tải được đơn hàng");
+    expect(alert).toHaveTextContent("Thử sau.");
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});

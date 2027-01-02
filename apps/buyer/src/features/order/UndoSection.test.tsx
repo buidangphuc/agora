@@ -577,6 +577,7 @@ describe("UndoSection", () => {
       expect(
         screen.getByText("Không tải được danh sách khiếu nại."),
       ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Thử lại" })).toBeEnabled();
       expect(screen.getByTestId("undo-badge")).toHaveTextContent("Đã từ chối");
       expect(screen.getAllByRole("button", ESCALATE)).toHaveLength(1);
     });

@@ -1,9 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import { OrderDisputeList } from "./OrderDisputeList";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 // Contract under test (implementer creates OrderDisputeList.tsx):
 //   <OrderDisputeList disputes={ViewDispute[]} failed?={boolean} />
@@ -70,6 +72,7 @@ describe("OrderDisputeList", () => {
       screen.getByText("Không tải được danh sách khiếu nại."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Chưa có khiếu nại")).toBeNull();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
     expect(screen.queryAllByTestId("dispute-item")).toHaveLength(0);
   });
 
