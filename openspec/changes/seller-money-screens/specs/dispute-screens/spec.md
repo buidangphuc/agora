@@ -65,13 +65,18 @@ The returns tab of the seller SHALL show each dispute of the order, read with `L
 
 ### Requirement: The seller reports cash that a ruling made him owe
 
-A card in `SELLER_OWES_RULED` that offers `REPORT_CASH_PAID` SHALL show "Đã trả", and its sentence SHALL say to press it after paying, and that the hold ends when the buyer confirms or their time to answer a report ends. A card in `SELLER_SAYS_PAID` SHALL name the deadline of the answer as the date on which the report ends by itself.
+A card in `SELLER_OWES_RULED` that offers `REPORT_CASH_PAID` SHALL show "Đã trả", and its sentence SHALL say to press it after paying, and that the hold ends when the buyer confirms or their time to answer a report ends. A card in `SELLER_SAYS_PAID` SHALL name the deadline of the answer as the date on which the report ends by itself. The notice `SELLER_OWES_RULED_SELLER` SHALL name the same end of the hold as the card and the step "Đã trả", in Vietnamese and in English.
 
 #### Scenario: Ruled cash: The seller reports the payment
 
 - **WHEN** the seller opens a return in `SELLER_OWES_RULED` and confirms "Đã trả"
 - **THEN** the sentence reads `Trả xong hãy bấm "Đã trả".` and `ReportCashPaid` is called once
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `lets the seller report the cash that a ruling made him owe`
+
+#### Scenario: Ruled cash: The notice ends the hold as the card does
+- **WHEN** the seller reads the notice of a cash that a ruling made him owe
+- **THEN** it names the step "Đã trả" and says that the hold ends when the buyer confirms or their time to answer a report ends
+- **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `ends the hold of the notice as the card does and names the step`
 
 #### Scenario: Ruled cash: A report without an answer has an end
 

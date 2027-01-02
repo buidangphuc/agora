@@ -4064,6 +4064,24 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::reports the cash only after the confirmation, and shows a refusal"
     notes: "seller-money-screens: VERIFIED BY the tests above."
 
+  - id: uisl.ruled-cash-notice
+    title: "Ruled cash: The notice ends the hold as the card does"
+    persona: seller
+    priority: P1
+    summary: "Ruled cash: The notice ends the hold as the card does (change seller-money-screens)."
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Ruled cash: The notice ends the hold as the card does"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::ends the hold of the notice as the card does and names the step"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: seller.undo-screens.a-claim-without-an-amount-can-still-be-rejected
     title: "Undo screens: A claim without an amount can still be rejected"
     persona: seller

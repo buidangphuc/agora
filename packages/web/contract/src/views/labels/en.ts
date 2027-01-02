@@ -433,7 +433,7 @@ export const en: Labels = {
     SELLER_OWES_RULED_BUYER:
       'Order {orderId}: Agora requires the seller to pay you {amount}. Once you have received all of it, press "Money received".{xuBack}',
     SELLER_OWES_RULED_SELLER:
-      "Order {orderId}: pay the buyer {amount}. Up to {amount} of your wallet is held until the buyer confirms receipt.{goodsBack}",
+      'Order {orderId}: pay the buyer {amount}. Up to {amount} of your wallet is held until the buyer confirms receipt, or until their time to answer ends after you report the payment. Once paid, press "Paid".{goodsBack}',
     DISPUTE_NOT_UPHELD_BUYER:
       "Order {orderId}: Agora looked at your dispute and did not uphold it.{cashForBuyer}",
     DISPUTE_NOT_UPHELD_SELLER:
