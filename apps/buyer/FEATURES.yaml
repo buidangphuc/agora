@@ -353,6 +353,211 @@ features:
         - "apps/buyer/src/lib/upload/pictures.test.ts::gives the words of a refused grant and puts nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: buyer-forms.forms.address-limits
+    title: "Buyer forms: The address form checks name, street and phone"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: The address form checks name, street and phone (change buyer-forms)."
+    entry_route: /account/addresses
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: The address form checks name, street and phone"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/domain/validation.test.ts::takes mobile numbers only"
+        - "apps/buyer/src/features/address/domain/validation.test.ts::limits the name to 80 and the street to 200 characters"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.text-limits
+    title: "Buyer forms: Questions, answers and collection names stop at their limits"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Questions, answers and collection names stop at their limits (change buyer-forms)."
+    entry_route: /favorites
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Questions, answers and collection names stop at their limits"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/formLimits.test.tsx::address name and street"
+        - "apps/buyer/src/features/formLimits.test.tsx::collection name, in both forms"
+        - "apps/buyer/src/features/formLimits.test.tsx::question and answer are counted"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.saved-search-filters
+    title: "Buyer forms: A saved search keeps its filters"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: A saved search keeps its filters (change buyer-forms)."
+    entry_route: /search
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: A saved search keeps its filters"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/domain/savedFilters.test.ts::are kept under the keys of the search service"
+        - "apps/buyer/src/features/search/domain/savedFilters.test.ts::come back when the saved search is opened"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.brand-filter
+    title: "Buyer forms: Search is filtered by brand"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Search is filtered by brand (change buyer-forms)."
+    entry_route: /search
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Search is filtered by brand"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/brandFilter.test.tsx::offers the brands of the facet by their names"
+        - "apps/buyer/src/features/search/brandFilter.test.tsx::shows the chosen brand as a removable filter"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.attributes
+    title: "Buyer forms: The product page lists brand, origin and weight"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: The product page lists brand, origin and weight (change buyer-forms)."
+    entry_route: /listing/{id}
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: The product page lists brand, origin and weight"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/attributes.test.tsx::lists brand, origin and weight"
+        - "apps/buyer/src/features/listing/attributes.test.tsx::omits what the seller did not give"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.shipping-amounts
+    title: "Buyer forms: Shipping amounts come from the order service"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Shipping amounts come from the order service (change buyer-forms)."
+    entry_route: /listing/{id}
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Shipping amounts come from the order service"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/shippingRule.test.tsx::shows the range and threshold of the quote"
+        - "apps/buyer/src/features/listing/shippingRule.test.tsx::names no amount without a quote"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.referral-age
+    title: "Buyer forms: The age limit of a referral code comes from the service"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: The age limit of a referral code comes from the service (change buyer-forms)."
+    entry_route: /account/referral
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: The age limit of a referral code comes from the service"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/referral/redeemAge.test.tsx::states the days of the service"
+        - "apps/buyer/src/features/account/referral/redeemAge.test.tsx::states no number when the service gave none"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.gone-variant
+    title: "Buyer forms: A cart line whose variant is gone is marked"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: A cart line whose variant is gone is marked (change buyer-forms)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: A cart line whose variant is gone is marked"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/goneVariant.test.tsx::is named by the refusal of order"
+        - "apps/buyer/src/features/cart/goneVariant.test.tsx::is marked in the cart"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.errors-in-place
+    title: "Buyer forms: An error is a message in place"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: An error is a message in place (change buyer-forms)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: An error is a message in place"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/noErrorToast.test.ts::are messages in place, never error toasts"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.confirm-dialogs
+    title: "Buyer forms: Cancel order and delete account confirm in a dialog"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Cancel order and delete account confirm in a dialog (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Cancel order and delete account confirm in a dialog"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/CancelDialog.test.tsx::shows a refused cancel in the dialog and asks the quote again"
+        - "apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx::PV18 confirm is disabled for an empty password"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.uploaded-to-store
+    title: "Buyer pictures: An uploaded review picture is shown from the store"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: An uploaded review picture is shown from the store (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: An uploaded review picture is shown from the store"
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/review_integrity_ui.feature::A review is sent with a picture that is uploaded to the store"
+
   - id: buyer-forms.pictures.review-keys
     title: "Buyer pictures: A review sends its keys"
     persona: buyer
@@ -5217,7 +5422,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/listing/qa/actions.test.ts::returns the error message when the gateway throws"
-        - "apps/buyer/src/features/listing/qa/QA.test.tsx::reports a failure with an error toast and an inline Alert, keeping the text"
+        - "apps/buyer/src/features/listing/qa/QA.test.tsx::reports a failure with an inline Alert, keeping the text"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.the-shop-card-shows-the-real-shop-name

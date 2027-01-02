@@ -51,3 +51,62 @@ The policy of the buyer app SHALL allow the public origin of the store for `conn
 - **WHEN** the policy and the settings of compose, dev and staging are read
 - **THEN** the store of engagement is the origin that the policy allows, and no setting narrows the origins that the store answers, and the check fails for one that does
 - **VERIFIED BY**: `apps/buyer/next.config.test.ts` `is allowed for uploads and pictures in %s`, `infra/gitops/tests/test_stores_chart.py` `test_browsers_upload_to_the_store_that_the_buyer_app_allows`
+
+### Requirement: The other forms of the buyer follow the backend
+
+The forms and pages of the buyer app SHALL take limits from `FIELD_LIMITS`, amounts and ages from the services, and SHALL report a failed action beside its control.
+
+#### Scenario: Buyer forms: The address form checks name, street and phone
+- **WHEN** a buyer saves an address
+- **THEN** a name over 80 characters, a street over 200 or a number that is not a mobile number is refused in the form and in the action
+- **VERIFIED BY**: `apps/buyer/src/features/address/domain/validation.test.ts` `takes mobile numbers only`, `apps/buyer/src/features/address/domain/validation.test.ts` `limits the name to 80 and the street to 200 characters`
+
+#### Scenario: Buyer forms: Questions, answers and collection names stop at their limits
+- **WHEN** a buyer types a question, an answer or a collection name
+- **THEN** the box holds no more than the limit of `FIELD_LIMITS`, and questions and answers show a counter
+- **VERIFIED BY**: `apps/buyer/src/features/formLimits.test.tsx` `address name and street`, `apps/buyer/src/features/formLimits.test.tsx` `collection name, in both forms`, `apps/buyer/src/features/formLimits.test.tsx` `question and answer are counted`
+
+#### Scenario: Buyer forms: A saved search keeps its filters
+- **WHEN** a buyer saves a search with filters and opens it again
+- **THEN** the filters are sent under the keys of the search service and the link applies them
+- **VERIFIED BY**: `apps/buyer/src/features/search/domain/savedFilters.test.ts` `are kept under the keys of the search service`, `apps/buyer/src/features/search/domain/savedFilters.test.ts` `come back when the saved search is opened`
+
+#### Scenario: Buyer forms: Search is filtered by brand
+- **WHEN** the search answers a brand facet
+- **THEN** each brand is offered by its name and the chosen one is a removable filter
+- **VERIFIED BY**: `apps/buyer/src/features/search/brandFilter.test.tsx` `offers the brands of the facet by their names`, `apps/buyer/src/features/search/brandFilter.test.tsx` `shows the chosen brand as a removable filter`
+
+#### Scenario: Buyer forms: The product page lists brand, origin and weight
+- **WHEN** a listing carries a brand, an origin or a weight
+- **THEN** the specs name them, and a value the seller did not give has no row
+- **VERIFIED BY**: `apps/buyer/src/features/listing/attributes.test.tsx` `lists brand, origin and weight`, `apps/buyer/src/features/listing/attributes.test.tsx` `omits what the seller did not give`
+
+#### Scenario: Buyer forms: Shipping amounts come from the order service
+- **WHEN** the product page states shipping
+- **THEN** the range and the free-shipping threshold are the ones `CalculateShippingFee` answers, and without an answer no amount is named
+- **VERIFIED BY**: `apps/buyer/src/features/listing/shippingRule.test.tsx` `shows the range and threshold of the quote`, `apps/buyer/src/features/listing/shippingRule.test.tsx` `names no amount without a quote`
+
+#### Scenario: Buyer forms: The age limit of a referral code comes from the service
+- **WHEN** a buyer reads the redeem form
+- **THEN** the number of days is `redeem_max_account_age_seconds`, and without it no number is named
+- **VERIFIED BY**: `apps/buyer/src/features/account/referral/redeemAge.test.tsx` `states the days of the service`, `apps/buyer/src/features/account/referral/redeemAge.test.tsx` `states no number when the service gave none`
+
+#### Scenario: Buyer forms: A cart line whose variant is gone is marked
+- **WHEN** order refuses a checkout with `VARIANT_REQUIRED` or `VARIANT_UNKNOWN`
+- **THEN** the buyer is led to the cart, where the line named by `cart_item_id` is marked
+- **VERIFIED BY**: `apps/buyer/src/features/cart/goneVariant.test.tsx` `is named by the refusal of order`, `apps/buyer/src/features/cart/goneVariant.test.tsx` `is marked in the cart`
+
+#### Scenario: Buyer forms: An error is a message in place
+- **WHEN** an action of the buyer fails
+- **THEN** the message is shown beside the control and no error toast is raised
+- **VERIFIED BY**: `apps/buyer/src/app/noErrorToast.test.ts` `are messages in place, never error toasts`
+
+#### Scenario: Buyer forms: Cancel order and delete account confirm in a dialog
+- **WHEN** a buyer cancels an order or asks for deletion
+- **THEN** `ConfirmDialog` keeps the choice, shows the refusal and cannot be confirmed before the quote or the password
+- **VERIFIED BY**: `apps/buyer/src/features/order/CancelDialog.test.tsx` `shows a refused cancel in the dialog and asks the quote again`, `apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx` `PV18 confirm is disabled for an empty password`
+
+#### Scenario: Buyer pictures: An uploaded review picture is shown from the store
+- **WHEN** a buyer sends a review with a real picture on the stack
+- **THEN** the store takes the upload and the product page loads the picture
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `A review is sent with a picture that is uploaded to the store`

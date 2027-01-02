@@ -169,7 +169,7 @@ def confirm_detail_cancel(world: World) -> None:
     page.wait_for_timeout(500)
     button.click()
     expect(page.get_by_role("dialog")).to_be_visible(timeout=timeouts.DEFAULT)
-    page.get_by_test_id("cancel-confirm").click()
+    page.get_by_role("dialog").get_by_role("button", name="Xác nhận hủy đơn").click()
 
 
 @then('the cancel action was sent once, a success toast shows and the header badge reads "Đã hủy"')
