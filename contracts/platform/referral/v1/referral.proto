@@ -136,6 +136,8 @@ message GetMyReferralResponse {
   int64 rewards_total = 3; // xu
   int64 pending_xu = 4;
   int64 released_xu = 5;
+  // An account older than this cannot redeem a code.
+  int64 redeem_max_account_age_seconds = 6;
 }
 
 message RedeemReferralRequest {
