@@ -1,0 +1,13 @@
+package voucher
+
+import (
+	"testing"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+)
+
+func TestTheFieldLimitsOfTheFileAreTheLimitsOfTheService(t *testing.T) {
+	testkit.CheckFieldLimits(t, "promotion", map[string]testkit.FieldLimit{
+		"voucher_code": {Min: MinCodeLength, Max: MaxCodeLength, Unit: "characters"},
+	})
+}
