@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/objects"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -17,7 +18,7 @@ func TestTheFieldLimitsOfTheFileAreTheLimitsOfTheService(t *testing.T) {
 		"weight":            {Max: listing.MaxWeightGrams, Unit: "grams"},
 		"bundle_title":      {Max: listing.MaxBundleTitleRunes, Unit: "characters"},
 		"bundle_listings":   {Min: listing.MinBundleListings, Max: listing.MaxBundleListings, Unit: "items"},
-		"featured_listings": {Max: listing.MaxFeatured, Unit: "items"},
+		"image_size":        {Max: objects.MaxImageBytes, Unit: "bytes"},
 		"moderation_note":   {Max: maxModerationNoteChars, Unit: "characters"},
 	})
 }
