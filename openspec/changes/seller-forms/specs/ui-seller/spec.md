@@ -34,6 +34,18 @@ The listing form, new and edit, SHALL offer the brand as a choice of the `ListBr
 - **THEN** they are the codes that `listing` accepts, with Vietnam first
 - **VERIFIED BY**: `apps/seller/src/features/listing/countries.test.ts` `offers exactly the codes the service accepts, Vietnam first`
 
+#### Scenario: A typed brand without a name is refused
+
+- **WHEN** a seller chooses "Thương hiệu khác", leaves the name empty and saves
+- **THEN** the name field is marked and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `requires the name of another brand`
+
+#### Scenario: A weight that is not digits is refused
+
+- **WHEN** a seller types 1e or 1.000 as the weight and saves
+- **THEN** the field keeps the text and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `does not empty or shrink the weight %s`
+
 ### Requirement: The listing form shows its limits
 
 The title, the description and a typed brand SHALL show the number of characters against the limit of `FIELD_LIMITS`, and the SKU SHALL take no more than its limit.
@@ -49,6 +61,12 @@ The title, the description and a typed brand SHALL show the number of characters
 - **WHEN** a seller opens a listing with a description, a typed brand and a variant
 - **THEN** the two texts show their counts and the SKU is bounded
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `counts the description and the typed brand and bounds the SKU`
+
+#### Scenario: An SKU with another character is refused
+
+- **WHEN** a seller types "ÁO 01" as the SKU and saves
+- **THEN** the SKU is marked and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `names an SKU with another character and sends nothing`
 
 ### Requirement: The listing form writes money with separators
 
@@ -68,7 +86,8 @@ The listing price and the variant price SHALL be typed in a `MoneyField`, which 
 
 ### Requirement: A failed save of the listing form leads to the first wrong field
 
-After a submit that the form or the service refuses for a field, the focus SHALL be on the first wrong field.
+After a submit that the form or the service refuses for a field, the focus SHALL be on the first wrong field; without a wrong
+field it SHALL be on the `Alert` of the refusal.
 
 #### Scenario: The form refuses a field
 
@@ -81,6 +100,18 @@ After a submit that the form or the service refuses for a field, the focus SHALL
 - **WHEN** the answer of a save names the price
 - **THEN** the price has the focus
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `moves the focus to the field the server refused`
+
+#### Scenario: A refusal of the service stands at its field
+
+- **WHEN** the service refuses the brand, the origin, the weight, the price or an SKU
+- **THEN** its words stand at that field, for a taken SKU on the variant that has it
+- **VERIFIED BY**: `apps/seller/src/features/listing/actions.test.ts` `%s names its field`, `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `puts a taken SKU on its variant`, `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `puts a refused brand on the brand choice`
+
+#### Scenario: A refusal without a field has the focus
+
+- **WHEN** a save is refused without naming a field, or gets no answer
+- **THEN** the `Alert` with the words has the focus
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `moves the focus to the refusal that names no field`, `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `shows a save that never answered`
 
 ### Requirement: The listing form warns before unsaved work is lost
 
@@ -103,6 +134,12 @@ While the listing form differs from what was last saved, closing the tab or foll
 - **WHEN** a save is refused
 - **THEN** the form still asks
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `keeps warning when the save fails`
+
+#### Scenario: An unsent variant row keeps the warning
+
+- **WHEN** a seller saves an edit while a variant row without an option holds an SKU, a price or a stock
+- **THEN** the form still asks
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `keeps asking while an unsent row holds typed values`
 
 ### Requirement: The other seller forms keep typed work and lead to the wrong field
 
@@ -215,7 +252,7 @@ NOT be used.
 Required fields (title, price > 0, stock >= 0, category) SHALL show an inline `FormItem` error after blur or
 submit and server-side `SellState` errors on the matching field. Submit SHALL set the primary `Button`
 `isLoading` and disable all sections' controls until the action settles, and SHALL show a success toast (and a
-`Result` link to the listing on create) or an error `Alert` without a toast. A saved edit is confirmed by the toast alone. The hidden `imageKeys` and `variants`
+`Result` link to the listing on create) or an error `Alert` without a toast. A saved edit is confirmed by the toast alone; an edit that ends pending review shows "Tin đăng đã được gửi và đang chờ kiểm duyệt." in an `Alert` by the save button instead, without a toast. The hidden `imageKeys` and `variants`
 inputs and `saveListingAction` contract are unchanged. `/seller/[id]/edit` for a listing the principal does not
 own SHALL show a 403 `Result`, whatever rights the caller holds; an unknown id SHALL show `not-found.tsx`.
 
@@ -300,7 +337,7 @@ there are too few similar products and SHALL offer no price to apply.
 create-ad-campaign and create-bundle SHALL be Server Actions returning `{ ok: boolean; error?: string; data?: T }`
 that call `revalidatePath` for their route; their client buttons SHALL show a pending state, be disabled while
 pending and when the action is not applicable (zero balance, current plan, fewer than 2 bundle items), and show a
-success toast, or an `Alert` for an error. Payout SHALL require a confirm `Modal` that asks for the bank, the account number and the account name and calls
+success toast. A refused ad campaign or combo SHALL be shown in an `Alert` without a toast; payout, subscribe and cancel-subscription SHALL show an error toast. Payout SHALL require a confirm `Modal` that asks for the bank, the account number and the account name and calls
 `RequestPayout`; subscribe and cancel-subscription SHALL require a
 confirm `Modal` that states the charge or the period end. Plans SHALL mark the current plan with a `Tag`.
 

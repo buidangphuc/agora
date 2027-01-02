@@ -49,13 +49,13 @@ function without<T>(record: Record<string, T>, keys: string[]) {
   );
 }
 
+const priceValue = (v: string | number) => (v === "" ? null : Number(v));
+
 /**
  * Price and stock of the products of the page and of their variants as inputs,
  * saved in one call with one result per row. A save without an answer locks the
  * inputs until the same save is answered: it may have been applied already.
  */
-const priceValue = (v: string | number) => (v === "" ? null : Number(v));
-
 export function QuickEditTable({
   items,
   onClose,

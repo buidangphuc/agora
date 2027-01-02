@@ -43,7 +43,8 @@ export function AttributesSection({
           label="Thương hiệu"
           id="brand"
           value={brand}
-          onChange={(e) => setBrand(e.target.value)}
+          error={errorOf("brandCode")}
+          onChange={(e) => change("brandCode", () => setBrand(e.target.value))}
           options={[
             { value: "", label: "Chưa chọn" },
             ...withSaved(
@@ -71,7 +72,10 @@ export function AttributesSection({
           id="originCountry"
           name="originCountry"
           value={originCountry}
-          onChange={(e) => setOriginCountry(e.target.value)}
+          error={errorOf("originCountry")}
+          onChange={(e) =>
+            change("originCountry", () => setOriginCountry(e.target.value))
+          }
           options={[
             { value: "", label: "Chưa chọn" },
             ...withSaved(
@@ -84,9 +88,7 @@ export function AttributesSection({
           label="Khối lượng (gram)"
           id="weightGrams"
           name="weightGrams"
-          type="number"
-          min={1}
-          step={1}
+          inputMode="numeric"
           value={weight}
           error={errorOf("weightGrams")}
           onChange={(e) =>

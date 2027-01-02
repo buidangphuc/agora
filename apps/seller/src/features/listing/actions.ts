@@ -17,9 +17,13 @@ import {
   getImageUploadUrl,
   updateListing,
 } from "@/lib/gateway/listings";
-import { errorReasons } from "@fe-platform/contract/errors";
+import { ErrorInfo, errorReasons } from "@fe-platform/contract/errors";
 import { imageSizeError } from "./domain/image";
-import { type FieldErrors, validateListingFields } from "./domain/validation";
+import {
+  type FieldErrors,
+  type SellField,
+  validateListingFields,
+} from "./domain/validation";
 
 export interface SellState {
   ok: boolean;
@@ -33,10 +37,22 @@ export interface SellState {
   variants?: ViewVariant[];
   upgradeUrl?: string;
   refusal?: ShopRefusal;
+  inReview?: boolean;
+  sku?: string;
 }
 
 const STOCK_CONFLICT_MESSAGE =
   "Tồn kho đã thay đổi hoặc đang được giữ cho đơn hàng. Hãy tải lại trang rồi điều chỉnh lại.";
+
+const REFUSED_FIELDS: Record<string, SellField> = {
+  BRAND_UNKNOWN: "brandCode",
+  BRAND_OTHER_TOO_LONG: "brandOther",
+  ORIGIN_COUNTRY_INVALID: "originCountry",
+  WEIGHT_OUT_OF_RANGE: "weightGrams",
+  PRICE_OUT_OF_RANGE: "price",
+  SKU_INVALID: "variantSku",
+  SKU_TAKEN: "variantSku",
+};
 
 const PENDING_MESSAGE = "Tin đăng đã được gửi và đang chờ kiểm duyệt.";
 
@@ -161,6 +177,7 @@ export async function saveListingAction(
             : `✓ Đã cập nhật thành công "${listing.title}"!`,
         id: listing.id,
         variants: listing.variants,
+        inReview: listing.status === "pending_review" || undefined,
       };
     }
 
@@ -197,7 +214,18 @@ export async function saveListingAction(
       return { ...failState(errorText(err, "seller")), refusal };
     }
     const words = refusalText(err, "seller");
-    if (words) return failState(words);
+    if (words) {
+      const reason = errorReasons(err).find((r) =>
+        Object.hasOwn(REFUSED_FIELDS, r),
+      );
+      if (!reason) return failState(words);
+      return {
+        ...failState(words, { [REFUSED_FIELDS[reason]]: words }),
+        sku: (err as ConnectError)
+          .findDetails(ErrorInfo)
+          .find((info) => info.reason === reason)?.metadata.sku,
+      };
+    }
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       if (input.stockDelta !== 0 || input.variantStockDeltas.length > 0) {
         return failState(STOCK_CONFLICT_MESSAGE);

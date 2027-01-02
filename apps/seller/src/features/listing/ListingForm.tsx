@@ -113,7 +113,11 @@ export function ListingForm({
         value={JSON.stringify(form.sentVariants)}
       />
 
-      {serverBanner && <Alert type="error" description={serverBanner} />}
+      {serverBanner && (
+        <div ref={form.alertRef} tabIndex={-1}>
+          <Alert type="error" description={serverBanner} />
+        </div>
+      )}
       {serverBanner && state.upgradeUrl && (
         <Link href={state.upgradeUrl}>Nâng cấp gói</Link>
       )}
@@ -156,6 +160,10 @@ export function ListingForm({
           <StatusSection form={form} />
         </fieldset>
       </div>
+
+      {state.ok && state.inReview && (
+        <Alert type="info" description={state.message} />
+      )}
 
       {/* Sticky on mobile so Save stays reachable; inline from md up. */}
       <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-end gap-3 border-t border-border-subtle bg-surface-card px-4 py-3 shadow-card md:static md:mx-0 md:rounded-2xl md:border md:px-6 md:py-4">

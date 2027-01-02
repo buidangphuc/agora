@@ -106,7 +106,7 @@ export function FlashSaleTab({
       <ConfirmDialog
         isOpen={target !== null}
         title="Hủy flash sale này?"
-        consequence="Flash sale sắp diễn ra sẽ bị huỷ."
+        consequence="Flash sale sắp diễn ra sẽ bị hủy."
         confirmText="Hủy flash sale"
         tone="danger"
         onClose={() => setTarget(null)}

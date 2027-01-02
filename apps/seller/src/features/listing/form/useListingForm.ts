@@ -1,3 +1,4 @@
+import { GENERIC_ERROR_MESSAGE } from "@fe-platform/contract/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
 import { focusFirstError } from "@fe-platform/ui/adapters/focusFirstError";
 import { useLeaveGuard } from "@fe-platform/ui/adapters/useLeaveGuard";
@@ -13,6 +14,15 @@ import { type VariantRow, deltaError, isSent, toDelta, toNumber } from "./rows";
 import type { FormVariant, ListingDefaults } from "./types";
 
 export const OTHER_BRAND = "__other";
+
+const toWeight = (typed: string) => {
+  const digits = typed.trim();
+  if (digits === "") return undefined;
+  return /^\d+$/.test(digits) ? Number(digits) : Number.NaN;
+};
+
+const holdsInput = (v: FormVariant) =>
+  Boolean(v.sku?.trim()) || v.price !== undefined || v.stock !== undefined;
 
 const initialSellState: SellState = { ok: false, message: "" };
 
@@ -81,34 +91,41 @@ export function useListingForm(
     stockDelta: isEdit ? toDelta(stockDelta) : undefined,
     categoryId,
     brandOther: sentBrandOther,
-    weightGrams: weight === "" ? undefined : Number(weight),
+    brandOtherRequired: brand === OTHER_BRAND,
+    weightGrams: toWeight(weight),
     variants: sentVariants,
   });
-  const snapshot = JSON.stringify([
-    title,
-    categoryId,
-    description,
-    price,
-    stock,
-    stockDelta,
-    currency,
-    status,
-    sentBrandCode,
-    sentBrandOther,
-    originCountry,
-    weight,
-    imageKeys,
-    rows.map((r) => r.value),
-    variantDeltas,
-  ]);
+  const snapshotOf = (kept: VariantRow[]) =>
+    JSON.stringify([
+      title,
+      categoryId,
+      description,
+      price,
+      stock,
+      stockDelta,
+      currency,
+      status,
+      sentBrandCode,
+      sentBrandOther,
+      originCountry,
+      weight,
+      imageKeys,
+      kept.map((r) => r.value),
+      variantDeltas,
+    ]);
+  const snapshot = snapshotOf(rows);
   const [saved, setSaved] = useState<string | null>(snapshot);
-  if (saved === null) setSaved(snapshot);
+  if (saved === null) {
+    setSaved(snapshotOf(rows.filter((r) => isSent(r) || !holdsInput(r.value))));
+  }
   useLeaveGuard(!readOnly && saved !== null && snapshot !== saved);
 
   const formRef = useRef<HTMLFormElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
   const [failures, setFailures] = useState(0);
   useEffect(() => {
-    if (failures > 0 && formRef.current) focusFirstError(formRef.current);
+    if (failures === 0 || !formRef.current) return;
+    if (!focusFirstError(formRef.current)) alertRef.current?.focus();
   }, [failures]);
   const existingRows = rows.filter((r) => isEdit && r.value.id);
   const variantDeltaErrors: Record<string, string> = {};
@@ -180,6 +197,7 @@ export function useListingForm(
         variantOptions: true,
         variantPrice: true,
         variantStock: true,
+        variantSku: true,
         brandOther: true,
         weightGrams: true,
       });
@@ -194,8 +212,13 @@ export function useListingForm(
       setStatus("draft");
     }
     const ran = await run(() => saveListingAction(state, formData));
-    if (!ran.ok) return;
-    const next = ran.value;
+    const next: SellState = ran.ok
+      ? ran.value
+      : {
+          ok: false,
+          message: GENERIC_ERROR_MESSAGE,
+          error: GENERIC_ERROR_MESSAGE,
+        };
     setState(next);
     setEdited({});
     if (next.ok && id) {
@@ -208,9 +231,12 @@ export function useListingForm(
       setVariantDeltas({});
       setVariantDeltaTouched(false);
     }
-    if (next.ok) setSaved(null);
-    if (next.fieldErrors) setFailures((n) => n + 1);
-    if (next.ok) toast.success("Đã lưu");
+    if (!next.ok) {
+      setFailures((n) => n + 1);
+      return;
+    }
+    setSaved(null);
+    if (!next.inReview) toast.success("Đã lưu");
   }
 
   function patchVariant(key: string, patch: Partial<FormVariant>) {
@@ -243,6 +269,7 @@ export function useListingForm(
 
   return {
     formRef,
+    alertRef,
     brand,
     setBrand,
     brandOther,
@@ -287,6 +314,7 @@ export function useListingForm(
     touch,
     change,
     errorOf,
+    edited,
     clientErrors,
     noteEdit,
     startDraft,

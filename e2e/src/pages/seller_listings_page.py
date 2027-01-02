@@ -78,7 +78,7 @@ class SellerListingsPage(BasePage):
         return self.page.get_by_role("button", name="Sửa nhanh", exact=True)
 
     def quick_edit_price(self, title: str) -> Locator:
-        return self.page.get_by_role("spinbutton", name=f"Giá của {title}", exact=True)
+        return self.page.get_by_role("textbox", name=f"Giá của {title}", exact=True)
 
     @property
     def quick_edit_save(self) -> Locator:

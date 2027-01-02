@@ -13,11 +13,14 @@ export type SellField =
   | "stock"
   | "stockDelta"
   | "categoryId"
+  | "brandCode"
   | "brandOther"
+  | "originCountry"
   | "weightGrams"
   | "variantOptions"
   | "variantPrice"
-  | "variantStock";
+  | "variantStock"
+  | "variantSku";
 export type FieldErrors = Partial<Record<SellField, string>>;
 
 export interface ListingFields {
@@ -27,11 +30,13 @@ export interface ListingFields {
   stockDelta?: number;
   categoryId: string;
   brandOther?: string;
+  brandOtherRequired?: boolean;
   weightGrams?: number;
   variants?: {
     options?: ViewVariantOption[];
     price?: number;
     stock?: number;
+    sku?: string;
   }[];
 }
 
@@ -46,12 +51,25 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
   stock: "Tồn kho không hợp lệ.",
   stockDelta: "Số điều chỉnh phải là số nguyên.",
   categoryId: "Chọn ngành hàng.",
+  brandCode: "Chọn lại thương hiệu.",
+  originCountry: "Chọn lại xuất xứ.",
   brandOther: `Tên thương hiệu tối đa ${BRAND_OTHER_LIMIT} ký tự.`,
   weightGrams: `Khối lượng phải là số nguyên từ 1 đến ${MAX_WEIGHT.toLocaleString("vi-VN")} gram.`,
   variantOptions: OPTION_MESSAGES.missing,
   variantPrice: "Giá phân loại không hợp lệ.",
   variantStock: "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.",
+  variantSku: `SKU chỉ gồm chữ không dấu, số và . _ -, tối đa ${FIELD_LIMITS["listing.sku"].max} ký tự.`,
 };
+const BRAND_OTHER_MISSING = "Nhập tên thương hiệu.";
+const SKU_CHARACTERS = /^[A-Za-z0-9._-]*$/;
+
+export function variantSkuError(sku?: string): string | undefined {
+  const typed = (sku ?? "").trim();
+  return SKU_CHARACTERS.test(typed) &&
+    typed.length <= FIELD_LIMITS["listing.sku"].max
+    ? undefined
+    : FIELD_MESSAGES.variantSku;
+}
 
 export const MAX_STOCK = 2_147_483_647;
 const VARIANT_PRICE_OVER_MESSAGE = `Giá phân loại tối đa là ${formatMoney(MAX_PRICE)}.`;
@@ -94,7 +112,9 @@ export function validateListingFields(f: ListingFields): FieldErrors {
   else if ([...f.title.trim()].length > TITLE_LIMIT) {
     errors.title = `Tiêu đề tối đa ${TITLE_LIMIT} ký tự.`;
   }
-  if ([...(f.brandOther ?? "").trim()].length > BRAND_OTHER_LIMIT) {
+  if (f.brandOtherRequired && !(f.brandOther ?? "").trim()) {
+    errors.brandOther = BRAND_OTHER_MISSING;
+  } else if ([...(f.brandOther ?? "").trim()].length > BRAND_OTHER_LIMIT) {
     errors.brandOther = FIELD_MESSAGES.brandOther;
   }
   if (
@@ -131,6 +151,8 @@ export function validateListingFields(f: ListingFields): FieldErrors {
     );
     const price = variantPriceError(v.price);
     const stock = variantStockError(v.stock);
+    const sku = variantSkuError(v.sku);
+    if (sku) errors.variantSku ??= sku;
     if (option) errors.variantOptions ??= option;
     if (price) errors.variantPrice ??= price;
     if (stock) errors.variantStock ??= stock;

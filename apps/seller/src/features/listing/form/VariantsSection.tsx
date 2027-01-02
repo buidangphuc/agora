@@ -4,7 +4,11 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { MoneyField } from "@fe-platform/ui/adapters/MoneyField";
 import { VariantOptionFields } from "../VariantOptionFields";
-import { variantPriceError, variantStockError } from "../domain/validation";
+import {
+  variantPriceError,
+  variantSkuError,
+  variantStockError,
+} from "../domain/validation";
 import { variantOptionErrors } from "../domain/variantOptions";
 import { Section } from "./Section";
 import { isSent } from "./rows";
@@ -25,7 +29,14 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
     variantDeltaErrors,
     touched,
     touch,
+    change,
+    edited,
+    state,
   } = form;
+  const refusedSku = (sku: string) =>
+    !edited.variantSku && sku !== "" && sku === state.sku
+      ? state.fieldErrors?.variantSku
+      : undefined;
   return (
     <Section
       title="Phân loại"
@@ -51,7 +62,16 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
             label="SKU"
             maxLength={FIELD_LIMITS["listing.sku"].max}
             value={v.sku ?? ""}
-            onChange={(e) => patchVariant(key, { sku: e.target.value })}
+            error={
+              (touched.variantSku ? variantSkuError(v.sku) : undefined) ??
+              refusedSku(v.sku?.trim() ?? "")
+            }
+            onBlur={() => touch("variantSku")}
+            onChange={(e) =>
+              change("variantSku", () =>
+                patchVariant(key, { sku: e.target.value }),
+              )
+            }
           />
           <MoneyField
             label="Giá (đ)"
