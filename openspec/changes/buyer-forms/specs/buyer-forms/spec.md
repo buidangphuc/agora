@@ -49,5 +49,5 @@ The policy of the buyer app SHALL allow the public origin of the store for `conn
 
 #### Scenario: Buyer pictures: The store is in the policy and answers the app
 - **WHEN** the policy and the settings of compose, dev and staging are read
-- **THEN** the store of engagement is the origin that the policy allows, and no setting narrows the origins that the store answers
+- **THEN** the store of engagement is the origin that the policy allows, and no setting narrows the origins that the store answers, and the check fails for one that does
 - **VERIFIED BY**: `apps/buyer/next.config.test.ts` `is allowed for uploads and pictures in %s`, `infra/gitops/tests/test_stores_chart.py` `test_browsers_upload_to_the_store_that_the_buyer_app_allows`
