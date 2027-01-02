@@ -17,5 +17,45 @@ From `lg` on, the action column of a `Table` SHALL stay at the right edge of the
 #### Scenario: A wide table on a screen
 
 - **WHEN** a table has an action column
-- **THEN** its header and its cells are held at the right edge from `lg` on, and no other column is
+- **THEN** its header and its cells are held at the right edge from `lg` on, and a column that is not the action column is not
 - **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `a column %s stays at the right edge of a wide screen`
+
+### Requirement: A stacked row shows no empty cell
+
+In a stacked `Table`, a cell with no content SHALL NOT be shown on a phone, so a label does not stand without a value.
+
+#### Scenario: A column that has nothing for a row
+
+- **WHEN** a row of a stacked table has no content in a column
+- **THEN** that cell and its label are not shown below `md`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `a stacked row leaves out the cell that has nothing to show`
+
+### Requirement: Visible text has one spelling of oa, oe and uy
+
+An open syllable with oa, oe or uy SHALL carry its tone mark on the first vowel ("Xóa", "khóa", "tùy", "Hủy"). `fe-checks ui` SHALL reject the other spelling.
+
+#### Scenario: The other spelling
+
+- **WHEN** a source file of an app writes the mark on the second vowel of such a syllable
+- **THEN** the check rejects it and names the file and the line
+- **VERIFIED BY**: `packages/web/checks/src/ui.test.mjs` `%s refuses %s`
+
+### Requirement: The shell gives a work page its padding
+
+A page of admin SHALL NOT add side or top padding of its own to that of its shell.
+
+#### Scenario: The pages of admin
+
+- **WHEN** the pages and views of admin are read
+- **THEN** a page with padding of its own is not accepted
+- **VERIFIED BY**: `apps/admin/src/app/pageHeaders.test.ts` `leaves the side and top padding of a page to the shell`
+
+### Requirement: A number of the shipping overview is one card
+
+The overview of shipping SHALL draw one card for each number.
+
+#### Scenario: The overview
+
+- **WHEN** the overview has its numbers
+- **THEN** each link holds one card, without a second card inside it
+- **VERIFIED BY**: `apps/shipping/src/features/parcels/screens.test.tsx` `draws one card for each number`

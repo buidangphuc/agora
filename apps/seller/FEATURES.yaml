@@ -1853,17 +1853,71 @@ features:
         - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::stacks the order rows on a phone"
     notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
 
-  - id: seen-on-a-running-system.actions-stay-in-view
-    title: "The actions of a table row stay in view"
+  - id: seen-on-a-running-system.one-spelling
+    title: "The other spelling"
     persona: seller
-    priority: P1
-    summary: "The actions of a table row stay in view (change seen-on-a-running-system)."
+    priority: P2
+    summary: "The other spelling (change seen-on-a-running-system)."
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The other spelling"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.finished-order-no-deadline
+    title: "Order lifecycle: a finished order names no deadline"
+    persona: seller
+    priority: P2
+    summary: "Order lifecycle: a finished order names no deadline (change seen-on-a-running-system)."
     entry_route: /seller/orders
     services: [seller]
     preconditions:
       login: seller
     acceptance:
-      - "The actions of a table row stay in view"
+      - "Order lifecycle: a finished order names no deadline"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShipByLabel.test.tsx::names no deadline on a %s order"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.stacked-row-no-empty-cell
+    title: "A column that has nothing for a row"
+    persona: seller
+    priority: P2
+    summary: "A column that has nothing for a row (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A column that has nothing for a row"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked row leaves out the cell that has nothing to show"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.actions-stay-in-view
+    title: "A wide table on a screen"
+    persona: seller
+    priority: P1
+    summary: "A wide table on a screen (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A wide table on a screen"
     tags: [seller, unit]
     status: not-testable
     tests:

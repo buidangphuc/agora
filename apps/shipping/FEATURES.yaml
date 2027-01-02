@@ -803,6 +803,24 @@ features:
         - "apps/shipping/next.config.test.ts::sends X-Robots-Tag noindex, nofollow on every route"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seen-on-a-running-system.one-card-per-number
+    title: "The overview"
+    persona: admin
+    priority: P2
+    summary: "The overview (change seen-on-a-running-system)."
+    entry_route: /overview
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The overview"
+    tags: [shipping, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/screens.test.tsx::draws one card for each number"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: shipping-app.a-real-carrier-name-is-refused
     title: "Shipping app: A real carrier name is refused"
     persona: admin

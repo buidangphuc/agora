@@ -10570,6 +10570,42 @@ features:
         - "apps/admin/src/features/orders/actions.test.ts::calls an answered claim a request"
     notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seen-on-a-running-system.plain-words-for-missing-metrics
+    title: "The metrics source is down"
+    persona: admin
+    priority: P2
+    summary: "The metrics source is down (change seen-on-a-running-system)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The metrics source is down"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::shows no numbers when every source is down (server-fetched payload)"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.padding-from-shell
+    title: "The pages of admin"
+    persona: admin
+    priority: P2
+    summary: "The pages of admin (change seen-on-a-running-system)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The pages of admin"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/pageHeaders.test.ts::leaves the side and top padding of a page to the shell"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: admin.undo-screens.return-lines-the-card-says-what-a-claim-without-goods-excludes
     title: "Return lines: The card says what a claim without goods excludes"
     persona: admin
