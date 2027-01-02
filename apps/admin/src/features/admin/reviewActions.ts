@@ -1,5 +1,6 @@
 "use server";
 
+import { read } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -35,7 +36,9 @@ async function moderate(
   const invalid = reasonError(reason);
   if (invalid) return fail(invalid);
 
-  switch (await call(reviewId, reason.trim())) {
+  const { status, words } = read(await call(reviewId, reason.trim()));
+  if (words) return fail(words);
+  switch (status) {
     case "ok":
       revalidatePath(PATH);
       return { ok: true, message: done };

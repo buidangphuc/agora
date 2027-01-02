@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import {
@@ -142,7 +143,7 @@ export async function getDispute(id: string): Promise<GetDisputeResult> {
 
 export type ResolveDisputeResult =
   | { status: "ok"; dispute: ViewDispute }
-  | { status: "award_invalid"; limit: number; fixed: boolean }
+  | { status: "award_invalid"; limit: number; fixed: boolean; words?: string }
   | {
       status:
         | "failed_precondition"
@@ -152,6 +153,7 @@ export type ResolveDisputeResult =
         | "unauthenticated"
         | "unavailable"
         | "timeout";
+      words?: string;
     };
 
 export async function resolveDispute(input: {
@@ -182,28 +184,29 @@ export async function resolveDispute(input: {
   } catch (err) {
     switch (codeOf(err)) {
       case Code.FailedPrecondition:
-        return { status: "failed_precondition" };
+        return { status: "failed_precondition", words: wordsOf(err) };
       case Code.PermissionDenied:
-        return { status: "permission_denied" };
+        return { status: "permission_denied", words: wordsOf(err) };
       case Code.NotFound:
-        return { status: "not_found" };
+        return { status: "not_found", words: wordsOf(err) };
       case Code.InvalidArgument: {
         if (errorReason(err, "engagement") !== "AWARD_INVALID") {
-          return { status: "invalid_argument" };
+          return { status: "invalid_argument", words: wordsOf(err) };
         }
         const metadata = errorMetadata(err, "engagement");
         return {
           status: "award_invalid",
           limit: Number(metadata.award_limit ?? 0),
           fixed: metadata.award_fixed === "true",
+          words: wordsOf(err),
         };
       }
       case Code.Unauthenticated:
-        return { status: "unauthenticated" };
+        return { status: "unauthenticated", words: wordsOf(err) };
       case Code.DeadlineExceeded:
-        return { status: "timeout" };
+        return { status: "timeout", words: wordsOf(err) };
       default:
-        return { status: "unavailable" };
+        return { status: "unavailable", words: wordsOf(err) };
     }
   }
 }

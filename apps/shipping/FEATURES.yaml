@@ -788,3 +788,22 @@ features:
       unit:
         - "tools/asdlc/tests/test_no_carrier_names.py::test_ordinary_words_pass"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping.refusal-words.the-shipping-app-shows-them
+    title: "Refusal words: The shipping app shows them"
+    persona: admin
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a refusal with a shipping audience reaches a screen of the shipping app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/refusals.contract.test.ts::$reason has its own text"
+    notes: "VERIFIED BY the test above; no e2e scenario."

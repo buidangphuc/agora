@@ -164,7 +164,7 @@ describe("requestDeletionAction", () => {
     ],
     [
       ["OPEN_ORDERS", "WALLET_BALANCE", "PENDING_PAYOUTS"],
-      "Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất, còn số dư trong ví, còn lệnh rút tiền đang chờ.",
+      "Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất. Chưa thể xóa tài khoản: còn số dư trong ví. Chưa thể xóa tài khoản: còn lệnh rút tiền đang chờ.",
     ],
     [
       ["SOMETHING_NEW"],

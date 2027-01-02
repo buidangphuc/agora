@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import { isUsableToken } from "@fe-platform/session";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -85,12 +86,16 @@ export async function loginAction(
         return credentialFailure({ identifier }, WRONG_CREDENTIALS);
       }
       if (err.code === Code.ResourceExhausted) {
-        return credentialFailure({ identifier }, LOGIN_BACKOFF);
+        return credentialFailure(
+          { identifier },
+          refusalText(err, "admin") ?? LOGIN_BACKOFF,
+        );
       }
       if (err.code === Code.PermissionDenied) {
         return credentialFailure(
           { identifier },
-          "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
+          refusalText(err, "admin") ??
+            "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
         );
       }
       return credentialFailure(

@@ -1,6 +1,6 @@
 "use server";
 
-import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
+import { errorText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import { chatCopilot } from "@/lib/gateway/ai";
@@ -35,11 +35,11 @@ export async function chatCopilotAction(
       requestId: res.requestId,
       modelVersion: res.modelVersion,
     };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
       replies: [],
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }
@@ -52,10 +52,10 @@ export async function getOrCreateThreadAction(
     const thread = await getOrCreateThread(sellerId, listingId);
     revalidatePath("/chat");
     return { ok: true, threadId: thread.id };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }
@@ -75,7 +75,7 @@ export async function sendMessageAction(
     revalidatePath(`/chat/${threadId}`);
     revalidatePath("/chat");
     return { ok: true, messageId: sent.id };
-  } catch {
+  } catch (err) {
     // If thread does not exist yet in DB (direct URL navigation), initialize thread then send
     try {
       const targetSeller = sellerId || threadId;
@@ -87,7 +87,7 @@ export async function sendMessageAction(
     } catch {
       return {
         ok: false,
-        message: GENERIC_ERROR_MESSAGE,
+        message: errorText(err, "buyer"),
       };
     }
   }

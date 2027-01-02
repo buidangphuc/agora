@@ -32,6 +32,7 @@ export async function reportListingAction(
   } catch {
     res = { status: "unavailable" };
   }
+  if (res.status !== "ok" && res.message) return fail(res.message);
   switch (res.status) {
     case "ok":
       return { ok: true, message: "Đã gửi báo cáo. Cảm ơn bạn." };

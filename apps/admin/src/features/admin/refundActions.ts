@@ -1,5 +1,6 @@
 "use server";
 
+import { read, wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -30,8 +31,7 @@ const FAILED: Record<
   string
 > = {
   handled: "Khoản hoàn tiền này đã được xử lý.",
-  already_paid:
-    "Đơn vị thanh toán đã trả hoặc đang trả khoản này. Không trả thủ công.",
+  already_paid: wordsFor("payment/REFUND_ALREADY_PAID"),
   refused: REFUSED,
   not_found: "Không tìm thấy khoản hoàn tiền này.",
   forbidden: PERM,
@@ -50,11 +50,8 @@ async function resolve(
   if (!principal) return redirectGuestToLogin(PATH);
   if (!allowed) return { ok: false, error: PERM };
   if (typeof id !== "string" || !id) return { ok: false, error: REFUSED };
-  const status = await resolveProviderRefund(
-    id,
-    resolution,
-    note,
-    bankReference,
+  const { status, words } = read(
+    await resolveProviderRefund(id, resolution, note, bankReference),
   );
   if (status === "unauthenticated") return redirectGuestToLogin(PATH);
   if (status === "ok" || status === "handled" || status === "already_paid") {
@@ -62,8 +59,8 @@ async function resolve(
   }
   if (status === "ok") return { ok: true, message: DONE[resolution] };
   return status === "handled" || status === "already_paid"
-    ? { ok: false, handled: true, error: FAILED[status] }
-    : { ok: false, error: FAILED[status] };
+    ? { ok: false, handled: true, error: words ?? FAILED[status] }
+    : { ok: false, error: words ?? FAILED[status] };
 }
 
 export async function retryRefundAction(

@@ -50,12 +50,12 @@ export async function resolveDisputeAction(input: {
       revalidatePath("/admin/disputes");
       return fail(TIMEOUT_ERROR);
     case "award_invalid":
-      return fail(awardError(res.limit, res.fixed));
+      return fail(res.words ?? awardError(res.limit, res.fixed));
     case "unavailable":
       return fail(AUDIT_ERROR);
     case "unauthenticated":
       return redirectGuestToLogin("/admin/disputes");
     default:
-      return fail(TRANSITION_ERROR);
+      return fail(res.words ?? TRANSITION_ERROR);
   }
 }

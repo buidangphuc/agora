@@ -57,7 +57,7 @@ describe("shipOrderAction refusals by reason", () => {
     [
       "ORDER_STATUS_NOT_ALLOWED",
       Code.FailedPrecondition,
-      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này. Hãy tải lại trang.",
     ],
     ["SOMETHING_NEW", Code.FailedPrecondition, GENERIC],
   ])("%s", async (reason, code, error) => {

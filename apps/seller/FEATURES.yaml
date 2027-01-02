@@ -6896,12 +6896,12 @@ features:
       login: seller
     acceptance:
       - "When a seller confirms \"Huỷ\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
-      - "Then the message \"Flash sale đã bắt đầu, không thể huỷ\" is shown and the row refreshes to Đang chạy"
+      - "Then the message \"Flash sale đã bắt đầu hoặc đã hủy nên không sửa hay hủy được. Hãy tải lại trang.\" is shown and the row refreshes to Đang chạy"
     tags: [seller, promo]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/actions.test.ts::Cancelling a campaign that started meanwhile is refused: shows Flash sale đã bắt đầu, không thể huỷ and still revalidates"
+        - "apps/seller/src/features/seller/actions.test.ts::Cancelling a campaign that started meanwhile is refused: shows the words of the refusal and still revalidates"
         - "contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaignRefusals_ActiveForeignAndUnknown"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -9939,4 +9939,23 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/no-own-rules.test.ts::the apps hold no rule about undos"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.refusal-words.the-seller-app-shows-them
+    title: "Refusal words: The seller app shows them"
+    persona: seller
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/seller"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a refusal with a seller audience reaches a screen of the seller app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/order/refusals.contract.test.ts::$domain $reason has its own text"
     notes: "VERIFIED BY the test above; no e2e scenario."

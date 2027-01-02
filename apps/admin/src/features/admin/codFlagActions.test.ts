@@ -74,7 +74,7 @@ describe("resolveCodFlagAction", () => {
     expect(await resolveCodFlagAction("f1", "ACTIONED", "x")).toEqual({
       ok: false,
       handled: true,
-      error: "Cảnh báo này đã được xử lý.",
+      error: "Cảnh báo này đã được xử lý. Hãy tải lại trang.",
     });
     expect(revalidatePath).toHaveBeenCalledWith("/admin/cod-flags");
   });

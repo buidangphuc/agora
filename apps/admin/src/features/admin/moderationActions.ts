@@ -56,6 +56,7 @@ export async function moderateListingAction(
   } catch {
     res = { status: "unavailable" };
   }
+  if ("words" in res && res.words) return fail(res.words);
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);

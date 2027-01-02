@@ -116,7 +116,7 @@ describe("seller return actions", () => {
     [
       "RETURN_STATUS_NOT_ALLOWED",
       Code.FailedPrecondition,
-      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
     ],
     ["", Code.PermissionDenied, "Bạn không có quyền thực hiện thao tác này."],
   ])("maps a refused cash report: %s %s", async (reason, code, error) => {
@@ -140,11 +140,11 @@ describe("seller return actions", () => {
   it.each([
     [
       "RETURN_STATUS_NOT_ALLOWED",
-      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
     ],
     [
       "ORDER_STATUS_NOT_ALLOWED",
-      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này. Hãy tải lại trang.",
     ],
   ])("a return refused with %s shows its own text", async (reason, error) => {
     vi.mocked(decideReturn).mockRejectedValue(
@@ -183,7 +183,8 @@ describe("quote of a claim", () => {
       );
       expect(await quoteUndoAction(ask)).toEqual({
         status: "refused",
-        error: "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+        error:
+          "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
       });
     },
   );
@@ -272,7 +273,8 @@ describe("a return action without an answer", () => {
     );
     expect(await refundReturnAction("r1", "o1")).toEqual({
       ok: false,
-      error: "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+      error:
+        "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
     });
   });
 });

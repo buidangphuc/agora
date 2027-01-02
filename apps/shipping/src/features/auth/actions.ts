@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import {
   clientContextFrom,
   refreshSession,
@@ -47,7 +48,9 @@ function loginFailure(identifier: string, err: unknown): CredentialState {
   };
   return credentialFailure(
     { identifier },
-    messages[err.code] ?? "Đăng nhập không thành công. Vui lòng thử lại.",
+    refusalText(err, "shipping") ??
+      messages[err.code] ??
+      "Đăng nhập không thành công. Vui lòng thử lại.",
   );
 }
 

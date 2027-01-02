@@ -1,5 +1,6 @@
 "use server";
 
+import { wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -36,7 +37,7 @@ const FAILED: Record<
   Exclude<RetryResult["status"], "ok" | "unauthenticated">,
   string
 > = {
-  not_repeatable: "Không gửi lại được khoản hoàn này. Hãy báo kỹ thuật.",
+  not_repeatable: wordsFor("order/UNDO_NOT_REPEATABLE"),
   forbidden: PERM,
   not_found: "Không tìm thấy khoản hoàn này.",
   unavailable:
@@ -51,8 +52,7 @@ const NOT_CLOSED: Record<
   Exclude<CloseHoldResult["status"], "ok" | "unauthenticated">,
   string
 > = {
-  not_closable:
-    "Chỉ đóng được khoản giữ chưa có khiếu nại sau 24 giờ. Hãy tải lại trang.",
+  not_closable: wordsFor("order/DISPUTE_HOLD_NOT_CLOSABLE"),
   forbidden: PERM,
   not_found: "Không tìm thấy khoản giữ này.",
   unavailable: FAILED.unavailable,
@@ -81,7 +81,7 @@ export async function retryUndoBookingAction(
   revalidatePath(UNDOS);
   revalidatePath("/admin/orders/[orderId]", "page");
   if (result.status !== "ok") {
-    return { ok: false, error: FAILED[result.status] };
+    return { ok: false, error: result.words ?? FAILED[result.status] };
   }
   return {
     ok: true,
@@ -146,7 +146,7 @@ export async function closeDisputeHoldAction(
     return redirectGuestToLogin(UNDOS, {});
   readHoldListsAgain();
   if (result.status !== "ok") {
-    return { ok: false, error: NOT_CLOSED[result.status] };
+    return { ok: false, error: result.words ?? NOT_CLOSED[result.status] };
   }
   return { ok: true, data: { message: "Đã đóng khoản giữ." } };
 }
@@ -170,7 +170,9 @@ export async function quoteUndoAction(ask: QuoteAsk): Promise<QuoteResult> {
     case "refused":
       return {
         status: "refused",
-        error: refusedQuoteText(res.reason, res.goodsLeft, res.shippingLeft),
+        error:
+          res.words ??
+          refusedQuoteText(res.reason, res.goodsLeft, res.shippingLeft),
       };
     default:
       return res.status === "ok" ? res : { status: "unavailable" };

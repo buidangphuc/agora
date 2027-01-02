@@ -1,3 +1,4 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import { REVIEWS_PAGE_SIZE } from "@/features/admin/domain/reviewParams";
@@ -123,7 +124,7 @@ export async function listHiddenReviews(
 export async function hideReview(
   reviewId: string,
   reason: string,
-): Promise<"ok" | ReportErrorStatus> {
+): Promise<Answer<"ok" | ReportErrorStatus>> {
   try {
     const { engagement } = makeClients(getToken());
     await engagement.hideReview(
@@ -132,14 +133,14 @@ export async function hideReview(
     );
     return "ok";
   } catch (err) {
-    return reportErrorStatus(err).status;
+    return answer(reportErrorStatus(err).status, err);
   }
 }
 
 export async function unhideReview(
   reviewId: string,
   reason: string,
-): Promise<"ok" | ReportErrorStatus> {
+): Promise<Answer<"ok" | ReportErrorStatus>> {
   try {
     const { engagement } = makeClients(getToken());
     await engagement.unhideReview(
@@ -148,6 +149,6 @@ export async function unhideReview(
     );
     return "ok";
   } catch (err) {
-    return reportErrorStatus(err).status;
+    return answer(reportErrorStatus(err).status, err);
   }
 }

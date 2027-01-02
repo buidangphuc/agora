@@ -1,13 +1,9 @@
 "use server";
 
+import { errorText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
-import {
-  type ActionResult,
-  GENERIC_ERROR_MESSAGE,
-  fail,
-  ok,
-} from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   type ViewCollection,
   addFavorite,
@@ -56,10 +52,10 @@ export async function createCollectionAction(
     const collection = await createCollection(name);
     revalidatePath("/favorites");
     return { ok: true, collection };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }
@@ -78,8 +74,8 @@ export async function createCollectionResultAction(
     const collection = await createCollection(trimmed);
     revalidatePath("/favorites");
     return ok(collection);
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -92,10 +88,10 @@ export async function addToCollectionAction(
     revalidatePath("/favorites");
     revalidatePath(`/listing/${listingId}`);
     return { ok: true };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }
@@ -112,10 +108,10 @@ export async function checkInAction(): Promise<{
     revalidatePath("/");
     revalidatePath("/account/xu");
     return { ok: true, result };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }
@@ -130,10 +126,10 @@ export async function followSellerAction(
     revalidatePath("/shop/[id]", "page");
     revalidatePath("/account/following");
     return { ok: true };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }
@@ -146,10 +142,10 @@ export async function unfollowSellerAction(
     revalidatePath("/shop/[id]", "page");
     revalidatePath("/account/following");
     return { ok: true };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }

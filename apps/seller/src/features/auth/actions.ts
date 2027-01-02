@@ -1,7 +1,7 @@
 "use server";
 
-import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { isUsableToken } from "@fe-platform/session";
 import {
   AUTH_EVENT_COOKIE,
@@ -75,17 +75,21 @@ export async function loginAction(
         return credentialFailure({ identifier }, WRONG_CREDENTIALS);
       }
       if (err.code === Code.ResourceExhausted) {
-        return credentialFailure({ identifier }, LOGIN_BACKOFF);
+        return credentialFailure(
+          { identifier },
+          refusalText(err, "seller") ?? LOGIN_BACKOFF,
+        );
       }
       if (err.code === Code.PermissionDenied) {
         return credentialFailure(
           { identifier },
-          "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
+          refusalText(err, "seller") ??
+            "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
         );
       }
       return credentialFailure(
         { identifier },
-        `Đăng nhập không thành công: ${GENERIC_ERROR_MESSAGE}`,
+        `Đăng nhập không thành công: ${errorText(err, "seller")}`,
       );
     }
     return credentialFailure(

@@ -1,5 +1,6 @@
 "use server";
 
+import { wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -37,8 +38,7 @@ const FAILED: Record<Exclude<OrderErrorStatus, "unauthenticated">, string> = {
   not_found: "Không tìm thấy đơn hoặc yêu cầu này.",
   refused:
     "Trạng thái hiện tại không cho phép thao tác này. Hãy tải lại trang.",
-  ship_from_unknown:
-    "Chưa xác định được nơi gửi của đơn hàng này. Vui lòng liên hệ kỹ thuật.",
+  ship_from_unknown: wordsFor("order/SHIP_FROM_UNKNOWN"),
   unavailable:
     "Hệ thống đơn hàng hoặc nhật ký kiểm toán đang gián đoạn. Vui lòng thử lại sau.",
 };
@@ -77,7 +77,8 @@ async function run<T extends { status: "ok" } | { status: OrderErrorStatus }>(
     return redirectGuestToLogin(path, {});
   if (result.status !== "ok") {
     if (path === QUEUE) reloadReturns();
-    return { ok: false, error: FAILED[result.status] };
+    const { words } = result as { words?: string };
+    return { ok: false, error: words ?? FAILED[result.status] };
   }
   if (path === QUEUE) reloadReturns();
   else revalidatePath(path);

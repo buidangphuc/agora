@@ -54,13 +54,13 @@ export async function resolveReviewItemAction(
     case "failed_precondition":
     case "not_found":
       revalidatePath(PATH);
-      return { ok: true, message: "Mục đã được xử lý" };
+      return { ok: true, message: res.words ?? "Mục đã được xử lý" };
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
       return fail(PERM);
     case "invalid":
-      return fail("Dữ liệu không hợp lệ; mục không thay đổi.");
+      return fail(res.words ?? "Dữ liệu không hợp lệ; mục không thay đổi.");
     default:
       return fail("Chưa xử lý được mục này. Vui lòng thử lại sau.");
   }

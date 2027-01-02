@@ -375,7 +375,8 @@ describe("order refusals by reason", () => {
     );
     expect(await cancelOrderAction("o1", "changed_mind")).toEqual({
       ok: false,
-      error: "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+      error:
+        "Trạng thái hiện tại của đơn hàng không cho phép thao tác này. Hãy tải lại trang.",
     });
   });
 

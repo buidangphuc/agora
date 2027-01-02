@@ -99,6 +99,11 @@ export async function reviewKycAction(
   } catch {
     res = { status: "unavailable" };
   }
+  if ("words" in res && res.words) {
+    return res.status === "document_changed"
+      ? { ...DOCUMENT_CHANGED, error: res.words }
+      : { ok: false, error: res.words };
+  }
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);

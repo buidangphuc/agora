@@ -22089,3 +22089,41 @@ features:
     tags: [return-lines]
     status: automated
     covered_by: "order/return_lines.feature::Return lines: One of two units comes back and is on sale again"
+
+  - id: buyer.refusal-words.the-buyer-app-shows-them
+    title: "Refusal words: The buyer app shows them"
+    persona: buyer
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/cart"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a refusal with a buyer audience reaches a screen of the buyer app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/refusals.contract.test.ts::$reason has its own text"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: buyer.refusal-words.an-app-meets-a-reason-without-words
+    title: "Refusal words: An app meets a reason without words"
+    persona: buyer
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/checkout"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a refusal reaches a screen without words for its domain and reason"
+      - "Then the screen does not show it as another refusal"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::a reason of another service is not read as an order reason"
+    notes: "VERIFIED BY the test above; no e2e scenario."

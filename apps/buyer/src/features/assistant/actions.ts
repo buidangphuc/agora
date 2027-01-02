@@ -2,7 +2,7 @@
 
 import { addToCartAction } from "@/features/cart/actions";
 import { buyerOrderError } from "@/features/order/refusals";
-import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
+import { errorText } from "@fe-platform/contract/views/refusals";
 
 import { type ViewAssistantReply, shoppingAssistant } from "@/lib/gateway/ai";
 import { makeClients } from "@/lib/gateway/client";
@@ -25,8 +25,8 @@ export async function askAssistantAction(
   try {
     const reply = await shoppingAssistant(q, previousContext);
     return { ok: true, message: "", reply };
-  } catch {
-    const msg = GENERIC_ERROR_MESSAGE;
+  } catch (err) {
+    const msg = errorText(err, "buyer");
     return { ok: false, message: msg };
   }
 }

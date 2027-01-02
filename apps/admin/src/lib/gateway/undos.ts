@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -40,6 +41,7 @@ export type QuoteAnswer =
       reason: string;
       goodsLeft: number;
       shippingLeft: number;
+      words?: string;
     }
   | { status: "unauthenticated" | "unavailable" };
 
@@ -72,6 +74,7 @@ export type RetryResult = {
     | "forbidden"
     | "not_found"
     | "unavailable";
+  words?: string;
 };
 
 const codeOf = (err: unknown) =>
@@ -128,6 +131,7 @@ export async function quoteUndo(ask: QuoteAsk): Promise<QuoteAnswer> {
           reason: errorReason(err as ConnectError, "order") ?? "",
           goodsLeft: Number(left.goods_left) || 0,
           shippingLeft: Number(left.shipping_left) || 0,
+          words: wordsOf(err),
         };
       }
       case Code.Unauthenticated:
@@ -188,17 +192,17 @@ export async function retryUndoBooking(undoId: string): Promise<RetryResult> {
       err instanceof ConnectError &&
       errorReason(err, "order") === "UNDO_NOT_REPEATABLE"
     ) {
-      return { status: "not_repeatable" };
+      return { status: "not_repeatable", words: wordsOf(err) };
     }
     switch (codeOf(err)) {
       case Code.Unauthenticated:
-        return { status: "unauthenticated" };
+        return { status: "unauthenticated", words: wordsOf(err) };
       case Code.PermissionDenied:
-        return { status: "forbidden" };
+        return { status: "forbidden", words: wordsOf(err) };
       case Code.NotFound:
-        return { status: "not_found" };
+        return { status: "not_found", words: wordsOf(err) };
       default:
-        return { status: "unavailable" };
+        return { status: "unavailable", words: wordsOf(err) };
     }
   }
 }
@@ -211,6 +215,7 @@ export type CloseHoldResult = {
     | "forbidden"
     | "not_found"
     | "unavailable";
+  words?: string;
 };
 
 export async function closeDisputeHold(
@@ -228,17 +233,17 @@ export async function closeDisputeHold(
       err instanceof ConnectError &&
       errorReason(err, "order") === "DISPUTE_HOLD_NOT_CLOSABLE"
     ) {
-      return { status: "not_closable" };
+      return { status: "not_closable", words: wordsOf(err) };
     }
     switch (codeOf(err)) {
       case Code.Unauthenticated:
-        return { status: "unauthenticated" };
+        return { status: "unauthenticated", words: wordsOf(err) };
       case Code.PermissionDenied:
-        return { status: "forbidden" };
+        return { status: "forbidden", words: wordsOf(err) };
       case Code.NotFound:
-        return { status: "not_found" };
+        return { status: "not_found", words: wordsOf(err) };
       default:
-        return { status: "unavailable" };
+        return { status: "unavailable", words: wordsOf(err) };
     }
   }
 }

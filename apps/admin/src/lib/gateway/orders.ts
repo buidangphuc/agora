@@ -1,3 +1,5 @@
+import { wordsOf } from "@/lib/gateway/words";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
@@ -8,6 +10,7 @@ import {
   type ReturnDecision,
   type ReturnRejectReason,
   ReturnStatus,
+  SagaStepDetail,
   type SagaStepKind,
   type SagaStepStatus,
   UndoBearer,
@@ -40,7 +43,7 @@ export type OrderErrorStatus =
   | "ship_from_unknown"
   | "unavailable";
 
-export type OrderFailure = { status: OrderErrorStatus };
+export type OrderFailure = { status: OrderErrorStatus; words?: string };
 
 export interface StaffOrderRow {
   id: string;
@@ -111,7 +114,7 @@ async function call<T>(
   try {
     return await run(makeClients(getToken()));
   } catch (err) {
-    return { status: failure(err) };
+    return { status: failure(err), words: wordsOf(err) };
   }
 }
 
@@ -201,7 +204,9 @@ export function getOrderSaga(
       steps: res.steps.map((s) => ({
         kind: s.kind,
         status: s.stepStatus,
-        detail: s.detail,
+        detail: s.detailCode
+          ? labelOf("sagaStepDetail", SagaStepDetail[s.detailCode])
+          : "",
         at: fmtTs(s.timestamp),
       })),
     };
@@ -248,7 +253,12 @@ export function closeCashClaim(returnId: string, note: string) {
 
 export type GoodwillRefundResult =
   | { status: "ok"; cash?: { returnId: string; money: number } }
-  | { status: "above_rest"; goodsLeft: number; shippingLeft: number }
+  | {
+      status: "above_rest";
+      goodsLeft: number;
+      shippingLeft: number;
+      words?: string;
+    }
   | {
       status:
         | "cancel_instead"
@@ -261,9 +271,10 @@ export type GoodwillRefundResult =
         | "forbidden"
         | "unavailable"
         | "unknown";
+      words?: string;
     };
 
-function goodwillFailure(err: unknown): GoodwillRefundResult {
+function goodwillStatus(err: unknown): GoodwillRefundResult {
   switch (errorReason(err, "order")) {
     case "REFUND_ABOVE_REST": {
       const left = errorMetadata(err, "order");
@@ -296,6 +307,11 @@ function goodwillFailure(err: unknown): GoodwillRefundResult {
     default:
       return { status: "unknown" };
   }
+}
+
+function goodwillFailure(err: unknown): GoodwillRefundResult {
+  const res = goodwillStatus(err);
+  return res.status === "ok" ? res : { ...res, words: wordsOf(err) };
 }
 
 export async function createGoodwillRefund(

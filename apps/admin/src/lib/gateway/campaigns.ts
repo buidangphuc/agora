@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
@@ -85,7 +86,7 @@ export type CampaignWriteFailure =
 
 export type CreateCampaignResult =
   | { status: "ok"; campaign: CampaignView }
-  | { status: CampaignWriteFailure };
+  | { status: CampaignWriteFailure; words?: string };
 
 export type CancelCampaignResult = CreateCampaignResult;
 export type UpdateCampaignResult = CreateCampaignResult;
@@ -251,7 +252,7 @@ export async function createCampaign(
     if (!res.campaign) return { status: "unavailable" };
     return { status: "ok", campaign: toCampaign(res.campaign) };
   } catch (err) {
-    return { status: writeFailure(err) };
+    return { status: writeFailure(err), words: wordsOf(err) };
   }
 }
 
@@ -267,7 +268,7 @@ export async function cancelCampaign(
     if (!res.campaign) return { status: "unavailable" };
     return { status: "ok", campaign: toCampaign(res.campaign) };
   } catch (err) {
-    return { status: writeFailure(err) };
+    return { status: writeFailure(err), words: wordsOf(err) };
   }
 }
 
@@ -291,6 +292,6 @@ export async function updateCampaign(
     if (!res.campaign) return { status: "unavailable" };
     return { status: "ok", campaign: toCampaign(res.campaign) };
   } catch (err) {
-    return { status: writeFailure(err) };
+    return { status: writeFailure(err), words: wordsOf(err) };
   }
 }

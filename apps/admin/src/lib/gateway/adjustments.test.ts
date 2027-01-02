@@ -96,7 +96,10 @@ describe("createAdjustment", () => {
     ["ADJUSTMENT_SELLER_ERASED", "seller_erased"],
   ])("names the refusal %s", async (reason, status) => {
     call.mockRejectedValue(refusal(Code.FailedPrecondition, reason));
-    expect(await createAdjustment(input)).toEqual({ status });
+    expect(await createAdjustment(input)).toEqual({
+      status,
+      words: expect.any(String),
+    });
   });
 
   it.each([

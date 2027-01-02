@@ -1,5 +1,6 @@
 "use server";
 
+import { read, wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -61,15 +62,12 @@ const FAILED: Record<
   string
 > = {
   handled: "Yêu cầu rút tiền này đã được xử lý.",
-  changed: "Yêu cầu này đã đổi trạng thái. Danh sách đã được tải lại.",
-  money_is_back:
-    "Khoản này đã được ghi là không thành công. Tiền đã trở lại ví người bán, hoặc nằm ở Agora nếu lúc đó người bán đã xóa tài khoản. Nếu bạn đã chuyển tiền và tiền đã trở lại ví, hãy điều chỉnh ví để trừ lại số tiền này.",
-  account_erased: "Tài khoản nhận tiền đã bị xóa, chỉ có thể từ chối.",
-  balance_short:
-    "Số dư có thể rút không đủ (tiền đã hoàn hoặc đang bị giữ). Hãy xem ví người bán trước khi từ chối.",
-  seller_banned:
-    "Người bán vừa bị khoá. Danh sách đã được tải lại, hãy kiểm tra trước khi giải ngân.",
-  not_booked: "Yêu cầu rút tiền này chưa được ghi sổ. Hãy báo kỹ thuật.",
+  changed: wordsFor("payment/PAYOUT_STATE_CHANGED"),
+  money_is_back: wordsFor("payment/PAYOUT_MONEY_IS_BACK"),
+  account_erased: wordsFor("payment/PAYOUT_ACCOUNT_ERASED"),
+  balance_short: wordsFor("payment/SELLER_BALANCE_SHORT"),
+  seller_banned: wordsFor("payment/SELLER_BANNED"),
+  not_booked: wordsFor("payment/PAYOUT_NOT_BOOKED"),
   refused: REFUSED,
   not_found: "Không tìm thấy yêu cầu rút tiền này.",
   forbidden:
@@ -118,11 +116,11 @@ async function resolve(
   ) {
     return { ok: false, error: REFUSED };
   }
-  const status = await resolvePayout(payoutId, decision);
+  const { status, words } = read(await resolvePayout(payoutId, decision));
   if (status === "unauthenticated") return redirectGuestToLogin(PATH);
   if (status === "ok" || status === "balance_short") revalidatePath(PATH);
   if (status === "ok") return { ok: true, message: doneText(decision) };
-  const error = FAILED[status];
+  const error = words ?? FAILED[status];
   if (HANDLED.includes(status)) {
     revalidatePath(PATH);
     return { ok: false, handled: true, error };

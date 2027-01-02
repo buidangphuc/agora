@@ -95,6 +95,15 @@ export async function createBatchAction(
   } catch {
     res = { status: "unavailable" };
   }
+  if ("words" in res && res.words) {
+    return res.status === "invalid" && res.field
+      ? {
+          ok: false,
+          error: res.words,
+          fieldErrors: { [res.field]: res.words },
+        }
+      : { ok: false, error: res.words };
+  }
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);

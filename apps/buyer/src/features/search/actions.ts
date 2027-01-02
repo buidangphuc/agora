@@ -1,13 +1,9 @@
 "use server";
 
+import { errorText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
-import {
-  type ActionResult,
-  GENERIC_ERROR_MESSAGE,
-  fail,
-  ok,
-} from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   type ViewSavedSearch,
   deleteSavedSearch,
@@ -31,8 +27,8 @@ export async function saveSearchAction(
     const saved = await saveSearch(query, filtersJson);
     revalidatePath("/search");
     return { ...ok(saved), message: "Đã lưu tìm kiếm." };
-  } catch {
-    const error = GENERIC_ERROR_MESSAGE;
+  } catch (err) {
+    const error = errorText(err, "buyer");
     return { ...fail(error), message: error };
   }
 }
@@ -44,8 +40,8 @@ export async function deleteSavedSearchAction(
     await deleteSavedSearch(id);
     revalidatePath("/search");
     return { ...ok(), message: "Đã xóa tìm kiếm." };
-  } catch {
-    const error = GENERIC_ERROR_MESSAGE;
+  } catch (err) {
+    const error = errorText(err, "buyer");
     return { ...fail(error), message: error };
   }
 }

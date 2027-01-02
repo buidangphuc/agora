@@ -96,6 +96,7 @@ it("KYC queue: A replaced document leaves only the rejection - reads DOCUMENT_CH
     await reviewKyc("k-1", "approve", KycRejectReason.UNSPECIFIED),
   ).toEqual({
     status: "document_changed",
+    words: expect.any(String),
   });
 
   serve("ANOTHER_REASON");

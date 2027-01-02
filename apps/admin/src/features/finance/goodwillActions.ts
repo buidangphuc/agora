@@ -1,5 +1,6 @@
 "use server";
 
+import { wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -60,8 +61,7 @@ type Failure = Exclude<
 const FAILED: Record<Failure, string> = {
   cancel_instead: CANCEL_INSTEAD,
   not_refundable: NOT_REFUNDABLE,
-  id_taken:
-    "Yêu cầu này đã được ghi nhận với số tiền hoặc người chịu khác. Hãy đóng biểu mẫu và kiểm tra lại.",
+  id_taken: wordsFor("order/REFUND_ID_TAKEN"),
   refused: REFUSED,
   invalid: INVALID,
   not_found: "Không tìm thấy đơn hàng này.",
@@ -137,13 +137,13 @@ export async function createGoodwillRefundAction(
     return {
       ok: false,
       stale: true,
-      error: aboveRestText(res.goodsLeft, res.shippingLeft),
+      error: res.words ?? aboveRestText(res.goodsLeft, res.shippingLeft),
     };
   }
   if (STALE.includes(res.status)) {
     reload();
-    return { ok: false, stale: true, error: FAILED[res.status] };
+    return { ok: false, stale: true, error: res.words ?? FAILED[res.status] };
   }
   if (res.status === "unavailable" || res.status === "unknown") reload();
-  return { ok: false, error: FAILED[res.status] };
+  return { ok: false, error: res.words ?? FAILED[res.status] };
 }

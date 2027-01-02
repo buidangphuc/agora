@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -44,6 +45,7 @@ export type StaffFailure = {
     | "already_exists"
     | "failed_precondition"
     | "unavailable";
+  words?: string;
 };
 
 export type ListStaffResult =
@@ -75,7 +77,7 @@ const STATUS: Record<UserStatus, AccountStatusName> = {
   [UserStatus.DELETED]: "deleted",
 };
 
-function failure(err: unknown): StaffFailure {
+function failureOf(err: unknown): StaffFailure {
   if (!(err instanceof ConnectError)) return { status: "unavailable" };
   switch (err.code) {
     case Code.Unauthenticated:
@@ -93,6 +95,10 @@ function failure(err: unknown): StaffFailure {
     default:
       return { status: "unavailable" };
   }
+}
+
+function failure(err: unknown): StaffFailure {
+  return { ...failureOf(err), words: wordsOf(err) };
 }
 
 function toMember(m: StaffMember): StaffMemberView {

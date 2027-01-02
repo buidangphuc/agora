@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -56,7 +57,7 @@ export type CreateAdjustmentResult =
       alreadyBooked: boolean;
       settledItems: ReconciliationItemRef[];
     }
-  | { status: AdjustmentFailure };
+  | { status: AdjustmentFailure; words?: string };
 
 export interface AdjustmentRow {
   id: string;
@@ -127,7 +128,7 @@ export async function createAdjustment(
       settledItems: res.settledItems.map(toRef),
     };
   } catch (err) {
-    return { status: createFailure(err) };
+    return { status: createFailure(err), words: wordsOf(err) };
   }
 }
 

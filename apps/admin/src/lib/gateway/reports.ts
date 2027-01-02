@@ -3,6 +3,7 @@
  * server-only; never throws and never returns an error message (it could carry
  * upstream addresses).
  */
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import {
@@ -27,7 +28,7 @@ export type ListReportsResult =
   | { status: ReportErrorStatus };
 export type ResolveReportResult =
   | { status: "ok" }
-  | { status: ReportErrorStatus };
+  | { status: ReportErrorStatus; words?: string };
 
 const PAGE_SIZE = 20;
 const TIMEOUT_MS = 5000;
@@ -74,6 +75,6 @@ export async function resolveReport(
     );
     return { status: "ok" };
   } catch (err) {
-    return reportErrorStatus(err);
+    return { ...reportErrorStatus(err), words: wordsOf(err) };
   }
 }

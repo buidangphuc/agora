@@ -1,3 +1,4 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -117,7 +118,7 @@ export async function setShopSuspension(
   shopId: string,
   suspended: boolean,
   reason: string,
-): Promise<SetShopSuspensionStatus> {
+): Promise<Answer<SetShopSuspensionStatus>> {
   try {
     await makeClients(getToken()).shop.setShopSuspension(
       { shopId, suspended, reason },
@@ -125,6 +126,6 @@ export async function setShopSuspension(
     );
     return "ok";
   } catch (err) {
-    return failure(err);
+    return answer(failure(err), err);
   }
 }

@@ -1,19 +1,14 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import {
-  SHOP_REFUSAL_TEXT,
   type ShopRefusal,
   shopRefusalOf,
 } from "@/features/seller/domain/shopRefusal";
-import {
-  type ActionResult,
-  GENERIC_ERROR_MESSAGE,
-  fail,
-  ok,
-} from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { type ViewMagicListing, magicListing } from "@/lib/gateway/ai";
 import {
   type ViewVariant,
@@ -129,8 +124,8 @@ export async function getUploadUrlAction(
   try {
     const res = await getImageUploadUrl(contentType, sizeBytes, filename);
     return { ok: true, message: "", ...res };
-  } catch {
-    return { ...refused, message: GENERIC_ERROR_MESSAGE };
+  } catch (err) {
+    return { ...refused, message: errorText(err, "seller") };
   }
 }
 
@@ -184,14 +179,19 @@ export async function saveListingAction(
       errorReasons(err).includes("PLAN_LISTING_LIMIT")
     ) {
       return {
-        ...failState("Bạn đã đạt giới hạn số tin đăng của gói hiện tại."),
+        ...failState(
+          refusalText(err, "seller") ??
+            "Bạn đã đạt giới hạn số tin đăng của gói hiện tại.",
+        ),
         upgradeUrl: "/seller/plans",
       };
     }
     const refusal = shopRefusalOf(err);
     if (refusal) {
-      return { ...failState(SHOP_REFUSAL_TEXT[refusal]), refusal };
+      return { ...failState(errorText(err, "seller")), refusal };
     }
+    const words = refusalText(err, "seller");
+    if (words) return failState(words);
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       if (input.stockDelta !== 0 || input.variantStockDeltas.length > 0) {
         return failState(STOCK_CONFLICT_MESSAGE);
@@ -200,7 +200,7 @@ export async function saveListingAction(
         "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể chỉnh sửa.",
       );
     }
-    return failState(GENERIC_ERROR_MESSAGE);
+    return failState(errorText(err, "seller"));
   }
 }
 
@@ -209,6 +209,8 @@ export async function deleteListingAction(id: string): Promise<ActionResult> {
   try {
     await deleteListing(id);
   } catch (err) {
+    const words = refusalText(err, "seller");
+    if (words) return fail(words);
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       return fail("Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xoá.");
     }

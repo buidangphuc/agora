@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -37,7 +38,7 @@ export interface ReviewItemView {
 export type VerdictName = "pass" | "fail";
 export type AudienceName = "synthetic" | "real" | "both";
 
-export type EvalFailure =
+export type EvalFailure = { words?: string } & (
   | {
       status:
         | "unauthenticated"
@@ -47,7 +48,8 @@ export type EvalFailure =
         | "already_exists"
         | "unavailable";
     }
-  | { status: "invalid"; field?: string };
+  | { status: "invalid"; field?: string }
+);
 
 export type NextTaskResult =
   | { status: "ok"; task: BlindTaskView | null; remaining: number }
@@ -77,7 +79,7 @@ const AUDIENCES: Record<AudienceName, Audience> = {
   both: Audience.BOTH,
 };
 
-function failure(err: unknown): EvalFailure {
+function failureOf(err: unknown): EvalFailure {
   if (!(err instanceof ConnectError)) return { status: "unavailable" };
   switch (err.code) {
     case Code.Unauthenticated:
@@ -97,6 +99,10 @@ function failure(err: unknown): EvalFailure {
     default:
       return { status: "unavailable" };
   }
+}
+
+function failure(err: unknown): EvalFailure {
+  return { ...failureOf(err), words: wordsOf(err) };
 }
 
 function cardView(c: Card): CardView {

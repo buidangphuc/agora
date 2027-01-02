@@ -1,3 +1,4 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -122,7 +123,7 @@ export async function resolveCodFlag(
   id: string,
   outcome: CodFlagOutcomeName,
   note: string,
-): Promise<ResolveCodFlagStatus> {
+): Promise<Answer<ResolveCodFlagStatus>> {
   try {
     await makeClients(getToken()).order.resolveSellerCodFlag(
       { id, outcome: SellerCodFlagOutcome[outcome], note },
@@ -130,6 +131,6 @@ export async function resolveCodFlag(
     );
     return "ok";
   } catch (err) {
-    return failure(err);
+    return answer(failure(err), err);
   }
 }

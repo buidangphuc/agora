@@ -169,7 +169,7 @@ describe("seller-kyc-ui: requestPayoutAction error mapping", () => {
     );
 
   it.each([
-    ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
+    ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền."],
     [
       "FUNDS_ON_HOLD",
       "Số tiền này đang được giữ nên chưa thể rút. Xem lý do ở mục Đang giữ.",
@@ -528,7 +528,7 @@ describe("updateShopAction refusals and fields", () => {
     };
     expect(await refuse("PLAN_FEATURED_LIMIT")).toMatchObject({
       error:
-        "Chưa lưu được sản phẩm nổi bật: Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.",
+        "Chưa lưu được sản phẩm nổi bật: Gói hiện tại đã đủ sản phẩm nổi bật. Hãy bỏ bớt hoặc nâng cấp gói.",
     });
     expect(await refuse("SOMETHING_NEW")).toMatchObject({
       error: `Chưa lưu được sản phẩm nổi bật: ${GENERIC}`,
@@ -782,15 +782,18 @@ describe("marketing actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/seller/marketing");
   });
 
-  it("Cancelling a campaign that started meanwhile is refused: shows Flash sale đã bắt đầu, không thể huỷ and still revalidates", async () => {
+  it("Cancelling a campaign that started meanwhile is refused: shows the words of the refusal and still revalidates", async () => {
+    const words =
+      "Flash sale đã bắt đầu hoặc đã hủy nên không sửa hay hủy được. Hãy tải lại trang.";
     vi.mocked(cancelMyCampaign).mockResolvedValue({
       ok: false,
       code: "failed_precondition",
-      message: "not scheduled",
+      message: "campaign is not scheduled",
+      words,
     } as never);
     expect(await cancelCampaignAction("c1")).toEqual({
       ok: false,
-      error: "Flash sale đã bắt đầu, không thể huỷ",
+      error: words,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/seller/marketing");
   });

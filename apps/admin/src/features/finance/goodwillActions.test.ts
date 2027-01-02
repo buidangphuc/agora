@@ -165,7 +165,7 @@ describe("goodwill refund actions", () => {
     });
     const cancel = await ask();
     expect(cancel.ok ? "" : cancel.error).toBe(
-      "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
+      "Đơn chưa gửi và khoản hoàn này không để lại gì để giao. Hãy hủy đơn, hoặc nhập số tiền nhỏ hơn.",
     );
   });
 
