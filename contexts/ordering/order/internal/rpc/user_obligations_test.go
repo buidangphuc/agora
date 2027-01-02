@@ -172,8 +172,8 @@ func TestGetOrderAfterBuyerErasure(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ORD-9 seller GetOrder failed: %v", err)
 	}
-	if got := res.GetOrder().GetShippingAddress().GetRecipientName(); got != "Đã xóa" {
-		t.Fatalf("ORD-9 recipient name = %q, want %q", got, "Đã xóa")
+	if got := res.GetOrder().GetShippingAddress().GetRecipientName(); got != "" || !res.GetOrder().GetBuyerErased() {
+		t.Fatalf("ORD-9 recipient name = %q, buyer_erased = %v, want empty and erased", got, res.GetOrder().GetBuyerErased())
 	}
 	if got := res.GetOrder().GetTotalAmount(); got != 1000 {
 		t.Fatalf("ORD-9 total = %d, want 1000", got)

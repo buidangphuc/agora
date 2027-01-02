@@ -22,7 +22,7 @@ const (
 	userErasedType            = "platform.identity.v1.UserErased"
 	userRegisteredType        = "platform.identity.v1.UserRegistered"
 	identityStatusChangedType = "platform.identity.v1.UserStatusChanged"
-	maskText                  = "Đã xóa"
+	maskText                  = ""
 )
 
 func erasureEnvelope(t *testing.T, eventID, typ string, payload proto.Message) consume.Record {

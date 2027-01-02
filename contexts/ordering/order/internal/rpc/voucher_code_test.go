@@ -117,3 +117,31 @@ func assertNothingLeft(t *testing.T, promo *scopedPromotion, orders *fake.InMemo
 		t.Fatalf("voucher holds left behind: %v", promo.held)
 	}
 }
+
+func TestAVoucherCodeIsStoredUpperCaseAndTrimmed(t *testing.T) {
+	for name, req := range map[string]*orderv1.CreateOrderRequest{
+		"voucher_code":          {VoucherCode: " save10 "},
+		"platform_voucher_code": {PlatformVoucherCode: " save10 "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, _ := twoShopCheckout(t, &scopedPromotion{scope: promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM})
+			resp, err := h.CreateOrder(incomingPrincipalCtx("buyer_1", "buyer"), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, o := range resp.GetOrders() {
+				if got := o.GetVoucherCode() + o.GetPlatformVoucherCode(); got != "SAVE10" {
+					t.Fatalf("voucher codes of the order = %q, want SAVE10", got)
+				}
+			}
+		})
+	}
+}
+
+func TestACodeInTwoSpellingsIsARepeat(t *testing.T) {
+	h, _ := twoShopCheckout(t, &scopedPromotion{scope: promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP})
+	_, err := h.CreateOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.CreateOrderRequest{
+		PlatformVoucherCode: "SAVE10", ShopVouchers: []*orderv1.ShopVoucher{{SellerId: "sa", Code: " save10"}},
+	})
+	wantReason(t, err, codes.InvalidArgument, "VOUCHER_CODE_REPEATED")
+}

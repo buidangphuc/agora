@@ -2,7 +2,6 @@ package order_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -73,9 +72,6 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 			if _, _, err := r.returns.RuleReturn(ctx, buyerWins(r.returns, ret.ID), time.Now()); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := r.svc.ReportCashPaid(ctx, ret.ID, store.By{}); !errors.Is(err, order.ErrInvalidReturnStatus) {
-				t.Fatalf("report of a ruled cash = %v, want ErrInvalidReturnStatus", err)
-			}
 			r.svc.SweepLifecycle(ctx, time.Now().Add(365*day))
 			r.wantCash(t, ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
 			if _, err := end.call(r.svc, ret.ID); err != nil {
@@ -84,6 +80,22 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 			r.wantCash(t, ret.ID, end.want)
 		})
 	}
+}
+
+func TestAReportOfARuledCashEndsAfterSevenDays(t *testing.T) {
+	ctx := context.Background()
+	r := newCashSweepRig(t)
+	ret := r.newReturn(t, r.shipped(t, false).ID, store.ReturnStatusRejected)
+	if _, _, err := r.returns.RuleReturn(ctx, buyerWins(r.returns, ret.ID), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.svc.ReportCashPaid(ctx, ret.ID, store.By{}); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.SweepLifecycle(ctx, time.Now().Add(6*day))
+	r.wantCash(t, ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID)
+	r.svc.SweepLifecycle(ctx, time.Now().Add(8*day))
+	r.wantCash(t, ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE)
 }
 
 func TestASilentSellerCanBeDisputedAndIsNotPaidOut(t *testing.T) {

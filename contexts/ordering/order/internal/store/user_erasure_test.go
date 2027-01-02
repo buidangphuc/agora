@@ -15,7 +15,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
-const erasedMask = "Đã xóa"
+const erasedMask = ""
 
 type erasureRig struct {
 	t     *testing.T
