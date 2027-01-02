@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -7,7 +9,6 @@ import { useState, useTransition } from "react";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Result } from "@fe-platform/ui/adapters/Result";
-import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { PaidResult } from "./PaymentOutcome";
 import { startPaymentAction } from "./actions";
@@ -19,13 +20,15 @@ export function PayButton({
   orderId: string;
   orderIds: string[];
 }) {
-  const toast = useToast();
   const router = useRouter();
   const [pending, startPay] = useTransition();
   const [paid, setPaid] = useState(false);
   const [refusal, setRefusal] = useState("");
 
+  const [failure, setFailure] = useState("");
+
   async function pay() {
+    setFailure("");
     try {
       const res = await startPaymentAction(orderIds);
       if (!res.ok) {
@@ -33,7 +36,7 @@ export function PayButton({
           setRefusal(res.error);
           return;
         }
-        toast.error(res.error);
+        setFailure(res.error);
         router.refresh();
       } else if ("paid" in res) {
         setPaid(true);
@@ -43,7 +46,7 @@ export function PayButton({
         window.location.assign(res.next);
       }
     } catch {
-      toast.error(GENERIC_ERROR_MESSAGE);
+      setFailure(GENERIC_ERROR_MESSAGE);
       router.refresh();
     }
   }
@@ -67,6 +70,7 @@ export function PayButton({
   }
   return (
     <div className="space-y-3">
+      <ActionError message={failure} />
       <Button
         size="lg"
         fullWidth

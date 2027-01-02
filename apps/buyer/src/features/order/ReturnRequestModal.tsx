@@ -297,7 +297,6 @@ export function ReturnRequestForm({
         setFailure(NO_ANSWER);
       } else {
         setFailure(res.error);
-        toast.error(res.error);
         leftQuote.askAgain();
         contentQuote.askAgain();
       }

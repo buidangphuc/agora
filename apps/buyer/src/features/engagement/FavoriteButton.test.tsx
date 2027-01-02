@@ -38,7 +38,7 @@ describe("FavoriteButton loop events", () => {
     addFavoriteAction.mockRejectedValue(new Error("boom"));
     render(<FavoriteButton id="L1" initial={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Yêu thích" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Yêu thích" })).toBeTruthy();
     expect(trackEcommerce).not.toHaveBeenCalled();
   });

@@ -121,7 +121,9 @@ export default async function ReferralPage({
       <Card>
         <SectionTitle>Nhập mã của bạn bè</SectionTitle>
         <CardContent>
-          <RedeemReferralForm />
+          <RedeemReferralForm
+            maxAccountAgeSeconds={referral.redeemMaxAccountAgeSeconds}
+          />
         </CardContent>
       </Card>
 

@@ -35,7 +35,32 @@ export function DisputeItem({ dispute }: { dispute: ViewDispute }) {
       {dispute.resolution !== "" && (
         <p className="break-words text-text-secondary">{dispute.resolution}</p>
       )}
+      {dispute.reasonCode ? (
+        <p className="text-text-secondary">
+          {`Lý do: ${labelOf("disputeReason", dispute.reasonCode)}`}
+        </p>
+      ) : null}
       <p className="break-words text-text-secondary">{dispute.reason}</p>
+      {dispute.evidenceLinks && dispute.evidenceLinks.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {dispute.evidenceLinks.map((link, index) => (
+            <li key={link}>
+              <a
+                href={link}
+                target="_blank"
+                rel="noreferrer"
+                className="block h-14 w-14 rounded-lg focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <img
+                  src={link}
+                  alt={`Ảnh bằng chứng ${index + 1}`}
+                  className="h-14 w-14 rounded-lg object-cover"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

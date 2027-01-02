@@ -1,5 +1,7 @@
 "use client";
 
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import { validatePhone } from "@fe-platform/session/credentials";
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useId, useState } from "react";
 
@@ -47,7 +49,7 @@ export function AddressModal({
     const form = event.currentTarget;
     const formData = new FormData(form);
 
-    const found = validateAddress(formData);
+    const found = validateAddress(formData, validatePhone);
     setErrors(found);
     const invalid = firstInvalid(found);
     if (invalid) {
@@ -71,7 +73,6 @@ export function AddressModal({
         onClose();
       } else {
         setFormError(res.error);
-        toast.error(res.error);
       }
     });
   }
@@ -100,6 +101,7 @@ export function AddressModal({
             error={errors.recipientName}
             name="recipientName"
             required
+            maxLength={FIELD_LIMITS["identity.recipient_name"].max}
             defaultValue={address?.recipientName}
             placeholder="VD: Nguyễn Văn A"
             autoComplete="name"
@@ -121,6 +123,7 @@ export function AddressModal({
           error={errors.street}
           name="street"
           required
+          maxLength={FIELD_LIMITS["identity.street"].max}
           defaultValue={address?.street}
           placeholder="VD: 123 Đường Nguyễn Huệ"
           autoComplete="street-address"

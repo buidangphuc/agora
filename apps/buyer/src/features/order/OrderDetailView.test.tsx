@@ -329,9 +329,11 @@ describe("OrderDetailView", () => {
     const user = setupUser();
     await user.click(screen.getByRole("button", { name: "Hủy đơn" }));
     await waitFor(() =>
-      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+      expect(
+        screen.getByRole("button", { name: "Xác nhận hủy đơn" }),
+      ).toBeEnabled(),
     );
-    await user.click(screen.getByTestId("cancel-confirm"));
+    await user.click(screen.getByRole("button", { name: "Xác nhận hủy đơn" }));
 
     await waitFor(() => expect(cancelOrderAction).toHaveBeenCalledTimes(1));
     expect(cancelOrderAction).toHaveBeenCalledWith(

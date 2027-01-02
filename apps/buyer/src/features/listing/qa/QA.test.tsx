@@ -74,7 +74,7 @@ describe("QAAskForm", () => {
     expect(field).toBeEnabled();
   });
 
-  it("reports a failure with an error toast and an inline Alert, keeping the text", async () => {
+  it("reports a failure with an inline Alert, keeping the text", async () => {
     const user = setupUser();
     vi.mocked(askQuestionAction).mockResolvedValue({
       ok: false,
@@ -89,9 +89,8 @@ describe("QAAskForm", () => {
     await user.click(
       screen.getByRole("button", { name: "Đặt câu hỏi cho Shop" }),
     );
-    // The inline Alert and the error toast both announce the failure.
     const alerts = await screen.findAllByRole("alert");
-    expect(alerts).toHaveLength(2);
+    expect(alerts).toHaveLength(1);
     for (const a of alerts) expect(a).toHaveTextContent("Quá nhiều yêu cầu");
     expect(screen.getByLabelText("Câu hỏi của bạn")).toHaveValue("Hỏi gì đó");
   });
@@ -116,7 +115,7 @@ describe("QAAnswerForm", () => {
     expect(screen.getByTestId("qa-answer-toggle")).toBeInTheDocument();
   });
 
-  it("shows an error toast and an inline Alert when answering fails", async () => {
+  it("shows an inline Alert when answering fails", async () => {
     const user = setupUser();
     vi.mocked(answerQuestionAction).mockResolvedValue({
       ok: false,
@@ -131,7 +130,7 @@ describe("QAAnswerForm", () => {
     await user.type(screen.getByLabelText("Nội dung trả lời"), "x");
     await user.click(screen.getByRole("button", { name: "Gửi trả lời" }));
     const alerts = await screen.findAllByRole("alert");
-    expect(alerts).toHaveLength(2); // inline Alert + error toast
+    expect(alerts).toHaveLength(1);
     for (const a of alerts) expect(a).toHaveTextContent("Không được");
     expect(screen.getByRole("button", { name: "Gửi trả lời" })).toBeEnabled();
   });

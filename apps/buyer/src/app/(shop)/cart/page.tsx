@@ -94,7 +94,10 @@ export default async function CartPage(props: {
         voucherCode={applied}
         bundleDiscount={cart.bundleDiscountTotal}
       >
-        <CartGroups groups={groups} />
+        <CartGroups
+          groups={groups}
+          goneItemId={[searchParams.gone].flat()[0]}
+        />
         <VoucherModal
           vouchers={vouchers}
           myVouchers={

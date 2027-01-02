@@ -31,6 +31,7 @@ it("redeemReferral then getMyReferral", async () => {
           rewardsTotal: 70000n,
           pendingXu: 50000n,
           releasedXu: 20000n,
+          redeemMaxAccountAgeSeconds: 604800n,
         }),
     });
   });
@@ -43,5 +44,6 @@ it("redeemReferral then getMyReferral", async () => {
     rewardsTotal: 70000,
     pendingXu: 50000,
     releasedXu: 20000,
+    redeemMaxAccountAgeSeconds: 604800,
   });
 });

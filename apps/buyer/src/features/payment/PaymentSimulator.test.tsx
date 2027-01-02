@@ -66,10 +66,10 @@ describe("PaymentSimulator", () => {
     });
     render(<PaymentSimulator attemptId="a1" />);
     await user.click(button("Thanh toán thành công"));
-    expect(toast.error).toHaveBeenCalledWith("Lỗi");
+    expect(screen.getByText("Lỗi")).toBeInTheDocument();
     vi.mocked(completeMockPaymentAction).mockRejectedValueOnce(new Error("x"));
     await user.click(button("Thanh toán thành công"));
-    expect(toast.error).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Lỗi");
     expect(router.push).not.toHaveBeenCalled();
     expect(button("Thanh toán thành công")).toBeEnabled();
   });

@@ -416,11 +416,7 @@ describe("cancelOrderAction", () => {
     vi.mocked(cancelOrder).mockResolvedValue({} as never);
     const res = await cancelOrderAction("o1", "wrong_item");
     expect(cancelOrder).toHaveBeenCalledTimes(1);
-    expect(cancelOrder).toHaveBeenCalledWith(
-      "o1",
-      "Shop tư vấn hoặc giao sai phân loại",
-      CancelReason.WRONG_ITEM,
-    );
+    expect(cancelOrder).toHaveBeenCalledWith("o1", "", CancelReason.WRONG_ITEM);
     expect(res).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith("/account/orders");
     expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
@@ -448,7 +444,7 @@ describe("cancelOrderAction", () => {
     async (value, label, code) => {
       vi.mocked(cancelOrder).mockResolvedValue({} as never);
       await cancelOrderAction("o1", value);
-      expect(cancelOrder).toHaveBeenCalledWith("o1", label, code);
+      expect(cancelOrder).toHaveBeenCalledWith("o1", "", code);
     },
   );
 

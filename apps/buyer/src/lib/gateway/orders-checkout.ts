@@ -19,6 +19,9 @@ export async function calculateShippingFee(
   shippingFee: number;
   isFreeShipping: boolean;
   estimatedDeliveryAt: string | null;
+  minFee?: number;
+  maxFee?: number;
+  freeShippingFrom?: number;
 } | null> {
   try {
     const res = await gateway().order.calculateShippingFee(
@@ -31,6 +34,9 @@ export async function calculateShippingFee(
       estimatedDeliveryAt: res.estimatedDeliveryAt
         ? isoTs(res.estimatedDeliveryAt)
         : null,
+      minFee: Number(res.minFee),
+      maxFee: Number(res.maxFee),
+      freeShippingFrom: Number(res.freeShippingFrom),
     };
   } catch {
     return null;

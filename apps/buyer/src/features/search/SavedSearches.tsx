@@ -1,6 +1,9 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useAsyncAction } from "@fe-platform/ui";
 import NextLink from "next/link";
 import { useState } from "react";
@@ -11,12 +14,13 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 import { deleteSavedSearchAction, saveSearchAction } from "./actions";
+import { savedSearchHref } from "./domain/url";
 
 /**
  * "Tìm kiếm đã lưu" panel: save the current query and re-run / delete saved
  * ones, through search via server actions. Saving shows a pending state
  * (button `isLoading`, width kept), is disabled while pending or without a
- * keyword, and ends in a success or error toast.
+ * keyword, and ends in a success toast or a message in place.
  */
 export function SavedSearches({
   currentQuery,
@@ -32,7 +36,10 @@ export function SavedSearches({
   const removal = useAsyncAction();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   async function save() {
+    setFailure("");
     await saving.run(async () => {
       try {
         const res = await saveSearchAction(currentQuery, currentFiltersJson);
@@ -44,15 +51,16 @@ export function SavedSearches({
           ]);
           toast.success("Đã lưu tìm kiếm.");
         } else if (!res.ok) {
-          toast.error(res.error || GENERIC_ERROR_MESSAGE);
+          setFailure(res.error || GENERIC_ERROR_MESSAGE);
         }
       } catch {
-        toast.error(GENERIC_ERROR_MESSAGE);
+        setFailure(GENERIC_ERROR_MESSAGE);
       }
     });
   }
 
   async function remove(id: string) {
+    setFailure("");
     await removal.run(async () => {
       const before = saved;
       setSaved((prev) => prev.filter((s) => s.id !== id));
@@ -62,11 +70,11 @@ export function SavedSearches({
           toast.success("Đã xóa tìm kiếm.");
         } else {
           setSaved(before);
-          toast.error(res.error || GENERIC_ERROR_MESSAGE);
+          setFailure(res.error || GENERIC_ERROR_MESSAGE);
         }
       } catch {
         setSaved(before);
-        toast.error(GENERIC_ERROR_MESSAGE);
+        setFailure(GENERIC_ERROR_MESSAGE);
       }
     });
   }
@@ -83,11 +91,16 @@ export function SavedSearches({
             variant="outline"
             onClick={save}
             isLoading={saving.isRunning}
-            disabled={!currentQuery.trim()}
+            disabled={
+              !currentQuery.trim() ||
+              [...currentQuery.trim()].length >
+                FIELD_LIMITS["search.saved_query"].max
+            }
           >
             Lưu tìm kiếm này
           </Button>
         </div>
+        <ActionError message={failure} />
         {saved.length === 0 ? (
           <p className="text-sm text-text-secondary">
             Chưa có tìm kiếm nào được lưu.
@@ -97,7 +110,7 @@ export function SavedSearches({
             {saved.map((s) => (
               <li key={s.id} className="flex items-center gap-2">
                 <NextLink
-                  href={`/search?q=${encodeURIComponent(s.query)}`}
+                  href={savedSearchHref(s.query, s.filtersJson)}
                   className={`flex min-h-touch min-w-0 flex-1 items-center truncate rounded-xl px-3 text-text-link transition duration-150 hover:bg-surface-muted hover:text-text-link-hover ${focusRing}`}
                 >
                   <span className="truncate">{s.query || "(tất cả)"}</span>

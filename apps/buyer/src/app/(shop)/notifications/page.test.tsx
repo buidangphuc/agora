@@ -317,7 +317,7 @@ describe("/notifications", () => {
     render(await NotificationsPage({}));
     const button = screen.getByRole("button", { name: MARK_ALL });
     await setupUser().click(button);
-    expect(toast.error).toHaveBeenCalledWith("Lỗi.");
+    expect(screen.getByText("Lỗi.")).toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();
     expect(screen.getAllByText("Chưa đọc")).toHaveLength(1);
     expect(button).toBeEnabled();
@@ -428,7 +428,7 @@ describe("alert subscriptions and preferences", () => {
     expect(chat).not.toBeChecked();
     await user.click(chat);
     await user.click(screen.getByRole("button", { name: "Lưu tùy chọn" }));
-    expect(toast.error).toHaveBeenCalledWith("Lưu thất bại.");
+    expect(screen.getByText("Lưu thất bại.")).toBeInTheDocument();
     expect(chat).toBeChecked();
   });
 });

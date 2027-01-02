@@ -412,7 +412,7 @@ describe("ReturnRequestModal", () => {
     const { user } = await open();
     await fill(user);
     await user.click(submit());
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("boom"));
+    await waitFor(() => expect(screen.getByText("boom")).toBeInTheDocument());
     await quoted();
     expect(count()).toHaveValue("1");
     expect(within(dialog()).getByRole("alert")).toHaveTextContent("boom");
@@ -724,7 +724,7 @@ describe("ReturnRequestModal", () => {
     }
     await user.click(submit());
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("đã bị từ chối"),
+      expect(screen.getByText("đã bị từ chối")).toBeInTheDocument(),
     );
     expect(dialog()).not.toHaveTextContent(UNKNOWN_TEXT);
     expect(new Set(keys()).size).toBe(1);

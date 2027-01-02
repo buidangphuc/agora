@@ -281,7 +281,7 @@ describe("CollectionsManager", () => {
     render(await FavoritesPage({}));
     await user.type(screen.getByLabelText("Tên bộ sưu tập"), "Quà tặng");
     await user.click(screen.getByRole("button", { name: "Tạo mới" }));
-    expect(toast.error).toHaveBeenCalledWith("Tạo bộ sưu tập thất bại.");
+    expect(screen.getByText("Tạo bộ sưu tập thất bại.")).toBeInTheDocument();
     expect(screen.getByLabelText("Tên bộ sưu tập")).toHaveValue("Quà tặng");
     expect(screen.getAllByTestId("collection-row")).toHaveLength(1);
   });

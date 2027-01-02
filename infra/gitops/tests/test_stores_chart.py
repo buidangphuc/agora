@@ -158,6 +158,20 @@ class StoresChart(unittest.TestCase):
                                  ["mc anonymous set none local/hidden-pictures",
                                   "mc encrypt set sse-s3 local/hidden-pictures"])
 
+    def test_browsers_upload_to_the_store_that_the_buyer_app_allows(self):
+        compose = yq_json((WORKSPACE / "infra/compose/services.yaml").read_text())["services"]
+        self.assertEqual(compose["engagement"]["environment"]["STORAGE_PUBLIC_ENDPOINT"], "http://localhost:9000")
+        self.assertNotIn("NEXT_PUBLIC_MEDIA_BASE_URL", compose["buyer"]["build"]["args"])
+        for env in ("dev", "staging"):
+            with self.subTest(env=env):
+                services = ROOT / "envs" / env / "services"
+                store = yq_json((services / "engagement.yaml").read_text())["env"]["STORAGE_PUBLIC_ENDPOINT"]
+                media = yq_json((services / "buyer.yaml").read_text())["build"]["NEXT_PUBLIC_MEDIA_BASE_URL"]
+                self.assertTrue(media.startswith(store + "/"))
+        for path in (WORKSPACE / "infra/compose/infra.yaml", PLATFORM / MINIO):
+            with self.subTest(cors=path.name):
+                self.assertNotIn("MINIO_API_CORS_ALLOW_ORIGIN", path.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

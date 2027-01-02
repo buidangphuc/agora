@@ -17,7 +17,7 @@ import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/shari
 const INVITE_LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";
 const CODE_NOT_FOUND = "Mã giới thiệu không tồn tại.";
 const REDEEM_REFUSED =
-  "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
+  "Không thể nhập mã: tài khoản không còn mới, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
 
 export async function createReferralInviteLinkAction(): Promise<
   ActionResult<{ shortCode: string }>

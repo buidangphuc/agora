@@ -361,7 +361,7 @@ describe("PlaceOrderForm double-submit guard", () => {
     expect(
       screen.getByRole("link", { name: "Quay lại giỏ hàng" }),
     ).toHaveAttribute("href", "/cart");
-    expect(toast.error).toHaveBeenCalledWith("Sản phẩm đã hết hàng");
+    expect(screen.getByText("Sản phẩm đã hết hàng")).toBeInTheDocument();
     expect(trackEcommerce).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Quay lại" })).toBeInTheDocument();
 

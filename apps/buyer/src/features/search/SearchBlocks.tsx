@@ -15,7 +15,7 @@ import { ActiveFilters } from "./ActiveFilters";
 import { CompactPagination } from "./CompactPagination";
 import { FilterSidebar } from "./FilterSidebar";
 import { SortBar } from "./SortBar";
-import { loadCategories, loadSearch, searchKey } from "./data";
+import { loadBrands, loadCategories, loadSearch, searchKey } from "./data";
 import { type SearchState, buildSearchHref } from "./domain/url";
 
 /** "Tìm thấy N sản phẩm" under the page title. Renders nothing on failure. */
@@ -44,6 +44,9 @@ export async function FilterPanel({ state }: { state: SearchState }) {
   const ids = facets.sellers.map((b) => b.key);
   if (state.seller && !ids.includes(state.seller)) ids.push(state.seller);
   const shops = await batchGetShops(ids);
+  const brandNames = Object.fromEntries(
+    (await loadBrands()).map((b) => [b.code, b.name]),
+  );
   const sellerNames = Object.fromEntries(
     ids.map((id) => [id, shopLabel(id, shops.get(id)?.name)]),
   );
@@ -61,6 +64,8 @@ export async function FilterPanel({ state }: { state: SearchState }) {
       currentQuery={state.q}
       currentSort={state.sort}
       sellerNames={sellerNames}
+      currentBrand={state.brand}
+      brandNames={brandNames}
     />
   );
 }
@@ -82,6 +87,9 @@ export async function SearchResultsBlock({ state }: { state: SearchState }) {
         (await batchGetShops([state.seller])).get(state.seller)?.name,
       )
     : undefined;
+  const brandName = state.brand
+    ? (await loadBrands()).find((b) => b.code === state.brand)?.name
+    : undefined;
 
   const filters = (
     <ActiveFilters
@@ -89,6 +97,7 @@ export async function SearchResultsBlock({ state }: { state: SearchState }) {
       facets={load.ok ? load.result.facets : EMPTY_FACETS}
       categoryName={categoryName}
       sellerName={sellerName}
+      brandName={brandName}
     />
   );
 

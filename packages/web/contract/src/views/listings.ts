@@ -58,6 +58,10 @@ export interface ViewListing {
   stock: number;
   variants: ViewVariant[];
   shipFromProvince: number;
+  brandCode?: string;
+  brandOther?: string;
+  originCountry?: string;
+  weightGrams?: number;
   moderation?: ViewModeration;
 }
 
@@ -151,6 +155,10 @@ export function mapListing(
     stock: l.stock,
     variants,
     shipFromProvince: l.shipFromProvince,
+    ...(l.brandCode ? { brandCode: l.brandCode } : {}),
+    ...(l.brandOther ? { brandOther: l.brandOther } : {}),
+    ...(l.originCountry ? { originCountry: l.originCountry } : {}),
+    ...(l.weightGrams ? { weightGrams: l.weightGrams } : {}),
     moderation: l.moderation
       ? {
           reason: l.moderation.reason,

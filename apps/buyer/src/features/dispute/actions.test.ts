@@ -48,6 +48,8 @@ const CREATE_INPUT = {
   orderId: "o1",
   returnId: "r1",
   reason: "Người bán từ chối vô lý",
+  reasonCode: "OTHER",
+  evidenceKeys: [],
 };
 
 const MSG = {

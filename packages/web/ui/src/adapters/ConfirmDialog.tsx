@@ -18,6 +18,7 @@ export interface ConfirmDialogProps {
   consequence: string;
   facts?: { label: string; value: ReactNode }[];
   confirmText: string;
+  cancelText?: string;
   tone?: "normal" | "danger";
   disabled?: boolean;
   children?: ReactNode;
@@ -39,6 +40,7 @@ export function ConfirmDialog({
   consequence,
   facts = [],
   confirmText,
+  cancelText = "Hủy",
   tone = "normal",
   disabled = false,
   children,
@@ -78,7 +80,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="secondary" disabled={isRunning} onClick={close}>
-            Hủy
+            {cancelText}
           </Button>
           <Button
             variant={tone === "danger" ? "danger" : "primary"}

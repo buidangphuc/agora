@@ -3,6 +3,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  DisputeReason,
   DisputeRuling,
   DisputeStatus,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
@@ -122,6 +123,23 @@ describe("listOrderDisputes", () => {
 });
 
 describe("createDispute", () => {
+  it("reads the reason code and the evidence links of a dispute", async () => {
+    stub({
+      listOrderDisputes: vi.fn().mockResolvedValue({
+        disputes: [
+          pbDispute({
+            reasonCode: DisputeReason.WRONG_ITEM,
+            evidenceLinks: ["https://s.test/e?sig=1"],
+          }),
+        ],
+      }),
+    });
+    const res = await listOrderDisputes("o-1");
+    if (res.status !== "ok") throw new Error("expected ok");
+    expect(res.disputes[0].reasonCode).toBe("WRONG_ITEM");
+    expect(res.disputes[0].evidenceLinks).toEqual(["https://s.test/e?sig=1"]);
+  });
+
   it("sends order, return and reason with a 5 s timeout (Escalation creates a dispute)", async () => {
     const m = stub({
       createDispute: vi.fn().mockResolvedValue({ dispute: pbDispute() }),
@@ -130,6 +148,8 @@ describe("createDispute", () => {
       orderId: "o-1",
       returnId: "r-1",
       reason: "hang loi",
+      reasonCode: "DAMAGED",
+      evidenceKeys: ["k1"],
     });
     expect(m.createDispute).toHaveBeenCalledTimes(1);
     const [req, opts] = m.createDispute.mock.calls[0];
@@ -137,7 +157,8 @@ describe("createDispute", () => {
       orderId: "o-1",
       returnId: "r-1",
       reason: "hang loi",
-      evidenceUrls: [],
+      reasonCode: DisputeReason.DAMAGED,
+      evidenceUrls: ["k1"],
     });
     expect(opts).toMatchObject({ timeoutMs: 5000 });
     expect(res.status).toBe("ok");
@@ -160,6 +181,8 @@ describe("createDispute", () => {
         orderId: "o-1",
         returnId: "r-1",
         reason: "x",
+        reasonCode: "OTHER",
+        evidenceKeys: [],
       });
       expect(res).toEqual({ status: want });
     },

@@ -82,7 +82,7 @@ describe("PayButton", () => {
       error: "Lỗi",
     });
     await press();
-    expect(toast.error).toHaveBeenCalledWith("Lỗi");
+    expect(screen.getByText("Lỗi")).toBeInTheDocument();
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Thanh toán" })).toBeEnabled();
   });

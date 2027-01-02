@@ -1,8 +1,11 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useState } from "react";
 import { createReferralInviteLinkAction } from "./actions";
 
 const LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";
@@ -11,12 +14,15 @@ export function ShareInviteButton({ code }: { code: string }) {
   const toast = useToast();
   const { isRunning: pending, run } = useAsyncAction();
 
+  const [failure, setFailure] = useState("");
+
   function share() {
+    setFailure("");
     void run(async () => {
       try {
         const res = await createReferralInviteLinkAction();
         if (!res.ok || !res.data) {
-          toast.error(res.ok ? LINK_ERROR : res.error);
+          setFailure(res.ok ? LINK_ERROR : res.error);
           return;
         }
         await navigator.clipboard.writeText(
@@ -24,14 +30,17 @@ export function ShareInviteButton({ code }: { code: string }) {
         );
         toast.success("Đã sao chép link mời.");
       } catch {
-        toast.error(LINK_ERROR);
+        setFailure(LINK_ERROR);
       }
     });
   }
 
   return (
-    <Button size="sm" isLoading={pending} disabled={!code} onClick={share}>
-      Chia sẻ link mời
-    </Button>
+    <span className="inline-flex flex-col items-start gap-1">
+      <Button size="sm" isLoading={pending} disabled={!code} onClick={share}>
+        Chia sẻ link mời
+      </Button>
+      <ActionError message={failure} />
+    </span>
   );
 }

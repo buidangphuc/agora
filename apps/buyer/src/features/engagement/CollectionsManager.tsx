@@ -1,5 +1,8 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
@@ -28,10 +31,13 @@ export function CollectionsManager({
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   function handleCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
+    setFailure("");
     void run(async () => {
       const res = await createCollectionResultAction(trimmed);
       if (res.ok && res.data) {
@@ -40,7 +46,7 @@ export function CollectionsManager({
         setName("");
         toast.success(`Đã tạo bộ sưu tập "${trimmed}".`);
       } else if (!res.ok) {
-        toast.error(res.error);
+        setFailure(res.error);
       }
     });
   }
@@ -69,6 +75,7 @@ export function CollectionsManager({
                 label="Tên bộ sưu tập"
                 type="text"
                 value={name}
+                maxLength={FIELD_LIMITS["engagement.collection_name"].max}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Tên bộ sưu tập mới…"
               />
@@ -82,6 +89,7 @@ export function CollectionsManager({
               Tạo mới
             </Button>
           </form>
+          <ActionError message={failure} />
 
           {collections.length === 0 ? (
             <p className="py-2 text-sm text-text-secondary">

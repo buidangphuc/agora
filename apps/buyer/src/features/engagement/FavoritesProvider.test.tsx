@@ -144,7 +144,7 @@ describe("saved hearts", () => {
     await act(async () => answer.reject(new Error("boom")));
     expect(names()).toEqual(["Yêu thích", "Yêu thích"]);
     expect(toast.success).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   it("puts back what the heart was, so that later ids still decide", async () => {

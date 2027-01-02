@@ -7,8 +7,7 @@ import { labelOf } from "@fe-platform/contract/views/labels";
 import { formatParts, formatXu } from "@fe-platform/contract/views/money";
 import { chargeText } from "@fe-platform/contract/views/undos";
 import type { AsyncAction } from "@fe-platform/ui";
-import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import React, { useState } from "react";
@@ -57,7 +56,6 @@ export function CancelDialog({
   );
   const quote = result?.status === "ok" ? result.quote : null;
   const back = quote ? comingBack(quote, method) : "";
-  const pending = action.isRunning;
   const repeated = result?.status === "refused" && result.error === failure;
 
   if (wasOpen !== isOpen) {
@@ -68,56 +66,44 @@ export function CancelDialog({
     }
   }
 
-  function close() {
-    if (!pending) onClose();
-  }
-
-  function confirm() {
-    if (pending || !quote) return;
+  async function confirm() {
     setFailure("");
-    void action.run(async () => {
-      const res = await cancelOrderAction(orderId, reason);
-      if (res.ok) {
-        toast.success("Đã hủy đơn hàng thành công.");
-        onClose();
-      } else {
-        setFailure(res.error);
-        toast.error(res.error);
-        askAgain();
-      }
-    });
+    const ran = await action.run(() =>
+      cancelOrderAction(orderId, reason).then(
+        (res) => ({ res, thrown: undefined }),
+        (thrown: unknown) => ({ res: undefined, thrown }),
+      ),
+    );
+    if (!ran.ok) return { ok: false as const, error: "" };
+    const { res, thrown } = ran.value;
+    if (!res) throw thrown;
+    if (res.ok) {
+      toast.success("Đã hủy đơn hàng thành công.");
+      return { ok: true as const };
+    }
+    setFailure(res.error);
+    askAgain();
+    return { ok: false as const, error: res.error };
   }
 
   return (
-    <Modal
+    <ConfirmDialog
       isOpen={isOpen}
-      onClose={close}
-      size="sm"
+      onClose={onClose}
       title="Hủy đơn hàng"
-      description="Vui lòng chọn lý do hủy."
-      footer={
-        <>
-          <Button variant="outline" disabled={pending} onClick={close}>
-            Không hủy
-          </Button>
-          <Button
-            variant="danger"
-            data-testid="cancel-confirm"
-            isLoading={pending}
-            disabled={!quote}
-            onClick={confirm}
-          >
-            Xác nhận hủy đơn
-          </Button>
-        </>
-      }
+      consequence="Vui lòng chọn lý do hủy."
+      confirmText="Xác nhận hủy đơn"
+      cancelText="Không hủy"
+      tone="danger"
+      disabled={!quote}
+      onConfirm={confirm}
     >
       <div className="space-y-4">
         <div aria-live="polite" className="text-sm text-text-primary">
           {isOpen && !result && <p>Đang tính số tiền hoàn…</p>}
           {back && <p>{back}</p>}
         </div>
-        {result?.status === "refused" && (
+        {result?.status === "refused" && !repeated && (
           <p role="alert" className="text-sm text-text-primary">
             {result.error}
           </p>
@@ -125,19 +111,13 @@ export function CancelDialog({
         {result?.status === "unavailable" && (
           <QuoteFailure onRetry={askAgain} />
         )}
-        {failure && !repeated && (
-          <p role="alert" className="text-sm text-text-primary">
-            {failure}
-          </p>
-        )}
         <Select
           label="Lý do hủy đơn"
           value={reason}
-          disabled={pending}
           options={CANCEL_REASONS.map(({ value, label }) => ({ value, label }))}
           onChange={(e) => setReason(e.target.value)}
         />
       </div>
-    </Modal>
+    </ConfirmDialog>
   );
 }
