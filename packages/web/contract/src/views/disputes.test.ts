@@ -46,8 +46,8 @@ const claim = (over: Partial<ViewUndo> = {}) =>
     ...over,
   });
 
-const sentence = (u: ViewUndo, reader: UndoReader) =>
-  undoSentence(u, reader, PaymentMethod.COD);
+const sentence = (u: ViewUndo, reader: UndoReader, locale?: "vi" | "en") =>
+  undoSentence(u, reader, PaymentMethod.COD, locale);
 
 const everything = (u: ViewUndo, reader: UndoReader) =>
   [sentence(u, reader), ...undoFacts(u, reader)].join(" ");
@@ -173,6 +173,31 @@ describe("words of a dispute", () => {
       expect(text).not.toMatch(/trong ví|đang có/);
     }
   });
+
+  it.each([
+    [
+      "vi",
+      'đến khi người mua xác nhận đã nhận, hoặc hết hạn phản hồi của họ sau khi bạn báo đã trả. Trả xong hãy bấm "Đã trả".',
+    ],
+    [
+      "en",
+      'until the buyer confirms receipt, or until their time to answer ends after you report the payment. Once paid, press "Paid".',
+    ],
+  ] as const)(
+    "ends the hold of the notice as the card does and names the step (%s)",
+    (locale, end) => {
+      const owed = undo({ stage: UndoStage.SELLER_OWES_RULED });
+      const notice = noticeText(
+        {
+          code: "SELLER_OWES_RULED_SELLER",
+          params: { orderId: "o1", amount: "75290" },
+        },
+        locale,
+      ).body;
+      expect(notice).toContain(end);
+      expect(sentence(owed, "seller", locale)).toContain(end);
+    },
+  );
 
   it("asks the seller for the goods of a ruling only when units come back", () => {
     const back =
