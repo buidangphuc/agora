@@ -284,7 +284,7 @@ order or one not belonging to the seller SHALL show `not-found.tsx`.
 
 - **WHEN** `shipOrderAction` returns `{ ok: false, error }`
 - **THEN** an error toast and an `Alert` with the error are shown and the order status is unchanged
-- **VERIFIED BY**: `apps/seller/src/features/seller/ShipOrderButton.test.tsx` `a failure keeps the Modal open with an Alert and toast`, `contexts/ordering/order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`
+- **VERIFIED BY**: `apps/seller/src/features/seller/ShipOrderButton.test.tsx` `a failure keeps the Modal open with an Alert and no toast`, `contexts/ordering/order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`
 
 #### Scenario: Unknown order is a not-found state
 

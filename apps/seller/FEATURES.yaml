@@ -483,7 +483,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::ships directly, pending then success toast, without inventing a tracking number"
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::asks first and sends nothing until confirmed"
         - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::confirms, then closes with a toast"
         - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
       contract:
@@ -501,14 +501,135 @@ features:
       login: seller
     acceptance:
       - "When `shipOrderAction` returns `{ ok: false, error }`"
-      - "Then an error toast and an `Alert` with the error are shown and the order status is unchanged"
+      - "Then an `Alert` with the error stands in the dialog, no toast appears and the order status is unchanged"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::a failure keeps the Modal open with an Alert and toast"
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::a failure keeps the Modal open with an Alert and no toast"
         - "contexts/ordering/order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-order-list-asks-before-it-hands-over
+    title: "The list asks before it hands over"
+    persona: seller
+    priority: P1
+    summary: "The list asks before it hands over"
+    entry_route: /seller/orders
+    services: [seller, order]
+    preconditions:
+      login: seller
+      seed_tag: needsOrder
+    acceptance:
+      - "When the seller presses \"Giao cho Chuồn Chuồn\" in the order list"
+      - "Then a dialog names the order and nothing is sent until the seller confirms"
+    tags: [seller]
+    status: automated
+    covered_by: "seller/seller_cockpit.feature::The order list asks before it hands an order over"
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::offers the hand-over only for an order to ship, and asks first"
+
+  - id: uisl.only-an-order-to-ship-offers-the-hand-over
+    title: "Only an order to ship offers the hand-over"
+    persona: seller
+    priority: P1
+    summary: "Only an order to ship offers the hand-over"
+    entry_route: /seller/orders
+    services: [seller, order]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an online order waits for its payment"
+      - "Then neither its row nor its page offers the hand-over"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::offers the hand-over only for an order to ship, and asks first"
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::offers no hand-over for an order that waits for its payment"
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::offers the hand-over for a cash order"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-hand-over-without-an-answer
+    title: "A hand-over without an answer"
+    persona: seller
+    priority: P1
+    summary: "A hand-over without an answer"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the hand-over call throws"
+      - "Then the dialog stays open and says that no result came"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::a call that throws is a failure in the Modal"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-returns-are-not-printed
+    title: "The returns are not printed"
+    persona: seller
+    priority: P1
+    summary: "The returns are not printed"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller prints from the returns tab"
+      - "Then no return and no wallet amount of it is printed"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::prints no return with what the wallet paid"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-refused-action-keeps-its-dialog
+    title: "A refused action keeps its dialog"
+    persona: seller
+    priority: P1
+    summary: "A refused action keeps its dialog"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When refusing, refunding or reporting cash is refused"
+      - "Then the dialog stays open with its input and shows the error inside, and no error toast appears"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the refund dialog open with the refusal inside"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the chosen reason of a rejection that was refused"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reports the cash only after the confirmation, and shows a refusal"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::closes the dialog on success"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-refused-approval-stands-in-its-card
+    title: "A refused approval stands in its card"
+    persona: seller
+    priority: P1
+    summary: "A refused approval stands in its card"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an approval is refused or brings no answer"
+      - "Then the card of that return shows the error until the next action"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::shows the refusal of an approval in its card until the next action"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads a call that throws as a failure"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.the-hand-over-asks-for-no-code
     title: "The hand-over asks for no code"
@@ -698,13 +819,14 @@ features:
       login: seller
     acceptance:
       - "When the seller activates \"In phiếu\""
-      - "Then the print stylesheet hides the sidebar, header actions and toasts and prints the packing slip only"
+      - "Then the print stylesheet hides everything outside the packing slip, and the returns inside it"
     tags: [seller]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/features/seller/SellerShell.test.tsx::hides the sidebar and the mobile top bar when printing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::prints the packing slip and nothing outside it"
+    notes: "seller-stop-harm (ui-seller): the browser step is in seller.order-detail."
 
   - id: uisl.metrics-summary-is-visible
     title: "Metrics summary is visible"
@@ -1692,9 +1814,9 @@ features:
     acceptance:
       - Given a seller opens /seller/orders/<id> for one of their orders, then the recipient, items and totals match that order and no hard-coded sample buyer or product appears
       - Given the seller confirms "Giao cho Chuồn Chuồn" on a paid order, then the confirm button is pending then disabled, a success toast appears and the status Tag and Stepper show Shipped after revalidation
-      - Given shipOrderAction returns an error, then an error toast and an Alert with the error are shown and the order status is unchanged
+      - Given shipOrderAction returns an error, then an Alert with the error stands in the dialog and the order status is unchanged
       - Given a seller opens /seller/orders/does-not-exist, then the seller not-found Result links to /seller/orders
-      - Given the seller activates "In phiếu", then the print stylesheet hides the sidebar, header actions and toasts and prints the packing slip only
+      - Given the seller activates "In phiếu", then only the packing slip is printed, without the settlement card
     tags: [seller, order]
     status: automated
     covered_by: "seller/seller_cockpit.feature::Order detail shows the real order and shipping gives feedback"
