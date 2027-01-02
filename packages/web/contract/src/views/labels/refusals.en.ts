@@ -1,3 +1,781 @@
 import type { RefusalTable } from "./refusals";
 
-export const refusalsEn: RefusalTable = {};
+export const refusalsEn: RefusalTable = {
+  "ai/ASSISTANT_MESSAGE_LENGTH": [
+    "The message is longer than {max} characters. Shorten it and send again.",
+    "The message is too long. Shorten it and send again.",
+  ],
+  "chat/CHAT_MESSAGE_EMPTY": "The message is empty. Write something and send.",
+  "chat/CHAT_MESSAGE_LENGTH": [
+    "The message is longer than {max} characters. Split it into several messages.",
+    "The message is too long. Split it into several messages.",
+  ],
+  "chat/CHAT_OWN_SHOP": "This is your own shop, so you cannot message it.",
+  "chat/CHAT_PAYLOAD_REFUSED":
+    "The attachment could not be sent. Reload the page and send again.",
+  "chat/CHAT_SELLER_NOT_OF_LISTING":
+    "This product does not belong to the shop of this chat. Open the chat again from the product page.",
+  "engagement/ANSWER_TOO_LONG": [
+    "The answer is longer than {limit} characters. Shorten it and send again.",
+    "The answer is too long. Shorten it and send again.",
+  ],
+  "engagement/AWARD_INVALID": [
+    {
+      when: ["award_fixed", "true"],
+      text: "The refund must be exactly {award_limit:money}. Correct the amount.",
+    },
+    {
+      when: ["award_fixed", "false"],
+      text: "The refund must be above 0 and at most {award_limit:money}. Correct the amount.",
+    },
+    "The refund amount is not valid. Reload the page and type it again.",
+  ],
+  "engagement/COLLECTION_NAME_TOO_LONG": [
+    "The collection name is longer than {limit} characters. Shorten it and send again.",
+    "The collection name is too long. Shorten it and send again.",
+  ],
+  "engagement/DISPUTE_CLOSED":
+    "This dispute is closed. Reload the page to see the result.",
+  "engagement/DISPUTE_NOTE_REQUIRED":
+    'Describe the problem when you choose "Other".',
+  "engagement/DISPUTE_NOTE_TOO_LONG": [
+    "The text of the complaint is longer than {limit} characters. Shorten it and send again.",
+    "The text of the complaint is too long. Shorten it and send again.",
+  ],
+  "engagement/DISPUTE_NOT_ALLOWED":
+    "This can no longer be disputed. Reload the page to see the new state.",
+  "engagement/DISPUTE_OPEN": "There is already an open dispute for this.",
+  "engagement/DISPUTE_STATE_CHANGED":
+    "The dispute just changed state. Reload the page and try again.",
+  "engagement/DISPUTE_TRANSITION_NOT_ALLOWED":
+    "The current state of the dispute does not allow this. Reload the page.",
+  "engagement/EVIDENCE_TOO_MANY": [
+    "At most {limit} evidence pictures. Remove some.",
+    "Too many evidence pictures. Remove some.",
+  ],
+  "engagement/MODERATION_NOTE_REQUIRED": 'Write a note for the reason "Other".',
+  "engagement/MODERATION_NOTE_TOO_LONG": [
+    "The note is longer than {limit} characters. Shorten it and send again.",
+    "The note is too long. Shorten it and send again.",
+  ],
+  "engagement/PICTURE_NOT_UPLOADED":
+    "A picture has not finished uploading. Upload it again and send.",
+  "engagement/PICTURE_NOT_YOURS":
+    "This picture cannot be used. Choose and upload it again.",
+  "engagement/PICTURE_OBJECT_MISMATCH":
+    "The uploaded picture does not match the chosen file. Upload it again.",
+  "engagement/PICTURE_SIZE": [
+    "The picture is larger than {max_bytes:mb}. Choose a smaller one.",
+    "The picture is too large. Choose a smaller one.",
+  ],
+  "engagement/PICTURE_TYPE_NOT_ALLOWED":
+    "Only JPEG, PNG or WebP pictures. Choose another one.",
+  "engagement/PICTURE_UPLOAD_LIMIT": [
+    "You have reached the limit of {limit} picture uploads. Try again later.",
+    "Too many picture uploads. Try again later.",
+  ],
+  "engagement/QA_TEXT_REFUSED":
+    "The text has contact details or words that are not allowed. Change it and send again.",
+  "engagement/QUESTION_TOO_LONG": [
+    "The question is longer than {limit} characters. Shorten it and send again.",
+    "The question is too long. Shorten it and send again.",
+  ],
+  "engagement/REPLY_TOO_LONG": [
+    "The reply is longer than {limit} characters. Shorten it and send again.",
+    "The reply is too long. Shorten it and send again.",
+  ],
+  "engagement/REPORT_CAP_REACHED": [
+    "You have reached the limit of {limit} reports. Try again later.",
+    "Too many reports. Try again later.",
+  ],
+  "engagement/REPORT_CLOSED":
+    "This report is already handled. Reload the page.",
+  "engagement/REPORT_NOTE_REQUIRED":
+    'Describe the problem when you choose "Other".',
+  "engagement/REPORT_NOTE_TOO_LONG": [
+    "The note of the report is longer than {limit} characters. Shorten it and send again.",
+    "The note of the report is too long. Shorten it and send again.",
+  ],
+  "engagement/REPORT_OWN_LISTING": "You cannot report your own product.",
+  "engagement/REPORT_RESOLUTION_TOO_LONG": [
+    "The resolution of the report is longer than {limit} characters. Shorten it and send again.",
+    "The resolution of the report is too long. Shorten it and send again.",
+  ],
+  "engagement/RESOLUTION_TOO_LONG": [
+    "The resolution is longer than {limit} characters. Shorten it and send again.",
+    "The resolution is too long. Shorten it and send again.",
+  ],
+  "engagement/REVIEW_COMMENT_TOO_LONG": [
+    "The review is longer than {limit} characters. Shorten it and send again.",
+    "The review is too long. Shorten it and send again.",
+  ],
+  "engagement/REVIEW_EXISTS":
+    "You have already reviewed this product for this order.",
+  "engagement/REVIEW_NOT_ELIGIBLE":
+    "You can only review a product that you bought and received.",
+  "engagement/REVIEW_PICTURES_TOO_MANY": [
+    "At most {limit} review pictures. Remove some.",
+    "Too many review pictures. Remove some.",
+  ],
+  "engagement/REVIEW_REPLY_EXISTS":
+    "This review already has a reply. Reload the page.",
+  "engagement/REVIEW_TEXT_REFUSED":
+    "The text has contact details or words that are not allowed. Change it and send again.",
+  "eval/AUDIENCE_REQUIRED": "Choose who reviews.",
+  "eval/BATCH_RATIO_RANGE": [
+    "The ratio must be from 0 to {max}. Type it again.",
+    "The ratio is out of range. Type it again.",
+  ],
+  "eval/BATCH_SIZE_RANGE": [
+    "The batch size must be from {min} to {max}.",
+    "The batch size is out of range. Type it again.",
+  ],
+  "eval/CRITERION_UNKNOWN":
+    "The criterion does not exist. Reload the page and choose again.",
+  "eval/CRITIQUE_LENGTH": [
+    "The critique is longer than {max} characters. Shorten it.",
+    "The critique is too long. Shorten it.",
+  ],
+  "eval/CRITIQUE_REQUIRED": "Write the critique.",
+  "eval/DAY_FORM": "The day is not in the right form. Choose it again.",
+  "eval/DAY_ORDER": "The first day must not be after the last day.",
+  "eval/EDITED_ANSWER_LENGTH": [
+    "The edited answer is longer than {max} characters. Shorten it.",
+    "The edited answer is too long. Shorten it.",
+  ],
+  "eval/FEATURE_UNKNOWN":
+    "The feature does not exist. Reload the page and choose again.",
+  "eval/JUDGE_UNKNOWN":
+    "The judge does not exist. Reload the page and choose again.",
+  "eval/REJECT_NOTE_LENGTH": [
+    "The note is longer than {max} characters. Shorten it.",
+    "The note is too long. Shorten it.",
+  ],
+  "eval/REJECT_NOTE_REQUIRED": 'Write a note for the reason "Other".',
+  "eval/REJECT_REASON_NOT_ALLOWED":
+    "A reject reason is only for a rejected answer.",
+  "eval/REJECT_REASON_REQUIRED": "Choose why you reject.",
+  "eval/REVIEW_ITEM_RESOLVED": "This item is already handled. Reload the page.",
+  "eval/TASK_ANSWERED":
+    "You have already answered this task. Reload the page for the next one.",
+  "eval/VERDICT_REQUIRED": "Choose a verdict.",
+  "identity.platform/USER_ERASED": "This account is erased. Reload the page.",
+  "identity/ACCOUNT_EXISTS":
+    "This account already exists. Find it in the list.",
+  "identity/ACCOUNT_LOCKED": "The account is locked. Contact support.",
+  "identity/ACCOUNT_NOT_ACTIVE":
+    "The account is not active, so this app cannot be opened. Contact support.",
+  "identity/CURRENT_PASSWORD_WRONG":
+    "The current password is wrong. Type it again.",
+  "identity/DISPLAY_NAME_INVALID": [
+    "The display name has at most {limit} characters and no control characters.",
+    "The display name is not valid. Type it again.",
+  ],
+  "identity/EMAIL_INVALID": "The email address is not valid. Type it again.",
+  "identity/EMAIL_TAKEN":
+    "This email is used by another account. Use another one.",
+  "identity/EMPLOYMENT_ENDED":
+    "This person no longer works here. Reload the page.",
+  "identity/EMPLOYMENT_NOT_ENDED":
+    "This person still works here. End the employment first.",
+  "identity/GROUP_DESCRIPTION_TOO_LONG": [
+    "The group description is longer than {limit} characters. Shorten it.",
+    "The group description is too long. Shorten it.",
+  ],
+  "identity/GROUP_LIMIT": [
+    "There are already {limit} groups. Delete one first.",
+    "The group limit is reached. Delete one first.",
+  ],
+  "identity/GROUP_NAME_INVALID": [
+    "The group name is required, at most {limit} characters.",
+    "The group name is not valid. Type it again.",
+  ],
+  "identity/GROUP_NAME_TAKEN": "A group has this name. Choose another.",
+  "identity/GROUP_UNKNOWN": "The group does not exist. Reload the page.",
+  "identity/HANDOFF_LIMIT": [
+    "More than {limit} switches in a short time. Wait a few minutes and try again.",
+    "Too many switches. Wait a few minutes and try again.",
+  ],
+  "identity/LAST_OWNER": "This is the last owner. Name another owner first.",
+  "identity/LOGIN_BACKOFF": [
+    "Too many wrong tries. Try again after {retry_at:time}.",
+    "Too many wrong tries. Wait a few seconds and try again.",
+  ],
+  "identity/MAIL_LIMIT": [
+    "Too many emails were asked for. Try again after {retry_at:time}.",
+    "An email was just asked for. Wait a while and try again.",
+  ],
+  "identity/NOT_ACTIVE_OWNER":
+    "Only an active owner can do this. Ask an owner.",
+  "identity/NO_PENDING_DELETION":
+    "No deletion of the account is pending. Reload the page.",
+  "identity/NO_PENDING_EMAIL": "No email is waiting to be confirmed.",
+  "identity/OPEN_ORDERS":
+    "The account cannot be deleted yet: an order is not finished.",
+  "identity/OPEN_REFUNDS":
+    "The account cannot be deleted yet: a refund is not finished.",
+  "identity/OPEN_RETURNS":
+    "The account cannot be deleted yet: a return is not finished.",
+  "identity/OWNER_NOT_ELIGIBLE":
+    "This account cannot be an owner. Choose another.",
+  "identity/OWNER_SHOPS":
+    "This person still owns shops. Handle the shops first.",
+  "identity/OWN_PASSWORD_RESET":
+    "You cannot reset your own password here. Use change password.",
+  "identity/OWN_STATUS": "You cannot change the state of your own account.",
+  "identity/PASSWORD_CHANGE_REQUIRED": "Change your password before you go on.",
+  "identity/PASSWORD_LENGTH_INVALID": [
+    "The password must have {min} to {max} characters. Type it again.",
+    "The password length is not valid. Type it again.",
+  ],
+  "identity/PASSWORD_UNCHANGED":
+    "The new password must differ from the current one.",
+  "identity/PENDING_PAYOUTS":
+    "The account cannot be deleted yet: a payout is waiting.",
+  "identity/PHONE_INVALID": "Enter a valid Vietnamese mobile number.",
+  "identity/PHONE_TAKEN":
+    "This phone number is used by another account. Use another one.",
+  "identity/PRIVACY_POLICY_OUTDATED":
+    "The terms changed. Reload the page and accept again.",
+  "identity/RECIPIENT_NAME_INVALID": [
+    "The recipient name is required, at most {limit} characters.",
+    "The recipient name is not valid. Type it again.",
+  ],
+  "identity/RESET_QUEUE_FULL":
+    "There are many password resets now. Try again in a few minutes.",
+  "identity/ROLE_NOT_ELIGIBLE":
+    "This account cannot use the seller app. Sign in with another account.",
+  "identity/STAFF_ERASED": "This staff account is erased. Reload the page.",
+  "identity/STAFF_IS_OWNER":
+    "This person is an owner. Remove the ownership first.",
+  "identity/STAFF_NAME_INVALID": [
+    "The staff name is required, at most {limit} characters.",
+    "The staff name is not valid. Type it again.",
+  ],
+  "identity/STATUS_NOTE_TOO_LONG": [
+    "The note is longer than {limit} characters. Shorten it.",
+    "The note is too long. Shorten it.",
+  ],
+  "identity/STREET_INVALID": [
+    "The street is required, at most {limit} characters.",
+    "The street is not valid. Type it again.",
+  ],
+  "identity/TERMS_OUTDATED":
+    "The terms changed. Reload the page and accept again.",
+  "identity/WALLET_BALANCE":
+    "The account cannot be deleted yet: the wallet has a balance.",
+  "identity/WALLET_DEBT":
+    "The account cannot be deleted yet: the wallet owes refunds to buyers.",
+  "identity/WORK_ACCOUNT_NOT_DELETABLE":
+    "A work account cannot be deleted by you. Ask an administrator.",
+  "identity/WORK_ACCOUNT_TARGET":
+    "This is a work account. Handle it on the staff page.",
+  "listing/BRAND_OTHER_TOO_LONG": [
+    "The brand name is longer than {max} characters. Shorten it.",
+    "The brand name is too long. Shorten it.",
+  ],
+  "listing/BRAND_UNKNOWN": "The brand is no longer in the list. Choose again.",
+  "listing/BUNDLE_LISTING_COUNT": [
+    "A bundle has {min} to {max} products.",
+    "The number of products in the bundle is wrong. Choose again.",
+  ],
+  "listing/BUNDLE_LISTING_HAS_VARIANTS":
+    "A bundle cannot hold a product with variants. Choose another.",
+  "listing/BUNDLE_LISTING_REPEATED":
+    "A product is in the bundle twice. Remove one.",
+  "listing/BUNDLE_PRICE_OUT_OF_RANGE": [
+    "The bundle price must be below {below:money}. Type it again.",
+    "The bundle price is out of range. Type less than the sum of the prices.",
+  ],
+  "listing/BUNDLE_SCREEN_UNAVAILABLE":
+    "The bundle could not be checked. Try again in a few minutes.",
+  "listing/BUNDLE_TITLE_LENGTH": [
+    "The bundle title must have {min} to {max} characters.",
+    "The bundle title length is wrong. Type it again.",
+  ],
+  "listing/BUNDLE_TITLE_REFUSED":
+    "The bundle title has content that is not allowed. Choose another.",
+  "listing/CATEGORY_UNKNOWN": "The category does not exist. Choose again.",
+  "listing/CURRENCY_NOT_SUPPORTED": [
+    "Only prices in Vietnamese dong. Reload the page and type the price again.",
+  ],
+  "listing/DESCRIPTION_TOO_LONG": [
+    "The description is longer than {max} characters. Shorten it.",
+    "The description is too long. Shorten it.",
+  ],
+  "listing/FEATURED_TOO_MANY": [
+    "At most {max} featured products. Remove some.",
+    "Too many featured products. Remove some.",
+  ],
+  "listing/IMAGE_SIZE_OUT_OF_RANGE": [
+    "The picture must be at most {max:mb}. Choose another.",
+    "The picture size is wrong. Choose another.",
+  ],
+  "listing/LISTING_CHANGED":
+    "The listing was changed elsewhere. Reload the page and edit again.",
+  "listing/LISTING_LOCKED":
+    "The listing is locked or held, so it cannot be edited.",
+  "listing/MODERATION_NOT_ALLOWED":
+    "The current state of the listing does not allow this. Reload the page.",
+  "listing/ORIGIN_COUNTRY_INVALID":
+    "The country of origin is not valid. Choose again.",
+  "listing/PLAN_FEATURED_LIMIT": [
+    "Your plan allows {limit} featured products. Remove some or upgrade.",
+    "Your plan has no room for more featured products. Remove some or upgrade.",
+  ],
+  "listing/PLAN_LISTING_LIMIT": [
+    "Your plan allows {limit} listings. Hide some or upgrade.",
+    "Your plan has no room for more listings. Hide some or upgrade.",
+  ],
+  "listing/PRICE_OUT_OF_RANGE": [
+    "The price must be from {min:money} to {max:money}. Type it again.",
+    "The price is out of range. Type it again.",
+  ],
+  "listing/SHOP_NOT_SELLING":
+    "The shop is not active, so it cannot publish. You can save a draft.",
+  "listing/SHOP_REQUIRED": "Open a shop before you list products.",
+  "listing/SKU_INVALID": [
+    "A SKU has only letters, digits and . _ -, at most {max} characters.",
+    "The SKU is not valid. Use letters, digits and . _ -.",
+  ],
+  "listing/SKU_TAKEN": [
+    "SKU {sku:text} is used by another variant. Choose another.",
+    "This SKU is already used. Choose another.",
+  ],
+  "listing/STOCK_BELOW_ZERO":
+    "Stock cannot be below zero because an order just held some. Reload the page and type it again.",
+  "listing/TITLE_LENGTH": [
+    "The product title must have {min} to {max} characters.",
+    "The title length is wrong. Type it again.",
+  ],
+  "listing/VARIANT_IMAGE_INVALID":
+    "The variant picture cannot be used. Upload it again.",
+  "listing/VARIANT_PRICE_OUT_OF_RANGE": [
+    "A variant price must be from {min:money} to {max:money}. Type it again.",
+    "A variant price is out of range. Type it again.",
+  ],
+  "listing/VARIANT_RESERVED":
+    "An order holds this variant, so it cannot be removed or changed yet. Try again when the order is finished.",
+  "listing/VARIANT_TEXT_INVALID": [
+    "A variant text is required, allowed and at most {max} characters.",
+    "A variant text is not valid. Type it again.",
+  ],
+  "listing/WEIGHT_OUT_OF_RANGE": [
+    "The weight must be from {min} to {max} grams.",
+    "The weight is out of range. Type it again.",
+  ],
+  "logistics/PARCEL_MOVES_COUNT": [
+    "Update {min} to {max} parcels at once. Choose again.",
+    "The number of chosen parcels is wrong. Choose again.",
+  ],
+  "logistics/PARCEL_NOTE_LENGTH": [
+    "The note is longer than {max} characters. Shorten it.",
+    "The note is too long. Shorten it.",
+  ],
+  "notification/MONEY_NOTICES_MANDATORY":
+    "Notices about money are always sent and cannot be turned off.",
+  "order/ADDRESS_CHANGED":
+    "The delivery address changed. The page is updated; check the address and order.",
+  "order/ADDRESS_NOT_FOUND":
+    "The delivery address was not found. Choose or add one.",
+  "order/ADDRESS_UNAVAILABLE":
+    "The system is busy and the order was not placed. Try again shortly.",
+  "order/BUNDLE_NOT_FOUND":
+    "The bundle is no longer sold. Choose something else.",
+  "order/BUNDLE_OUT_OF_STOCK": [
+    "Only {quantity_left} bundles are left. Lower the quantity.",
+    "The bundle does not have enough stock. Lower the quantity.",
+  ],
+  "order/BUNDLE_QUANTITY_INVALID": [
+    "The bundle quantity must be from {min} to {max}.",
+    "The bundle quantity is not valid. Type it again.",
+  ],
+  "order/BUNDLE_UNAVAILABLE":
+    "The bundle cannot be bought now. Buy the products one by one.",
+  "order/CANCEL_ORDER_INSTEAD":
+    "The order is not delivered, so no goodwill refund. Cancel the order to refund it.",
+  "order/CART_EMPTY": "The cart has nothing to order.",
+  "order/CART_ITEM_NOT_FOUND": "The product is no longer in the cart.",
+  "order/CHECKOUT_DISABLED": "Ordering is stopped for now. Try again later.",
+  "order/CHECKOUT_IN_PROGRESS":
+    "The order is being placed. Wait a moment and look at your orders.",
+  "order/CLAIMED_WITHOUT_GOODS":
+    "This order already has a refund claim without goods, so no return can be added.",
+  "order/COD_FLAG_NOT_OPEN": "This flag is already handled. Reload the page.",
+  "order/DISPUTE_HOLD_NOT_CLOSABLE":
+    "Only a hold without a dispute after 24 hours can be closed. Reload the page.",
+  "order/FLASH_BUYER_LIMIT": [
+    "You can buy only {allowed} more at the flash sale price. Lower the quantity in the cart.",
+    "The quantity is over the flash sale limit per person. Lower it in the cart.",
+  ],
+  "order/GOODS_BACK_RECORDED":
+    "You already reported the resellable quantity. To change it, edit the stock of the product.",
+  "order/LISTING_NOT_FOUND": "The product is no longer sold.",
+  "order/NOTE_TOO_LONG": [
+    "The note is longer than {max} characters. Shorten it.",
+    "The note is too long. Shorten it.",
+  ],
+  "order/NOTHING_TO_RETURN": "This choice leaves nothing to refund.",
+  "order/ORDER_NOT_DELIVERED":
+    "The order is not delivered yet. Try again after you receive it.",
+  "order/ORDER_NOT_REFUNDABLE":
+    "This order cannot be refunded. Reload the page to see its state.",
+  "order/ORDER_NOT_RETURNABLE":
+    "The order cannot be returned in its current state.",
+  "order/ORDER_STATUS_NOT_ALLOWED":
+    "The current state of the order does not allow this. Reload the page.",
+  "order/OUT_OF_STOCK":
+    "Some products do not have enough stock. Check your cart.",
+  "order/OWN_LISTING": "You cannot buy your own product.",
+  "order/PRICE_CHANGED":
+    "Some prices changed. The cart is updated; check the new total and order again.",
+  "order/PROMOTION_UNAVAILABLE":
+    "The system is busy and the order was not placed. Try again shortly.",
+  "order/QUERY_TOO_LONG": [
+    "The search text is longer than {max} characters. Shorten it.",
+    "The search text is too long. Shorten it.",
+  ],
+  "order/REFUND_ABOVE_REST": [
+    "Only {goods_left:money} of goods and {shipping_left:money} of shipping are left. Correct the amount.",
+    "The refund is above what is left. Reload the page and type it again.",
+  ],
+  "order/REFUND_AMOUNT_INVALID": [
+    "At most {amount_left:money} can still be refunded. Type it again.",
+    "The refund amount is not valid or above what is left.",
+  ],
+  "order/REFUND_ID_TAKEN":
+    "This request was recorded with another amount or payer. Close the form and check.",
+  "order/REQUEST_KEY_TAKEN":
+    "This request was already sent with other content. Reload the page to see it.",
+  "order/RESERVATION_LOST":
+    "The products are no longer held for you. Order again.",
+  "order/RETURN_ORDER_CANCELLED":
+    "The order is cancelled, so it cannot be returned. Reload the page.",
+  "order/RETURN_STATUS_NOT_ALLOWED":
+    "The request changed state, so this cannot be done. Reload the page.",
+  "order/RETURN_UNITS_TAKEN": [
+    "For one product only {quantity_left} can still be returned. Lower the quantity.",
+    "Some products are in another request or already returned. Check the quantities.",
+  ],
+  "order/RETURN_WINDOW_CLOSED": [
+    "The return time is over ({window_seconds:days} days after the order was finished, until {ends_at:date}).",
+    "The return time is over ({window_seconds:days} days after the order was finished).",
+    "The return time is over.",
+  ],
+  "order/SHIP_FROM_UNKNOWN": {
+    buyer:
+      "One product in the cart cannot be shipped now. Remove it and try again.",
+    seller: "The place this order ships from is unknown. Contact Agora.",
+    admin: "The place this order ships from is unknown. Contact engineering.",
+  },
+  "order/SHOP_VOUCHER_PER_SELLER":
+    "Only one shop voucher per shop. Remove one.",
+  "order/TOO_MANY_LINES": [
+    "At most {max} different products per order. Remove some.",
+    "Too many products for one order. Remove some.",
+  ],
+  "order/TRACKING_CODE_IN_USE":
+    "This tracking code is used by another order. Check and type it again.",
+  "order/UNDO_NOT_REPEATABLE":
+    "This refund cannot be sent again. Tell engineering.",
+  "order/VARIANT_REQUIRED": "Choose a variant of the product first.",
+  "order/VARIANT_UNKNOWN":
+    "The chosen variant is no longer sold. Remove the product and choose again.",
+  "order/VOUCHER_CODE_REPEATED": "A voucher code is entered twice. Remove one.",
+  "order/VOUCHER_COMBINATION_INVALID":
+    "These vouchers cannot be used together. Remove one.",
+  "order/VOUCHER_REJECTED": [
+    "{voucher_refusal:voucher} Remove it or choose another.",
+    "The voucher no longer applies. Remove it or choose another.",
+  ],
+  "order/XU_AMOUNT_CHANGED":
+    "Your xu or the price of the order just changed. Check the order again.",
+  "order/XU_FIRST_PURCHASE_NEEDED":
+    "You can use xu after you finish one order that you paid with money.",
+  "order/XU_SHORT":
+    "Your xu or the price of the order just changed. Check the order again.",
+  "payment/ADJUSTMENT_ABOVE_DEBT": [
+    "You cannot write off more than the debt ({debt:money}). Type it again.",
+    "You cannot write off more than the debt.",
+  ],
+  "payment/ADJUSTMENT_ALREADY_MADE":
+    "This entry or mismatch was already adjusted. Look at the adjustments of this seller.",
+  "payment/ADJUSTMENT_BALANCE_CHANGED": [
+    "The wallet balance changed and is now {balance:money}. Check recent adjustments before you confirm again.",
+    "The wallet balance changed. Check the new balance and recent adjustments.",
+  ],
+  "payment/ADJUSTMENT_BOOKING_MISSING":
+    "This is not booked in the wallet yet. Send the event again; do not adjust.",
+  "payment/ADJUSTMENT_KEY_TAKEN":
+    "This send clashes with another adjustment. Open the form again.",
+  "payment/ADJUSTMENT_OTHER_ITEM_OPEN":
+    "This order has another open mismatch. Fix it first, then reconcile again.",
+  "payment/ADJUSTMENT_PAYOUT_OPEN":
+    "The seller has an open payout. Handle it first.",
+  "payment/ADJUSTMENT_SELLER_ERASED":
+    "The seller erased the account, so money cannot be added.",
+  "payment/ADJUSTMENT_TARGET_UNKNOWN":
+    "The seller or entry was not found, or the mismatch is not confirmed by two runs.",
+  "payment/BANK_NOT_SUPPORTED": "This bank is not supported.",
+  "payment/BANK_REFERENCE_TAKEN":
+    "This bank reference is recorded for another payment. Check the statement.",
+  "payment/CHECKOUT_MIXED": "These orders cannot be paid together.",
+  "payment/FUNDS_ON_HOLD": [
+    "This money is on hold. {withdrawable:money} can be withdrawn now. See why under On hold.",
+    "This money is on hold. See why under On hold.",
+  ],
+  "payment/INSUFFICIENT_BALANCE": [
+    "The balance is {balance:money}, not enough for this amount.",
+    "The balance is not enough for this amount.",
+  ],
+  "payment/ORDER_NOT_AWAITING_PAYMENT":
+    "This order is no longer waiting for payment.",
+  "payment/PAYMENT_DEADLINE_PASSED": [
+    "The payment time ran out at {payment_due_at:time}. Order again.",
+    "The payment time ran out.",
+  ],
+  "payment/PAYMENT_METHOD_DISABLED":
+    "The payment method of this order is not available now.",
+  "payment/PAYOUT_ACCOUNT_ERASED": {
+    admin: "The receiving account is erased; you can only reject.",
+    seller: "The receiving account is erased. Type the account again.",
+  },
+  "payment/PAYOUT_ACCOUNT_NAME_INVALID": [
+    "The holder name is upper case without accents, at most {max_length} characters.",
+    "The holder name is upper case without accents. Type it again.",
+  ],
+  "payment/PAYOUT_ACCOUNT_NUMBER_INVALID": [
+    "The account number has {min_digits} to {max_digits} digits.",
+    "The account number is not valid. Type it again.",
+  ],
+  "payment/PAYOUT_KEY_TAKEN":
+    "This request was already sent with another amount. Reload the page and check the payout history.",
+  "payment/PAYOUT_MONEY_IS_BACK":
+    "This payout is recorded as failed and the money went back. If you already sent it, adjust the wallet.",
+  "payment/PAYOUT_NOT_BOOKED": "This payout is not booked. Tell engineering.",
+  "payment/PAYOUT_STATE_CHANGED": "This payout changed state. Reload the list.",
+  "payment/REFUND_ALREADY_PAID":
+    "The provider has paid or is paying this refund. Do not pay by hand.",
+  "payment/REFUND_NOT_FAILED": "This refund is not failed. Reload the page.",
+  "payment/SELLER_BALANCE_SHORT": [
+    "Only {balance:money} can be withdrawn. Check the seller wallet before you reject.",
+    "The withdrawable balance is not enough. Check the seller wallet.",
+  ],
+  "payment/SELLER_BANNED": {
+    seller: "The account is locked, so money cannot be withdrawn.",
+    admin: "The seller is banned. Reload the list and check before you pay.",
+  },
+  "payment/SELLER_VERIFICATION_REQUIRED": "Verify your identity to withdraw.",
+  "promotion.platform/AD_BID_TOO_HIGH": [
+    "The bid is at most {max_bid:money}. Type less.",
+    "The bid is too high. Type less.",
+  ],
+  "promotion.platform/AD_BID_TOO_LOW": [
+    "The bid is at least {min_bid:money}. Type more.",
+    "The bid is too low. Type more.",
+  ],
+  "promotion.platform/AD_BUDGET_BELOW_BID": [
+    "The budget must be at least the bid, {bid:money}.",
+    "The budget cannot be below the bid.",
+  ],
+  "promotion.platform/AD_BUDGET_SPENT": [
+    "{spent:money} of {budget:money} is spent, not enough for a bid of {bid:money}. Raise the budget.",
+    "The ad budget is spent. Raise it.",
+  ],
+  "promotion.platform/AD_BUDGET_TOO_HIGH": [
+    "The budget is at most {max_budget:money}. Type less.",
+    "The budget is too high. Type less.",
+  ],
+  "promotion.platform/AD_CAMPAIGN_ENDED":
+    "The ad campaign has ended. Create a new one.",
+  "promotion.platform/AUDIT_UNAVAILABLE":
+    "The audit system is down, so nothing changed. Try again later.",
+  "promotion.platform/CAMPAIGN_CANCELLED":
+    "The campaign is cancelled. Reload the page.",
+  "promotion.platform/CAMPAIGN_ENDED":
+    "The campaign has ended. Reload the page.",
+  "promotion.platform/CAMPAIGN_KEY_TAKEN":
+    "This create request was used with other content. Reload the page.",
+  "promotion.platform/CAMPAIGN_NOT_SCHEDULED":
+    "Only a scheduled campaign can be changed. Reload the page.",
+  "promotion.platform/FLASH_SALE_BUYER_LIMIT_INVALID":
+    "The limit per buyer is not valid. Type a positive whole number.",
+  "promotion.platform/FLASH_SALE_END_IN_PAST":
+    "The end time has passed. Choose a future time.",
+  "promotion.platform/FLASH_SALE_LISTING_NOT_FOUND":
+    "The product for the flash sale was not found. Choose another.",
+  "promotion.platform/FLASH_SALE_LISTING_REQUIRED":
+    "Choose a product for the flash sale.",
+  "promotion.platform/FLASH_SALE_PERIOD_INVALID":
+    "The end must be after the start.",
+  "promotion.platform/FLASH_SALE_PRICE_INVALID":
+    "The flash sale price is not valid. Type it again.",
+  "promotion.platform/FLASH_SALE_PRICE_NOT_BELOW_LISTING": [
+    "The flash sale price must be below the current price, {listing_price:money}.",
+    "The flash sale price must be below the current price.",
+  ],
+  "promotion.platform/FLASH_SALE_STOCK_CAP_INVALID":
+    "The flash sale quantity is not valid. Type a positive whole number.",
+  "promotion.platform/FLASH_SALE_VARIANT_UNKNOWN":
+    "The variant does not belong to the product. Choose again.",
+  "promotion.platform/LISTING_NOT_FOUND":
+    "The product was not found. Reload the page and choose again.",
+  "promotion.platform/LISTING_NOT_OWNED":
+    "This product is not of your shop. Choose another.",
+  "promotion.platform/LISTING_UNAVAILABLE":
+    "The listing could not be checked. Try again later.",
+  "promotion.platform/NO_PAID_PLAN": "You have no paid plan to cancel.",
+  "promotion.platform/SUBSCRIPTION_BALANCE_SHORT": [
+    "The wallet balance is not enough for the plan fee of {price:money}.",
+    "The wallet balance is not enough for the plan fee.",
+  ],
+  "promotion.platform/VOUCHER_BOUND":
+    "This voucher belongs to one person, so this cannot be done.",
+  "promotion.platform/VOUCHER_BOUND_TO_YOU":
+    "This voucher is already yours; you do not need to save it.",
+  "promotion.platform/VOUCHER_CODE_INVALID": [
+    "A code has {min_length} to {max_length} letters and digits.",
+    "The code is not valid. Use letters and digits.",
+  ],
+  "promotion.platform/VOUCHER_CODE_TAKEN":
+    "This code is used by another voucher. Choose another.",
+  "promotion.platform/VOUCHER_DISCOUNT_TYPE_REQUIRED":
+    "Choose the kind of discount.",
+  "promotion.platform/VOUCHER_DISCOUNT_VALUE_INVALID":
+    "The discount value is not valid. Type it again.",
+  "promotion.platform/VOUCHER_ENDED": "The voucher has ended. Choose another.",
+  "promotion.platform/VOUCHER_END_IN_PAST":
+    "The end time has passed. Choose a future time.",
+  "promotion.platform/VOUCHER_INACTIVE": {
+    buyer: "The voucher is no longer active. Choose another.",
+    admin: "The voucher is inactive. Reload the page.",
+  },
+  "promotion.platform/VOUCHER_MAX_DISCOUNT_INVALID":
+    "The maximum discount is not valid. Type it again.",
+  "promotion.platform/VOUCHER_MIN_SPEND_INVALID":
+    "The minimum spend is not valid. Type it again.",
+  "promotion.platform/VOUCHER_NEW_USER_RULES_FIXED":
+    "The rules of a new-user voucher cannot change. Create a new one.",
+  "promotion.platform/VOUCHER_NOTHING_TO_CHANGE":
+    "Nothing changed. Edit at least one field.",
+  "promotion.platform/VOUCHER_OF_SHOP":
+    "This is a shop voucher and cannot be handled here.",
+  "promotion.platform/VOUCHER_PERCENT_ABOVE_MAX": [
+    "At most {max}% off. Type less.",
+    "The percentage is too high. Type less.",
+  ],
+  "promotion.platform/VOUCHER_PERIOD_INVALID":
+    "The end must be after the start.",
+  "promotion.platform/VOUCHER_PER_USER_LIMIT_INVALID": [
+    "Each person can use it 1 to {max} times.",
+    "The limit per person is not valid. Type it again.",
+  ],
+  "promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT": [
+    "The new quota ({quota}) is below the used count ({used}). Type more.",
+    "The new quota is below the used count. Type more.",
+  ],
+  "promotion.platform/VOUCHER_QUOTA_INVALID":
+    "The quota is not valid. Type it again.",
+  "promotion.platform/VOUCHER_QUOTA_UNLIMITED":
+    "This voucher has no quota to change.",
+  "promotion.platform/VOUCHER_SAVE_LIMIT": [
+    "You saved {limit} vouchers already. Remove some.",
+    "You saved too many vouchers. Remove some.",
+  ],
+  "promotion.platform/VOUCHER_STILL_RUNNING":
+    "Only a stopped or ended voucher can be deleted. Reload the page.",
+  "referral/ALREADY_PURCHASED":
+    "Only an account without a finished order can enter a referral code.",
+  "referral/ALREADY_REDEEMED": "You already entered a referral code.",
+  "referral/INVITE_LINK_NOT_DELETABLE": "The invite link cannot be deleted.",
+  "referral/NOT_ELIGIBLE": [
+    "Only an account younger than {max_account_age_seconds:days} days can enter a referral code.",
+    "This account can no longer enter a referral code.",
+  ],
+  "referral/REFERRER_CAPPED":
+    "This referral code reached its reward limit. Use another.",
+  "referral/REGISTRATION_PENDING":
+    "The new account is still being set up. Try again in a few minutes.",
+  "referral/REWARD_NOT_HELD": "This reward is no longer held. Reload the page.",
+  "referral/SELF_REFERRAL": "You cannot use your own referral code.",
+  "search/SAVED_SEARCH_TOO_LONG": [
+    "The saved search is longer than {max} characters. Shorten it.",
+    "The saved search is too long. Shorten it.",
+  ],
+  "shop/BANNER_NOT_OF_SHOP":
+    "This banner cannot be used for the shop. Upload it again.",
+  "shop/BANNER_SIZE": [
+    "The banner must be at most {max_bytes:mb}. Choose another.",
+    "The banner is too large. Choose another.",
+  ],
+  "shop/BANNER_TYPE": "The banner must be JPEG, PNG or WebP. Choose another.",
+  "shop/PROVINCE_UNKNOWN": "The province is not valid. Choose again.",
+  "shop/SHOP_CHANGED":
+    "The shop was changed elsewhere. Reload the page and edit again.",
+  "shop/SHOP_NAME_CHARACTERS":
+    "The shop name has characters that are not allowed. Choose another.",
+  "shop/SHOP_NAME_LENGTH": [
+    "The shop name must have {min} to {max} characters.",
+    "The shop name length is wrong. Type it again.",
+  ],
+  "shop/SHOP_NAME_REFUSED":
+    "The shop name has content that is not allowed. Choose another.",
+  "shop/SHOP_TAGLINE_CHARACTERS":
+    "The tagline has characters that are not allowed. Change it.",
+  "shop/SHOP_TAGLINE_LENGTH": [
+    "The tagline is longer than {max} characters. Shorten it.",
+    "The tagline is too long. Shorten it.",
+  ],
+  "shop/SHOP_TAGLINE_REFUSED":
+    "The tagline has content that is not allowed. Change it.",
+  "shop/SLUG_INVALID": [
+    "The shop address has {min} to {max} characters: lower case letters, digits and hyphens.",
+    "The shop address is not valid.",
+  ],
+  "shop/SLUG_LIKE_ID":
+    "The shop address looks like a system id. Choose another.",
+  "shop/SLUG_RESERVED": "This address is reserved. Choose another.",
+  "shop/SLUG_TAKEN": "Another shop uses this address. Choose another.",
+  "shop/SUSPEND_NOTE_CHARACTERS":
+    "The note has characters that are not allowed. Change it.",
+  "shop/SUSPEND_NOTE_LENGTH": [
+    "The note is longer than {max} characters. Shorten it.",
+    "The note is too long. Shorten it.",
+  ],
+  "shop/SUSPEND_NOTE_REQUIRED": 'Write a note for the reason "Other".',
+  "shop/SUSPEND_REASON_REQUIRED": "Choose why the shop is suspended.",
+  "shop/WARD_NOT_IN_PROVINCE": "The ward is not in the province. Choose again.",
+  "verification/DOCUMENT_CHANGED":
+    "The seller changed the documents. Reload the page and look again.",
+  "verification/DOCUMENT_LIMIT": [
+    "At most {limit} documents. Remove some.",
+    "Too many documents. Remove some.",
+  ],
+  "verification/DOCUMENT_MISMATCH": {
+    seller: "The uploaded file does not match. Upload it again.",
+    admin:
+      "The file does not match the submission. Reject and ask for it again.",
+  },
+  "verification/DOCUMENT_NOT_UPLOADED": {
+    seller: "A document has not finished uploading. Upload it again.",
+    admin: "A document file is missing. Reject and ask for it again.",
+  },
+  "verification/OWN_SUBMISSION":
+    "You cannot review your own submission. Ask a colleague.",
+  "verification/SUBMISSION_ALREADY_REVIEWED":
+    "This submission is already reviewed. Reload the list.",
+  "verification/UPLOAD_GRANT_EXPIRED":
+    "The upload time ran out. Choose and upload the file again.",
+  "verification/UPLOAD_GRANT_INVALID":
+    "The file was not accepted. Upload it again.",
+  "verification/UPLOAD_GRANT_LIMIT": [
+    "You reached the limit of {limit} uploads. Try again later.",
+    "Too many uploads. Try again later.",
+  ],
+  "verification/UPLOAD_SIZE_INVALID": [
+    "The file must be at most {limit:mb}. Choose another.",
+    "The file size is wrong. Choose another.",
+  ],
+  "verification/UPLOAD_TYPE_INVALID":
+    "This file type is not accepted. Choose a picture or a PDF.",
+};

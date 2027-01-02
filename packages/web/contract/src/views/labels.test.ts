@@ -8,12 +8,12 @@ import {
 } from "../generated/platform/analytics/v1/analytics_pb";
 import { QuickReply } from "../generated/platform/chat/v1/chat_pb";
 import {
+  DisputeReason,
   DisputeRuling,
   DisputeStatus,
-  ReportStatus,
   HideReviewReason,
+  ReportStatus,
   UnhideReviewReason,
-  DisputeReason,
 } from "../generated/platform/engagement/v1/engagement_pb";
 import { ReviewRejectReason } from "../generated/platform/eval/v1/eval_pb";
 import {
@@ -32,23 +32,23 @@ import {
   NotificationParams,
 } from "../generated/platform/notification/v1/notification_pb";
 import {
+  CaseCloseReason,
+  GoodwillReason,
   OrderStatus,
   ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   ReturnStatus,
+  SagaStepDetail,
   SagaStepKind,
   SagaStepStatus,
   SellerCodFlagOutcome,
   SellerCodFlagStatus,
+  ShippingZone,
   UndoAction,
   UndoKind,
   UndoQueue,
   UndoStage,
-  GoodwillReason,
-  CaseCloseReason,
-  SagaStepDetail,
-  ShippingZone,
 } from "../generated/platform/order/v1/order_pb";
 import {
   AdjustmentReason,
@@ -61,12 +61,12 @@ import {
   ProviderRefundError,
   ProviderRefundStatus,
   ReconciliationRule,
+  RefundByHandReason,
   SellerDebtCause,
   UndoRefusal,
   UnmatchedMoneyReason,
   WalletEntryStatus,
   WalletTransactionType,
-  RefundByHandReason,
 } from "../generated/platform/payment/v1/payment_pb";
 import {
   AdCampaignStatus,
@@ -84,8 +84,10 @@ import {
   ReferralRewardStatus,
 } from "../generated/platform/referral/v1/referral_pb";
 import { ShareTargetType } from "../generated/platform/sharing/v1/sharing_pb";
-import { ShopStatus, ShopTheme
+import {
+  ShopStatus,
   ShopSuspensionReason,
+  ShopTheme,
 } from "../generated/platform/shop/v1/shop_pb";
 import {
   KycDocumentType,

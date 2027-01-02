@@ -20,10 +20,7 @@ interface Row {
 
 const table: Row[] = JSON.parse(
   readFileSync(
-    join(
-      __dirname,
-      "../../../../../contracts/testdata/refusal-reasons.json",
-    ),
+    join(__dirname, "../../../../../contracts/testdata/refusal-reasons.json"),
     "utf8",
   ),
 );
@@ -137,9 +134,9 @@ describe("words of a refusal", () => {
     expect(
       say("payment/INSUFFICIENT_BALANCE", { balance: "150000" }, "seller"),
     ).toContain("150.000đ");
-    expect(
-      say("engagement/PICTURE_SIZE", { max_bytes: "5242880" }),
-    ).toContain("5 MB");
+    expect(say("engagement/PICTURE_SIZE", { max_bytes: "5242880" })).toContain(
+      "5 MB",
+    );
     expect(say("chat/CHAT_MESSAGE_LENGTH", { max: "4000" })).toContain(
       "4.000 ký tự",
     );
