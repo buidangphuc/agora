@@ -31,12 +31,12 @@ features:
     status: automated
     covered_by: "seller/create-listing.feature::Seller creates a new listing"
 
-  - id: listing.refusals-name-their-cause
-    title: "A refused listing or bundle write names its cause"
+  - id: listing.locked-is-refused-as-locked
+    title: "A locked listing is refused as locked"
     persona: seller
     priority: P2
     kind: invariant
-    summary: "Change listing-attributes-and-causes, capabilities listing-write and listing-bundle-integrity."
+    summary: "Change listing-attributes-and-causes."
     entry_route: /seller/new
     services: [listing]
     preconditions:
@@ -44,26 +44,43 @@ features:
     api:
       exercised: [listing.v1.CreateListing]
     acceptance:
-      - "Given a seller writes a value outside a limit or into a locked listing"
-      - "When the service refuses"
-      - "Then the refusal carries the reason of that cause and its limit"
+      - "When the owner updates a banned listing"
+      - "Then the refusal names a locked listing"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestLockedListingNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.value-outside-rules-names-its-rule
+    title: "A value outside the rules is refused with its reason"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When a seller creates a listing with a value outside a rule"
+      - "Then the refusal carries the reason of that rule"
     tags: [seller]
     status: not-testable
     tests:
       integration:
         - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestCreateRefusalsNameTheirCause"
-        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestLockedListingNamesItsCause"
-        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestBundleRefusalsNameTheirCause"
-        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestCreateStoresTrimmedTextAndVND"
-        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestScreenReadsCustomTextAndSKU"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: listing.codes-are-checked
-    title: "SKU, category and stored codes are checked"
+  - id: listing.stored-text-is-trimmed
+    title: "Stored text is trimmed"
     persona: seller
     priority: P2
     kind: invariant
-    summary: "Change listing-attributes-and-causes, capability listing-write."
+    summary: "Change listing-attributes-and-causes."
     entry_route: /seller/new
     services: [listing]
     preconditions:
@@ -71,18 +88,147 @@ features:
     api:
       exercised: [listing.v1.CreateListing]
     acceptance:
-      - "Given a used SKU, an unknown category or an old row that breaks a rule"
-      - "When it is written or migrated"
-      - "Then the write is refused or the row is cleaned before the checks"
+      - "When a seller sends spaces around a title and a SKU and no currency"
+      - "Then both are stored trimmed and the currency is VND"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestCreateStoresTrimmedTextAndVND"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.old-rows-cleaned-before-checks
+    title: "Old rows are cleaned before the checks"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When migration 0007 runs on rows that break a rule"
+      - "Then they are cleaned and the checks are in place"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestMigrationCleansRowsBeforeTheChecks"
+        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestCodeChecksListTheGoCodes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.used-sku-is-refused
+    title: "A used SKU is refused"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When a seller uses a SKU twice"
+      - "Then the write is refused"
     tags: [seller]
     status: not-testable
     tests:
       integration:
         - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestSKUIsUniquePerSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.unknown-category-is-refused
+    title: "An unknown category is refused"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When a write names a category that does not exist"
+      - "Then the write is refused"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
         - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestUnknownCategoryIsRefused"
-        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestCodeChecksListTheGoCodes"
-        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestMigrationCleansRowsBeforeTheChecks"
         - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestUnknownCategoryNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.refused-bundle-names-its-cause
+    title: "A refused bundle names its cause"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When a seller creates a bundle that breaks a rule"
+      - "Then the refusal carries the reason of that rule"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestBundleRefusalsNameTheirCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.listed-term-in-variant-goes-to-review
+    title: "A listed term in a variant sends the listing to review"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When the owner adds a custom text with a listed term"
+      - "Then the listing is pending review"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestScreenReadsCustomTextAndSKU"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.long-custom-text-is-refused
+    title: "A custom text that is too long is refused"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When a variant carries a custom text of 51 characters"
+      - "Then the write is refused"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestCreateRefusalsNameTheirCause"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.edit

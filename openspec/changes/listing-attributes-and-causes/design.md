@@ -11,3 +11,13 @@
   `PRICE_OUT_OF_RANGE`, `VARIANT_PRICE_OUT_OF_RANGE`, `VARIANT_TEXT_INVALID`, `VARIANT_IMAGE_INVALID`, `BUNDLE_*`,
   `FEATURED_TOO_MANY`, `IMAGE_SIZE_OUT_OF_RANGE`; admin for `MODERATION_NOT_ALLOWED` and `LISTING_CHANGED`.
 - `shops_copy.province` keeps its word form; the type difference between contexts is not changed here.
+
+## Deltas to add with the code of tasks 2.x
+
+Each comes with its scenarios (one of them negative), its tests and its FEATURES entries.
+
+- `listing-attributes` (new): a listing takes no brand or a code of the brand table, a brand text of at most 50
+  characters that is shown and is no filter, an origin as ISO 3166 alpha-2 and a weight of 1 to 1,000,000 grams.
+- `search-query-correctness`: brand and origin are indexed, search filters and counts by brand; a saved search keeps
+  its filters, holds at most 200 characters of words and exists once per user, words and filters.
+- `variant-options`: every category has a size list and food has a colour list.
