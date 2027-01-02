@@ -38,18 +38,18 @@ export function MobileSummaryBar({
             </div>
           ) : undefined
         }
-        summary={
-          <>
-            <p className="text-xs text-text-secondary">{label}</p>
-            <PriceTag price={total} size="lg" />
-          </>
-        }
         action={
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="md" onClick={() => setOpen(true)}>
-              Chi tiết
-            </Button>
-            {action}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-text-secondary">{label}</p>
+                <PriceTag price={total} size="lg" />
+              </div>
+              <Button variant="outline" size="md" onClick={() => setOpen(true)}>
+                Chi tiết
+              </Button>
+            </div>
+            <div className="flex flex-col">{action}</div>
           </div>
         }
       />

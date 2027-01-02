@@ -14,29 +14,31 @@ export function BuyBar() {
     <BottomBar
       testId="buy-bar"
       spacer={false}
-      summary={<PriceTag price={displayPrice} size="lg" />}
       action={
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            size="md"
-            data-testid="bar-add-to-cart"
-            disabled={outOfStock || busy}
-            isLoading={pending === "add"}
-            onClick={() => add(false)}
-          >
-            Thêm vào giỏ
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            data-testid="bar-buy-now"
-            disabled={outOfStock || busy}
-            isLoading={pending === "buy"}
-            onClick={() => add(true)}
-          >
-            Mua ngay
-          </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <PriceTag price={displayPrice} size="lg" />
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Button
+              variant="secondary"
+              size="md"
+              data-testid="bar-add-to-cart"
+              disabled={outOfStock || busy}
+              isLoading={pending === "add"}
+              onClick={() => add(false)}
+            >
+              Thêm vào giỏ
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              data-testid="bar-buy-now"
+              disabled={outOfStock || busy}
+              isLoading={pending === "buy"}
+              onClick={() => add(true)}
+            >
+              Mua ngay
+            </Button>
+          </div>
         </div>
       }
     />
