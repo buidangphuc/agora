@@ -6,6 +6,7 @@ import { PAGE_SIZE } from "@/features/parcels/domain/filters";
 import { toParcelRow } from "@/features/parcels/domain/rows";
 import { loadProvinces } from "@/lib/provinces";
 import { canEdit, load } from "@/lib/session";
+import { shopNames } from "@/lib/shops";
 
 export const metadata: Metadata = {
   title: "Sự cố",
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function IncidentsPage() {
-  const answer = await load("/incidents", ({ logistics }) =>
-    Promise.all(
+  const answer = await load("/incidents", async ({ logistics, shop }) => {
+    const lists = await Promise.all(
       [
         { states: [ParcelState.DELIVERY_FAILED] },
         { stuckOnly: true },
@@ -22,12 +23,19 @@ export default async function IncidentsPage() {
       ].map((filter) =>
         logistics.listParcels({ ...filter, pageSize: PAGE_SIZE }),
       ),
-    ),
-  );
+    );
+    const shops = await shopNames(
+      shop,
+      lists.flatMap((list) => list.parcels.map((parcel) => parcel.shopId)),
+    );
+    return { lists, shops };
+  });
   const provinces = await loadProvinces();
   const [failed, stuck, lost] = answer.ok
-    ? answer.value.map((list) =>
-        list.parcels.map((parcel) => toParcelRow(parcel, provinces)),
+    ? answer.value.lists.map((list) =>
+        list.parcels.map((parcel) =>
+          toParcelRow(parcel, provinces, answer.value.shops),
+        ),
       )
     : [[], [], []];
   return (

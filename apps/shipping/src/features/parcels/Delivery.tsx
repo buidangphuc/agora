@@ -1,5 +1,6 @@
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
+import { ReadFailed } from "./ReadFailed";
 import type { DeliveryRow } from "./domain/delivery";
 
 function Receiver({ delivery }: { delivery: DeliveryRow }) {
@@ -21,7 +22,7 @@ export function DeliveryLoading() {
 
 export function Delivery({ delivery }: { delivery?: DeliveryRow }) {
   if (!delivery) {
-    return <p className="text-text-secondary">Chưa tải được địa chỉ</p>;
+    return <ReadFailed text="Chưa tải được địa chỉ" />;
   }
   return (
     <>

@@ -1,13 +1,17 @@
 import { formatMoney } from "@fe-platform/ui";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
-import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 import type { ParcelRow } from "./domain/rows";
-import { directionText, stateText } from "./domain/words";
+import { directionText, stateMeaning, stateText } from "./domain/words";
 
 export function parcelHref(code: string): string {
   return `/parcels/${encodeURIComponent(code)}`;
+}
+
+export function shopHref(shopId: string): string {
+  return `/parcels?shop_id=${encodeURIComponent(shopId)}`;
 }
 
 export function ParcelTable({
@@ -24,6 +28,7 @@ export function ParcelTable({
   return (
     <Table<ParcelRow>
       caption={caption}
+      stack
       rowKey="code"
       dataSource={rows}
       emptyText="Không có kiện nào"
@@ -33,7 +38,20 @@ export function ParcelTable({
         {
           key: "code",
           title: "Mã kiện",
-          render: (row) => <Link href={parcelHref(row.code)}>{row.code}</Link>,
+          render: (row) => (
+            <Link href={parcelHref(row.code)} variant="ghost" size="sm">
+              {row.code}
+            </Link>
+          ),
+        },
+        {
+          key: "shop",
+          title: "Shop",
+          render: (row) => (
+            <Link href={shopHref(row.shopId)} variant="ghost" size="sm">
+              {row.shopName}
+            </Link>
+          ),
         },
         {
           key: "direction",
@@ -44,7 +62,11 @@ export function ParcelTable({
         {
           key: "state",
           title: "Trạng thái",
-          render: (row) => <Tag>{stateText(row.state)}</Tag>,
+          render: (row) => (
+            <StatusTag meaning={stateMeaning(row.state)}>
+              {stateText(row.state)}
+            </StatusTag>
+          ),
         },
         {
           key: "toProvince",

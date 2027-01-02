@@ -1,4 +1,5 @@
 import { safeReturnUrl } from "@fe-platform/session/return-url";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -27,9 +28,7 @@ export default async function LoginPage({
   }
   return (
     <main className="mx-auto w-full max-w-page space-y-6 px-4 py-10">
-      <h1 className="text-center text-2xl font-bold text-text-primary">
-        Đăng nhập
-      </h1>
+      <PageHeader app="work" title="Đăng nhập" />
       <LoginForm returnUrl={returnUrl} />
     </main>
   );

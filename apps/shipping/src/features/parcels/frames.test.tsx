@@ -105,9 +105,7 @@ describe("parcel list frames", () => {
     render(list({ cursor: "c3", back: ["c2"], page: "3" }, "c4"));
     expect(href("Trang đầu")).toBe("/parcels");
     expect(href("Trang trước")).toBe("/parcels?cursor=c2&page=2");
-    expect(href("Trang sau")).toBe(
-      "/parcels?cursor=c4&back=c2&back=c3&page=4",
-    );
+    expect(href("Trang sau")).toBe("/parcels?cursor=c4&back=c2&back=c3&page=4");
   });
 
   it("marks the chosen state and clears the filters", () => {

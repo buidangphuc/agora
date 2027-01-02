@@ -3,6 +3,9 @@ import { violations } from "@fe-platform/ui/testing/axe";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("./actions", () => ({
   moveParcelAction: vi.fn(),
   moveParcelsAction: vi.fn(),
@@ -31,6 +34,7 @@ const parcel = {
   direction: 1,
   orderId: "order-1",
   shopId: "shop-1",
+  shopName: "shop-1",
   state: 2,
   version: 2,
   attempts: 0,

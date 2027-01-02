@@ -1,5 +1,9 @@
 import { loginPath } from "@fe-platform/session/return-url";
-import { headers } from "next/headers";
+import {
+  WORK_NAV_COOKIE,
+  isWorkNavFolded,
+} from "@fe-platform/ui/adapters/workNavState";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -21,5 +25,10 @@ export default async function ShippingLayout({
   }
   if (await mustChangePassword()) return redirect("/change-password");
   if (!hasViewScope(principal.scopes)) return redirect("/forbidden");
-  return <Shell userName={principal.name}>{children}</Shell>;
+  const folded = isWorkNavFolded((await cookies()).get(WORK_NAV_COOKIE)?.value);
+  return (
+    <Shell userName={principal.name} defaultFolded={folded}>
+      {children}
+    </Shell>
+  );
 }

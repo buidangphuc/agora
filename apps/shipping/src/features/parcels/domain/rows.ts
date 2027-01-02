@@ -17,6 +17,7 @@ export interface ParcelRow {
   direction: number;
   orderId: string;
   shopId: string;
+  shopName: string;
   state: number;
   version: number;
   attempts: number;
@@ -42,6 +43,7 @@ const MISSING = "—";
 export function toParcelRow(
   parcel: Parcel,
   provinces: readonly ProvinceOption[],
+  shops: Record<string, string> = {},
 ): ParcelRow {
   const province = (code: number) =>
     provinces.find((option) => option.code === code)?.name ?? MISSING;
@@ -50,6 +52,7 @@ export function toParcelRow(
     direction: parcel.direction,
     orderId: parcel.orderId,
     shopId: parcel.shopId,
+    shopName: shops[parcel.shopId] ?? parcel.shopId,
     state: parcel.state,
     version: Number(parcel.version),
     attempts: parcel.attempts,

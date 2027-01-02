@@ -38,7 +38,7 @@ export function parseFilters(params: SearchParams): ParcelFilters {
     late: text("late") === "on",
     stuck: text("stuck") === "on",
     search: text("search"),
-    pageToken: text("page_token"),
+    pageToken: text("cursor"),
   };
 }
 
@@ -56,7 +56,7 @@ export function listHref(
     ["late", next.late ? "on" : ""],
     ["stuck", next.stuck ? "on" : ""],
     ["search", next.search],
-    ["page_token", next.pageToken],
+    ["cursor", next.pageToken],
   ];
   const query = new URLSearchParams(
     entries.filter(([, value]) => value !== ""),

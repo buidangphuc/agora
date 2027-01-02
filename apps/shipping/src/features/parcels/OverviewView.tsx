@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import Link from "next/link";
 
@@ -51,7 +52,7 @@ export function OverviewView({
 }) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-text-primary">Tổng quan</h1>
+      <PageHeader app="work" title="Tổng quan" />
       {problem || !stats ? (
         <Problem kind={problem ?? "unavailable"} />
       ) : (
