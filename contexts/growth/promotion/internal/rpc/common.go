@@ -14,6 +14,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/flashsale"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/refusal"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/sponsored"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/subscription"
@@ -37,31 +38,63 @@ var errTable = mustErrorTable()
 
 func mustErrorTable() grpcx.ErrorTable {
 	t, err := grpcx.NewErrorTable(
+		grpcx.Rule{Target: voucher.ErrCodeFormat, Code: codes.InvalidArgument, Reason: "VOUCHER_CODE_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrPerUserLimitRange, Code: codes.InvalidArgument, Reason: "VOUCHER_PER_USER_LIMIT_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrNegativeQuota, Code: codes.InvalidArgument, Reason: "VOUCHER_QUOTA_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrQuotaNotPositive, Code: codes.InvalidArgument, Reason: "VOUCHER_QUOTA_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrQuotaUnlimited, Code: codes.InvalidArgument, Reason: "VOUCHER_QUOTA_UNLIMITED", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrQuotaBelowCurrent, Code: codes.InvalidArgument, Reason: "VOUCHER_QUOTA_BELOW_CURRENT", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrDiscountTypeMissing, Code: codes.InvalidArgument, Reason: "VOUCHER_DISCOUNT_TYPE_REQUIRED", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrDiscountNotPositive, Code: codes.InvalidArgument, Reason: "VOUCHER_DISCOUNT_VALUE_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrPercentAboveMax, Code: codes.InvalidArgument, Reason: "VOUCHER_PERCENT_ABOVE_MAX", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrNegativeMinSpend, Code: codes.InvalidArgument, Reason: "VOUCHER_MIN_SPEND_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrNegativeMaxDiscount, Code: codes.InvalidArgument, Reason: "VOUCHER_MAX_DISCOUNT_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrEndsBeforeStart, Code: codes.InvalidArgument, Reason: "VOUCHER_PERIOD_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrEndsInPast, Code: codes.InvalidArgument, Reason: "VOUCHER_END_IN_PAST", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrNewUserRulesFixed, Code: codes.InvalidArgument, Reason: "VOUCHER_NEW_USER_RULES_FIXED", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrNothingToChange, Code: codes.InvalidArgument, Reason: "VOUCHER_NOTHING_TO_CHANGE", Domain: errorDomain},
 		grpcx.Rule{Target: voucher.ErrInvalidVoucher, Code: codes.InvalidArgument, Message: "invalid voucher"},
 		grpcx.Rule{Target: store.ErrUserErased, Code: codes.NotFound, Message: "user not found"},
 		grpcx.Rule{Target: voucher.ErrNoReservationID, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: store.ErrVoucherNotFound, Code: codes.NotFound, Message: "voucher not found"},
-		grpcx.Rule{Target: store.ErrVoucherInactive, Code: codes.FailedPrecondition, Message: "voucher is inactive"},
-		grpcx.Rule{Target: voucher.ErrNotSavable, Code: codes.FailedPrecondition, Reason: "VOUCHER_NOT_SAVABLE", Domain: errorDomain},
+		grpcx.Rule{Target: store.ErrVoucherInactive, Code: codes.FailedPrecondition, Message: "voucher is inactive", Reason: "VOUCHER_INACTIVE", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrBoundToCaller, Code: codes.FailedPrecondition, Reason: "VOUCHER_BOUND_TO_YOU", Domain: errorDomain},
+		grpcx.Rule{Target: voucher.ErrEnded, Code: codes.FailedPrecondition, Reason: "VOUCHER_ENDED", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrSaveLimit, Code: codes.FailedPrecondition, Reason: "VOUCHER_SAVE_LIMIT", Domain: errorDomain},
-		grpcx.Rule{Target: store.ErrVoucherNotDeletable, Code: codes.FailedPrecondition, Reason: "VOUCHER_NOT_DELETABLE", Domain: errorDomain},
-		grpcx.Rule{Target: store.ErrDuplicateCode, Code: codes.AlreadyExists, Message: "voucher code already exists"},
+		grpcx.Rule{Target: store.ErrVoucherStillRunning, Code: codes.FailedPrecondition, Reason: "VOUCHER_STILL_RUNNING", Domain: errorDomain},
+		grpcx.Rule{Target: store.ErrVoucherOfShop, Code: codes.FailedPrecondition, Reason: "VOUCHER_OF_SHOP", Domain: errorDomain},
+		grpcx.Rule{Target: store.ErrVoucherBound, Code: codes.FailedPrecondition, Reason: "VOUCHER_BOUND", Domain: errorDomain},
+		grpcx.Rule{Target: store.ErrDuplicateCode, Code: codes.AlreadyExists, Message: "voucher code already exists", Reason: "VOUCHER_CODE_TAKEN", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrCampaignNotFound, Code: codes.NotFound, Message: "campaign not found"},
-		grpcx.Rule{Target: store.ErrCampaignEnded, Code: codes.FailedPrecondition, Message: "campaign has ended"},
-		grpcx.Rule{Target: store.ErrCampaignNotScheduled, Code: codes.FailedPrecondition, Message: "campaign is not scheduled"},
-		grpcx.Rule{Target: store.ErrCampaignCancelled, Code: codes.FailedPrecondition, Message: "campaign is cancelled"},
+		grpcx.Rule{Target: store.ErrCampaignEnded, Code: codes.FailedPrecondition, Message: "campaign has ended", Reason: "CAMPAIGN_ENDED", Domain: errorDomain},
+		grpcx.Rule{Target: store.ErrCampaignNotScheduled, Code: codes.FailedPrecondition, Message: "campaign is not scheduled", Reason: "CAMPAIGN_NOT_SCHEDULED", Domain: errorDomain},
+		grpcx.Rule{Target: store.ErrCampaignCancelled, Code: codes.FailedPrecondition, Message: "campaign is cancelled", Reason: "CAMPAIGN_CANCELLED", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrFlashBuyerRequired, Code: codes.InvalidArgument, Message: "buyer_id is required for a campaign with a per_buyer_limit"},
-		grpcx.Rule{Target: store.ErrIdempotencyMismatch, Code: codes.AlreadyExists, Message: "idempotency_key already used with a different payload"},
+		grpcx.Rule{Target: store.ErrIdempotencyMismatch, Code: codes.AlreadyExists, Message: "idempotency_key already used with a different payload", Reason: "CAMPAIGN_KEY_TAKEN", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrListingRequired, Code: codes.InvalidArgument, Reason: "FLASH_SALE_LISTING_REQUIRED", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrSalePrice, Code: codes.InvalidArgument, Reason: "FLASH_SALE_PRICE_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrStockCap, Code: codes.InvalidArgument, Reason: "FLASH_SALE_STOCK_CAP_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrPerBuyerLimit, Code: codes.InvalidArgument, Reason: "FLASH_SALE_BUYER_LIMIT_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrPeriod, Code: codes.InvalidArgument, Reason: "FLASH_SALE_PERIOD_INVALID", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrEndsInPast, Code: codes.InvalidArgument, Reason: "FLASH_SALE_END_IN_PAST", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrListingUnknown, Code: codes.InvalidArgument, Reason: "FLASH_SALE_LISTING_NOT_FOUND", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrPriceNotBelow, Code: codes.InvalidArgument, Reason: "FLASH_SALE_PRICE_NOT_BELOW_LISTING", Domain: errorDomain},
+		grpcx.Rule{Target: flashsale.ErrVariantNotListing, Code: codes.InvalidArgument, Reason: "FLASH_SALE_VARIANT_UNKNOWN", Domain: errorDomain},
+		grpcx.Rule{Target: sponsored.ErrBidTooLow, Code: codes.InvalidArgument, Reason: "AD_BID_TOO_LOW", Domain: errorDomain},
+		grpcx.Rule{Target: sponsored.ErrBidTooHigh, Code: codes.InvalidArgument, Reason: "AD_BID_TOO_HIGH", Domain: errorDomain},
+		grpcx.Rule{Target: sponsored.ErrBudgetTooHigh, Code: codes.InvalidArgument, Reason: "AD_BUDGET_TOO_HIGH", Domain: errorDomain},
+		grpcx.Rule{Target: sponsored.ErrBudgetBelowBid, Code: codes.InvalidArgument, Reason: "AD_BUDGET_BELOW_BID", Domain: errorDomain},
 		grpcx.Rule{Target: sponsored.ErrInvalidAdCampaign, Code: codes.InvalidArgument, Message: "invalid ad campaign"},
 		grpcx.Rule{Target: store.ErrAdCampaignNotFound, Code: codes.NotFound, Message: "ad campaign not found"},
-		grpcx.Rule{Target: store.ErrAdCampaignState, Code: codes.FailedPrecondition, Message: "ad campaign state forbids this transition"},
+		grpcx.Rule{Target: store.ErrAdCampaignEnded, Code: codes.FailedPrecondition, Reason: "AD_CAMPAIGN_ENDED", Domain: errorDomain},
+		grpcx.Rule{Target: store.ErrAdBudgetSpent, Code: codes.FailedPrecondition, Reason: "AD_BUDGET_SPENT", Domain: errorDomain},
 		grpcx.Rule{Target: subscription.ErrInvalidSubscription, Code: codes.InvalidArgument, Message: "invalid subscription"},
-		grpcx.Rule{Target: subscription.ErrInsufficientBalance, Code: codes.FailedPrecondition, Message: "insufficient withdrawable balance"},
+		grpcx.Rule{Target: subscription.ErrInsufficientBalance, Code: codes.FailedPrecondition, Message: "insufficient withdrawable balance", Reason: "SUBSCRIPTION_BALANCE_SHORT", Domain: errorDomain},
 		grpcx.Rule{Target: subscription.ErrPaymentUnavailable, Code: codes.Unavailable, Message: "payment service unavailable"},
-		grpcx.Rule{Target: subscription.ErrNoPaidPlan, Code: codes.FailedPrecondition, Message: "seller has no paid plan"},
+		grpcx.Rule{Target: subscription.ErrNoPaidPlan, Code: codes.FailedPrecondition, Message: "seller has no paid plan", Reason: "NO_PAID_PLAN", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrPlanNotFound, Code: codes.NotFound, Message: "plan not found"},
-		grpcx.Rule{Target: listing.ErrNotFound, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: listing.ErrNotOwner, Code: codes.PermissionDenied},
+		grpcx.Rule{Target: listing.ErrNotFound, Code: codes.InvalidArgument, Reason: "LISTING_NOT_FOUND", Domain: errorDomain},
+		grpcx.Rule{Target: listing.ErrNotOwner, Code: codes.PermissionDenied, Reason: "LISTING_NOT_OWNED", Domain: errorDomain},
 		grpcx.Rule{Target: listing.ErrLookupFailed, Code: codes.Unavailable},
 	)
 	if err != nil {
@@ -80,13 +113,35 @@ func fail(ctx context.Context, logger *slog.Logger, err error) error {
 		return st.Err()
 	}
 	origErr := err
-	if errors.Is(err, flashsale.ErrInvalidCampaign) {
-		return status.Error(codes.InvalidArgument, err.Error())
-	}
 	err = grpcx.Status(ctx, logger, err, errTable)
+	if errors.Is(origErr, flashsale.ErrInvalidCampaign) {
+		err = withMessage(err, origErr.Error())
+	}
+	if metadata := refusal.Metadata(origErr); metadata != nil {
+		err = withMetadata(err, metadata)
+	}
 	if st, ok := status.FromError(err); ok && st.Code() == codes.Unavailable && errors.Is(origErr, listing.ErrLookupFailed) {
 		if withInfo, derr := status.New(codes.Unavailable, st.Message()).WithDetails(&errdetails.ErrorInfo{Domain: "promotion.platform", Reason: "LISTING_UNAVAILABLE"}); derr == nil {
 			return withInfo.Err()
+		}
+	}
+	return err
+}
+
+func withMessage(err error, message string) error {
+	p := status.Convert(err).Proto()
+	p.Message = message
+	return status.ErrorProto(p)
+}
+
+func withMetadata(err error, metadata map[string]string) error {
+	st := status.Convert(err)
+	for _, d := range st.Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok {
+			info.Metadata = metadata
+			if out, derr := status.New(st.Code(), st.Message()).WithDetails(info); derr == nil {
+				return out.Err()
+			}
 		}
 	}
 	return err

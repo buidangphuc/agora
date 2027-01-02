@@ -92,7 +92,7 @@ func TestRedeemRefusalsAreFailedPreconditionWithAReason(t *testing.T) {
 	_, cases["self"] = h.RedeemReferral(userCtx("alice"), &referralv1.RedeemReferralRequest{Code: created.GetCode()})
 	_, cases["second"] = h.RedeemReferral(userCtx("bob"), &referralv1.RedeemReferralRequest{Code: "REFCCCC2222"})
 	_, cases["unregistered"] = h.RedeemReferral(userCtx("legacy"), &referralv1.RedeemReferralRequest{Code: created.GetCode()})
-	reasons := map[string]string{"self": "SELF_REFERRAL", "second": "ALREADY_REDEEMED", "unregistered": "NOT_ELIGIBLE"}
+	reasons := map[string]string{"self": "SELF_REFERRAL", "second": "ALREADY_REDEEMED", "unregistered": "REGISTRATION_PENDING"}
 	for name, err := range cases {
 		st, _ := status.FromError(err)
 		if st.Code() != codes.FailedPrecondition {

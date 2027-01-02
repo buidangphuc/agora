@@ -199,7 +199,7 @@ func (r *InMemoryAdCampaignRepository) transition(id, sellerID string, allowed f
 		return store.AdCampaign{}, store.ErrAdCampaignNotFound
 	}
 	if !allowed(c) {
-		return c, store.ErrAdCampaignState
+		return c, store.AdStateRefusal(c)
 	}
 	c.Status = to
 	r.campaigns[id] = c

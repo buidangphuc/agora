@@ -23,13 +23,13 @@ func TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState(t *testing.T)
 		}
 		return v
 	}
-	mk("A-1", "seller-A", 1, "", now.Add(time.Hour))
-	off := mk("A-2", "seller-A", 1, "", now.Add(time.Hour))
-	mk("A-3", "seller-A", 1, "", now.Add(-time.Hour))
-	mk("B-1", "seller-B", 1, "", now.Add(time.Hour))
+	mk("A01", "seller-A", 1, "", now.Add(time.Hour))
+	off := mk("A02", "seller-A", 1, "", now.Add(time.Hour))
+	mk("A03", "seller-A", 1, "", now.Add(-time.Hour))
+	mk("B01", "seller-B", 1, "", now.Add(time.Hour))
 	mk("PLAT", "", 2, "", now.Add(time.Hour))
-	mk("PLAT-A", "seller-A", 2, "", now.Add(time.Hour))
-	mk("A-BOUND", "seller-A", 1, "user-1", now.Add(time.Hour))
+	mk("PLATA", "seller-A", 2, "", now.Add(time.Hour))
+	mk("ABOUND", "seller-A", 1, "user-1", now.Add(time.Hour))
 	if _, err := repo.Deactivate(ctx, off.ID, now); err != nil {
 		t.Fatal(err)
 	}
@@ -45,8 +45,8 @@ func TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState(t *testing.T)
 			t.Errorf("%s leaked into the seller list: %+v", v.Code, v)
 		}
 	}
-	if fmt.Sprint(codes) != "[A-3 A-2 A-1]" {
-		t.Fatalf("codes = %v, want [A-3 A-2 A-1] (every state, newest first, no platform or user-bound)", codes)
+	if fmt.Sprint(codes) != "[A03 A02 A01]" {
+		t.Fatalf("codes = %v, want [A03 A02 A01] (every state, newest first, no platform or user-bound)", codes)
 	}
 }
 
@@ -56,7 +56,7 @@ func TestListMyShopVouchersStore_SecondPageHoldsTheTwentyFirst(t *testing.T) {
 	repo := store.NewPostgresVoucherRepository(pool)
 	for i := range 21 {
 		if _, err := repo.Create(ctx, store.Voucher{
-			Code: fmt.Sprintf("PAGE-%02d", i), Scope: 1, SellerID: "seller-A", DiscountType: 1, DiscountValue: 10, Quota: 5,
+			Code: fmt.Sprintf("PAGE%02d", i), Scope: 1, SellerID: "seller-A", DiscountType: 1, DiscountValue: 10, Quota: 5,
 		}); err != nil {
 			t.Fatalf("create %d: %v", i, err)
 		}

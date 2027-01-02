@@ -71,12 +71,22 @@ func (v Voucher) Runs(now time.Time) bool {
 	return v.Active && (v.EndsAt.IsZero() || v.EndsAt.After(now))
 }
 
+var ErrVoucherOfShop = fmt.Errorf("%w: it is of a shop", ErrVoucherNotDeletable)
+
+var ErrVoucherBound = fmt.Errorf("%w: it is bound to a user", ErrVoucherNotDeletable)
+
+var ErrVoucherStillRunning = fmt.Errorf("%w: it is still running", ErrVoucherNotDeletable)
+
 func (v Voucher) CheckDeletable(now time.Time) error {
 	switch {
 	case !v.ArchivedAt.IsZero():
 		return ErrVoucherNotFound
-	case v.Scope == VoucherScopeShop || v.SellerID != "" || v.OwnerUserID != "" || v.Runs(now):
-		return ErrVoucherNotDeletable
+	case v.Scope == VoucherScopeShop || v.SellerID != "":
+		return ErrVoucherOfShop
+	case v.OwnerUserID != "":
+		return ErrVoucherBound
+	case v.Runs(now):
+		return ErrVoucherStillRunning
 	}
 	return nil
 }

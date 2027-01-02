@@ -49,7 +49,7 @@ func TestAdminVoucherWritesAuditDownUnavailableWithReason_V21_V21a(t *testing.T)
 	}
 	writes := map[string]func(*testing.T, *adminRig, string) error{
 		"create": func(t *testing.T, a *adminRig, _ string) error {
-			_, err := a.vc.CreateVoucher(adminCtx(t), platformVoucher("V21-NEW", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
+			_, err := a.vc.CreateVoucher(adminCtx(t), platformVoucher("V21NEW", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
 			return err
 		},
 		"deactivate": func(t *testing.T, a *adminRig, id string) error {
@@ -65,13 +65,13 @@ func TestAdminVoucherWritesAuditDownUnavailableWithReason_V21_V21a(t *testing.T)
 		for wn, write := range writes {
 			t.Run(dn+"/"+wn, func(t *testing.T) {
 				a := newAdminRig(t)
-				v := a.create(t, "V21-OLD", 100)
+				v := a.create(t, "V21OLD", 100)
 				a.auditDown(down)
 				err := write(t, a, v.GetId())
 				requireAuditUnavailableInfo(t, err)
 				a.requireUnchanged(t, v)
 				if wn == "create" {
-					if _, err := a.vc.GetVoucher(adminCtx(t), &promotionv1.GetVoucherRequest{Code: "V21-NEW"}); code(err) != codes.NotFound {
+					if _, err := a.vc.GetVoucher(adminCtx(t), &promotionv1.GetVoucherRequest{Code: "V21NEW"}); code(err) != codes.NotFound {
 						t.Fatalf("voucher must not exist, GetVoucher = %v", code(err))
 					}
 				}
@@ -90,7 +90,7 @@ func TestAdminVoucherWritesAuditDownInvalidInputKeepsOwnCode_V21b(t *testing.T) 
 			return err
 		}},
 		"create taken code": {codes.AlreadyExists, func(t *testing.T, a *adminRig, _ string) error {
-			_, err := a.vc.CreateVoucher(adminCtx(t), platformVoucher("V21B-OLD", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
+			_, err := a.vc.CreateVoucher(adminCtx(t), platformVoucher("V21BOLD", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
 			return err
 		}},
 		"deactivate unknown id": {codes.NotFound, func(t *testing.T, a *adminRig, _ string) error {
@@ -101,7 +101,7 @@ func TestAdminVoucherWritesAuditDownInvalidInputKeepsOwnCode_V21b(t *testing.T) 
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			a := newAdminRig(t)
-			v := a.create(t, "V21B-OLD", 100)
+			v := a.create(t, "V21BOLD", 100)
 			a.auditDown(errors.New("connection refused"))
 			err := tc.write(t, a, v.GetId())
 			st := status.Convert(err)

@@ -99,7 +99,7 @@ func adminRules() []docRule {
 	cc.contains = append(cc.contains, "idempotency_key", "8..64", "[A-Za-z0-9_-]", "ALREADY_EXISTS")
 	uc := reasonRule("UpdateCampaign", "AUDIT_UNAVAILABLE", "PROMOTION_UNAVAILABLE", "LISTING_UNAVAILABLE")
 	uc.contains = append(uc.contains, "campaign.update")
-	del := reasonRule("DeleteVoucher", "AUDIT_UNAVAILABLE", "PROMOTION_UNAVAILABLE", "VOUCHER_NOT_DELETABLE")
+	del := reasonRule("DeleteVoucher", "AUDIT_UNAVAILABLE", "PROMOTION_UNAVAILABLE", "VOUCHER_OF_SHOP", "VOUCHER_BOUND")
 	del.contains = append(del.contains, "voucher.delete", "archived")
 	return []docRule{deact, upd, del, cv, cancel, list, cc, uc}
 }

@@ -20,6 +20,8 @@ func TestEachRefusedRedeemTellsItsOwnReason(t *testing.T) {
 		ownCode    = "SELF_REFERRAL"
 		redeemed   = "ALREADY_REDEEMED"
 		notNewUser = "NOT_ELIGIBLE"
+		bought     = "ALREADY_PURCHASED"
+		pending    = "REGISTRATION_PENDING"
 		cappedCode = "REFERRER_CAPPED"
 	)
 	messages := map[string]string{
@@ -27,6 +29,8 @@ func TestEachRefusedRedeemTellsItsOwnReason(t *testing.T) {
 		redeemed:   "user has already redeemed a referral code",
 		notNewUser: "account is not eligible to redeem a referral code",
 		cappedCode: "referral code owner reached the lifetime cap",
+		bought:     "account is not eligible to redeem a referral code",
+		pending:    "account is not eligible to redeem a referral code",
 	}
 	ctx := context.Background()
 	now := time.Now()
@@ -58,9 +62,9 @@ func TestEachRefusedRedeemTellsItsOwnReason(t *testing.T) {
 	for name, tc := range map[string]struct{ user, code, want string }{
 		"own code":              {"alice", "REFALICE001", ownCode},
 		"second redeem":         {"twice", "REFALICE001", redeemed},
-		"unregistered":          {"unknown", "REFALICE001", notNewUser},
+		"unregistered":          {"unknown", "REFALICE001", pending},
 		"registered 169h ago":   {"old", "REFALICE001", notNewUser},
-		"completed order":       {"ordered", "REFALICE001", notNewUser},
+		"completed order":       {"ordered", "REFALICE001", bought},
 		"code owner at the cap": {"fresh", "REFPOPULAR1", cappedCode},
 	} {
 		st := status.Convert(redeem(tc.user, tc.code))

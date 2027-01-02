@@ -152,20 +152,20 @@ func (r *PostgresReferralRepo) Redeem(ctx context.Context, in RedeemInput) error
 		var registeredAt time.Time
 		err = tx.QueryRow(ctx, `SELECT registered_at FROM referral_accounts WHERE user_id = $1`, in.RefereeID).Scan(&registeredAt)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotEligible
+			return ErrAccountUnknown
 		}
 		if err != nil {
 			return err
 		}
 		if in.At.Sub(registeredAt) >= in.MaxAccountAge {
-			return ErrNotEligible
+			return ErrAccountTooOld
 		}
 		var ordered bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM referral_buyer_orders WHERE buyer_id = $1)`, in.RefereeID).Scan(&ordered); err != nil {
 			return err
 		}
 		if ordered {
-			return ErrNotEligible
+			return ErrAlreadyPurchased
 		}
 		n, err := countLive(ctx, tx, owner)
 		if err != nil {

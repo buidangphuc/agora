@@ -103,14 +103,14 @@ func TestCreateVoucherAuthz(t *testing.T) {
 		req  *promotionv1.CreateVoucherRequest
 		want codes.Code
 	}{
-		{"anonymous shop", anon, mk("A1", shop), codes.Unauthenticated},
-		{"buyer shop", buyer, mk("B1", shop), codes.PermissionDenied},
-		{"buyer platform", buyer, mk("B2", platform), codes.PermissionDenied},
-		{"seller platform", seller, mk("S1", platform), codes.PermissionDenied},
-		{"seller unspecified scope", seller, mk("S2", promotionv1.VoucherScope_VOUCHER_SCOPE_UNSPECIFIED), codes.PermissionDenied},
-		{"seller shop", seller, mk("S3", shop), codes.OK},
-		{"admin platform", admin, mk("AD1", platform), codes.OK},
-		{"admin shop", admin, mk("AD2", shop), codes.OK},
+		{"anonymous shop", anon, mk("A10", shop), codes.Unauthenticated},
+		{"buyer shop", buyer, mk("B10", shop), codes.PermissionDenied},
+		{"buyer platform", buyer, mk("B20", platform), codes.PermissionDenied},
+		{"seller platform", seller, mk("S10", platform), codes.PermissionDenied},
+		{"seller unspecified scope", seller, mk("S20", promotionv1.VoucherScope_VOUCHER_SCOPE_UNSPECIFIED), codes.PermissionDenied},
+		{"seller shop", seller, mk("S30", shop), codes.OK},
+		{"admin platform", admin, mk("AD10", platform), codes.OK},
+		{"admin shop", admin, mk("AD20", shop), codes.OK},
 	}
 	for _, tc := range cases {
 		_, err := vc.CreateVoucher(tc.ctx, tc.req)
@@ -120,7 +120,7 @@ func TestCreateVoucherAuthz(t *testing.T) {
 	}
 
 	// Ownership: a shop voucher is always bound to the caller's id.
-	got, err := vc.GetVoucher(seller, &promotionv1.GetVoucherRequest{Code: "S3"})
+	got, err := vc.GetVoucher(seller, &promotionv1.GetVoucherRequest{Code: "S30"})
 	if err != nil || got.GetVoucher().GetSellerId() != "seller-1" {
 		t.Fatalf("shop voucher owner = %q, err=%v; want seller-1", got.GetVoucher().GetSellerId(), err)
 	}
