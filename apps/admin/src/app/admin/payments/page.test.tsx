@@ -305,9 +305,10 @@ describe("PaymentsPage", () => {
 
   const NO_PAYMENT = "Đơn này không có thanh toán qua Agora.";
   const NOT_FOUND = "Không tìm thấy thanh toán.";
-  const NO_STATEMENT = "Đơn chưa được quyết toán.";
+  const NO_STATEMENT = "Đơn chưa được đối soát vào ví.";
   const FAILED_PAYMENT = "Không tải được thanh toán. Vui lòng thử lại sau.";
-  const FAILED_STATEMENT = "Chưa tải được quyết toán. Vui lòng thử lại sau.";
+  const FAILED_STATEMENT =
+    "Chưa tải được đối soát thanh toán. Vui lòng thử lại sau.";
   const NET = "Người bán thực nhận";
   const PAID = "Đã chấp nhận hoàn một phần";
 

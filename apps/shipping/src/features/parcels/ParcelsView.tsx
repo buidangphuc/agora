@@ -100,7 +100,7 @@ export function ParcelsView({
   return (
     <div className="space-y-4">
       <PageHeader app="work" title="Kiện hàng" />
-      <div className="max-md:[&>nav>*]:shrink-0 max-md:[&>nav>*]:whitespace-nowrap max-md:[&>nav]:flex-nowrap max-md:[&>nav]:overflow-x-auto">
+      <div className="max-md:[&>nav>*]:shrink-0 max-md:[&>nav>*]:whitespace-nowrap max-md:[&>nav]:flex-nowrap max-md:[&>nav]:overflow-x-auto max-md:[&_[aria-current]]:sticky max-md:[&_[aria-current]]:left-0 max-md:[&_[aria-current]]:right-0">
         <FilterBar
           label="Trạng thái kiện"
           filters={[0, ...STATES].map((state) => ({
@@ -111,9 +111,13 @@ export function ParcelsView({
           hrefFor={(id) =>
             listHref(filters, { state: Number(id), pageToken: "" })
           }
-          clearHref={filtered(filters) ? "/parcels" : undefined}
         />
       </div>
+      {filtered(filters) ? (
+        <Link href="/parcels" variant="ghost" size="sm">
+          Xóa lọc
+        </Link>
+      ) : null}
       {filters.shopId ? (
         <p className="flex flex-wrap items-center gap-3 text-sm text-text-primary">
           <span>Shop: {shopName ?? filters.shopId}</span>

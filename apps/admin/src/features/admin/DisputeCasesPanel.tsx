@@ -312,7 +312,7 @@ function DisputeCard({
                   disabled={pending}
                   onClick={cancel}
                 >
-                  Hủy
+                  Huỷ
                 </Button>
               </div>
             </div>

@@ -77,7 +77,10 @@ export function ParcelDetailView({
       <PageHeader
         app="work"
         title={shown ? `Kiện ${shown.code}` : "Chi tiết kiện"}
-        back={{ href: listPath, label: "Kiện hàng" }}
+        back={{
+          href: listPath,
+          label: listPath === "/incidents" ? "Sự cố" : "Kiện hàng",
+        }}
       />
       {shown ? null : <Problem kind={problem ?? "unavailable"} />}
       {canEdit ? <DetailMoves parcel={shown} /> : null}

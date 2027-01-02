@@ -78,9 +78,11 @@ export function StatementView({
 }) {
   if (result.status !== "ok") {
     return result.status === "not_found" ? (
-      <p className="text-sm text-text-secondary">Đơn chưa được quyết toán.</p>
+      <p className="text-sm text-text-secondary">
+        Đơn chưa được đối soát vào ví.
+      </p>
     ) : (
-      <ReadFailure text="Chưa tải được quyết toán. Vui lòng thử lại sau." />
+      <ReadFailure text="Chưa tải được đối soát thanh toán. Vui lòng thử lại sau." />
     );
   }
   const s = result.statement;

@@ -170,7 +170,7 @@ describe("StatementView", () => {
     const none = render(
       <StatementView result={{ status: "not_found" }} linkSellers />,
     );
-    expect(screen.getByText("Đơn chưa được quyết toán.")).toBeVisible();
+    expect(screen.getByText("Đơn chưa được đối soát vào ví.")).toBeVisible();
     expect(await violations(none.container)).toEqual([]);
     cleanup();
 
@@ -178,7 +178,7 @@ describe("StatementView", () => {
       <StatementView result={{ status: "unavailable" }} linkSellers />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Chưa tải được quyết toán. Vui lòng thử lại sau.",
+      "Chưa tải được đối soát thanh toán. Vui lòng thử lại sau.",
     );
     expect(screen.queryByText(/bút toán/)).toBeNull();
     expect(await violations(failed.container)).toEqual([]);
