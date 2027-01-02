@@ -8,7 +8,9 @@ const box = () => screen.getByRole<HTMLTextAreaElement>("textbox");
 describe("Textarea", () => {
   it("counts and stops at the limit", () => {
     const onValueChange = vi.fn();
-    render(<Textarea label="Ghi chú" limit={5} onValueChange={onValueChange} />);
+    render(
+      <Textarea label="Ghi chú" limit={5} onValueChange={onValueChange} />,
+    );
     expect(screen.getByText("0/5")).toBeInTheDocument();
 
     fireEvent.change(box(), { target: { value: "abcd" } });

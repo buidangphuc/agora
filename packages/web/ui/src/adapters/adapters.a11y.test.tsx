@@ -8,17 +8,21 @@ import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Drawer } from "./Drawer";
+import { FileUpload } from "./FileUpload";
 import { FormItem } from "./FormItem";
 import { Input } from "./Input";
 import { Modal } from "./Modal";
+import { MoneyField } from "./MoneyField";
 import { Pagination } from "./Pagination";
 import { Radio, RadioGroup } from "./Radio";
+import { ReasonField } from "./ReasonField";
 import { RefundQuote } from "./RefundQuote";
 import { Select } from "./Select";
 import { Spin } from "./Spin";
 import { Stepper } from "./Stepper";
 import { Table } from "./Table";
 import { Tabs } from "./Tabs";
+import { Textarea } from "./Textarea";
 import { ToastProvider, toast } from "./ToastProvider";
 
 const noop = vi.fn();
@@ -56,6 +60,30 @@ const states: Record<string, ReactElement> = {
     </FormItem>
   ),
   "Input with an error": <Input label="Tên" error="Nhập tên." required />,
+  "Textarea with an error": (
+    <Textarea label="Ghi chú" limit={500} error="Nhập ghi chú." required />
+  ),
+  "MoneyField with an error": (
+    <MoneyField label="Số tiền" defaultValue={1500} error="Quá số dư." />
+  ),
+  "FileUpload with a stored file and an error": (
+    <FileUpload
+      label="Ảnh"
+      maxBytes={1024 * 1024}
+      upload={async () => "k"}
+      defaultFiles={[{ key: "k", name: "a.png", previewUrl: "/a.png" }]}
+      error="Chọn ảnh."
+      required
+    />
+  ),
+  "ReasonField with errors": (
+    <ReasonField
+      codes={[{ value: "OTHER", label: "Khác" }]}
+      value={{ code: "OTHER", note: "" }}
+      error="Chọn lý do."
+      noteError="Nhập ghi chú."
+    />
+  ),
   "Input disabled": <Input label="Tên" helperText="Tên shop" disabled />,
   "Select with an error": (
     <Select label="Ngân hàng" options={options} error="Chọn ngân hàng." />

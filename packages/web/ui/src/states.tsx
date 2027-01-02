@@ -1,7 +1,11 @@
 import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import type { ReactNode } from "react";
 import { ConfirmDialog } from "./adapters/ConfirmDialog";
+import { FileUpload } from "./adapters/FileUpload";
+import { MoneyField } from "./adapters/MoneyField";
+import { ReasonField } from "./adapters/ReasonField";
 import { RefundQuote } from "./adapters/RefundQuote";
+import { Textarea } from "./adapters/Textarea";
 import {
   Alert,
   Avatar,
@@ -343,6 +347,40 @@ export const stateMatrix: Record<string, Record<string, ReactNode>> = {
     ),
     nothing: (
       <RefundQuote quote={{ money: 0, xu: 0, channel: UndoChannel.PROVIDER }} />
+    ),
+  },
+  Textarea: {
+    empty: <Textarea label="Ghi chú" limit={500} helperText="Nội bộ" />,
+    failed: <Textarea label="Ghi chú" error="Nhập ghi chú." required />,
+    disabled: <Textarea label="Ghi chú" defaultValue="Đã gửi" disabled />,
+  },
+  MoneyField: {
+    empty: <MoneyField label="Số tiền" name="amount" />,
+    filled: <MoneyField label="Số tiền" defaultValue={1500000} />,
+    failed: <MoneyField label="Số tiền" error="Quá số dư." required />,
+  },
+  FileUpload: {
+    empty: (
+      <FileUpload label="Ảnh" maxBytes={10485760} upload={async () => "key"} />
+    ),
+    stored: (
+      <FileUpload
+        label="Ảnh"
+        maxBytes={10485760}
+        maxFiles={5}
+        upload={async () => "key"}
+        defaultFiles={[{ key: "key", name: "anh.png" }]}
+      />
+    ),
+  },
+  ReasonField: {
+    empty: <ReasonField codes={[{ value: "OTHER", label: "Khác" }]} />,
+    other: (
+      <ReasonField
+        codes={[{ value: "OTHER", label: "Khác" }]}
+        value={{ code: "OTHER", note: "" }}
+        noteError="Nhập ghi chú."
+      />
     ),
   },
   Table: {

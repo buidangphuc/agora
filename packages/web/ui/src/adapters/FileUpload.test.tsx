@@ -6,7 +6,7 @@ import { FileUpload } from "./FileUpload";
 const FAILED = "Tải tệp thất bại, vui lòng thử lại.";
 const file = (name: string, size = 10, type = "image/png") =>
   new File([new Uint8Array(size)], name, { type });
-const input = () => screen.getByLabelText<HTMLInputElement>("Ảnh");
+const input = () => screen.getByLabelText<HTMLInputElement>(/^Ảnh/);
 const pick = (...files: File[]) =>
   act(async () => {
     fireEvent.change(input(), { target: { files } });
