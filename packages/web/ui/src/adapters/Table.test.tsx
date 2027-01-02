@@ -134,4 +134,39 @@ describe("Table", () => {
       within(screen.getByTestId("row-b")).getByText("Quần"),
     ).toBeInTheDocument();
   });
+
+  it("a stacked row labels its cells and ends with the action", () => {
+    const stacked = columns.map((c) =>
+      c.key === "act" ? { ...c, action: true } : c,
+    );
+    const { rerender } = render(
+      <Table
+        stack
+        columns={stacked}
+        dataSource={data}
+        rowKey="id"
+        caption="Sản phẩm"
+      />,
+    );
+    const [name, qty, action] = within(
+      screen.getAllByRole("row")[1]!,
+    ).getAllByRole("cell");
+    expect(name).toHaveTextContent("TênÁo");
+    expect(qty).toHaveTextContent("SL2");
+    expect(within(name!).getByText("Tên")).toHaveClass("md:hidden");
+    expect(name).toHaveClass("max-md:flex");
+    expect(action).toHaveTextContent(/^Sửa Áo$/);
+    expect(action).toHaveClass("max-md:order-last", "max-md:w-full");
+
+    rerender(
+      <Table
+        columns={stacked}
+        dataSource={data}
+        rowKey="id"
+        caption="Sản phẩm"
+      />,
+    );
+    expect(screen.getAllByText("Tên")).toHaveLength(1);
+    expect(screen.getAllByRole("cell")[0]).not.toHaveClass("max-md:flex");
+  });
 });
