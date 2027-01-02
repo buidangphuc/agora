@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -392,4 +394,9 @@ func (s *VerificationService) Badges(ctx context.Context, ids []string) (map[str
 		out[id] = badgeFor(st[id])
 	}
 	return out, distinct, nil
+}
+
+// ContentTypes returns the content types a KYC document may have, sorted.
+func ContentTypes() []string {
+	return slices.Sorted(maps.Keys(allowedContentTypes))
 }
