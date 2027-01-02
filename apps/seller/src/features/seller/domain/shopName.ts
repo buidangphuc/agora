@@ -1,4 +1,6 @@
-export const SHOP_NAME_MAX = 80;
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+
+export const SHOP_NAME_MAX = FIELD_LIMITS["shop.name"].max;
 
 /**
  * Shop display-name rule (listing: trimmed, 1-80 characters, no control

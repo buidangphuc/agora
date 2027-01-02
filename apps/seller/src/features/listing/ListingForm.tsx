@@ -125,7 +125,6 @@ export function ListingForm({
           Lưu bản nháp
         </Button>
       )}
-      {state.ok && id && <Alert type="success" description={state.message} />}
 
       <MagicListingAssist
         title={title}

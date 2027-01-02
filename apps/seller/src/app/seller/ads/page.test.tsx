@@ -84,6 +84,7 @@ describe("/seller/ads page", () => {
   it("pages campaigns at 20", async () => {
     vi.mocked(listMyAdCampaigns).mockResolvedValue({
       ok: true,
+      limits: { minBid: 0, maxBid: 0, maxBudget: 0 },
       campaigns: campaigns(21),
     });
     await renderPage();
@@ -94,6 +95,7 @@ describe("/seller/ads page", () => {
   it("pages campaigns at 20: page 2 shows the remaining row", async () => {
     vi.mocked(listMyAdCampaigns).mockResolvedValue({
       ok: true,
+      limits: { minBid: 0, maxBid: 0, maxBudget: 0 },
       campaigns: campaigns(21),
     });
     await renderPage({ page: "2" });
@@ -103,6 +105,7 @@ describe("/seller/ads page", () => {
   it("reads the titles of a page of campaigns with one batch call", async () => {
     vi.mocked(listMyAdCampaigns).mockResolvedValue({
       ok: true,
+      limits: { minBid: 0, maxBid: 0, maxBudget: 0 },
       campaigns: campaigns(2).map((c, i) => ({ ...c, listingId: `l${i + 1}` })),
     });
     await renderPage();
@@ -117,6 +120,7 @@ describe("/seller/ads page", () => {
     vi.mocked(getListings).mockRejectedValue(new Error("listing down"));
     vi.mocked(listMyAdCampaigns).mockResolvedValue({
       ok: true,
+      limits: { minBid: 0, maxBid: 0, maxBudget: 0 },
       campaigns: campaigns(1),
     });
     await renderPage();
@@ -134,6 +138,7 @@ describe("/seller/ads page", () => {
   it("empty list still renders the create form", async () => {
     vi.mocked(listMyAdCampaigns).mockResolvedValue({
       ok: true,
+      limits: { minBid: 0, maxBid: 0, maxBudget: 0 },
       campaigns: [],
     });
     await renderPage();

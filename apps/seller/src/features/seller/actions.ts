@@ -2,7 +2,6 @@
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
-import { formatMoney } from "@fe-platform/ui";
 import { revalidatePath } from "next/cache";
 
 import { imageSizeError } from "@/features/listing/domain/image";
@@ -73,11 +72,7 @@ import {
   type PayoutResult,
   bankDetailsError,
 } from "./domain/payout";
-import {
-  FEATURED_MAX,
-  validateTagline,
-  validateTheme,
-} from "./domain/shopBranding";
+import { validateTagline, validateTheme } from "./domain/shopBranding";
 import { validateShopName } from "./domain/shopName";
 import {
   type ShopDraft,
@@ -289,7 +284,6 @@ export async function createAdCampaignAction(
   if (!(budget > 0) || !(bid > 0)) {
     return fail("Ngân sách và giá thầu phải lớn hơn 0.");
   }
-  if (bid < 500) return fail(`Giá thầu tối thiểu là ${formatMoney(500)}.`);
   if (!Number.isSafeInteger(budget)) {
     return fail("Ngân sách phải là số nguyên.");
   }
@@ -433,7 +427,6 @@ function invalidDraft(base: ShopState, next: ShopDraft): string | null {
     const invalid = validateTheme(next.theme);
     if (invalid) return invalid;
   }
-  if (next.featured.length > FEATURED_MAX) return "Tối đa 6 sản phẩm nổi bật.";
   if (next.province !== base.province || next.wardCode !== base.wardCode) {
     return Object.values(placeErrors(next))[0] ?? null;
   }
@@ -558,6 +551,9 @@ function canWrite(): boolean {
 }
 
 const NO_WRITE = "Bạn không có quyền thực hiện thao tác này.";
+const NOT_WHOLE = "Số tiền và số lượng phải là số nguyên, không âm.";
+const isPartial = (n: number) =>
+  typeof n === "number" && !(Number.isSafeInteger(n) && n >= 0);
 
 export interface ShopVoucherInput {
   code: string;
@@ -574,6 +570,13 @@ export async function createShopVoucherAction(
   input: ShopVoucherInput,
 ): Promise<ActionResult> {
   if (!canWrite()) return fail(NO_WRITE);
+  const amounts = [
+    input.discountValue,
+    input.minSpend,
+    input.maxDiscount,
+    input.quota,
+  ];
+  if (amounts.some(isPartial)) return fail(NOT_WHOLE);
   try {
     await createVoucher({ ...input, scope: VoucherScope.SHOP });
   } catch (err: unknown) {
@@ -606,6 +609,8 @@ export async function createCampaignAction(
   input: CreateCampaignInput,
 ): Promise<ActionResult> {
   if (!canWrite()) return fail(NO_WRITE);
+  const amounts = [input.salePrice, input.stockCap, input.perBuyerLimit];
+  if (amounts.some(isPartial)) return fail(NOT_WHOLE);
   const res = await createCampaign(input);
   if (!res.ok) {
     if (res.words) return fail(res.words);
@@ -630,7 +635,7 @@ export async function cancelCampaignAction(
       return fail("Không có quyền hoặc flash sale không tồn tại");
     }
     if (res.code === "failed_precondition") {
-      return fail("Flash sale đã bắt đầu, không thể huỷ");
+      return fail("Flash sale đã bắt đầu, không thể hủy");
     }
     return fail(GENERIC_ERROR_MESSAGE);
   }

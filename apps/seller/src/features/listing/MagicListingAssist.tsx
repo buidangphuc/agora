@@ -57,7 +57,6 @@ export function MagicListingAssist({
     }
     const message = res.ok ? "AI chưa có gợi ý cho sản phẩm này." : res.error;
     setError(message);
-    toast.error(message);
   }
 
   function apply(values: MagicApply) {

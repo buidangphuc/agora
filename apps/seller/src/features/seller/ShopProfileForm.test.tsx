@@ -129,7 +129,7 @@ describe("ShopProfileForm", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("slug taken"),
     );
-    expect(toastError).toHaveBeenCalledWith("slug taken");
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it("is pre-filled with the current storefront", () => {

@@ -68,7 +68,10 @@ function open(items: ViewListing[] = [shirt, lamp]) {
   return view;
 }
 
-const field = (name: string) => screen.getByRole("spinbutton", { name });
+const field = (name: string) =>
+  screen.getByRole(name.startsWith("Giá") ? "textbox" : "spinbutton", {
+    name,
+  });
 const type = (name: string, value: string) =>
   fireEvent.change(field(name), { target: { value } });
 const press = (name: string) =>
@@ -100,7 +103,7 @@ describe("quick edit of price and stock", () => {
     open();
     expect(screen.queryByText("Bảng thường")).not.toBeInTheDocument();
     expect(screen.queryByText("Bộ lọc")).not.toBeInTheDocument();
-    expect(field("Giá của Áo - Đỏ / L")).toHaveValue(120);
+    expect(field("Giá của Áo - Đỏ / L")).toHaveValue("120");
     press("Đóng");
     expect(screen.getByText("Bảng thường")).toBeInTheDocument();
     expect(screen.getByText("Bộ lọc")).toBeInTheDocument();
@@ -135,13 +138,16 @@ describe("quick edit of price and stock", () => {
     expect(
       await screen.findByText("Giá đã đổi ở nơi khác, hiện là 111.000đ."),
     ).toBeInTheDocument();
-    expect(field("Giá của Áo")).toHaveValue(90);
-    expect(field("Giá của Đèn")).toHaveValue(150);
+    expect(field("Giá của Áo")).toHaveValue("90");
+    expect(field("Giá của Đèn")).toHaveValue("150");
     expect(field("Kho của Đèn")).toHaveValue(9);
     expect(
       rowOf("Giá của Đèn").getByText("Đã lưu, kho hiện có 9"),
     ).toBeInTheDocument();
-    expect(toast.error).toHaveBeenCalledWith("Đã lưu 1 dòng, 1 dòng chưa lưu.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Đã lưu 1 dòng, 1 dòng chưa lưu.",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
 
     answers({ price: 90 });
     press("Lưu thay đổi");
@@ -194,7 +200,6 @@ describe("quick edit of price and stock", () => {
     open();
     for (const [name, value] of [
       ["Giá của Áo", "0"],
-      ["Giá của Áo", "1.5"],
       ["Giá của Áo", ""],
       ["Kho của Áo", "-1"],
       ["Kho của Áo - Đỏ / L", ""],
@@ -246,7 +251,7 @@ describe("quick edit of price and stock", () => {
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(close()).toBe(true);
     press("Bỏ thay đổi");
-    expect(field("Giá của Áo")).toHaveValue(100);
+    expect(field("Giá của Áo")).toHaveValue("100");
     leave();
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(close()).toBe(false);

@@ -8,6 +8,7 @@ import { ShopProfileForm } from "@/features/seller/ShopProfileForm";
 import { ShopStatusCard } from "@/features/seller/ShopStatusCard";
 import { buyerAppUrl } from "@/lib/apps";
 import { getListings, listFeaturedListings } from "@/lib/gateway/listings";
+import { getEntitlements } from "@/lib/gateway/promotion-subscription";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { shopHref } from "@/lib/gateway/shops";
@@ -33,6 +34,10 @@ export default async function SellerShopPage(props: {
   const listings = featured
     ? await getListings(featured).catch(() => null)
     : null;
+  const plan = shop
+    ? (await getEntitlements(me.id)).featuredListings
+    : undefined;
+  const featuredLimit = plan && !plan.unlimited ? plan.count : null;
   const titles: Record<string, string> = {};
   for (const [id, l] of listings ?? []) titles[id] = l.title;
 
@@ -97,6 +102,7 @@ export default async function SellerShopPage(props: {
             featured,
           }}
           titles={titles}
+          featuredLimit={featuredLimit}
         />
       )}
     </>

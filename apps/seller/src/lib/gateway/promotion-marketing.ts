@@ -31,7 +31,6 @@ export type MarketingErrorCode =
 export interface MarketingFailure {
   ok: false;
   code: MarketingErrorCode;
-  message: string;
   words?: string;
 }
 
@@ -59,7 +58,7 @@ function marketingFailure(err: unknown): MarketingFailure {
   return {
     ok: false,
     code,
-    message: e.rawMessage,
+
     words: refusalText(err, "seller"),
   };
 }

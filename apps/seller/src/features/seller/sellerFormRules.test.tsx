@@ -36,9 +36,9 @@ vi.mock("./ShopPlaceFields", () => ({ ShopPlaceFields: () => null }));
 
 const shop = {
   shopId: "s1",
-  version: "1",
+  version: 1,
   name: "Tiệm A",
-  province: "79",
+  province: 79,
   wardCode: "1",
   tagline: "",
   theme: "default" as const,

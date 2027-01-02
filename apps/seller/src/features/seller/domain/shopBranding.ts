@@ -1,5 +1,6 @@
-export const TAGLINE_MAX = 120;
-export const FEATURED_MAX = 6;
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+
+export const TAGLINE_MAX = FIELD_LIMITS["shop.tagline"].max;
 export const THEMES: readonly string[] = ["default", "dark", "festive"];
 
 function isControl(ch: string): boolean {
@@ -12,7 +13,8 @@ export function validateTagline(value: string): string | null {
   if ([...v].some(isControl)) {
     return "Tagline không được chứa ký tự điều khiển.";
   }
-  if ([...v].length > TAGLINE_MAX) return "Tagline tối đa 120 ký tự.";
+  if ([...v].length > TAGLINE_MAX)
+    return `Tagline tối đa ${TAGLINE_MAX} ký tự.`;
   return null;
 }
 export function validateTheme(value: string): string | null {
@@ -21,10 +23,11 @@ export function validateTheme(value: string): string | null {
 export function addFeatured(
   ids: string[],
   id: string,
+  limit: number | null = null,
 ): { ok: true; ids: string[] } | { ok: false; error: string } {
   if (ids.includes(id)) return { ok: true, ids: [...ids] };
-  if (ids.length >= FEATURED_MAX) {
-    return { ok: false, error: "Tối đa 6 sản phẩm nổi bật." };
+  if (limit !== null && ids.length >= limit) {
+    return { ok: false, error: `Tối đa ${limit} sản phẩm nổi bật.` };
   }
   return { ok: true, ids: [...ids, id] };
 }

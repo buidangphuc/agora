@@ -17,13 +17,17 @@ const DEBOUNCE_MS = 300;
 export function ListingPicker({
   selectedIds,
   onToggle,
+  full = false,
+  error,
 }: {
   selectedIds: string[];
   onToggle: (l: PickedListing) => void;
+  full?: boolean;
+  error?: string;
 }) {
   const [query, setQuery] = useState("");
-  const [options, setOptions] = useState<PickedListing[]>([]);
-  const [failed, setFailed] = useState(false);
+  const [options, setOptions] = useState<PickedListing[] | null>(null);
+  const [failed, setFailed] = useState("");
   const [tick, setTick] = useState(0);
   const immediate = useRef(true);
 
@@ -35,12 +39,14 @@ export function ListingPicker({
         const res = await searchMyListingsAction(query);
         if (stale) return;
         if (res.ok && res.data) {
-          setFailed(false);
+          setFailed("");
           setOptions(
             res.data.page.items.map((l) => ({ id: l.id, title: l.title })),
           );
         } else {
-          setFailed(true);
+          setFailed(
+            res.ok || !res.error ? "Không tải được sản phẩm" : res.error,
+          );
         }
       },
       immediate.current ? 0 : DEBOUNCE_MS,
@@ -55,6 +61,8 @@ export function ListingPicker({
     <div className="space-y-2" data-testid="listing-picker">
       <Input
         label="Tìm sản phẩm"
+        type="search"
+        error={error}
         value={query}
         onChange={(e) => {
           immediate.current = false;
@@ -63,9 +71,10 @@ export function ListingPicker({
       />
       {failed ? (
         <div role="alert" className="space-y-2">
-          <p className="text-sm text-danger">Không tải được sản phẩm</p>
+          <p className="text-sm text-danger">{failed}</p>
           <Button
             type="button"
+            variant="outline"
             onClick={() => {
               immediate.current = true;
               setTick((n) => n + 1);
@@ -74,19 +83,23 @@ export function ListingPicker({
             Thử lại
           </Button>
         </div>
-      ) : options.length === 0 ? (
+      ) : options === null ? null : options.length === 0 ? (
         <p className="text-sm text-text-secondary">Không tìm thấy sản phẩm</p>
       ) : (
         <ul className="max-h-56 space-y-2 overflow-y-auto rounded-xl border border-border-subtle p-3">
-          {options.map((o) => (
-            <li key={o.id} data-testid="listing-picker-option">
-              <Checkbox
-                label={o.title}
-                checked={selectedIds.includes(o.id)}
-                onCheckedChange={() => onToggle(o)}
-              />
-            </li>
-          ))}
+          {options.map((o) => {
+            const checked = selectedIds.includes(o.id);
+            return (
+              <li key={o.id} data-testid="listing-picker-option">
+                <Checkbox
+                  label={o.title}
+                  checked={checked}
+                  disabled={full && !checked}
+                  onCheckedChange={() => onToggle(o)}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

@@ -211,7 +211,6 @@ export function useListingForm(
     if (next.ok) setSaved(null);
     if (next.fieldErrors) setFailures((n) => n + 1);
     if (next.ok) toast.success("Đã lưu");
-    else toast.error(next.error ?? next.message);
   }
 
   function patchVariant(key: string, patch: Partial<FormVariant>) {

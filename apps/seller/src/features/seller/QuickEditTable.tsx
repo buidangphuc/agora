@@ -11,6 +11,7 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { MoneyField } from "@fe-platform/ui/adapters/MoneyField";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
@@ -53,6 +54,8 @@ function without<T>(record: Record<string, T>, keys: string[]) {
  * saved in one call with one result per row. A save without an answer locks the
  * inputs until the same save is answered: it may have been applied already.
  */
+const priceValue = (v: string | number) => (v === "" ? null : Number(v));
+
 export function QuickEditTable({
   items,
   onClose,
@@ -124,7 +127,7 @@ export function QuickEditTable({
     setSaved(nextSaved);
     const left = results.length - done.length;
     if (left === 0) toast.success(`Đã lưu ${done.length} dòng.`);
-    else toast.error(`Đã lưu ${done.length} dòng, ${left} dòng chưa lưu.`);
+    else setError(`Đã lưu ${done.length} dòng, ${left} dòng chưa lưu.`);
   }
 
   async function save(event: React.FormEvent) {
@@ -173,19 +176,19 @@ export function QuickEditTable({
       render: (row) => {
         const refusal = refused[row.key];
         return (
-          <Input
+          <MoneyField
             label="Giá"
             aria-label={`Giá của ${row.name}`}
-            type="number"
-            min={row.variantId ? 0 : 1}
-            value={drafts[row.key]?.price ?? row.price}
+            value={priceValue(drafts[row.key]?.price ?? row.price)}
             disabled={locked || row.locked}
             helperText={row.variantId ? "0 = theo giá sản phẩm" : undefined}
             error={
               read.get(row.key)?.priceError ??
               (refusal?.field === "price" ? refusal.text : undefined)
             }
-            onChange={(e) => edit(row, { price: e.target.value })}
+            onValueChange={(v) =>
+              edit(row, { price: v === null ? "" : String(v) })
+            }
           />
         );
       },

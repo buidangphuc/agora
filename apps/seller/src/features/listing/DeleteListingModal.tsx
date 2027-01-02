@@ -43,7 +43,6 @@ export function DeleteListingModal({
       toast.success("Đã xoá sản phẩm");
     } else {
       setError(res.error);
-      toast.error(res.error);
     }
   }
 
@@ -72,7 +71,7 @@ export function DeleteListingModal({
               disabled={pending}
               ref={focusCancel}
             >
-              Huỷ
+              Hủy
             </Button>
             <Button variant="danger" onClick={onConfirm} isLoading={pending}>
               Xoá sản phẩm

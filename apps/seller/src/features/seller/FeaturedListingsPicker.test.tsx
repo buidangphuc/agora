@@ -27,9 +27,11 @@ let selection: string[] = [];
 function Harness({
   initial,
   titles = {},
+  limit = 6,
 }: {
   initial: string[];
   titles?: Record<string, string>;
+  limit?: number | null;
 }) {
   const [v, setV] = useState(initial);
   selection = v;
@@ -37,6 +39,7 @@ function Harness({
     <FeaturedListingsPicker
       value={v}
       titles={titles}
+      limit={limit}
       onChange={(ids: string[]) => {
         selection = ids;
         setV(ids);
@@ -80,7 +83,7 @@ describe("FeaturedListingsPicker", () => {
     });
     expect(searchMyListingsAction).toHaveBeenCalledTimes(1);
     expect(searchMyListingsAction).toHaveBeenCalledWith("áo");
-    expect(screen.getByText("Sản phẩm a")).toBeInTheDocument();
+    expect(screen.getAllByText("Sản phẩm a").length).toBeGreaterThan(0);
   });
 
   it("Seller shop UI: the sixth featured listing is accepted — sixth accepted", async () => {
@@ -88,7 +91,7 @@ describe("FeaturedListingsPicker", () => {
     vi.mocked(searchMyListingsAction).mockResolvedValue(page("f"));
     render(<Harness initial={five} titles={titlesFor(five)} />);
     await type("f");
-    fireEvent.click(screen.getByRole("button", { name: /^Thêm/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sản phẩm f" }));
     expect(selection).toEqual([...five, "f"]);
   });
 
@@ -97,9 +100,9 @@ describe("FeaturedListingsPicker", () => {
     vi.mocked(searchMyListingsAction).mockResolvedValue(page("g"));
     render(<Harness initial={six} titles={titlesFor(six)} />);
     await type("g");
-    expect(screen.getByRole("button", { name: /^Thêm/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Sản phẩm g" })).toBeDisabled();
     expect(screen.getByText(CAP)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Thêm/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sản phẩm g" }));
     expect(selection).toEqual(six);
   });
 
@@ -107,8 +110,8 @@ describe("FeaturedListingsPicker", () => {
     vi.mocked(searchMyListingsAction).mockResolvedValue(page("a"));
     render(<Harness initial={["a"]} titles={titlesFor(["a"])} />);
     await type("a");
-    const add = screen.getByRole("button", { name: /^Thêm/ });
-    fireEvent.click(add);
+    const add = screen.getByRole("checkbox", { name: "Sản phẩm a" });
+    expect(add).toBeChecked();
     expect(selection).toEqual(["a"]);
   });
 
@@ -121,7 +124,7 @@ describe("FeaturedListingsPicker", () => {
     await type("x");
     expect(screen.getByText(FAIL)).toBeInTheDocument();
     expect(selection).toEqual(["a", "b"]);
-    expect(screen.getByText("Sản phẩm a")).toBeInTheDocument();
+    expect(screen.getAllByText("Sản phẩm a").length).toBeGreaterThan(0);
     vi.mocked(searchMyListingsAction).mockResolvedValue(page("c"));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));

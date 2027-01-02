@@ -198,7 +198,7 @@ describe("ListingForm submit", () => {
         .closest("form") as HTMLFormElement,
     );
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Đã lưu"));
-    expect(screen.getByText("✓ Đã cập nhật thành công")).toBeInTheDocument();
+    expect(screen.queryByText("✓ Đã cập nhật thành công")).toBeNull();
     expect(screen.getByLabelText(/Tên sản phẩm/)).toHaveValue("Phone");
   });
 
@@ -214,7 +214,7 @@ describe("ListingForm submit", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Lỗi: máy chủ"),
     );
-    expect(toastError).toHaveBeenCalledWith("Lỗi: máy chủ");
+    expect(toastError).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Tên sản phẩm/)).toHaveValue("Phone");
     expect(screen.getByRole("button", { name: "Đăng bán ngay" })).toBeEnabled();
   });
@@ -342,7 +342,7 @@ describe("Magic Listing", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("AI tạm thời không phản hồi.");
-    expect(toastError).toHaveBeenCalledWith("AI tạm thời không phản hồi.");
+    expect(toastError).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Tên sản phẩm/)).toBeEnabled();
 
     fireEvent.click(within(alert).getByRole("button", { name: "Thử lại" }));
