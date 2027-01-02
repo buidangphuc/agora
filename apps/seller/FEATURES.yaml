@@ -1595,17 +1595,89 @@ features:
         - "apps/seller/src/app/sell/page.test.ts::sell redirects to seller new"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: seller-frames.menu-groups-the-pages
-    title: "The menu groups the pages and names them as their titles"
+  - id: seller-frames.the-product-list-is-opened
+    title: "The product list is opened"
     persona: seller
     priority: P2
-    summary: "The menu groups the pages and names them as their titles (change seller-frames)"
+    summary: "The product list is opened (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The product list is opened"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/products/page.test.tsx::is titled like its menu entry and offers to add a product"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.the-overview-has-no-product-table
+    title: "The overview has no product table"
+    persona: seller
+    priority: P2
+    summary: "The overview has no product table (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The overview has no product table"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::leaves the product list to its own page"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-person-without-the-seller-scope-gets-no-product-list
+    title: "A person without the seller scope gets no product list"
+    persona: seller
+    priority: P2
+    summary: "A person without the seller scope gets no product list (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A person without the seller scope gets no product list"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/products/page.test.tsx::[A principal without the seller scope is denied] no rows and no listing call"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.no-page-draws-its-own-title
+    title: "No page draws its own title"
+    persona: seller
+    priority: P2
+    summary: "No page draws its own title (change seller-frames)"
     entry_route: /seller
     services: [seller]
     preconditions:
       login: seller
     acceptance:
-      - "The menu groups the pages and names them as their titles"
+      - "No page draws its own title"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/pageHeaders.test.ts::every seller page draws its title with PageHeader"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.the-menu-groups-the-pages
+    title: "The menu groups the pages"
+    persona: seller
+    priority: P2
+    summary: "The menu groups the pages (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The menu groups the pages"
     tags: [seller-frames, unit]
     status: not-testable
     tests:
@@ -1613,17 +1685,17 @@ features:
         - "apps/seller/src/features/seller/SellerShell.test.tsx::names its groups and gives each page one entry with its own title"
     notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
 
-  - id: seller-frames.product-pages-mark-the-product-list
-    title: "An edit or reviews page marks the product list"
+  - id: seller-frames.a-listing-page-marks-the-product-list
+    title: "A listing page marks the product list"
     persona: seller
     priority: P2
-    summary: "An edit or reviews page marks the product list (change seller-frames)"
-    entry_route: /seller/products
+    summary: "A listing page marks the product list (change seller-frames)"
+    entry_route: /seller
     services: [seller]
     preconditions:
       login: seller
     acceptance:
-      - "An edit or reviews page marks the product list"
+      - "A listing page marks the product list"
     tags: [seller-frames, unit]
     status: not-testable
     tests:
@@ -1631,7 +1703,7 @@ features:
         - "apps/seller/src/features/seller/SellerShell.test.tsx::treats %s as part of the product list"
     notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
 
-  - id: seller-frames.server-draws-the-folded-menu
+  - id: seller-frames.the-server-draws-the-menu-folded
     title: "The server draws the menu folded"
     persona: seller
     priority: P2
@@ -1649,58 +1721,22 @@ features:
         - "apps/seller/src/app/seller/layout.test.tsx::draws the menu folded from the cookie"
     notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
 
-  - id: seller-frames.product-list-has-its-own-page
-    title: "The product list has its own page"
+  - id: seller-frames.sidebar-collapses-on-desktop
+    title: "Sidebar collapses on desktop"
     persona: seller
     priority: P2
-    summary: "The product list has its own page (change seller-frames)"
-    entry_route: /seller/products
-    services: [seller]
-    preconditions:
-      login: seller
-    acceptance:
-      - "The product list has its own page"
-    tags: [seller-frames, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "apps/seller/src/app/seller/products/page.test.tsx::is titled like its menu entry and offers to add a product"
-    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
-
-  - id: seller-frames.overview-has-no-product-table
-    title: "The overview has no product table"
-    persona: seller
-    priority: P2
-    summary: "The overview has no product table (change seller-frames)"
+    summary: "Sidebar collapses on desktop (change seller-frames)"
     entry_route: /seller
     services: [seller]
     preconditions:
       login: seller
     acceptance:
-      - "The overview has no product table"
+      - "Sidebar collapses on desktop"
     tags: [seller-frames, unit]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::leaves the product list to its own page"
-    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
-
-  - id: seller-frames.every-page-has-one-header
-    title: "Every seller page has one page header"
-    persona: seller
-    priority: P2
-    summary: "Every seller page has one page header (change seller-frames)"
-    entry_route: /seller
-    services: [seller]
-    preconditions:
-      login: seller
-    acceptance:
-      - "Every seller page has one page header"
-    tags: [seller-frames, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "apps/seller/src/app/seller/pageHeaders.test.ts::every seller page draws its title with PageHeader"
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::folds, keeps accessible link names and remembers the choice in a cookie"
     notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
 
   - id: seller.shell-navigation

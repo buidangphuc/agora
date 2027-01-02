@@ -13,8 +13,14 @@
 #### Scenario: The overview has no product table
 
 - **WHEN** a seller opens `/seller`
-- **THEN** no product table and no product search are shown
+- **THEN** the page does not show a product table or a product search
 - **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `leaves the product list to its own page`
+
+#### Scenario: A person without the seller scope gets no product list
+
+- **WHEN** a person without `listing.write` is not allowed on `/seller/products`
+- **THEN** no row is shown and `listing` is not called
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[A principal without the seller scope is denied] no rows and no listing call`
 
 ### Requirement: Every seller page has one page header
 
@@ -23,18 +29,30 @@ Every seller page SHALL draw its title with the shared `PageHeader`, with a back
 #### Scenario: No page draws its own title
 
 - **WHEN** the seller pages are read
-- **THEN** each uses `PageHeader` and none has its own `h1`
+- **THEN** each uses `PageHeader` and none is left without it or with its own `h1`
 - **VERIFIED BY**: `apps/seller/src/app/seller/pageHeaders.test.ts` `every seller page draws its title with PageHeader`
 
 ### Requirement: The seller menu is grouped
 
-The menu SHALL list every seller page once, in a named group, under the title of the page.
+The menu SHALL list every seller page once, in a named group, under the title of the page. The folded state SHALL come from a cookie that the server reads.
 
 #### Scenario: The menu groups the pages
 
 - **WHEN** the menu is drawn
-- **THEN** each page stands once in its group under its title
+- **THEN** each page stands once, not twice, in its group under its title
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `names its groups and gives each page one entry with its own title`
+
+#### Scenario: A listing page marks the product list
+
+- **WHEN** a seller is on the edit or reviews page of a listing
+- **THEN** the product list is current and the overview is not
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `treats %s as part of the product list`
+
+#### Scenario: The server draws the menu folded
+
+- **WHEN** a seller with the folded cookie opens a page
+- **THEN** the menu is drawn folded, without a jump
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `draws the menu folded from the cookie`
 
 ### Requirement: Seller lists read as blocks on a phone
 
@@ -42,8 +60,8 @@ Below `md` every seller table SHALL show a row as a block with the header names 
 
 #### Scenario: An order row on a phone
 
-- **WHEN** the order list is drawn
-- **THEN** the table is stacked and each cell carries its header name
+- **WHEN** the order list is drawn at 375px
+- **THEN** a row is a block that does not scroll sideways
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerOrdersTable.test.tsx` `stacks the order rows on a phone`
 
 ### Requirement: Seller lists can be paged back one step
@@ -53,8 +71,14 @@ A cursor list SHALL offer "Trang đầu", "Trang trước" and "Trang sau" with 
 #### Scenario: Back one page
 
 - **WHEN** a seller is on page 3 of a cursor list
-- **THEN** "Trang trước" leads to page 2
+- **THEN** "Trang trước" leads to page 2 and not to page 1
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerPagination.test.tsx` `offers the previous page of a cursor list`
+
+#### Scenario: A bad cursor stack is rejected
+
+- **WHEN** a seller opens a cursor list with an invalid way back in the URL
+- **THEN** the invalid part is rejected and the first page is shown
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerPagination.test.tsx` `drops an invalid way back`
 
 ### Requirement: One look for status and filters
 
@@ -63,14 +87,14 @@ Seller lists SHALL show a status with `StatusTag` and choose a filter with `Filt
 #### Scenario: Cancelled orders have a tab
 
 - **WHEN** a seller chooses "Đã hủy" on the order list
-- **THEN** only cancelled orders are asked for
+- **THEN** cancelled orders are asked for and not the others
 - **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `offers a tab for cancelled orders`
 
-#### Scenario: A chosen marketing filter is visible
+#### Scenario: An unknown order tab is rejected
 
-- **WHEN** a seller filters flash sales by a status
-- **THEN** the chosen filter has `aria-current`
-- **VERIFIED BY**: `apps/seller/src/app/seller/marketing/page.test.tsx` `marks the chosen filter`
+- **WHEN** a seller opens the order list with an invalid status
+- **THEN** the invalid value is rejected and the tab of all orders is chosen
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `rejects an unknown status tab`
 
 ## MODIFIED Requirements
 
