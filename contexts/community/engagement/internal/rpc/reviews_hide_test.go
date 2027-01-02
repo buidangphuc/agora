@@ -90,6 +90,11 @@ type reviewFixture struct {
 // logger) go to fx.logs, so tests can assert what is never logged.
 func newReviewFixture(t *testing.T) *reviewFixture {
 	t.Helper()
+	return newReviewFixtureWith(t, uploadedPictures(t, "buyer-1", store.UploadPurposeReview, pictureKey))
+}
+
+func newReviewFixtureWith(t *testing.T, pictures *engagement.Pictures) *reviewFixture {
+	t.Helper()
 	logs := &bytes.Buffer{}
 	logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	prev := slog.Default()
@@ -99,8 +104,8 @@ func newReviewFixture(t *testing.T) *reviewFixture {
 	repo := &failingHideRepo{FakeReviewRepository: storetest.NewFakeReviewRepository()}
 	verifier := &reviewVerifier{orders: map[string]string{}}
 	audit := &auditSpy{}
-	svc := engagement.NewReviewService(repo, verifier, auditx.NewGate(audit, logger), logger)
-	h := newHandler(t, deps{reviews: svc, logger: logger})
+	svc := engagement.NewReviewService(repo, verifier, auditx.NewGate(audit, logger), logger).WithPictures(pictures)
+	h := newHandler(t, deps{reviews: svc, logger: logger, options: []rpc.Option{rpc.WithPictures(pictures)}})
 	return &reviewFixture{h: h, repo: repo, verifier: verifier, audit: audit, logs: logs}
 }
 

@@ -59,7 +59,8 @@ func TestCreateReviewVerifiedStoresVerified(t *testing.T) {
 	ctx := context.Background()
 	repo := storetest.NewFakeReviewRepository()
 	verifier := eligible("seller-1", "buyer-1|order-1|listing-1")
-	svc := engagement.NewReviewService(repo, verifier, quietGate(), nil)
+	svc := engagement.NewReviewService(repo, verifier, quietGate(), nil).
+		WithPictures(uploaded(t, "buyer-1", store.UploadPurposeReview, "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"))
 
 	rev, err := svc.CreateReview(ctx, "listing-1", "buyer-1", "Buyer", "order-1", 5, "Tuyệt vời",
 		[]string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg", "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"})

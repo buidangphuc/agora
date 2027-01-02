@@ -10,6 +10,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
@@ -73,6 +74,9 @@ func allCalls() []rpcCall {
 		}},
 		{"UnfollowSeller", gateWrite, func(h *rpc.Handler, c context.Context) error {
 			return e(h.UnfollowSeller(c, &engagementv1.UnfollowSellerRequest{SellerId: "s-1"}))
+		}},
+		{"CreatePictureUpload", gateWrite, func(h *rpc.Handler, c context.Context) error {
+			return e(h.CreatePictureUpload(c, &engagementv1.CreatePictureUploadRequest{Purpose: engagementv1.PicturePurpose_PICTURE_PURPOSE_REVIEW, ContentType: "image/png", SizeBytes: 10}))
 		}},
 		{"CreateReview", gateWrite, func(h *rpc.Handler, c context.Context) error {
 			return e(h.CreateReview(c, createReviewReq("l-1", "order-1", 5)))
@@ -188,6 +192,7 @@ func newGateFixture(t *testing.T) *gateFixture {
 		reviews:  engagement.NewReviewService(storetest.NewFakeReviewRepository(), &reviewVerifier{orders: map[string]string{}}, gt, nil),
 		reports:  engagement.NewReportService(storetest.NewFakeReportRepository(), gt, nil),
 		orders:   orders,
+		options:  []rpc.Option{rpc.WithPictures(uploadedPictures(t, "u-1", store.UploadPurposeReview))},
 	})
 	return &gateFixture{h: h, repo: repo, disputes: disputes, audit: audit, orders: orders}
 }
@@ -266,8 +271,8 @@ func TestAdminRpcsDenyNonAdminBeforeValidation(t *testing.T) {
 
 // Scenario: Engagement SDK: Read scope alone cannot write
 func TestEngagementScopesAreEnforced(t *testing.T) {
-	if len(callsOf(gateWrite)) != 14 || len(callsOf(gateRead)) != 9 {
-		t.Fatalf("table has %d write and %d read RPCs, want 14 and 9", len(callsOf(gateWrite)), len(callsOf(gateRead)))
+	if len(callsOf(gateWrite)) != 15 || len(callsOf(gateRead)) != 9 {
+		t.Fatalf("table has %d write and %d read RPCs, want 15 and 9", len(callsOf(gateWrite)), len(callsOf(gateRead)))
 	}
 	cases := []struct {
 		gate gate
@@ -333,8 +338,8 @@ func TestPublicRpcsServeAnonymousCallers(t *testing.T) {
 // Scenario: Engagement SDK: Every RPC has a classified gate
 func TestEveryRpcHasItsGate(t *testing.T) {
 	methods := engagementv1.EngagementService_ServiceDesc.Methods
-	if len(methods) != 37 {
-		t.Fatalf("descriptor has %d methods, want 37", len(methods))
+	if len(methods) != 38 {
+		t.Fatalf("descriptor has %d methods, want 38", len(methods))
 	}
 	classified := map[string]gate{}
 	for _, c := range allCalls() {
@@ -366,8 +371,8 @@ func TestEveryRpcHasItsGate(t *testing.T) {
 			t.Fatalf("%s is gated (%s) but an anonymous call returned %v", m.MethodName, g, err)
 		}
 	}
-	if counts[gateAdmin] != 7 || counts[gateWrite] != 14 || counts[gateRead] != 9 || counts[gatePublic] != 7 {
-		t.Fatalf("gate counts = %v, want 7/14/9/7", counts)
+	if counts[gateAdmin] != 7 || counts[gateWrite] != 15 || counts[gateRead] != 9 || counts[gatePublic] != 7 {
+		t.Fatalf("gate counts = %v, want 7/15/9/7", counts)
 	}
 }
 
