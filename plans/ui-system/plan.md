@@ -288,3 +288,17 @@ BUYER-FORMS, SELLER-FORMS, SELLER-MONEY, ADMIN-DECISIONS, WORDS-CHECK and HIDE-P
 10. The remaining `toast.error` lines of seller and admin become a message in place, except where the row that holds the message is gone after the reload.
 
 **CHECKS** as in 5.5, with "Hủy" as the only spelling. It fixes the remaining places that its rules find.
+
+
+### 5.13 Seen on a running system
+
+On 2027-01-02 the branch ran as the feature environment `uisys`, and every main page was opened signed in at 375x812 and 1280x800. Package **SEEN**:
+
+1. `/account/security` of buyer at 375 px: React error 418 (the server markup differs from the client) and then `Cannot read properties of null (reading 'parentNode')`. Find the cause with a development build, prove it with a test, and look for the same pattern on other pages.
+2. The order table of seller at 1280 px cuts its last column and the button "Giao cho Chuồn Chuồn". No table hides an action at 1024 or 1280 px.
+3. The stacked order row shows the label "Chọn" with nothing beside it when the order cannot be chosen; a finished order still shows "Hạn gửi".
+4. Pages of admin have different side and top padding (`cockpit` and `vouchers` against `orders`, `disputes`, `returns`, `kyc`): one frame gives it, no page adds its own.
+5. The overview of shipping draws a card inside a card for each number.
+6. Staff read "Prometheus không khả dụng": say what is missing in plain words; the name stays under the heading for engineers.
+7. The checkout has no level-1 heading.
+8. "Xoá" and "Xóa" are both in use, and so are other words with the accent on either vowel (`oá/óa`, `oà/òa`, `uý/úy`): one form, as with "Hủy", and the check refuses the other.
