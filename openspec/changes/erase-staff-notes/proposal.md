@@ -82,6 +82,7 @@ The other keys of every action hold codes, numbers and ids. `shop.set_suspension
 
 - Text that another person typed in their own name, and content that the product keeps on purpose.
 - A note typed after the account was erased.
+- A report resolved between the erasure in `audit` and the erasure in `engagement`: the audit event keeps the hidden reporter id and the note; the id leaves after the term of closed reports.
 - A report about a listing that `engagement` never saw as published when the note is typed has no seller in the audit log.
 - The audit copy of a `report.resolve` note about a reporter whose account is erased after the term: the log no longer names the reporter then, as `reports` does not.
 - A `listing.events` record published before the seller's erasure and applied after it. It stores the seller in `seller_listings` and `listing_owners` again; the later `DELETED` event clears only `seller_listings`, so the internal seller id, with no note, stays in `listing_owners`.

@@ -2875,7 +2875,9 @@ features:
       unit:
         - "contexts/community/engagement/internal/engagement/gates_test.go::TestGateWritesAuditBeforeStateChange"
         - "contexts/community/engagement/internal/engagement/report_test.go::TestResolveReportAuditEventFields_Service"
-    notes: "VERIFIED BY the test above; no e2e scenario."
+        - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeWritesAuditEvent"
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestUnhideReviewIsAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-audit-is-called-as-the-service-principal
     title: "Listing reports: Audit is called as the service principal"
