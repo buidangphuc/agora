@@ -12,7 +12,7 @@ describe("FloatingChatBubble", () => {
     ).toHaveAttribute("href", "/chat");
   });
 
-  it("sits above whatever bottom bar the page has, by its measured height", () => {
+  it("gives way to the cart bar below lg, whatever its height", () => {
     render(<FloatingChatBubble />);
     const wrapper = screen.getByRole("link", {
       name: "Mở hộp thư tin nhắn và hỗ trợ",

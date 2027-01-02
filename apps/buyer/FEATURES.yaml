@@ -340,10 +340,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: cart.phone-nothing-chosen
-    title: "A phone cart with nothing chosen says why and keeps the chat above its bar"
+    title: "A phone cart with nothing chosen says why and keeps the chat off its bar"
     persona: buyer
     priority: P1
-    summary: "A phone cart with nothing chosen says why and keeps the chat above its bar (change buyer-stop-harm)."
+    summary: "A phone cart with nothing chosen says why and keeps the chat off its bar (change buyer-stop-harm)."
     entry_route: /cart
     services: [buyer]
     no_backend: true
@@ -354,7 +354,7 @@ features:
       - 'Then the bar says to choose a product above the disabled button and the chat bubble stands above the bar'
     tags: [buyer]
     status: automated
-    covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat above its bar"
+    covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat off its bar"
     tests:
       unit:
         - "apps/buyer/src/features/cart/CartSelection.test.tsx::asks for a product when nothing is chosen"
@@ -414,10 +414,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: cart.phone-chat-bubble
-    title: "The chat bubble stands above the bottom bar"
+    title: "The chat bubble gives way to the cart bar"
     persona: buyer
     priority: P1
-    summary: "The chat bubble stands above the bottom bar (change buyer-phone-shell)."
+    summary: "The chat bubble gives way to the cart bar (change buyer-phone-shell)."
     entry_route: /cart
     services: [buyer]
     no_backend: true
@@ -427,10 +427,10 @@ features:
       - 'When a page below lg has the bar, the bubble stands above it'
     tags: [buyer]
     status: automated
-    covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat above its bar"
+    covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat off its bar"
     tests:
       unit:
-        - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::sits above whatever bottom bar the page has, by its measured height"
+        - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::gives way to the cart bar below lg, whatever its height"
 
   - id: cart.item-management
     title: Cart quantity and item clearing
