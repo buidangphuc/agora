@@ -19,8 +19,8 @@ function button(props: ButtonProps) {
 }
 
 describe("disabled Button on compiled CSS", () => {
-  for (const variant of variants) {
-    it(`${variant} is faded and loses its hover`, async () => {
+  it("is faded and loses its hover in every variant", async () => {
+    for (const variant of variants) {
       const enabled = button({ variant });
       const resting = await compiledStyle(enabled.element);
       const hovered = await compiledStyle(enabled.element, { hover: true });
@@ -42,8 +42,8 @@ describe("disabled Button on compiled CSS", () => {
         }
         off.unmount();
       }
-    });
-  }
+    }
+  });
 });
 
 const fields = {
@@ -59,38 +59,50 @@ const fields = {
 };
 
 describe("field states on compiled CSS", () => {
-  for (const [name, Field] of Object.entries(fields)) {
-    const style = async (props: { errorText?: string; disabled?: boolean }) => {
-      const { container, unmount } = render(<Field {...props} />);
-      const found = await compiledStyle(
-        container.querySelector("input, select, button") as Element,
-      );
-      unmount();
-      for (const property of PAINT) {
-        expect(found.all(property).length).toBeLessThanOrEqual(1);
-      }
-      return found;
-    };
+  const style = async (
+    Field: (typeof fields)[keyof typeof fields],
+    props: { errorText?: string; disabled?: boolean },
+  ) => {
+    const { container, unmount } = render(<Field {...props} />);
+    const found = await compiledStyle(
+      container.querySelector("input, select, button") as Element,
+    );
+    unmount();
+    for (const property of PAINT) {
+      expect(found.all(property).length).toBeLessThanOrEqual(1);
+    }
+    return found;
+  };
 
-    it(`${name} has a red border only when invalid`, async () => {
-      expect((await style({})).get("border-color")).toContain(
+  it("gives a field a red border only when it is invalid", async () => {
+    for (const [name, Field] of Object.entries(fields)) {
+      const valid = await style(Field, {});
+      expect(valid.get("border-color"), name).toContain(
         "--color-border-strong",
       );
       for (const disabled of [false, true]) {
-        const invalid = await style({ errorText: "Sai", disabled });
-        expect(invalid.get("border-color")).toContain("--color-border-danger");
+        const invalid = await style(Field, { errorText: "Sai", disabled });
+        expect(invalid.get("border-color"), name).toContain(
+          "--color-border-danger",
+        );
       }
-    });
+    }
+  });
 
-    it(`${name} looks disabled when disabled`, async () => {
-      const off = await style({ disabled: true });
-      expect(off.get("color")).toContain("--color-text-disabled");
-      expect(off.get("background-color")).toContain("--color-surface-muted");
-      const on = await style({});
-      expect(on.get("color")).toContain("--color-text-primary");
-      expect(on.get("background-color")).toContain("--color-surface-card");
-    });
-  }
+  it("makes a disabled field look disabled", async () => {
+    for (const [name, Field] of Object.entries(fields)) {
+      const off = await style(Field, { disabled: true });
+      expect(off.get("color"), name).toContain("--color-text-disabled");
+      expect(off.get("background-color"), name).toContain(
+        "--color-surface-muted",
+      );
+      const on = await style(Field, {});
+      expect(on.get("color"), name).toContain("--color-text-primary");
+      expect(on.get("background-color"), name).toContain(
+        "--color-surface-card",
+      );
+    }
+  });
 });
 
 describe("one label style", () => {

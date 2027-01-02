@@ -7,12 +7,12 @@ A disabled or loading `Button` SHALL be faded and keep its resting look under th
 #### Scenario: Controls: Disabled button
 - **WHEN** a `Button` of any variant is disabled or loading and the pointer is over it
 - **THEN** its opacity is one half and its colours are those of the resting button
-- **VERIFIED BY**: `packages/web/ui/src/controls.styles.test.tsx` `primary is faded and loses its hover`, `secondary is faded and loses its hover`, `ghost is faded and loses its hover`, `danger is faded and loses its hover`
+- **VERIFIED BY**: `packages/web/ui/src/controls.styles.test.tsx` `is faded and loses its hover in every variant`
 
 #### Scenario: Controls: Invalid field
 - **WHEN** an `Input`, `NativeSelect` or `Select` has an error text
 - **THEN** its border colour is the danger colour
-- **VERIFIED BY**: `packages/web/ui/src/controls.styles.test.tsx` `Input has a red border only when invalid`, `NativeSelect has a red border only when invalid`, `Select has a red border only when invalid`
+- **VERIFIED BY**: `packages/web/ui/src/controls.styles.test.tsx` `gives a field a red border only when it is invalid`
 
 ### Requirement: Labels and information are readable
 

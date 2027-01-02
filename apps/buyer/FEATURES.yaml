@@ -858,7 +858,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "packages/web/ui/src/controls.styles.test.tsx::primary is faded and loses its hover"
+        - "packages/web/ui/src/controls.styles.test.tsx::is faded and loses its hover in every variant"
     notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
 
   - id: ui.controls-invalid-field
@@ -876,7 +876,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "packages/web/ui/src/controls.styles.test.tsx::Input has a red border only when invalid"
+        - "packages/web/ui/src/controls.styles.test.tsx::gives a field a red border only when it is invalid"
     notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
 
   - id: ui.readable-one-label-style
