@@ -45,7 +45,7 @@ Chat messages, composers and inputs SHALL use the body size `text-base`, and the
 #### Scenario: Small buttons are 44 px
 
 - **WHEN** the bundle, check-in and follow buttons are drawn
-- **THEN** each is at least 44 px high
+- **THEN** none is below 44 px, and a follow that fails shows the generic message
 - **VERIFIED BY**: `apps/buyer/src/features/shop/AddBundleButton.test.tsx` `is 44 px high`; `apps/buyer/src/features/engagement/LoyaltyWidget.test.tsx` `has a 44 px check-in button`; `apps/buyer/src/features/engagement/FollowSellerButton.test.tsx` `is 44 px high and shows the shared generic text`
 
 ### Requirement: A shopper reads plain words
@@ -55,7 +55,7 @@ The buyer app SHALL name no technology to a shopper and SHALL use the shared gen
 #### Scenario: No developer words or hand-typed generic sentence
 
 - **WHEN** the screens of the buyer are read
-- **THEN** they hold no developer words and no generic sentence of their own
+- **THEN** they do not hold developer words and fail the check for a generic sentence of their own
 - **VERIFIED BY**: `apps/buyer/src/app/wording.test.ts` `types no generic sentence of its own`, `shows no developer words to a shopper`; `apps/buyer/src/features/assistant/AssistantChatView.test.tsx` `speaks to a shopper, without developer words`
 
 ### Requirement: Checkout is not left busy
