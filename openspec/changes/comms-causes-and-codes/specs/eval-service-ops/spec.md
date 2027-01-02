@@ -6,8 +6,8 @@ Every rule of an eval form that a user can hit SHALL carry an ErrorInfo reason o
 
 #### Scenario: Eval refusals: A wrong field is named
 
-- **WHEN** staff send a form with a wrong field
-- **THEN** the reason carries `field`
+- **WHEN** staff send a form with an invalid field
+- **THEN** the call fails and the reason carries `field`
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/refusal_test.go` `TestARefusedEvalFieldNamesItsReason`
 
 ### Requirement: A rejection of an AI answer has a code

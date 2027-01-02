@@ -7,6 +7,6 @@ A note over 200 characters SHALL be refused with `PARCEL_NOTE_LENGTH` and a batc
 #### Scenario: Parcel limits: A limit names its reason
 
 - **WHEN** staff send a note of 201 characters, no moves or 51 moves
-- **THEN** each is `INVALID_ARGUMENT` with its reason
+- **THEN** each call fails `INVALID_ARGUMENT` with its reason
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/rpc/refusal_test.go` `TestAMoveOverALimitNamesItsReason`
 
