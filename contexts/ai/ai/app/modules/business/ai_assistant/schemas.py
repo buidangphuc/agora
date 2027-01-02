@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+MAX_MESSAGE_CHARS = 1000
+MAX_CONTEXT_TURNS = 10
 
 
 class ProductCard(BaseModel):
@@ -17,7 +20,9 @@ class ProductCard(BaseModel):
 
 
 class ShoppingAssistantRequest(BaseModel):
-    message: str = Field(..., description="Buyer query or message")
+    message: str = Field(
+        ..., max_length=MAX_MESSAGE_CHARS, description="Buyer query or message"
+    )
     user_id: str = Field(default="", description="Optional buyer identifier")
     previous_context: list[str] = Field(
         default_factory=list, description="Recent conversation turns"
@@ -25,6 +30,11 @@ class ShoppingAssistantRequest(BaseModel):
     top_k: int = Field(
         default=4, ge=1, le=20, description="Max product cards to return"
     )
+
+    @field_validator("previous_context")
+    @classmethod
+    def _last_turns(cls, turns: list[str]) -> list[str]:
+        return turns[-MAX_CONTEXT_TURNS:]
 
 
 class ShoppingAssistantResponse(BaseModel):
