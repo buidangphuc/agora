@@ -72,3 +72,26 @@ describe("RefundQuote", () => {
     expect(container.textContent).toBe(labelOf("undoFact", name));
   });
 });
+
+describe("RefundQuote for the seller", () => {
+  it("speaks to the seller who pays the cash and the rest", () => {
+    const { container } = render(
+      <RefundQuote
+        reader="seller"
+        quote={{ ...full, channel: UndoChannel.SELLER_CASH }}
+      />,
+    );
+    expect(container).toHaveTextContent(
+      "Bạn sẽ trả 110.000đ tiền mặt cho người mua. Agora không chuyển khoản tiền này.",
+    );
+    expect(container).toHaveTextContent("Ví của bạn bị trừ thêm 35.000đ.");
+    expect(container).not.toHaveTextContent("người bán");
+  });
+
+  it("speaks to the seller whose wallet pays an online refund", () => {
+    const { container } = render(<RefundQuote reader="seller" quote={full} />);
+    expect(container).toHaveTextContent(
+      "Agora hoàn cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.",
+    );
+  });
+});

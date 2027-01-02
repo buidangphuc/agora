@@ -34,7 +34,7 @@ export function GoodsBackDialog({
       footer={
         <>
           <Button variant="outline" disabled={isRunning} onClick={onClose}>
-            Huỷ
+            Hủy
           </Button>
           <Button
             data-testid="goods-back-submit"

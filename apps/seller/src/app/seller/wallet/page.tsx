@@ -10,6 +10,7 @@ import {
   parseListParams,
 } from "@/features/seller/domain/listParams";
 import {
+  getLastPayoutAccount,
   getWalletBalance,
   listLedgerEntries,
   listPayoutHistory,
@@ -46,12 +47,14 @@ export default async function SellerWalletPage(props: {
   const params = parseListParams(searchParams);
   const { cursor } = params;
   const payoutsPage = parseListParams({ page: searchParams?.payouts }).page;
-  const [balance, entries, verification, payouts] = await Promise.allSettled([
-    getWalletBalance(me.id),
-    listLedgerEntries(me.id, cursor),
-    getVerificationStatus(me.id),
-    listPayoutHistory(me.id),
-  ]);
+  const [balance, entries, verification, payouts, account] =
+    await Promise.allSettled([
+      getWalletBalance(me.id),
+      listLedgerEntries(me.id, cursor),
+      getVerificationStatus(me.id),
+      listPayoutHistory(me.id),
+      getLastPayoutAccount(me.id),
+    ]);
   const unverified =
     verification.status === "fulfilled" &&
     verification.value != null &&
@@ -127,6 +130,9 @@ export default async function SellerWalletPage(props: {
                 <PayoutButton
                   sellerId={me.id}
                   withdrawable={balanceValue.withdrawable}
+                  lastAccount={
+                    account.status === "fulfilled" ? account.value : null
+                  }
                 />
               </>
             )}

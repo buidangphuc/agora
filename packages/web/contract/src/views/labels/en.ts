@@ -518,9 +518,10 @@ export const en: Labels = {
       "Agora is checking this refund. Your wallet is not charged yet.",
     MONEY_PAID: "{money} was refunded to the buyer in full.",
     SELLER_OWES_CASH: 'Pay {money} in cash to the buyer, then press "Paid".',
-    SELLER_SAYS_PAID: "Waiting for the buyer to confirm receipt of {money}.",
+    SELLER_SAYS_PAID:
+      "Waiting for the buyer to confirm receipt of {money}.{settlesAt}",
     SELLER_OWES_RULED:
-      "Agora requires you to pay the buyer {money} in cash. Up to {money} of your wallet is held until the buyer confirms receipt.",
+      'Agora requires you to pay the buyer {money} in cash. Up to {money} of your wallet is held until the buyer confirms receipt, or until their time to answer ends after you report the payment. Once paid, press "Paid".',
     CASH_CLOSED: "Agora closed this cash amount of {money}.",
     CANCELLED_NOT_COLLECTED:
       "The order was cancelled, no money was received from the buyer.",
@@ -723,6 +724,8 @@ export const en: Labels = {
     DISPUTE_FROM:
       " If you have not received it, you can dispute from {deadline}.",
     OBJECT_BEFORE: " If you have not received it, say so before {deadline}.",
+    SETTLES_AT:
+      " If the buyer does not answer, this ends by itself on {deadline}.",
     EXPECTED: " of {parts}",
     OF_AMOUNT: " of {amount}",
     XU_BACK: " {xu} will come back to your xu account.",

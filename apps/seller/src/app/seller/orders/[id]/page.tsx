@@ -7,6 +7,10 @@ import { PrintStyles } from "@/features/seller/PrintStyles";
 import { SellerReturns } from "@/features/seller/SellerReturns";
 import { ShipOrderButton } from "@/features/seller/ShipOrderButton";
 import { isToShip } from "@/features/seller/domain/orderStatus";
+import {
+  type SellerDisputeRead,
+  listOrderDisputes,
+} from "@/lib/gateway/disputes";
 import { getTracking } from "@/lib/gateway/orders";
 import { getOrderStatement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -19,6 +23,7 @@ import { isOwnedBy, loadSellerOrder } from "./data";
 export const dynamic = "force-dynamic";
 
 const UNREAD: UndoList = { status: "unavailable" };
+const NOT_ASKED: SellerDisputeRead = { status: "ok", disputes: [] };
 
 /** Profile > Advanced Profile on real order data. */
 export default async function SellerOrderDetailPage(props: {
@@ -38,11 +43,12 @@ export default async function SellerOrderDetailPage(props: {
     searchParams.tab === "shipment" || searchParams.tab === "returns"
       ? searchParams.tab
       : "items";
-  const [tracking, undos, statement] = await Promise.all([
+  const [tracking, undos, disputes, statement] = await Promise.all([
     tab === "shipment" && order.trackingNumber !== ""
       ? getTracking(order.id)
       : null,
     tab === "returns" ? listOrderUndos(order.id) : UNREAD,
+    tab === "returns" ? listOrderDisputes(order.id) : NOT_ASKED,
     getOrderStatement(order.id),
   ]);
   const base = `/seller/orders/${order.id}`;
@@ -77,6 +83,7 @@ export default async function SellerOrderDetailPage(props: {
             orderId={order.id}
             method={order.paymentMethod}
             list={undos}
+            disputes={disputes}
           />
         }
       />

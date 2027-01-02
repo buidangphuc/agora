@@ -171,6 +171,7 @@ const PHRASES: Record<keyof Labels["phrase"], true> = {
   LATEST: true,
   DISPUTE_BEFORE: true,
   DISPUTE_FROM: true,
+  SETTLES_AT: true,
   OBJECT_BEFORE: true,
   EXPECTED: true,
   OF_AMOUNT: true,

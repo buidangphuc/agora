@@ -7,14 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { RejectReturnDialog } from "./RejectReturnDialog";
 
 function open() {
-  const onConfirm = vi.fn();
-  render(
-    <RejectReturnDialog
-      isRunning={false}
-      onClose={vi.fn()}
-      onConfirm={onConfirm}
-    />,
-  );
+  const onConfirm = vi.fn().mockResolvedValue({ ok: true });
+  render(<RejectReturnDialog onClose={vi.fn()} onConfirm={onConfirm} />);
   return onConfirm;
 }
 
@@ -22,17 +16,16 @@ describe("RejectReturnDialog", () => {
   it("needs a reason", async () => {
     const onConfirm = open();
     const user = setupUser();
-    await user.click(screen.getByTestId("return-reject-confirm"));
+    const confirm = screen.getByRole("button", { name: "Xác nhận từ chối" });
+    expect(confirm).toBeDisabled();
+    await user.click(confirm);
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByRole("combobox")).toHaveAccessibleDescription(
-      "Hãy chọn lý do từ chối.",
-    );
     expect(await violations(screen.getByRole("dialog"))).toEqual([]);
     await user.selectOptions(
       screen.getByRole("combobox"),
       "hàng đã qua sử dụng",
     );
-    await user.click(screen.getByTestId("return-reject-confirm"));
+    await user.click(confirm);
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm).toHaveBeenCalledWith(ReturnRejectReason.GOODS_USED);
   });

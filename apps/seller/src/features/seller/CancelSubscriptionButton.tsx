@@ -1,10 +1,9 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { cancelSubscriptionAction } from "./actions";
 import { formatPeriodEnd } from "./domain/periodEnd";
@@ -19,7 +18,6 @@ export function CancelSubscriptionButton({
   periodEnd?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   if (!paid) return null;
@@ -32,18 +30,10 @@ export function CancelSubscriptionButton({
     );
   }
 
-  function close() {
-    if (pending) return;
-    setOpen(false);
-  }
-
   async function confirm() {
-    const ran = await run(() => cancelSubscriptionAction());
-    if (!ran.ok) return;
-    const res = ran.value;
-    setOpen(false);
+    const res = await cancelSubscriptionAction();
     if (res.ok) toast.success("Đã hủy gia hạn");
-    else toast.error(res.error);
+    return res;
   }
 
   return (
@@ -51,33 +41,15 @@ export function CancelSubscriptionButton({
       <Button variant="outline" fullWidth onClick={() => setOpen(true)}>
         Hủy gia hạn
       </Button>
-      <Modal
+      <ConfirmDialog
         isOpen={open}
-        onClose={close}
-        size="sm"
+        onClose={() => setOpen(false)}
         title="Hủy gia hạn?"
-        footer={
-          <>
-            <Button variant="outline" onClick={close} disabled={pending}>
-              Huỷ
-            </Button>
-            <Button
-              variant="danger"
-              onClick={confirm}
-              isLoading={pending}
-              disabled={pending}
-            >
-              Xác nhận hủy gia hạn
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <p className="text-sm text-text-primary">
-            Gói vẫn dùng được đến ngày {end}, sau đó chuyển về Miễn phí.
-          </p>
-        </div>
-      </Modal>
+        consequence={`Gói vẫn dùng được đến ngày ${end}, sau đó chuyển về Miễn phí.`}
+        confirmText="Xác nhận hủy gia hạn"
+        tone="danger"
+        onConfirm={confirm}
+      />
     </>
   );
 }

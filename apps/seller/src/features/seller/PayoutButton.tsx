@@ -1,6 +1,10 @@
 "use client";
 
-import { PAYOUT_BANKS } from "@fe-platform/contract/views/payout-banks";
+import type { ViewPayoutAccount } from "@/lib/gateway/payment";
+import {
+  PAYOUT_BANKS,
+  payoutBankName,
+} from "@fe-platform/contract/views/payout-banks";
 import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { useRef, useState } from "react";
 
@@ -8,6 +12,7 @@ import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { LinkButton } from "./LinkButton";
@@ -42,7 +47,7 @@ export function validatePayoutAmount(
 
 /**
  * "Rút tiền": opens a confirm Modal (amount defaults to all that can be paid out) that
- * asks for the bank account. Disabled with an explanation while nothing can be paid out.
+ * asks for the bank account, offering the one of the last payout. Disabled with an explanation while nothing can be paid out.
  * After an attempt without an answer the fields keep its values and stay locked
  * until a retry succeeds: the first attempt may be booked even if a retry is
  * refused, and the same key returns that payout with its first bank details.
@@ -51,12 +56,18 @@ export function validatePayoutAmount(
 export function PayoutButton({
   sellerId,
   withdrawable,
-}: { sellerId: string; withdrawable: number }) {
+  lastAccount = null,
+}: {
+  sellerId: string;
+  withdrawable: number;
+  lastAccount?: ViewPayoutAccount | null;
+}) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(withdrawable));
   const [bankCode, setBankCode] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
+  const [another, setAnother] = useState(false);
   const [error, setError] = useState("");
   const [unanswered, setUnanswered] = useState(false);
   const submissionKey = useRef("");
@@ -66,9 +77,11 @@ export function PayoutButton({
   const amountError = unanswered
     ? null
     : validatePayoutAmount(amount, withdrawable);
+  const saved = another ? null : lastAccount;
   const invalid =
     amountError !== null ||
-    bankDetailsError({ bankCode, accountNumber, accountName }) !== null;
+    (!saved &&
+      bankDetailsError({ bankCode, accountNumber, accountName }) !== null);
   const locked = pending || unanswered;
 
   function show() {
@@ -92,9 +105,13 @@ export function PayoutButton({
     setError("");
     const details = {
       amount: Number(amount),
-      bankCode,
-      accountNumber,
-      accountName: accountName.trim(),
+      ...(saved
+        ? { fromPayoutId: saved.payoutId }
+        : {
+            bankCode,
+            accountNumber,
+            accountName: accountName.trim(),
+          }),
     };
     const ran = await run(() =>
       requestPayoutAction(sellerId, details, submissionKey.current).catch(
@@ -111,7 +128,6 @@ export function PayoutButton({
     } else {
       if (res.unanswered) setUnanswered(true);
       setError(res.error);
-      toast.error(res.error);
     }
   }
 
@@ -136,7 +152,7 @@ export function PayoutButton({
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>
-              Huỷ
+              Hủy
             </Button>
             <Button
               onClick={confirmPayout}
@@ -159,33 +175,56 @@ export function PayoutButton({
             error={amountError ?? undefined}
             disabled={locked}
           />
-          <Select
-            label="Ngân hàng"
-            placeholder="Chọn ngân hàng"
-            options={PAYOUT_BANKS}
-            value={bankCode}
-            onChange={(e) => setBankCode(e.target.value)}
-            disabled={locked}
-          />
-          <Input
-            label="Số tài khoản"
-            inputMode="numeric"
-            autoComplete="off"
-            value={accountNumber}
-            onChange={(e) => setAccountNumber(e.target.value)}
-            error={
-              (accountNumber && accountNumberError(accountNumber)) || undefined
-            }
-            disabled={locked}
-          />
-          <Input
-            label="Tên chủ tài khoản"
-            autoComplete="off"
-            value={accountName}
-            onChange={(e) => setAccountName(e.target.value)}
-            error={(accountName && accountNameError(accountName)) || undefined}
-            disabled={locked}
-          />
+          {lastAccount && (
+            <RadioGroup
+              legend="Tài khoản nhận tiền"
+              value={another ? "other" : "last"}
+              onChange={(value) => setAnother(value === "other")}
+              disabled={locked}
+              options={[
+                {
+                  value: "last",
+                  label: `${payoutBankName(lastAccount.bankCode)} ${lastAccount.accountNumber}`,
+                  description: lastAccount.accountName,
+                },
+                { value: "other", label: "Tài khoản khác" },
+              ]}
+            />
+          )}
+          {!saved && (
+            <>
+              <Select
+                label="Ngân hàng"
+                placeholder="Chọn ngân hàng"
+                options={PAYOUT_BANKS}
+                value={bankCode}
+                onChange={(e) => setBankCode(e.target.value)}
+                disabled={locked}
+              />
+              <Input
+                label="Số tài khoản"
+                inputMode="numeric"
+                autoComplete="off"
+                value={accountNumber}
+                onChange={(e) => setAccountNumber(e.target.value)}
+                error={
+                  (accountNumber && accountNumberError(accountNumber)) ||
+                  undefined
+                }
+                disabled={locked}
+              />
+              <Input
+                label="Tên chủ tài khoản"
+                autoComplete="off"
+                value={accountName}
+                onChange={(e) => setAccountName(e.target.value)}
+                error={
+                  (accountName && accountNameError(accountName)) || undefined
+                }
+                disabled={locked}
+              />
+            </>
+          )}
           {unanswered && !pending && (
             <Alert
               type="info"

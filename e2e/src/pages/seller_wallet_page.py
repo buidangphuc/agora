@@ -36,6 +36,9 @@ class SellerWalletPage(BasePage):
         bank_code: str = "VCB",
     ) -> None:
         dialog = self.confirm_dialog
+        another = dialog.get_by_label("Tài khoản khác")
+        if another.is_visible():
+            another.check()
         dialog.get_by_label("Ngân hàng").select_option(bank_code)
         dialog.get_by_label("Số tài khoản").fill(account_number)
         dialog.get_by_label("Tên chủ tài khoản").fill(account_name)
