@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
@@ -126,6 +127,44 @@ func TestAVoucherUpdateRefusalNamesItsCause(t *testing.T) {
 	}), codes.InvalidArgument, "VOUCHER_END_IN_PAST", nil)
 }
 
+type raisedFirst struct {
+	store.VoucherRepository
+}
+
+func (r raisedFirst) Update(ctx context.Context, id string, u store.VoucherUpdate) (store.Voucher, error) {
+	if _, err := r.VoucherRepository.Update(ctx, id, store.VoucherUpdate{Quota: 20}); err != nil {
+		return store.Voucher{}, err
+	}
+	return r.VoucherRepository.Update(ctx, id, u)
+}
+
+func TestAQuotaRaisedMeanwhileIsTheOneReported(t *testing.T) {
+	r := startRig(t, rigOpts{vouchers: raisedFirst{storefake.NewInMemoryVoucherRepository()}})
+	v := seedPublic(t, r, "RACED", func(v *store.Voucher) { v.Quota = 10 })
+	quota := int64(15)
+	_, err := r.vc.UpdateVoucher(adminCtx(t), &promotionv1.UpdateVoucherRequest{VoucherId: v.ID, Quota: &quota})
+	wantRefusal(t, err, codes.InvalidArgument, "VOUCHER_QUOTA_BELOW_CURRENT", map[string]string{"quota": "20", "used": "0"})
+}
+
+func TestAFlashSaleTakesAVariantOfItsListingOnly(t *testing.T) {
+	r := startRig(t, rigOpts{})
+	create := func(variant string) (*promotionv1.CreateCampaignResponse, error) {
+		return r.fc.CreateCampaign(sellerCtx(t), &promotionv1.CreateCampaignRequest{
+			ListingId: "l1", VariantId: variant, SalePrice: 90000, StockCap: 5,
+			StartsAt: timestamppb.New(time.Now().Add(time.Hour)), EndsAt: timestamppb.New(time.Now().Add(2 * time.Hour)),
+		})
+	}
+	res, err := create(" v-l1 ")
+	if err != nil {
+		t.Fatalf("CreateCampaign: %v", err)
+	}
+	if got := res.GetCampaign().GetVariantId(); got != "v-l1" {
+		t.Fatalf("variant_id = %q, want v-l1", got)
+	}
+	_, err = create("v-l2")
+	wantRefusal(t, err, codes.InvalidArgument, "FLASH_SALE_VARIANT_UNKNOWN", nil)
+}
+
 func TestTheSaveLimitAndAnOwnVoucherNameTheirCause(t *testing.T) {
 	r := startRig(t, rigOpts{})
 	own := seedOwned(t, r, "OWN1", "user-a", nil)
@@ -149,7 +188,9 @@ func TestAVoucherThatCannotBeDeletedNamesItsCause(t *testing.T) {
 		return err
 	}
 	wantRefusal(t, del(running.ID), codes.FailedPrecondition, "VOUCHER_STILL_RUNNING", nil)
-	wantRefusal(t, del(own.ID), codes.FailedPrecondition, "VOUCHER_NOT_DELETABLE", nil)
+	wantRefusal(t, del(own.ID), codes.FailedPrecondition, "VOUCHER_BOUND", nil)
+	shop := seedPublic(t, r, "SHOPONLY", func(v *store.Voucher) { v.Scope, v.SellerID = store.VoucherScopeShop, "seller-1" })
+	wantRefusal(t, del(shop.ID), codes.FailedPrecondition, "VOUCHER_OF_SHOP", nil)
 }
 
 func TestAPreviewBelowTheMinimumSpendSaysTheMinimum(t *testing.T) {
