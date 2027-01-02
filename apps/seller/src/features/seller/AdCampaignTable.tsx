@@ -5,8 +5,11 @@ import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/pr
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { formatMoney } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  type StatusMeaning,
+  StatusTag,
+} from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
-import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -14,11 +17,11 @@ import { pauseAdCampaignAction, resumeAdCampaignAction } from "./actions";
 
 export type AdCampaignRow = ViewAdCampaign & { listingTitle?: string };
 
-const COLORS: Partial<Record<AdCampaignStatus, TagColor>> = {
-  [AdCampaignStatus.ACTIVE]: "success",
-  [AdCampaignStatus.PAUSED]: "warning",
-  [AdCampaignStatus.PAUSED_BUDGET]: "danger",
-  [AdCampaignStatus.ENDED]: "neutral",
+const MEANINGS: Partial<Record<AdCampaignStatus, StatusMeaning>> = {
+  [AdCampaignStatus.ACTIVE]: "running",
+  [AdCampaignStatus.PAUSED]: "waiting",
+  [AdCampaignStatus.PAUSED_BUDGET]: "refused",
+  [AdCampaignStatus.ENDED]: "stopped",
 };
 
 export function AdCampaignTable({
@@ -109,14 +112,15 @@ export function AdCampaignTable({
       key: "status",
       title: "Trạng thái",
       render: (c) => (
-        <Tag color={COLORS[c.status] ?? "neutral"}>
+        <StatusTag meaning={MEANINGS[c.status] ?? "stopped"}>
           {labelOf("adCampaignStatus", AdCampaignStatus[c.status])}
-        </Tag>
+        </StatusTag>
       ),
     },
     {
       key: "actions",
       title: "Thao tác",
+      action: true,
       align: "right",
       render: (c) => {
         if (c.status === AdCampaignStatus.ACTIVE) {
@@ -164,6 +168,7 @@ export function AdCampaignTable({
       dataSource={rows}
       rowKey="id"
       emptyText="Chưa có chiến dịch nào"
+      stack
     />
   );
 }

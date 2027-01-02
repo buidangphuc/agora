@@ -787,6 +787,7 @@ Cạnh đánh giá và tin nhắn mới là tên hiển thị do người dùng 
 | `admin_session` | Trang quản trị | Phiên đăng nhập | 30 phút | Không | Không |
 | `admin_refresh` | Trang quản trị | Duy trì đăng nhập | 8 giờ, gia hạn khi dùng | Không | Không |
 | `admin_session.mcp` | Trang quản trị | Nhắc quản trị viên phải đổi mật khẩu | 8 giờ | Không | Không |
+| `work_nav_folded` | Trang người bán | Nhớ menu bên đang mở hay thu gọn | 1 năm | Có | Không |
 | `agora_auth_evt` | Trang người mua và người bán | Báo vừa đăng nhập hoặc vừa đăng ký, để đếm | 60 giây | Có | Không |
 | `agora_ref` | Trang người mua | Mã mời của bạn bè | 7 ngày, xóa khi đăng ký xong | Không | Không |
 | `agora_consent` | Trang người mua | Nhớ lựa chọn đồng ý hoặc từ chối | 180 ngày | Có | Không |
@@ -803,4 +804,3 @@ Khi trang chạy qua kết nối bảo mật, tên các cookie của trang ngư�
 | `bds_anonymous_id` | Người mua | Mã khách, để nhận ra cùng một trình duyệt | Không thời hạn, đến khi người dùng xóa dữ liệu trình duyệt | Không |
 | `bds_session_id` | Người mua | Mã phiên truy cập | Đến khi đóng thẻ trình duyệt | Không |
 | `agora_legal_ok` | Người mua | Nhớ đã kiểm tra phiên bản điều khoản | Đến khi đóng thẻ trình duyệt | Không |
-| `seller.sidebar.collapsed` | Người bán | Nhớ thanh bên đang mở hay thu gọn | Không thời hạn | Không |

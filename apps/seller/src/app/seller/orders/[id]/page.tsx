@@ -4,7 +4,6 @@ import { OrderDetailView } from "@/features/seller/OrderDetailView";
 import { OrderStatementCard } from "@/features/seller/OrderStatementCard";
 import { PrintButton } from "@/features/seller/PrintButton";
 import { PrintStyles } from "@/features/seller/PrintStyles";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerReturns } from "@/features/seller/SellerReturns";
 import { ShipOrderButton } from "@/features/seller/ShipOrderButton";
 import { isToShip } from "@/features/seller/domain/orderStatus";
@@ -13,6 +12,7 @@ import { getOrderStatement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import { type UndoList, listOrderUndos } from "@/lib/gateway/undos";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { isOwnedBy, loadSellerOrder } from "./data";
 
@@ -50,11 +50,12 @@ export default async function SellerOrderDetailPage(props: {
   return (
     <>
       <PrintStyles />
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title={`Đơn hàng #${order.id.slice(0, 8)}`}
         description="Xử lý đơn hàng và in phiếu đóng gói."
-        trail={[{ label: "Quản lý đơn hàng", href: "/seller/orders" }]}
-        action={
+        back={{ href: "/seller/orders", label: "Quản lý đơn hàng" }}
+        actions={
           <div className="flex flex-wrap items-center gap-3">
             <PrintButton />
             {isToShip(order) && (

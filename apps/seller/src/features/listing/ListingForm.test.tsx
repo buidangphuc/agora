@@ -159,7 +159,7 @@ describe("ListingForm submit", () => {
     expect(screen.getByText("✓ Đã đăng bán thành công")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Xem danh sách" })).toHaveAttribute(
       "href",
-      "/seller",
+      "/seller/products",
     );
   });
 
@@ -233,7 +233,7 @@ describe("ListingForm submit", () => {
     expect(bar).toHaveClass("sticky", "bottom-0");
     expect(within(bar).getByRole("link", { name: "Huỷ" })).toHaveAttribute(
       "href",
-      "/seller",
+      "/seller/products",
     );
   });
 });

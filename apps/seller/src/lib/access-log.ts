@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 const HANDOFF_PATHS = new Set(["/auth/handoff", "/auth/handoff/"]);
 const HANDOFF_KEYS = new Set(["code"]);
-const SELLER_KEYS = new Set(["q", "cursor"]);
+const SELLER_KEYS = new Set(["q", "cursor", "back"]);
 
 function keyName(param: string): string | null {
   const raw = param.split("=")[0].replace(/\+/g, " ");

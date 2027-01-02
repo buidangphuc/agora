@@ -14,12 +14,22 @@ import {
   CardTitle,
 } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
-import { Tag } from "@fe-platform/ui/adapters/Tag";
+import {
+  type StatusMeaning,
+  StatusTag,
+} from "@fe-platform/ui/adapters/StatusTag";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cancelCampaignAction } from "../actions";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FlashSaleForm } from "./FlashSaleForm";
+
+const MEANINGS: Partial<Record<CampaignStatus, StatusMeaning>> = {
+  [CampaignStatus.SCHEDULED]: "waiting",
+  [CampaignStatus.ACTIVE]: "running",
+  [CampaignStatus.ENDED]: "done",
+  [CampaignStatus.CANCELLED]: "stopped",
+};
 
 export function FlashSaleTab({
   rows,
@@ -80,7 +90,9 @@ export function FlashSaleTab({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Tag>{labelOf("campaignStatus", CampaignStatus[r.status])}</Tag>
+                <StatusTag meaning={MEANINGS[r.status] ?? "stopped"}>
+                  {labelOf("campaignStatus", CampaignStatus[r.status])}
+                </StatusTag>
                 <span>{r.soldText}</span>
                 {r.status === CampaignStatus.SCHEDULED && (
                   <Button variant="outline" onClick={() => setTarget(r.id)}>

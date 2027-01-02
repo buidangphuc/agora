@@ -53,7 +53,10 @@ const show = (
 const cells = (row: HTMLElement) =>
   within(row)
     .getAllByRole("cell")
-    .map((c) => c.textContent);
+    .map(
+      (c) =>
+        (c.querySelector(":scope > span.md\\:hidden + span") ?? c).textContent,
+    );
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });

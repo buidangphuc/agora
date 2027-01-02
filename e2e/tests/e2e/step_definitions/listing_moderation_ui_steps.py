@@ -217,7 +217,7 @@ def buyer_reported(world: World, note: str) -> None:
 @when("the seller opens the seller center")
 def open_seller_center(world: World) -> None:
     _ensure_seller(world)
-    goto_streamed(world.page, app_url(world.settings, "/seller"))
+    goto_streamed(world.page, app_url(world.settings, "/seller/products"))
 
 
 def _open_edit(world: World, listing_id: str) -> None:

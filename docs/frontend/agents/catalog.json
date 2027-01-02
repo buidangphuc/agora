@@ -3709,6 +3709,11 @@
           "name": "foldedFooter",
           "type": "ReactNode",
           "required": false
+        },
+        {
+          "name": "pathname",
+          "type": "string",
+          "required": false
         }
       ]
     },

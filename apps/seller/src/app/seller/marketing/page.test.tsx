@@ -188,6 +188,20 @@ describe("/seller/marketing page", () => {
     expect(screen.queryAllByTestId("voucher-row")).toHaveLength(0);
   });
 
+  it("pages the flash sales back one step", async () => {
+    await renderPage({
+      tab: "flashsale",
+      status: "active",
+      cursor: "c40",
+      back: "c20",
+      page: "3",
+    });
+    expect(screen.getByRole("link", { name: "Trang trước" })).toHaveAttribute(
+      "href",
+      "/seller/marketing?tab=flashsale&status=active&cursor=c20&page=2",
+    );
+  });
+
   it("Paging boundary at 21 vouchers: 20 rows with a next link, then 1 row without one", async () => {
     vi.mocked(listMyShopVouchers).mockResolvedValueOnce(vouchersOk(20, "c20"));
     const { container } = render(

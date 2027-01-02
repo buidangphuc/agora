@@ -58,7 +58,7 @@ export function ListingForm({
         subTitle={state.message}
         extra={
           <>
-            <LinkButton href="/seller" variant="primary">
+            <LinkButton href="/seller/products" variant="primary">
               Xem danh sách
             </LinkButton>
             {state.id && (
@@ -132,7 +132,7 @@ export function ListingForm({
 
       {/* Sticky on mobile so Save stays reachable; inline from md up. */}
       <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-end gap-3 border-t border-border-subtle bg-surface-card px-4 py-3 shadow-card md:static md:mx-0 md:rounded-2xl md:border md:px-6 md:py-4">
-        <Link href="/seller" variant="outline">
+        <Link href="/seller/products" variant="outline">
           Huỷ
         </Link>
         {!readOnly && (

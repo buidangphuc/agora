@@ -17,6 +17,7 @@ describe("order tabs", () => {
     ]);
     expect(tabStatuses("shipped")).toEqual([OrderStatus.SHIPPED]);
     expect(tabStatuses("completed")).toEqual([OrderStatus.COMPLETED]);
+    expect(tabStatuses("cancelled")).toEqual([OrderStatus.CANCELLED]);
   });
 
   it("Status tab filters on the server: all and unknown tabs send no status filter", () => {
@@ -33,7 +34,13 @@ describe("order tabs", () => {
         [OrderStatus.COMPLETED]: 5,
         [OrderStatus.CANCELLED]: 1,
       }),
-    ).toEqual({ all: 15, pending: 5, shipped: 4, completed: 5 });
+    ).toEqual({
+      all: 15,
+      pending: 5,
+      shipped: 4,
+      completed: 5,
+      cancelled: 1,
+    });
   });
 
   it("First page of a large shop: missing statuses count as 0 and 5000 orders sum to 5000", () => {
@@ -42,6 +49,7 @@ describe("order tabs", () => {
       pending: 0,
       shipped: 0,
       completed: 0,
+      cancelled: 0,
     });
     expect(
       tabCountsFromStatusCounts({
@@ -56,7 +64,12 @@ describe("order tabs", () => {
 
   it("First page of a large shop: page size is 20 and tabs are unchanged", () => {
     expect(ORDERS_PAGE_SIZE).toBe(20);
-    expect([...ORDER_TABS]).toEqual(["pending", "shipped", "completed"]);
+    expect([...ORDER_TABS]).toEqual([
+      "pending",
+      "shipped",
+      "completed",
+      "cancelled",
+    ]);
   });
 
   it("Status tab filters on the server: client-side filtering helpers are gone", () => {

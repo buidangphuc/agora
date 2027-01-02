@@ -203,6 +203,27 @@ describe("/seller/orders", () => {
     expect(screen.getAllByRole("link", { name: "Chi tiết" })).toHaveLength(4);
   });
 
+  it("offers a tab for cancelled orders", async () => {
+    await renderList({ status: "cancelled" });
+    expect(lastRequest().statuses).toEqual([OrderStatus.CANCELLED]);
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    const active = within(tabs)
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("aria-current") === "page");
+    expect(active).toHaveLength(1);
+    expect(active[0]).toHaveTextContent("Đã hủy");
+  });
+
+  it("rejects an unknown status tab", async () => {
+    await renderList({ status: "bogus" });
+    expect(lastRequest().statuses ?? []).toEqual([]);
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    expect(within(tabs).getByRole("link", { name: /Tất cả/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   it("Status tab filters on the server: Chờ xử lý sends PENDING and PAID", async () => {
     await renderList({ status: "pending" });
     expect(lastRequest().statuses).toEqual([
@@ -324,7 +345,7 @@ describe("/seller/orders", () => {
     const hrefs = within(tabs)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href") ?? "");
-    expect(hrefs).toHaveLength(4);
+    expect(hrefs).toHaveLength(5);
     for (const h of hrefs) {
       expect(h).not.toContain("cursor");
       expect(h).not.toContain("page");

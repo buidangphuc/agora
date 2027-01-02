@@ -71,7 +71,7 @@ def card_lists_it_first(world: World, stk):
     for row, name, stock in ((rows.nth(0), "first", "0"), (rows.nth(1), "other", "9")):
         listing = ok(post(stk, None, o.LISTING, "GetListing", {"id": stk.listings[name]["id"]}))
         cells = row.get_by_role("cell")
-        expect(cells.nth(0)).to_have_text(listing["listing"]["title"])
-        expect(cells.nth(2)).to_have_text(stock)
+        expect(cells.nth(0)).to_have_text(listing["listing"]["title"], use_inner_text=True)
+        expect(cells.nth(2)).to_have_text(stock, use_inner_text=True)
     expect(rows.nth(0).get_by_role("cell").nth(3)).to_contain_text("/")
-    expect(rows.nth(1).get_by_role("cell").nth(3)).to_have_text("–")
+    expect(rows.nth(1).get_by_role("cell").nth(3)).to_have_text("–", use_inner_text=True)

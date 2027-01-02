@@ -28,7 +28,7 @@ unauthenticated visitor SHALL be redirected to `/login`.
 - **WHEN** a seller at a 375px viewport taps the menu button
 - **THEN** a Drawer (`role="dialog"`) lists the seller links, the sidebar is not rendered inline, and
   choosing "Quản lý đơn hàng" navigates to `/seller/orders` and closes the Drawer
-- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `replaces the sidebar with a menu button and its drawer below the md breakpoint`; `apps/seller/src/features/seller/SellerShell.test.tsx` `opens the navigation in a dialog and closes it on navigation`
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `replaces the sidebar with a menu button and its drawer below the md breakpoint`; `apps/seller/src/features/seller/SellerShell.test.tsx` `opens the navigation in a dialog and closes it on a link and on Escape`
 
 #### Scenario: Shop card shows the real shop name
 
@@ -72,7 +72,7 @@ rather than shown as a placeholder value.
 - **WHEN** the call that feeds a KPI (for example open orders) fails
 - **THEN** that `Statistic` cell is not rendered, no placeholder `0` appears in its place, and the other KPIs
   still render
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the listing KPIs`
 
 #### Scenario: No hard-coded metric values
 
@@ -120,19 +120,19 @@ client islands on the lists; the tables and the pagination are server-rendered.
 - **WHEN** a seller with 45 listings opens `/seller?page=2`
 - **THEN** rows 21-40 are shown, `Pagination` marks page 2 current (`aria-current="page"`), and Previous and
   Next links point at `page=1` and `page=3`
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2`, `apps/seller/src/features/seller/SellerPagination.test.tsx` `Next page uses the returned cursor: page 2 shows Trang đầu without cursor and Trang 2`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2`, `apps/seller/src/features/seller/SellerPagination.test.tsx` `Next page uses the returned cursor: page 2 shows Trang đầu without cursor and Trang 2`
 
 #### Scenario: Invalid page falls back
 
 - **WHEN** the seller opens `/seller?page=abc` or `/seller?status=bogus`
 - **THEN** the page renders page 1 with the default status, with no error
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `falls back to defaults for invalid page and status`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `falls back to defaults for invalid page and status`
 
 #### Scenario: No match shows Empty with a clear action
 
 - **WHEN** a filter matches no rows
 - **THEN** the table shows an `Empty` ("Không có kết quả") with a "Xoá bộ lọc" link to the unfiltered route
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `offers clearing the filter when a search matches no product`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `offers clearing the filter when a search matches no product`
 
 ### Requirement: Deleting a listing uses a confirm Modal with pending and toast feedback
 
@@ -471,13 +471,13 @@ link to `/seller`. Tables SHALL show `Empty` with a primary recovery action when
 
 - **WHEN** a seller has no listings
 - **THEN** the product table area shows `Empty` ("Shop chưa có sản phẩm") with a primary "Thêm sản phẩm" link
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `shows the empty product state with a call to action`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `shows the empty product state with a call to action`
 
 #### Scenario: List read failure shows an Alert
 
 - **WHEN** `listMyListings` throws
 - **THEN** an `Alert` with a retry link is shown above an empty table instead of a raw error string
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `an Alert with retry replaces the table when the list read fails`
 
 ### Requirement: Seller pages follow the zero-layout-shift rules
 
@@ -490,7 +490,7 @@ keep its height; the shell SHALL NOT change content width after hydration on mob
 
 - **WHEN** the product table renders listings with slow-loading images
 - **THEN** each thumbnail box is already 1:1 and the row height does not change when the image loads
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `keeps thumbnails 1:1 and lazy after the first screen`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `keeps thumbnails 1:1 and lazy after the first screen`
 
 #### Scenario: Below-the-fold images are lazy
 

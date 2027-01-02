@@ -1,8 +1,9 @@
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
+import { SellerPagination } from "@/features/seller/SellerPagination";
 import {
   type MarketingTab,
   type SearchParams,
   buildListHref,
+  cursorParams,
   parseMarketingParams,
 } from "@/features/seller/domain/listParams";
 import { FlashSaleTab } from "@/features/seller/marketing/FlashSaleTab";
@@ -14,7 +15,10 @@ import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/prom
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +68,8 @@ export default async function MarketingPage({
   if (!getPrincipal()) redirectGuestToLogin(BASE);
   if (!hasScope("listing.write")) return null;
 
-  const { tab, cursor, status } = parseMarketingParams(await searchParams);
+  const params = parseMarketingParams(await searchParams);
+  const { tab, cursor, status } = params;
   const tabHref = (t: MarketingTab) => buildListHref(BASE, { tab: t });
   let body: React.ReactNode;
 
@@ -75,16 +80,12 @@ export default async function MarketingPage({
     ) : (
       <>
         <VoucherTab rows={res.items} />
-        {res.nextCursor && (
-          <Link
-            href={buildListHref(BASE, { tab, cursor: res.nextCursor })}
-            rel="next"
-            variant="outline"
-            size="xs"
-          >
-            Sau
-          </Link>
-        )}
+        <SellerPagination
+          mode="cursor"
+          pathname={BASE}
+          params={cursorParams(params, { tab })}
+          nextCursor={res.nextCursor}
+        />
       </>
     );
   } else {
@@ -104,34 +105,19 @@ export default async function MarketingPage({
       }
       body = (
         <>
-          <nav aria-label="Lọc trạng thái" className="flex flex-wrap gap-2">
-            {STATUS_FILTERS.map((f) => (
-              <Link
-                key={f.id}
-                href={buildListHref(BASE, { tab, status: f.id })}
-                aria-current={status === f.id ? "true" : undefined}
-                variant={status === f.id ? "primary" : "outline"}
-                size="xs"
-              >
-                {f.label}
-              </Link>
-            ))}
-          </nav>
+          <FilterBar
+            label="Lọc trạng thái"
+            filters={STATUS_FILTERS}
+            current={status}
+            hrefFor={(id) => buildListHref(BASE, { tab, status: id })}
+          />
           <FlashSaleTab rows={res.items} titles={titles} />
-          {res.nextCursor && (
-            <Link
-              href={buildListHref(BASE, {
-                tab,
-                status,
-                cursor: res.nextCursor,
-              })}
-              rel="next"
-              variant="outline"
-              size="xs"
-            >
-              Sau
-            </Link>
-          )}
+          <SellerPagination
+            mode="cursor"
+            pathname={BASE}
+            params={cursorParams(params, { tab, status })}
+            nextCursor={res.nextCursor}
+          />
         </>
       );
     }
@@ -139,23 +125,17 @@ export default async function MarketingPage({
 
   return (
     <div className="space-y-6">
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Marketing"
         description="Voucher của shop và flash sale của bạn."
       />
-      <nav aria-label="Marketing" className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <Link
-            key={t.id}
-            href={tabHref(t.id)}
-            aria-current={tab === t.id ? "page" : undefined}
-            variant={tab === t.id ? "primary" : "outline"}
-            size="xs"
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Marketing"
+        activeId={tab}
+        hrefFor={(id) => tabHref(id as MarketingTab)}
+        items={TABS}
+      />
       {body}
     </div>
   );

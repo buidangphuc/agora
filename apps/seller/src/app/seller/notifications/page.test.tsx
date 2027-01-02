@@ -7,7 +7,7 @@ import {
   NotificationCode,
 } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SellerNotificationsPage from "./page";
@@ -18,7 +18,10 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
 }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
@@ -117,6 +120,14 @@ describe("seller notifications page", () => {
       "/seller/notifications",
     );
     expect(document.body).not.toHaveTextContent("O100");
+  });
+
+  it("offers numbered pages of the notices", async () => {
+    await open("2");
+    const pager = screen.getByRole("navigation", { name: "Phân trang" });
+    expect(
+      within(pager).getByRole("link", { name: "Trang 1" }),
+    ).toHaveAttribute("href", "/seller/notifications");
   });
 
   it("opens the order of a notice in the seller app", async () => {

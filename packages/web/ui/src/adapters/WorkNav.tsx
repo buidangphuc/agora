@@ -3,7 +3,7 @@
 import { components } from "@fe-platform/tokens";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 
 import { Drawer } from "./Drawer";
 import { Icon, type IconName } from "./Icon";
@@ -31,6 +31,7 @@ export interface WorkNavProps {
   defaultFolded?: boolean;
   footer?: ReactNode;
   foldedFooter?: ReactNode;
+  pathname?: string;
 }
 
 function Groups({
@@ -106,17 +107,28 @@ export function WorkNav({
   label,
   title,
   groups,
-  defaultFolded = false,
+  defaultFolded,
   footer,
   foldedFooter,
+  pathname,
 }: WorkNavProps) {
-  const pathname = usePathname() ?? "";
-  const [folded, setFolded] = useState(defaultFolded);
-  const [open, setOpen] = useState(false);
+  const routerPath = usePathname() ?? "";
+  const [folded, setFolded] = useState(defaultFolded ?? false);
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  if (openedOn !== null && openedOn !== routerPath) setOpenedOn(null);
+  const open = openedOn === routerPath;
+  useEffect(() => {
+    if (
+      defaultFolded === undefined &&
+      window.matchMedia?.("(max-width: 1023px)").matches
+    ) {
+      setFolded(true);
+    }
+  }, [defaultFolded]);
   const sideFooter = folded ? foldedFooter : footer;
   const current = currentHref(
     groups.flatMap((group) => group.items.map((item) => item.href)),
-    pathname,
+    pathname ?? routerPath,
   );
   const toggle = () => {
     document.cookie = `${WORK_NAV_COOKIE}=${folded ? "0" : "1"}; path=/; max-age=31536000; samesite=lax`;
@@ -129,7 +141,7 @@ export function WorkNav({
           type="button"
           aria-label="Mở menu"
           aria-expanded={open}
-          onClick={() => setOpen(true)}
+          onClick={() => setOpenedOn(routerPath)}
           className={workNav.button}
         >
           <Icon name="menu" />
@@ -138,7 +150,7 @@ export function WorkNav({
       </div>
       <Drawer
         isOpen={open}
-        onClose={() => setOpen(false)}
+        onClose={() => setOpenedOn(null)}
         title={title}
         placement="left"
         size="sm"
@@ -148,7 +160,7 @@ export function WorkNav({
           label={label}
           groups={groups}
           current={current}
-          onNavigate={() => setOpen(false)}
+          onNavigate={() => setOpenedOn(null)}
         />
       </Drawer>
       <aside

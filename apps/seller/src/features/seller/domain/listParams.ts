@@ -9,6 +9,7 @@ export interface ListParams {
   status: string;
   page: number;
   cursor: string;
+  back?: string[];
 }
 
 export const DEFAULT_STATUS = "all";
@@ -17,6 +18,27 @@ const MAX_PAGE = 1000;
 
 function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+function wayBack(cursor: string, value: string | string[] | undefined) {
+  const back = [value ?? []].flat().filter(Boolean);
+  return cursor && back.length > 0 ? { back } : {};
+}
+
+export function cursorParams(
+  at: { cursor: string; back?: string[]; page?: number | string },
+  fixed: Record<string, string | undefined>,
+): URLSearchParams {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(fixed)) {
+    if (!value || (key === "status" && value === DEFAULT_STATUS)) continue;
+    search.set(key, value);
+  }
+  if (!at.cursor) return search;
+  search.set("cursor", at.cursor);
+  for (const cursor of at.back ?? []) search.append("back", cursor);
+  if (at.page !== undefined) search.set("page", String(at.page));
+  return search;
 }
 
 /**
@@ -34,7 +56,8 @@ export function parseListParams(
   const rawPage = first(searchParams.page);
   const parsed = /^\d+$/.test(rawPage) ? Number.parseInt(rawPage, 10) : 1;
   const page = Math.min(MAX_PAGE, Math.max(1, parsed));
-  return { q, status, page, cursor: first(searchParams.cursor) };
+  const cursor = first(searchParams.cursor);
+  return { q, status, page, cursor, ...wayBack(cursor, searchParams.back) };
 }
 
 /** `/path?q=..&status=..&page=..` omitting empty and default values. */
@@ -69,6 +92,8 @@ export interface MarketingParams {
   tab: MarketingTab;
   cursor: string;
   status: string;
+  back?: string[];
+  page?: string;
 }
 
 /** `?tab=&cursor=&status=` of the marketing hub; unknown values fall back. */
@@ -83,5 +108,13 @@ export function parseMarketingParams(
   const status = (CAMPAIGN_STATUSES as readonly string[]).includes(rawStatus)
     ? rawStatus
     : DEFAULT_STATUS;
-  return { tab, cursor: first(searchParams.cursor), status };
+  const cursor = first(searchParams.cursor);
+  const page = first(searchParams.page);
+  return {
+    tab,
+    cursor,
+    status,
+    ...wayBack(cursor, searchParams.back),
+    ...(cursor && page ? { page } : {}),
+  };
 }

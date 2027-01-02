@@ -40,7 +40,13 @@ it("shows every money column and counter", () => {
   const headers = table
     .getAllByRole("columnheader")
     .map((h) => h.textContent ?? "");
-  const cells = table.getAllByRole("cell").map((c) => c.textContent ?? "");
+  const cells = table
+    .getAllByRole("cell")
+    .map(
+      (c) =>
+        (c.querySelector(":scope > span.md\\:hidden + span") ?? c)
+          .textContent ?? "",
+    );
   const cell = (title: string) => cells[headers.indexOf(title)];
   expect(cell("Sản phẩm")).toBe("Áo thun");
   expect(cell("Ngân sách còn lại")).toBe("48.000đ");

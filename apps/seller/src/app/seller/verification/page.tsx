@@ -1,5 +1,4 @@
 import { LinkButton } from "@/features/seller/LinkButton";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import type { SearchParams } from "@/features/seller/domain/listParams";
 import { VerificationPanel } from "@/features/seller/verification/VerificationPanel";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
@@ -9,6 +8,7 @@ import {
 } from "@/lib/gateway/verification";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,8 @@ export default async function SellerVerificationPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Xác minh người bán"
         description="Gửi giấy tờ để xác minh danh tính và nhận huy hiệu."
       />

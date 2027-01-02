@@ -3,11 +3,12 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { ListingForm } from "@/features/listing/ListingForm";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { OpenShopForm } from "@/features/seller/OpenShopForm";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
+import { PRODUCTS_HREF } from "@/features/seller/nav";
 import { listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +25,11 @@ export default async function SellerNewPage() {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Đăng sản phẩm mới"
         description="Điền đầy đủ thông tin để sản phẩm tiếp cận người mua."
-        action={<LinkButton href="/seller">Quay lại danh sách</LinkButton>}
+        back={{ href: PRODUCTS_HREF, label: "Tất cả sản phẩm" }}
       />
       {shop.kind === "none" ? (
         <>

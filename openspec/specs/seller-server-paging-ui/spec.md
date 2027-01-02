@@ -83,37 +83,37 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 - **WHEN** the seller opens `/seller?status=draft`
 - **THEN** every row is a draft listing and the request carried `statuses = [DRAFT]`
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows`
 
 #### Scenario: Title search runs in listing
 
 - **WHEN** the seller opens `/seller?q=áo thun`
 - **THEN** every row title contains "áo thun" ignoring case and the request carried `query = "áo thun"`
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Title search runs in listing] q is sent as query and rows are not filtered again in the app`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Title search runs in listing] q is sent as query and rows are not filtered again in the app`
 
 #### Scenario: Next product page uses the cursor
 
 - **WHEN** the seller clicks "Trang sau" under the product table
 - **THEN** the URL holds `cursor` and `page=2` and the table shows listings not shown on page 1
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows`
 
 #### Scenario: Orders source down degrades only its blocks
 
 - **WHEN** `ListSellerOrders` fails while `/seller` renders
 - **THEN** the page answers HTTP 200, the "Cần gửi" KPI is omitted, the recent-orders block shows its error state with a retry link, and the product table still renders
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the listing KPIs`
 
 #### Scenario: Listings source down shows the retry state
 
 - **WHEN** `ListMyListings` fails while `/seller` renders
 - **THEN** the product block shows the error Alert "Không tải được danh sách sản phẩm" with a "Thử lại" link and the order blocks still render
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `an Alert with retry replaces the table when the list read fails`
 
 #### Scenario: An unknown product cursor shows the retry state
 
 - **WHEN** the seller opens `/seller?cursor=not-a-cursor`
 - **THEN** the product block shows the error Alert with a "Thử lại" link to `/seller` without `cursor`
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[An unknown product cursor shows the retry state] retry link goes to /seller without cursor`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[An unknown product cursor shows the retry state] retry link goes to /seller without cursor`
 
 #### Scenario: A principal without the seller scope is denied
 

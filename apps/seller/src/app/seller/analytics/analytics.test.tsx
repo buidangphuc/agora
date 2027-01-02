@@ -97,7 +97,11 @@ const stockRows = () =>
     .map((row) =>
       within(row)
         .getAllByRole("cell")
-        .map((c) => c.textContent),
+        .map(
+          (c) =>
+            (c.querySelector(":scope > span.md\\:hidden + span") ?? c)
+              .textContent,
+        ),
     );
 
 const sku = (n: number, rev: number) => ({

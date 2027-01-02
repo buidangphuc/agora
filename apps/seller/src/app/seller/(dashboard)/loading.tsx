@@ -5,7 +5,7 @@ import {
   TableCardSkeleton,
 } from "@/features/seller/SellerSkeletons";
 
-/** /seller (Workplace) skeleton: header, KPI row, recent orders beside quick actions, product table. */
+/** /seller (Workplace) skeleton: header, KPI row, recent orders beside quick actions. */
 export default function SellerLoading() {
   return (
     <div className="space-y-8" aria-busy="true" data-testid="seller-skeleton">
@@ -18,7 +18,6 @@ export default function SellerLoading() {
         </div>
         <TableCardSkeleton rows={5} filter={false} />
       </div>
-      <TableCardSkeleton rows={8} />
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { LinkButton } from "@/features/seller/LinkButton";
 import { OpenShopForm } from "@/features/seller/OpenShopForm";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { ShopProfileForm } from "@/features/seller/ShopProfileForm";
 import { ShopStatusCard } from "@/features/seller/ShopStatusCard";
 import { buyerAppUrl } from "@/lib/apps";
@@ -12,6 +11,7 @@ import { getListings, listFeaturedListings } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { shopHref } from "@/lib/gateway/shops";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -38,10 +38,11 @@ export default async function SellerShopPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Hồ sơ gian hàng"
         description="Tên gian hàng người mua nhìn thấy trên trang shop và trang sản phẩm."
-        action={
+        actions={
           shop && (
             <span className="text-sm font-medium">
               <Link href={buyerAppUrl(shopHref(me.id, shop.shopId))}>

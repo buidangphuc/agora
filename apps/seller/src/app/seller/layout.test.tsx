@@ -17,7 +17,14 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
 }));
 const headerValues = vi.hoisted(() => ({ pathname: null as string | null }));
+const cookieValues = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    get: (name: string) => {
+      const value = cookieValues.get(name);
+      return value === undefined ? undefined : { name, value };
+    },
+  })),
   headers: vi.fn(async () => {
     const h = new Headers();
     if (headerValues.pathname !== null)
@@ -57,6 +64,7 @@ async function renderLayout() {
 beforeEach(() => {
   vi.clearAllMocks();
   headerValues.pathname = null;
+  cookieValues.clear();
   vi.mocked(getPrincipal).mockReturnValue(seller);
   vi.mocked(batchGetShops).mockResolvedValue(new Map());
   vi.mocked(getAccountName).mockResolvedValue("");
@@ -205,10 +213,23 @@ describe("SellerLayout", () => {
     expect(screen.getAllByText("Shop #zxcvbn").length).toBeGreaterThan(0);
   });
 
+  it("draws the menu folded from the cookie", async () => {
+    cookieValues.set("work_nav_folded", "1");
+    await renderLayout();
+    expect(screen.getByRole("complementary")).toHaveClass("w-20");
+  });
+
+  it("folds the menu below lg when no choice is stored", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    await renderLayout();
+    expect(screen.getByRole("complementary")).toHaveClass("w-20");
+    vi.unstubAllGlobals();
+  });
+
   it("replaces the sidebar with a menu button and its drawer below the md breakpoint", async () => {
     await renderLayout();
-    expect(screen.getByRole("complementary")).toHaveClass("hidden", "md:block");
-    const menu = screen.getByRole("button", { name: "Mở menu người bán" });
+    expect(screen.getByRole("complementary")).toHaveClass("hidden", "md:flex");
+    const menu = screen.getByRole("button", { name: "Mở menu" });
     const bar = menu.closest(".md\\:hidden");
     expect(bar).not.toBeNull();
     expect(bar).not.toHaveClass("hidden");

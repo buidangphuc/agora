@@ -235,7 +235,7 @@ The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts`
 #### Scenario: Order lifecycle: the to-ship KPI is omitted when orders fail to load
 - **WHEN** `ListSellerOrders` fails
 - **THEN** the dashboard shows no "Cần gửi" cell and the existing "Không tải được danh sách đơn hàng." alert
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `orders failure keeps the product table and listing KPIs`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `orders failure keeps the listing KPIs`
 
 #### Scenario: Order lifecycle: seller orders show the ship-by deadline
 - **WHEN** the seller order list and detail are rendered for a PAID order with `ship_by` in the past, one with `ship_by` in the future, and a PENDING online order with no `ship_by`

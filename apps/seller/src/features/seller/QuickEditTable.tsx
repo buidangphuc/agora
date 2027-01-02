@@ -244,6 +244,7 @@ export function QuickEditTable({
         columns={columns}
         dataSource={rows}
         rowKey="key"
+        stack
       />
       <div className="sticky bottom-0 z-20 space-y-3 border-t border-border-subtle bg-surface-card px-4 py-3 sm:px-6">
         {error && <Alert type="error" description={error} />}

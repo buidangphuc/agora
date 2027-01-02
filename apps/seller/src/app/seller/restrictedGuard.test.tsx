@@ -44,6 +44,12 @@ const PAGES: Array<{
     props: { searchParams: Promise.resolve({}) },
   },
   {
+    name: "/seller/products",
+    path: "/seller/products",
+    load: () => import("./products/page"),
+    props: { searchParams: Promise.resolve({}) },
+  },
+  {
     name: "/seller/new",
     path: "/seller/new",
     load: () => import("./new/page"),

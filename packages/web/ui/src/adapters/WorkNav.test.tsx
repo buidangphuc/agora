@@ -47,6 +47,20 @@ describe("WorkNav", () => {
     expect(await violations(document.body)).toEqual([]);
   });
 
+  it("marks the link of the path the caller names", () => {
+    render(
+      <WorkNav
+        label="Quản trị"
+        title="Agora"
+        groups={groups}
+        pathname="/admin/refunds"
+      />,
+    );
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName(
+      "Hoàn tiền",
+    );
+  });
+
   it("matches whole segments and ignores a query", () => {
     const hrefs = ["/a", "/a/b?tab=1", "/ab"];
     expect(currentHref(hrefs, "/ab")).toBe("/ab");
@@ -118,6 +132,42 @@ describe("WorkNav", () => {
       "Thông báo 3 chưa đọc",
     );
   });
+
+  it("closes the drawer on a route change and does not reopen on the way back", () => {
+    const tree = <WorkNav label="Quản trị" title="Agora" groups={groups} />;
+    const { rerender } = render(tree);
+    fireEvent.click(screen.getByRole("button", { name: "Mở menu" }));
+    path.value = "/admin/refunds";
+    rerender(<WorkNav label="Quản trị" title="Agora" groups={groups} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    path.value = "/admin/payouts/7";
+    rerender(<WorkNav label="Quản trị" title="Agora" groups={groups} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([
+    [true, undefined, "Mở rộng menu"],
+    [false, undefined, "Thu gọn menu"],
+    [true, false, "Thu gọn menu"],
+  ])(
+    "without a stored choice folds below lg (narrow %s, stored %s)",
+    (narrow, stored, button) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: narrow && query === "(max-width: 1023px)",
+      }));
+      render(
+        <WorkNav
+          label="Quản trị"
+          title="Agora"
+          groups={groups}
+          defaultFolded={stored}
+        />,
+      );
+      expect(screen.getByRole("button", { name: button })).toBeInTheDocument();
+      expect(document.cookie).not.toContain(WORK_NAV_COOKIE);
+      vi.unstubAllGlobals();
+    },
+  );
 
   it("opens the same groups in a drawer and closes it on a link", async () => {
     draw();

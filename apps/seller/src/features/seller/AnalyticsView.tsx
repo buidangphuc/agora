@@ -191,6 +191,7 @@ export function AnalyticsView({
               dataSource={days}
               rowKey="day"
               emptyText="Chưa có doanh thu trong khoảng này"
+              stack
             />
           )}
         </CardContent>
@@ -207,6 +208,7 @@ export function AnalyticsView({
               columns={skuColumns}
               dataSource={revenue.topSkus.slice(0, 5)}
               rowKey={(t) => t.listingId || t.sku}
+              stack
             />
           </CardContent>
         </Card>

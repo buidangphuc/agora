@@ -19,7 +19,7 @@ features:
     tests:
       unit:
         - "apps/seller/src/app/seller/layout.test.tsx::replaces the sidebar with a menu button and its drawer below the md breakpoint"
-        - "apps/seller/src/features/seller/SellerShell.test.tsx::opens the navigation in a dialog and closes it on navigation"
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::opens the navigation in a dialog and closes it on a link and on Escape"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.shop-card-shows-the-real-shop-name
@@ -137,7 +137,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the listing KPIs"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.no-hard-coded-metric-values
@@ -221,18 +221,18 @@ features:
     persona: seller
     priority: P2
     summary: "Pagination moves between pages"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When a seller with 45 listings opens `/seller` and follows \"Trang sau\""
-      - "Then the URL holds `cursor` and `page=2`, rows 21-40 are shown, page 2 is current (`aria-current=\"page\"`), \"Trang đầu\" links to `/seller` and \"Trang sau\" points at `page=3`"
+      - "When a seller with 45 listings opens `/seller/products` and follows \"Trang sau\""
+      - "Then the URL holds `cursor` and `page=2`, rows 21-40 are shown, page 2 is current (`aria-current=\"page\"`), \"Trang đầu\" links to `/seller/products` and \"Trang sau\" points at `page=3`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2"
         - "apps/seller/src/features/seller/SellerPagination.test.tsx::Next page uses the returned cursor: page 2 shows Trang đầu without cursor and Trang 2"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -241,18 +241,18 @@ features:
     persona: seller
     priority: P2
     summary: "Invalid page falls back"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller opens `/seller?page=abc` or `/seller?status=bogus`"
+      - "When the seller opens `/seller/products?page=abc` or `/seller/products?status=bogus`"
       - "Then the page renders page 1 with the default status, with no error"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::falls back to defaults for invalid page and status"
+        - "apps/seller/src/app/seller/products/page.test.tsx::falls back to defaults for invalid page and status"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.no-match-shows-empty-with-a-clear-action
@@ -271,7 +271,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::offers clearing the filter when a search matches no product"
+        - "apps/seller/src/app/seller/products/page.test.tsx::offers clearing the filter when a search matches no product"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.delete-requires-confirmation
@@ -380,7 +380,7 @@ features:
       login: seller
     acceptance:
       - "When the seller creates a listing with valid data"
-      - "Then a success state offers \"Xem danh sách\" and the new listing appears on `/seller`"
+      - "Then a success state offers \"Xem danh sách\" and the new listing appears on `/seller/products`"
     tags: [seller]
     status: not-testable
     tests:
@@ -1142,11 +1142,11 @@ features:
     persona: seller
     priority: P1
     summary: "Search is reflected in the URL (change bulk-offer-edit)"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller]
     acceptance:
-      - "When the seller types \"iphone\" in the product search box on `/seller`"
-      - "Then the URL becomes `/seller?q=iphone` (page reset), and the table shows only matching rows"
+      - "When the seller types \"iphone\" in the product search box on `/seller/products`"
+      - "Then the URL becomes `/seller/products?q=iphone` (page reset), and the table shows only matching rows"
     tags: [ui-seller]
     status: not-testable
     tests:
@@ -1159,10 +1159,10 @@ features:
     persona: seller
     priority: P1
     summary: "Quick edit: three products are saved at once and one conflict stays on its row (change bulk-offer-edit)"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, listing, buyer]
     acceptance:
-      - "Given a seller with three published products on `/seller`, one of which got another price in a second tab"
+      - "Given a seller with three published products on `/seller/products`, one of which got another price in a second tab"
       - "When the seller opens \"Sửa nhanh\", changes the price of all three and saves"
       - "Then two rows are saved, the third shows the conflict and the stored price, and the product page of a saved product shows its new price to a buyer"
     tags: [ui-seller]
@@ -1402,7 +1402,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::shows the empty product state with a call to action"
+        - "apps/seller/src/app/seller/products/page.test.tsx::shows the empty product state with a call to action"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.list-read-failure-shows-an-alert
@@ -1421,7 +1421,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks"
+        - "apps/seller/src/app/seller/products/page.test.tsx::an Alert with retry replaces the table when the list read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.thumbnails-reserve-their-space
@@ -1440,7 +1440,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
+        - "apps/seller/src/app/seller/products/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.below-the-fold-images-are-lazy
@@ -1459,7 +1459,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
+        - "apps/seller/src/app/seller/products/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.token-lint-passes-on-seller-code
@@ -1573,7 +1573,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::falls back to defaults for invalid page and status"
+        - "apps/seller/src/app/seller/products/page.test.tsx::falls back to defaults for invalid page and status"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.sell-redirects
@@ -1595,12 +1595,408 @@ features:
         - "apps/seller/src/app/sell/page.test.ts::sell redirects to seller new"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-frames.the-product-list-is-opened
+    title: "The product list is opened"
+    persona: seller
+    priority: P2
+    summary: "The product list is opened (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The product list is opened"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/products/page.test.tsx::is titled like its menu entry and offers to add a product"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.the-overview-has-no-product-table
+    title: "The overview has no product table"
+    persona: seller
+    priority: P2
+    summary: "The overview has no product table (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The overview has no product table"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::leaves the product list to its own page"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-person-without-the-seller-scope-gets-no-product-list
+    title: "A person without the seller scope gets no product list"
+    persona: seller
+    priority: P2
+    summary: "A person without the seller scope gets no product list (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A person without the seller scope gets no product list"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/products/page.test.tsx::[A principal without the seller scope is denied] no rows and no listing call"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.no-page-draws-its-own-title
+    title: "No page draws its own title"
+    persona: seller
+    priority: P2
+    summary: "No page draws its own title (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "No page draws its own title"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/pageHeaders.test.ts::every seller page draws its title with PageHeader"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.the-menu-groups-the-pages
+    title: "The menu groups the pages"
+    persona: seller
+    priority: P2
+    summary: "The menu groups the pages (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The menu groups the pages"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::names its groups and gives each page one entry with its own title"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-listing-page-marks-the-product-list
+    title: "A listing page marks the product list"
+    persona: seller
+    priority: P2
+    summary: "A listing page marks the product list (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A listing page marks the product list"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::treats %s as part of the product list"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.the-server-draws-the-menu-folded
+    title: "The server draws the menu folded"
+    persona: seller
+    priority: P2
+    summary: "The server draws the menu folded (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The server draws the menu folded"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/layout.test.tsx::draws the menu folded from the cookie"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.an-old-list-address-leads-to-the-product-page
+    title: "An old list address leads to the product page"
+    persona: seller
+    priority: P2
+    summary: "An old list address leads to the product page (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An old list address leads to the product page"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/next.config.test.ts::sends the old list address of the overview to the product page"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.an-order-row-on-a-phone
+    title: "An order row on a phone"
+    persona: seller
+    priority: P2
+    summary: "An order row on a phone (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An order row on a phone"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::stacks the order rows on a phone"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.every-seller-table-stacks
+    title: "Every seller table stacks"
+    persona: seller
+    priority: P2
+    summary: "Every seller table stacks (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Every seller table stacks"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/lists.test.ts::every seller table stacks on a phone"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.back-one-page
+    title: "Back one page"
+    persona: seller
+    priority: P2
+    summary: "Back one page (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Back one page"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerPagination.test.tsx::offers the previous page of a cursor list"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-bad-cursor-stack-is-rejected
+    title: "A bad cursor stack is rejected"
+    persona: seller
+    priority: P2
+    summary: "A bad cursor stack is rejected (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A bad cursor stack is rejected"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerPagination.test.tsx::drops an invalid way back"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.marketing-lists-go-back
+    title: "Marketing lists go back"
+    persona: seller
+    priority: P2
+    summary: "Marketing lists go back (change seller-frames)"
+    entry_route: /seller/marketing
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Marketing lists go back"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/marketing/page.test.tsx::pages the flash sales back one step"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.notices-have-numbered-pages
+    title: "Notices have numbered pages"
+    persona: seller
+    priority: P2
+    summary: "Notices have numbered pages (change seller-frames)"
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Notices have numbered pages"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::offers numbered pages of the notices"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-status-is-a-tag-with-a-meaning
+    title: "A status is a tag with a meaning"
+    persona: seller
+    priority: P2
+    summary: "A status is a tag with a meaning (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A status is a tag with a meaning"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/lists.test.ts::every status on a list is a StatusTag"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.cancelled-orders-have-a-tab
+    title: "Cancelled orders have a tab"
+    persona: seller
+    priority: P2
+    summary: "Cancelled orders have a tab (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Cancelled orders have a tab"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::offers a tab for cancelled orders"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.an-unknown-order-tab-is-rejected
+    title: "An unknown order tab is rejected"
+    persona: seller
+    priority: P2
+    summary: "An unknown order tab is rejected (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An unknown order tab is rejected"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::rejects an unknown status tab"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.sidebar-collapses-on-desktop
+    title: "Sidebar collapses on desktop"
+    persona: seller
+    priority: P2
+    summary: "Sidebar collapses on desktop (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Sidebar collapses on desktop"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::folds, keeps accessible link names and remembers the choice in a cookie"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-tablet-starts-with-the-folded-menu
+    title: "A tablet starts with the folded menu"
+    persona: seller
+    priority: P2
+    summary: "A tablet starts with the folded menu (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Without a stored choice the menu is folded at 768px"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/layout.test.tsx::folds the menu below lg when no choice is stored"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-route-change-closes-the-drawer
+    title: "A route change closes the Drawer"
+    persona: seller
+    priority: P2
+    summary: "A route change closes the Drawer (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The Drawer closes when the page changes without a menu link"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::closes the drawer on a route change and does not reopen on the way back"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.earlier-cursors-stay-out-of-the-server-logs
+    title: "Earlier cursors stay out of the server logs"
+    persona: seller
+    priority: P2
+    summary: "Earlier cursors stay out of the server logs (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The request line shows back=REDACTED and no earlier cursor"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/access-log.test.ts::[Search text stays out of the server logs] q and cursor on seller pages are redacted"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.listings-source-down-keeps-the-order-blocks
+    title: "Listings source down keeps the order blocks"
+    persona: seller
+    priority: P2
+    summary: "Listings source down keeps the order blocks (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The order blocks render when the listing read fails"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Listings source down shows the retry state] a listing failure keeps the order blocks"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
   - id: seller.shell-navigation
     title: Seller shell navigation
     persona: seller
     priority: P1
     summary: >-
-      /seller/** renders in a collapsible sidebar (64px / 256px) that becomes a Drawer below 768px, with
+      /seller/** renders a side menu with named groups that folds and becomes a Drawer below 768px, with
       aria-current on the active link, a shop card showing the real shop name (Shop # + 6 chars of the
       seller id only when unset) and a 403 Result for a principal without listing.write.
     entry_route: /seller
@@ -1610,11 +2006,11 @@ features:
       login: seller
     ui:
       key_elements:
-        collapse_toggle: "role:button=Thu gọn thanh bên"
-        menu_button: "role:button=Mở menu người bán"
+        collapse_toggle: "role:button=Thu gọn menu"
+        menu_button: "role:button=Mở menu"
         shop_name: "testid:seller-shop-name"
     acceptance:
-      - Given a seller at a 1280px viewport, when they click the collapse toggle, then the sidebar is 64px wide, labels are hidden but each link keeps its accessible name
+      - Given a seller at a 1280px viewport, when they click the collapse toggle, then the menu is narrow, labels are hidden but each link keeps its accessible name
       - Given a seller at a 375px viewport, when they tap the menu button, then a Drawer lists the seller links and choosing "Quản lý đơn hàng" navigates to /seller/orders and closes it
       - Given the shop display name is "Cửa hàng Hoa Mai", then the shop card shows it and not "Shop #"
       - Given the shop display name is empty, then the shop card shows "Shop #" followed by the first 6 characters of the seller id
@@ -1624,7 +2020,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerShell.test.tsx::collapses to 64px, keeps accessible link names and remembers the choice"
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::folds, keeps accessible link names and remembers the choice in a cookie"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui-frames.work-nav-marks-the-current-page
@@ -1974,15 +2370,15 @@ features:
       key_elements:
         search_box: "role:searchbox=Tìm sản phẩm"
     acceptance:
-      - Given the seller types "iphone" in the product search box, then the URL becomes /seller?q=iphone with the page reset and only matching rows are shown
-      - Given a seller with 45 listings opens /seller?page=2, then rows 21-40 are shown and Pagination marks page 2 current with Previous and Next pointing at page=1 and page=3
-      - Given the seller opens /seller?page=abc or /seller?status=bogus, then page 1 renders with the default status and no error
+      - Given the seller types "iphone" in the product search box, then the URL becomes /seller/products?q=iphone with the page reset and only matching rows are shown
+      - Given a seller with 45 listings opens /seller/products?page=2, then rows 21-40 are shown and Pagination marks page 2 current with Previous and Next pointing at page=1 and page=3
+      - Given the seller opens /seller/products?page=abc or /seller/products?status=bogus, then page 1 renders with the default status and no error
       - Given a filter matches no rows, then the table shows Empty "Không có kết quả" with a "Xoá bộ lọc" link
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::writes the product search into the URL without a page parameter"
+        - "apps/seller/src/app/seller/products/page.test.tsx::writes the product search into the URL without a page parameter"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.listing-delete-confirm
@@ -2662,8 +3058,8 @@ features:
         - "apps/seller/src/app/seller/states.test.tsx::error offers retry (reset) and a link to /seller"
         - "apps/seller/src/app/seller/states.test.tsx::not-found renders a 404 Result linking to /seller"
         - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::renders the same KPI cells (and so heights) as the page"
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::shows the empty product state with a call to action"
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::an Alert with retry replaces the table when the list read fails"
+        - "apps/seller/src/app/seller/products/page.test.tsx::shows the empty product state with a call to action"
+        - "apps/seller/src/app/seller/products/page.test.tsx::an Alert with retry replaces the table when the list read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.responsive-375
@@ -3708,7 +4104,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the listing KPIs"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-seller-orders-show-the-ship-by-deadline
@@ -6844,7 +7240,7 @@ features:
       login: seller
     acceptance:
       - "When the seller opens the last page of the list"
-      - "Then the \"Trang sau\" control is not rendered and the table shows between 1 and 20 rows"
+      - "Then \"Trang sau\" is shown disabled and is not a link, and the table shows between 1 and 20 rows"
     tags: [seller]
     status: not-testable
     tests:
@@ -6958,7 +7354,7 @@ features:
       login: seller
     acceptance:
       - "When a seller with 2,000 listings (1,200 published) opens `/seller`"
-      - "Then \"Tổng sản phẩm\" shows 2000, \"Đang bán\" shows 1200 and the product table shows 20 rows"
+      - "Then \"Tổng sản phẩm\" shows 2000 and \"Đang bán\" shows 1200"
     tags: [seller]
     status: not-testable
     tests:
@@ -6971,18 +7367,18 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: Status filter runs in listing"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller opens `/seller?status=draft`"
+      - "When the seller opens `/seller/products?status=draft`"
       - "Then every row is a draft listing and the request carried `statuses = [DRAFT]`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: one-label-table.seller-unknown-offers-nothing
@@ -7036,7 +7432,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Every listing status can be filtered] status=%s is offered and sent"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Every listing status can be filtered] status=%s is offered and sent"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.typed-seller-status-invalid
@@ -7044,10 +7440,10 @@ features:
     persona: seller
     priority: P2
     summary: "Typed values: An invalid status in the URL is not sent (change typed-app-values)"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller]
     acceptance:
-      - "When a seller opens `/seller?status=bogus`"
+      - "When a seller opens `/seller/products?status=bogus`"
       - "Then no status is sent and the filter shows \"Tất cả\""
     tags: [typed-values]
     status: not-testable
@@ -7096,18 +7492,18 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: Title search runs in listing"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller opens `/seller?q=áo thun`"
+      - "When the seller opens `/seller/products?q=áo thun`"
       - "Then every row title contains \"áo thun\" ignoring case and the request carried `query = \"áo thun\"`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Title search runs in listing] q is sent as query and rows are not filtered again in the app"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Title search runs in listing] q is sent as query and rows are not filtered again in the app"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.next-product-page-uses-the-cursor
@@ -7115,7 +7511,7 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: Next product page uses the cursor"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
@@ -7126,7 +7522,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.orders-source-down-degrades-only-its-blocks
@@ -7140,12 +7536,12 @@ features:
       login: seller
     acceptance:
       - "When `ListSellerOrders` fails while `/seller` renders"
-      - "Then the page answers HTTP 200, the \"Cần gửi\" KPI is omitted, the recent-orders block shows its error state with a retry link, and the product table still renders"
+      - "Then the page answers HTTP 200, the \"Cần gửi\" KPI is omitted, the recent-orders block shows its error state with a retry link, and the listing KPIs still render"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the listing KPIs"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.listings-source-down-shows-the-retry-state
@@ -7153,18 +7549,18 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: Listings source down shows the retry state"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When `ListMyListings` fails while `/seller` renders"
+      - "When `ListMyListings` fails while `/seller/products` renders"
       - "Then the product block shows the error Alert \"Không tải được danh sách sản phẩm\" with a \"Thử lại\" link and the order blocks still render"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks"
+        - "apps/seller/src/app/seller/products/page.test.tsx::an Alert with retry replaces the table when the list read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.an-unknown-product-cursor-shows-the-retry-state
@@ -7172,18 +7568,18 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: An unknown product cursor shows the retry state"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller opens `/seller?cursor=not-a-cursor`"
-      - "Then the product block shows the error Alert with a \"Thử lại\" link to `/seller` without `cursor`"
+      - "When the seller opens `/seller/products?cursor=not-a-cursor`"
+      - "Then the product block shows the error Alert with a \"Thử lại\" link to `/seller/products` without `cursor`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[An unknown product cursor shows the retry state] retry link goes to /seller without cursor"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[An unknown product cursor shows the retry state] retry link goes to /seller without cursor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.a-principal-without-the-seller-scope-is-denied
@@ -8129,7 +8525,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerShell.test.tsx::Nav lists the verification page: exactly one entry to /seller/verification"
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::names its groups and gives each page one entry with its own title"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.wallet-shows-a-notice-while-not-verified

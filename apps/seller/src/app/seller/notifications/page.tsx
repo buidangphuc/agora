@@ -1,12 +1,11 @@
-import Link from "next/link";
-
 import { NotificationList } from "@/features/seller/NotificationList";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
+import { SellerPagination } from "@/features/seller/SellerPagination";
 import { NOTIFICATIONS_HREF } from "@/features/seller/nav";
 import { notificationHref } from "@/features/seller/notificationHref";
 import { listNotifications } from "@/lib/gateway/notification";
 import { noticeText } from "@fe-platform/contract/views/notifications";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +28,10 @@ export default async function SellerNotificationsPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Thông báo"
         description="Đơn hàng, khoản hoàn, ví và tin nhắn của shop."
-        trail={[]}
       />
       {list ? (
         <div className="space-y-4">
@@ -47,16 +46,17 @@ export default async function SellerNotificationsPage(props: {
               isRead: n.isRead,
             }))}
           />
-          <nav aria-label="Phân trang" className="flex justify-between gap-3">
-            {page > 1 ? (
-              <Link href={hrefFor(page - 1)}>Trang trước</Link>
-            ) : (
-              <span />
-            )}
-            {list.notifications.length === PAGE_SIZE && (
-              <Link href={hrefFor(page + 1)}>Trang sau</Link>
-            )}
-          </nav>
+          <SellerPagination
+            current={page}
+            total={
+              (page - 1) * PAGE_SIZE +
+              Math.max(1, list.notifications.length) +
+              (list.notifications.length === PAGE_SIZE ? 1 : 0)
+            }
+            pageSize={PAGE_SIZE}
+            hrefFor={hrefFor}
+            openEnded
+          />
         </div>
       ) : (
         <Alert

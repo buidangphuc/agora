@@ -66,3 +66,35 @@ describe("next.config headers", () => {
     }
   });
 });
+
+describe("next.config redirects", () => {
+  it("sends the old list address of the overview to the product page", async () => {
+    const fn = (
+      nextConfig as {
+        redirects?: () => Promise<
+          {
+            source: string;
+            destination: string;
+            permanent: boolean;
+            has?: { type: string; key: string }[];
+          }[]
+        >;
+      }
+    ).redirects;
+    expect(fn).toBeTypeOf("function");
+    const all = await (fn as NonNullable<typeof fn>)();
+    const keys = all
+      .filter(
+        (r) => r.source === "/seller" && r.destination === "/seller/products",
+      )
+      .flatMap((r) => r.has ?? [])
+      .map((h) => `${h.type}:${h.key}`);
+    expect(keys).toEqual([
+      "query:q",
+      "query:status",
+      "query:page",
+      "query:cursor",
+    ]);
+    expect(all.every((r) => (r.has?.length ?? 0) === 1)).toBe(true);
+  });
+});
