@@ -1581,6 +1581,16 @@
           "name": "action",
           "type": "ReactNode",
           "required": true
+        },
+        {
+          "name": "testId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "spacer",
+          "type": "boolean",
+          "required": false
         }
       ]
     },
