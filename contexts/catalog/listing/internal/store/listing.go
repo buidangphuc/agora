@@ -40,6 +40,8 @@ var (
 
 	ErrSKUTaken = errors.New("the seller already uses this sku")
 
+	ErrCategoryUnknown = errors.New("the category does not exist")
+
 	// ErrListingCapReached: the seller is at or over the plan listing cap.
 	ErrListingCapReached = errors.New("seller listing cap reached")
 )
