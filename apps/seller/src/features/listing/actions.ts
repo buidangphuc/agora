@@ -246,9 +246,9 @@ export async function deleteListingAction(id: string): Promise<ActionResult> {
     const words = refusalText(err, "seller");
     if (words) return fail(words);
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-      return fail("Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xoá.");
+      return fail("Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xóa.");
     }
-    return fail("Xoá sản phẩm thất bại.");
+    return fail("Xóa sản phẩm thất bại.");
   }
   revalidatePath("/");
   revalidatePath("/seller");

@@ -7,7 +7,7 @@ import { OrderSelectCheckbox } from "./BulkShipSelection";
 import { ShipByLabel } from "./ShipByLabel";
 import { ShipOrderButton } from "./ShipOrderButton";
 import { OrderStatusTag } from "./StatusTag";
-import { isToShip } from "./domain/orderStatus";
+import { awaitsShipment, isToShip } from "./domain/orderStatus";
 
 function itemsSummary(o: ViewOrder): string {
   const first = o.items[0]?.title ?? "";
@@ -34,9 +34,11 @@ const columns: TableColumn<ViewOrder>[] = [
           </Link>
         </span>
         <p className="text-xs text-text-secondary">{o.createdAt}</p>
-        <p className="text-xs text-text-secondary">
-          Hạn gửi: <ShipByLabel order={o} />
-        </p>
+        {awaitsShipment(o) && (
+          <p className="text-xs text-text-secondary">
+            Hạn gửi: <ShipByLabel order={o} />
+          </p>
+        )}
       </div>
     ),
   },

@@ -83,7 +83,7 @@ function describe(step: PayoutStep, payout: PayoutRow): string {
 function warningsOf(step: PayoutStep, payout: PayoutRow): string[] {
   if (step === "approve" && payout.sellerBanned) {
     return [
-      "Tài khoản người bán đã bị khoá. Chỉ giải ngân khi đã quyết định trả số tiền này.",
+      "Tài khoản người bán đã bị khóa. Chỉ giải ngân khi đã quyết định trả số tiền này.",
     ];
   }
   if (step !== "pay") return [];
@@ -95,7 +95,7 @@ function warningsOf(step: PayoutStep, payout: PayoutRow): string[] {
   }
   if (payout.sellerBanned) {
     warnings.push(
-      "Tài khoản người bán đang bị khoá. Nếu chưa chuyển tiền và không muốn chuyển nữa, hãy chọn Chuyển không thành công.",
+      "Tài khoản người bán đang bị khóa. Nếu chưa chuyển tiền và không muốn chuyển nữa, hãy chọn Chuyển không thành công.",
     );
   }
   if (payout.sellerBalance < 0) {
@@ -192,7 +192,7 @@ export function PayoutDialog({
       consequence={describe(shown, payout)}
       confirmText={
         shown === "approve" && payout.sellerBanned
-          ? "Giải ngân cho người bị khoá"
+          ? "Giải ngân cho người bị khóa"
           : DIALOGS[shown].confirm
       }
       tone={shown === "reject" ? "danger" : "normal"}

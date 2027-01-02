@@ -54,7 +54,7 @@ export function ProductList({
             description="Không có kết quả"
             action={
               <LinkButton href={PRODUCTS_HREF} size="sm">
-                Xoá bộ lọc
+                Xóa bộ lọc
               </LinkButton>
             }
           />

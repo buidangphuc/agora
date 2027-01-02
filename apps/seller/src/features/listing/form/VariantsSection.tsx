@@ -40,7 +40,7 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
   return (
     <Section
       title="Phân loại"
-      description="Tuỳ chọn: chọn màu sắc, kích cỡ theo ngành hàng, với giá và tồn kho riêng."
+      description="Tùy chọn: chọn màu sắc, kích cỡ theo ngành hàng, với giá và tồn kho riêng."
     >
       {rows.map(({ key, value: v, picked }) => (
         <div
@@ -132,7 +132,7 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
           {!isSent({ key, value: v, picked }) &&
             holdsInput({ key, value: v }) && (
               <p className="text-sm text-text-warning sm:col-span-2 xl:col-span-4">
-                Chưa chọn tuỳ chọn nên phân loại này sẽ không được lưu.
+                Chưa chọn tùy chọn nên phân loại này sẽ không được lưu.
               </p>
             )}
           <div className="flex items-end sm:col-span-2 xl:col-span-4 xl:justify-end">
@@ -141,7 +141,7 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
               size="sm"
               onClick={() => setRows(rows.filter((r) => r.key !== key))}
             >
-              Xoá phân loại
+              Xóa phân loại
             </Button>
           </div>
         </div>

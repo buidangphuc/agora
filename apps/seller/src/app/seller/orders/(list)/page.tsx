@@ -90,7 +90,7 @@ export default async function SellerOrdersPage(props: {
         action={
           filtering ? (
             <LinkButton href={BASE} size="sm">
-              Xoá bộ lọc
+              Xóa bộ lọc
             </LinkButton>
           ) : undefined
         }

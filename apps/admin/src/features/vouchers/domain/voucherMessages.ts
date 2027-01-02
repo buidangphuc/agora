@@ -20,7 +20,7 @@ export const VOUCHER_MESSAGES = {
   duplicate: "Mã này đã được dùng cho voucher khác. Hãy đổi mã khác.",
   failed: "Không tạo được voucher. Kiểm tra danh sách hoặc đổi mã rồi thử lại.",
   notDeletable: reasonText("promotion.platform/VOUCHER_STILL_RUNNING", "admin"),
-  gone: "Voucher này đã bị xoá trước đó. Tải lại danh sách để cập nhật.",
+  gone: "Voucher này đã bị xóa trước đó. Tải lại danh sách để cập nhật.",
   failedChange:
     "Không thay đổi được voucher. Tải lại trang để xem trạng thái hiện tại rồi thử lại.",
 } as const;

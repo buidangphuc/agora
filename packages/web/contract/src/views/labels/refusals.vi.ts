@@ -726,9 +726,9 @@ export const refusalsVi: RefusalTable = {
     ],
   },
   "payment/SELLER_BANNED": {
-    seller: "Tài khoản đã bị khoá nên không thể rút tiền.",
+    seller: "Tài khoản đã bị khóa nên không thể rút tiền.",
     admin:
-      "Người bán đang bị khoá. Hãy tải lại danh sách và kiểm tra trước khi giải ngân.",
+      "Người bán đang bị khóa. Hãy tải lại danh sách và kiểm tra trước khi giải ngân.",
   },
   "payment/SELLER_VERIFICATION_REQUIRED": "Cần xác minh danh tính để rút tiền.",
   "promotion.platform/AD_BID_TOO_HIGH": [
@@ -874,7 +874,7 @@ export const refusalsVi: RefusalTable = {
   ],
   "promotion.platform/VOUCHER_STILL_RUNNING": {
     admin:
-      "Chỉ xoá được voucher đã ngừng hoặc đã kết thúc. Tải lại trang để xem trạng thái.",
+      "Chỉ xóa được voucher đã ngừng hoặc đã kết thúc. Tải lại trang để xem trạng thái.",
   },
   "referral/ALREADY_PURCHASED":
     "Chỉ tài khoản chưa có đơn hoàn thành mới nhập được mã giới thiệu.",

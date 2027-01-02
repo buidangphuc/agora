@@ -253,7 +253,7 @@ describe("KycQueueView", () => {
 describe("KycQueueView with a document that changed after the submission", () => {
   const changed = {
     ok: false as const,
-    error: "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi.",
+    error: "Tài liệu đã thay đổi hoặc bị xóa sau khi gửi.",
     documentChanged: true as const,
   };
   const rowOf = (user: string) =>

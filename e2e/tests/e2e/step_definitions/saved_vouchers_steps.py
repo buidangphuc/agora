@@ -132,8 +132,8 @@ def admin_deletes(world: World) -> None:
     page.navigate()
     row = page.find_row(st["code"])
     assert row is not None, f"voucher {st['code']} is not listed"
-    page.press(row, re.compile(r"^Xoá voucher$"))
-    page.press(page.dialog.first, re.compile(r"^Xác nhận xoá$"))
+    page.press(row, re.compile(r"^Xóa voucher$"))
+    page.press(page.dialog.first, re.compile(r"^Xác nhận xóa$"))
     expect(page.dialog).to_have_count(0, timeout=timeouts.NAVIGATION)
 
 

@@ -11,7 +11,7 @@ export interface TagClientProps
 /** Closable Tag: the only client part of the Tag component. */
 export function TagClient({
   color,
-  closeLabel = "Xoá",
+  closeLabel = "Xóa",
   ...props
 }: TagClientProps) {
   return <ClosableTag {...props} tone={color} closeLabel={closeLabel} />;

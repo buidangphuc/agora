@@ -98,7 +98,7 @@ describe("PayoutRowControls", () => {
   it("sends the release only for a banned seller", async () => {
     show(payoutRow());
     press("Duyệt");
-    expect(screen.queryByText(/đã bị khoá/)).toBeNull();
+    expect(screen.queryByText(/đã bị khóa/)).toBeNull();
     press("Xác nhận duyệt");
     await waitFor(() =>
       expect(actions.approvePayoutAction).toHaveBeenCalledTimes(1),
@@ -107,9 +107,9 @@ describe("PayoutRowControls", () => {
 
     show(payoutRow({ id: "p2", sellerBanned: true }));
     press("Duyệt");
-    screen.getByText(/Tài khoản người bán đã bị khoá/);
+    screen.getByText(/Tài khoản người bán đã bị khóa/);
     expect(screen.queryByRole("button", { name: "Xác nhận duyệt" })).toBeNull();
-    press("Giải ngân cho người bị khoá");
+    press("Giải ngân cho người bị khóa");
     await waitFor(() =>
       expect(actions.approvePayoutAction).toHaveBeenCalledTimes(2),
     );
@@ -218,7 +218,7 @@ describe("PayoutRowControls", () => {
     show(processing({ sellerBanned: true }));
     press("Đã chuyển tiền");
     expect(dialog()).toHaveTextContent(
-      "Tài khoản người bán đang bị khoá. Nếu chưa chuyển tiền và không muốn chuyển nữa, hãy chọn Chuyển không thành công.",
+      "Tài khoản người bán đang bị khóa. Nếu chưa chuyển tiền và không muốn chuyển nữa, hãy chọn Chuyển không thành công.",
     );
     expect(button("Xác nhận đã chuyển tiền")).toBeEnabled();
   });

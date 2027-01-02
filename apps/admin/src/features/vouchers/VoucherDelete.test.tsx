@@ -39,10 +39,10 @@ const voucher = {
   endsAt: "2099-01-01T00:00:00.000Z",
 };
 
-const NAME = "Xoá voucher";
+const NAME = "Xóa voucher";
 const dialog = () => screen.getByRole("dialog");
 const confirm = () =>
-  within(dialog()).getByRole("button", { name: "Xác nhận xoá" });
+  within(dialog()).getByRole("button", { name: "Xác nhận xóa" });
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
@@ -108,13 +108,13 @@ describe("VoucherDelete", () => {
   it("keeps the dialog open with the reason of a refusal", async () => {
     vi.mocked(deleteVoucherAction).mockResolvedValue({
       ok: false,
-      error: "Chưa xoá được",
+      error: "Chưa xóa được",
     });
     render(<VoucherDelete voucher={voucher} now={now} toList />);
     fireEvent.click(screen.getByRole("button", { name: NAME }));
     fireEvent.click(confirm());
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent(
-      "Chưa xoá được",
+      "Chưa xóa được",
     );
     expect(push).not.toHaveBeenCalled();
   });
