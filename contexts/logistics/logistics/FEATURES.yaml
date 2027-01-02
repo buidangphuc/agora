@@ -703,3 +703,20 @@ features:
     unit:
       - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
   notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+
+- id: erase-staff-notes.logistics
+  title: "Staff notes: Parcel moves"
+  persona: admin
+  priority: P1
+  summary: "Staff notes: Parcel moves (change erase-staff-notes)"
+  entry_route: /
+  services: [logistics]
+  acceptance:
+    - "When the buyer of one parcel and the seller of another are erased"
+    - "Then the move notes of both are empty and a third parcel keeps its note"
+  tags: [user-erasure]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/logistics/logistics/internal/store/erase_note_test.go::TestErasingAnAccountEmptiesTheNotesOfItsParcels"
+  notes: "VERIFIED BY the test above; no e2e scenario."

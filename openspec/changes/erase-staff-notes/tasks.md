@@ -1,0 +1,5 @@
+## 1. Notes
+
+- [x] 1.1 Red then green: engagement, referral, logistics, payment empty the staff notes on erasure
+- [x] 1.2 Red then green: audit consumes UserErased and empties the note keys
+- [x] 1.3 Topic, compose, READMEs, FEATURES entries

@@ -9200,6 +9200,23 @@ features:
         - "contexts/payment/payment/internal/store/payout_states_pg_test.go::TestThePayoutOfAnErasedOwnerIsUnclaimed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: erase-staff-notes.payment
+    title: "Staff notes: Refunds paid by hand"
+    persona: admin
+    priority: P1
+    summary: "Staff notes: Refunds paid by hand (change erase-staff-notes)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a buyer is erased who has refunds paid by hand, one of them with the reason `other`"
+      - "Then both notes are empty with reason, reference and actor kept, and a note of another buyer stays and cannot be emptied"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_note_erasure_test.go::TestErasingABuyerEmptiesTheNotesOfTheirRefunds"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: payment.payout-states.a-way-back-closes-a-debt
     title: "Payout states: A way back closes a debt"
     persona: admin

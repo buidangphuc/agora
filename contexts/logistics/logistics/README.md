@@ -28,7 +28,7 @@ The group `logistics.orders` reads `OrderShipped` and makes one parcel to the bu
 | `parcels` | One row per parcel, one to the buyer per order; no name, phone or street |
 | `parcel_events` | One row per version; the note of staff is at most 200 characters |
 | `cod_cash` | Cash collected, one row per parcel, never changed |
-| `erased_users` | SHA-256 of an erased user id |
+| `erased_users` | SHA-256 of an erased user id. The same erasure empties `parcel_events.note` of the parcels of the user |
 | `processed_events` | Events already applied |
 | `outbox_events` | `ParcelMoved`; a sent one is deleted after 7 days |
 

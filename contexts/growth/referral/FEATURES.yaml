@@ -3313,3 +3313,20 @@ features:
     unit:
       - "contexts/growth/referral/internal/rpc/staff_right_test.go::TestEachHeldRewardCallNeedsItsPermission"
   notes: "VERIFIED BY the test above; no e2e scenario."
+
+- id: erase-staff-notes.referral
+  title: "Staff notes: Referral review"
+  persona: admin
+  priority: P1
+  summary: "Staff notes: Referral review (change erase-staff-notes)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When an account that is referrer, referee or seller of reviewed rewards is erased"
+    - "Then their notes are empty, the decision and its actor stay and another reward keeps its note"
+  tags: [user-erasure]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/erasure_note_pg_test.go::TestEraseUserEmptiesTheReviewNotesAboutThem"
+  notes: "VERIFIED BY the test above; no e2e scenario."

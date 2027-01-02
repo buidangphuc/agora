@@ -1,0 +1,102 @@
+## Why
+
+An account can be erased, but the notes that staff typed about that person stay: in disputes, report decisions, referral reviews, parcel moves, refunds paid by hand and the audit log. The owner decided (2027-01-02, decision 17) to keep the code and delete the note, in the audit log too. The decision waits for the DPO, so it is one merge commit that can be reverted alone.
+
+initiative: ui-system (wave R3, ERASE)
+
+## What Changes
+
+- `UserErased` empties the staff notes about the account in `engagement`, `referral`, `logistics` and `payment`. Codes, actor, time and money facts stay.
+- `audit` consumes `identity.events` and empties the note keys of the audit metadata about the account.
+- `engagement` and `referral` write `about_user_ids` into the audit metadata of decisions that carry a note.
+
+## Text typed about an account that can be erased
+
+### Columns
+
+| Column | Who types | On erasure of the account it is about |
+|---|---|---|
+| `order_db.order_undos.note` | seller or staff | emptied (before this change), buyer or seller |
+| `order_db.order_undos.cash_close_note` | staff | emptied (before), buyer or seller |
+| `order_db.order_dispute_holds.close_note` | staff | emptied (before), buyer or seller |
+| `order_db.order_returns.reason` | buyer | emptied (before) for the buyer; kept when the seller is erased (the buyer's words) |
+| `order_db.orders.shipping_address` (JSON: `recipient_name`, `phone`, `street`, `ward_name`, `province_name`) | buyer | emptied (before) |
+| `order_db.seller_cod_flags.note` | staff | row deleted (before) |
+| `engagement_db.disputes.resolution` | staff | **emptied now**, claimant or defendant |
+| `engagement_db.disputes.reason` | claimant | emptied (before) for the claimant; kept for the defendant (the claimant's words) |
+| `engagement_db.reviews.hide_reason` | staff | emptied (before), the author |
+| `engagement_db.reports.resolution_note` | staff | **emptied now**, the seller of the reported listing |
+| `engagement_db.reports.note` | reporter | row deleted (before) for the reporter; kept for the seller |
+| `engagement_db.reviews.comment` | buyer | kept, author anonymised (`engagement-user-erasure`) |
+| `engagement_db.product_questions.question_text`, `product_answers.answer_text` | buyer, seller | kept, author anonymised (`engagement-user-erasure`) |
+| `engagement_db.review_replies.body`, `collections.name` | seller, buyer | row deleted (before) |
+| `payment_db.provider_refunds.note` | staff | **emptied now**, the buyer of the money |
+| `payment_db.provider_refunds.bank_reference` | staff | kept: the proof of a bank transfer |
+| `payment_db.payout_requests.account_number`, `account_name` | seller | emptied (before) |
+| `referral_db.referral_rewards.note` | staff | **emptied now**, referrer, referee or seller |
+| `logistics_db.parcel_events.note` | staff | **emptied now**, buyer or seller of the parcel |
+| `listing_db.listings.title`, `description`, `moderation_note` | seller, staff | listing deleted (before) |
+| `listing_db.storefronts.config` (JSON), `bundles.title` | seller | bundles deleted (before); storefronts are the seller's content and are not part of this change |
+| `shop_db.shops.name`, `tagline`, `theme`, `suspend_reason` | seller, staff | row deleted (before) |
+| `identity_db.users.display_name`, `status_reason` (a code), `user_addresses.*` | person, staff | emptied or deleted (before) |
+| `identity_db.staff_groups.description` | staff | kept: it is about a group, not a person |
+| `verification_db.kyc_submissions` | person, staff code | row and documents deleted (before) |
+| `chat_db.chat_messages.content`, `payload`, `sender_name`, `chat_threads.last_message_text` | buyer, seller | emptied (before) |
+| `notification_db.notifications.title`, `body`, `params` (JSON) | service | rows of the user deleted, chat notices about a sender neutralised (before) |
+| `search_db.saved_searches.query`, `filters` (JSON) | buyer | deleted (`search-user-erasure`) |
+| `eval_db.eval_review_items.question`, `answer`, `cards` (JSON), `reason`; `eval_items.question`, `answer` | person, staff | rows of the buyer's traces deleted (before) |
+| `ai` chat history (Redis) | person | deleted (before) |
+
+### Keys of `audit_db.audit_events.metadata`
+
+| Action | Key with typed text | On erasure |
+|---|---|---|
+| `user.set_status` | `note` | **emptied now**, the target user |
+| `listing.moderate` | `note` | **emptied now**, `seller_id` |
+| `review.hide`, `review.unhide` | `reason` | **emptied now**, the author (`about_user_ids`) |
+| `dispute.resolve` | `resolution` | **emptied now**, claimant or defendant (`about_user_ids`) |
+| `report.resolve` | `resolution_note` | **emptied now**, the seller of the listing (`about_user_ids`) |
+| `referral.reward_resolve` | `note` | **emptied now**, referrer, referee or seller (`about_user_ids`) |
+
+The other keys of every action hold codes, numbers and ids. `shop.set_suspension` holds the length of the note only; `reason` of the order, payment and parcel actions and `resolution` of a referral or provider refund are codes.
+
+## Capabilities
+
+### New Capabilities
+
+- `staff-note-erasure`
+
+### Modified Capabilities
+
+- `engagement-user-erasure`: the resolution of a dispute is emptied.
+
+## Impact
+
+`contexts/audit` (first consumer: `KAFKA_BROKERS`, `IDENTITY_EVENTS_TOPIC`, `AUDIT_ERASURE_CONSUMER_GROUP`, `AUDIT_ERASURE_DLQ_TOPIC`), `contexts/community/engagement`, `contexts/growth/referral`, `contexts/logistics`, `contexts/payment` (migration `0016`), `infra` (topic, compose).
+
+## Non-goals
+
+- Text that another person typed in their own name, and content that the product keeps on purpose.
+- A note typed after the account was erased.
+- Audit rows written before this change, which have no `about_user_ids`. There is no production data.
+
+## Non-functional requirements
+
+- One `UPDATE` per table inside the erasure of each context; a redelivery changes nothing.
+- The audit erasure retries until it is stored; an unreadable record goes to `identity.events.audit.dlq`.
+
+## Data classification
+
+Personal data: free text about a person (staff notes), removed on erasure. `about_user_ids` is a new audit key with internal user ids (pseudonymous personal data), readable only with `audit.view`, which is what lets the erasure find a row. No log line holds a user id; the consumer logs a fingerprint.
+
+## Threat model
+
+| Asset | Threat (STRIDE) | Mitigation |
+|---|---|---|
+| The audit trail | Tampering: a forged `UserErased` removes the notes of staff | Only `identity` may produce to `identity.events`; codes, actor and time are never changed |
+| A decision | Repudiation: staff deny a decision after the note is gone | Action, actor, target, time and reason code stay |
+| Staff notes | Information disclosure: a note about an erased person stays readable | Emptied in the owning store and in the audit log |
+
+## Rollout and rollback
+
+Released once with the pull request. Reverting the merge commit removes the change; the down migration of payment puts `-` in an emptied note that the old CHECK needs. Emptied text does not come back.

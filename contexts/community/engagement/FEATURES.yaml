@@ -6919,6 +6919,23 @@ features:
     status: not-testable
     notes: "engagement-side-integrity: VERIFIED BY engagement `internal/store` `TestEraseRollsBackOnFailure`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
+  - id: erase-staff-notes.engagement
+    title: "Staff notes: Disputes and reports"
+    persona: admin
+    priority: P1
+    summary: "Staff notes: Disputes and reports (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When an account that is claimant, defendant and seller of reported listings is erased"
+      - "Then those resolutions and notes are empty and all others are unchanged"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/erase_notes_pg_test.go::TestErasingAnAccountEmptiesTheStaffNotesAboutIt"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: engagement.qa.engagement-sdk-questions-page-forward-through-every-row
     title: "Engagement SDK: Questions page forward through every row"
     persona: buyer
