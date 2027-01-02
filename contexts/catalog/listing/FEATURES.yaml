@@ -31,6 +31,60 @@ features:
     status: automated
     covered_by: "seller/create-listing.feature::Seller creates a new listing"
 
+  - id: listing.refusals-name-their-cause
+    title: "A refused listing or bundle write names its cause"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes, capabilities listing-write and listing-bundle-integrity."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "Given a seller writes a value outside a limit or into a locked listing"
+      - "When the service refuses"
+      - "Then the refusal carries the reason of that cause and its limit"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestCreateRefusalsNameTheirCause"
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestLockedListingNamesItsCause"
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestBundleRefusalsNameTheirCause"
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestCreateStoresTrimmedTextAndVND"
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestScreenReadsCustomTextAndSKU"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.codes-are-checked
+    title: "SKU, category and stored codes are checked"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes, capability listing-write."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "Given a used SKU, an unknown category or an old row that breaks a rule"
+      - "When it is written or migrated"
+      - "Then the write is refused or the row is cleaned before the checks"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestSKUIsUniquePerSeller"
+        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestUnknownCategoryIsRefused"
+        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestCodeChecksListTheGoCodes"
+        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestMigrationCleansRowsBeforeTheChecks"
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestUnknownCategoryNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.edit
     title: Edit an existing listing
     persona: seller
