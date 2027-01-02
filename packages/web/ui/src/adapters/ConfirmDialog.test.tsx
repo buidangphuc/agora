@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { violations } from "../testing/axe";
 import { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+import { ToastProvider } from "./ToastProvider";
 
 function Host({ onConfirm }: Pick<ConfirmDialogProps, "onConfirm">) {
   const [open, setOpen] = useState(false);
@@ -40,6 +41,7 @@ function open() {
 
 const confirmButton = () =>
   screen.getByRole("button", { name: /Khóa tài khoản/ });
+const toasts = () => document.querySelectorAll("ol li");
 const click = (element: HTMLElement) => act(async () => element.click());
 
 describe("ConfirmDialog", () => {
@@ -87,7 +89,11 @@ describe("ConfirmDialog", () => {
       .fn<ConfirmDialogProps["onConfirm"]>()
       .mockResolvedValueOnce({ ok: false, error: "Tài khoản đã bị khóa." })
       .mockRejectedValueOnce(new Error("secret"));
-    render(<Host onConfirm={onConfirm} />);
+    render(
+      <ToastProvider>
+        <Host onConfirm={onConfirm} />
+      </ToastProvider>,
+    );
     open();
     const note = screen.getByLabelText<HTMLInputElement>("Ghi chú");
     note.value = "gian lận";
@@ -96,6 +102,7 @@ describe("ConfirmDialog", () => {
       "Tài khoản đã bị khóa.",
     );
     expect(note).toHaveValue("gian lận");
+    expect(toasts()).toHaveLength(0);
     expect(await violations(document.body)).toEqual([]);
     await click(confirmButton());
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -104,6 +111,7 @@ describe("ConfirmDialog", () => {
     expect(screen.getByRole("dialog")).not.toHaveTextContent("secret");
     expect(note).toHaveValue("gian lận");
     expect(confirmButton()).toBeEnabled();
+    expect(toasts()).toHaveLength(0);
   });
 
   it("forgets the error when it is opened again", async () => {

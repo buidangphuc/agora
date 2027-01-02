@@ -129,4 +129,37 @@ describe("FileUpload", () => {
     await pick(file("b.png"));
     expect(onChange).toHaveBeenLastCalledWith(["k2"]);
   });
+
+  it("keeps the stored file when the new one is refused or fails", async () => {
+    const upload = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValue("k2");
+    const onChange = vi.fn();
+    const { container } = render(
+      <FileUpload
+        label="Ảnh"
+        name="keys"
+        maxBytes={100}
+        upload={upload}
+        onChange={onChange}
+        defaultFiles={[{ key: "old", name: "cũ.png" }]}
+      />,
+    );
+    await pick(file("big.png", 101));
+    expect(screen.getByText("Tệp lớn hơn 1 KB.")).toBeInTheDocument();
+    expect(keys(container)).toEqual(["old"]);
+
+    await pick(file("a.png"));
+    expect(screen.getByText(FAILED)).toBeInTheDocument();
+    expect(keys(container)).toEqual(["old"]);
+    expect(onChange).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Thử lại a.png" }));
+    });
+    expect(keys(container)).toEqual(["k2"]);
+    expect(screen.queryByText("cũ.png")).toBeNull();
+    expect(onChange.mock.calls).toEqual([[["k2"]]]);
+  });
 });
