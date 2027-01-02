@@ -94,6 +94,7 @@ def grant_personalization(world: World) -> None:
 def banner_visible(world: World) -> None:
     banner = _banner(world)
     expect(banner).to_be_visible(timeout=timeouts.NAVIGATION)
+    banner.get_by_role("button", name="Tùy chỉnh").click()
     for group in _GROUPS:
         expect(banner.get_by_text(re.compile(group, re.I)).first).to_be_visible()
 
