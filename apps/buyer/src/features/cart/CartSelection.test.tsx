@@ -166,9 +166,13 @@ describe("CartSelection island", () => {
     for (const b of screen.getAllByRole("button", { name: "Mua hàng" })) {
       expect(b).toBeDisabled();
     }
-    expect(
-      screen.getAllByText(/Thanh toán tạm thời không khả dụng/)[0],
-    ).toBeInTheDocument();
+    for (const id of ["mobile-summary-bar", "order-summary"]) {
+      expect(
+        within(screen.getByTestId(id)).getByText(
+          /Thanh toán tạm thời không khả dụng/,
+        ),
+      ).toBeInTheDocument();
+    }
   });
 
   it("[Cart selection: a partial selection hides the cart discount and carries no voucher] partial selection hides discount and carries no voucher", async () => {

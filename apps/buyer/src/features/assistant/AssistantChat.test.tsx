@@ -808,4 +808,45 @@ describe("AssistantChat buy now", () => {
     expect(buyNowFromAssistantAction).toHaveBeenCalledTimes(1);
     expect(tracked("select_item")).toHaveLength(1);
   });
+
+  it("stays locked while the next page loads", async () => {
+    const buy = await clickBuy();
+    await act(async () => {
+      fireEvent.click(buy);
+    });
+    expect(buyNowFromAssistantAction).toHaveBeenCalledTimes(1);
+    expect(tracked("select_item")).toHaveLength(1);
+    expect(tracked("add_to_cart")).toHaveLength(1);
+    expect(buy).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("can be tried again after a refusal", async () => {
+    vi.mocked(buyNowFromAssistantAction).mockResolvedValue({
+      ok: false,
+      error: "Sản phẩm không còn được bán.",
+    });
+    const buy = await clickBuy();
+    await act(async () => {
+      fireEvent.click(buy);
+    });
+    expect(buyNowFromAssistantAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows progress on the bought card only", async () => {
+    vi.mocked(askAssistantAction).mockResolvedValue(
+      reply([card("lst_1", "Tai nghe A"), card("lst_2", "Tai nghe B")]),
+    );
+    vi.mocked(buyNowFromAssistantAction).mockReturnValue(new Promise(() => {}));
+    render(<AssistantChat />);
+    await ask("q");
+    const [first, second] = await screen.findAllByRole("button", {
+      name: "Mua Ngay",
+    });
+    await act(async () => {
+      fireEvent.click(second);
+    });
+    expect(second).toHaveAttribute("aria-busy", "true");
+    expect(first).not.toHaveAttribute("aria-busy");
+    expect(first).toHaveAttribute("aria-disabled", "true");
+  });
 });

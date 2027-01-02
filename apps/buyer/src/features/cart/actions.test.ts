@@ -71,6 +71,17 @@ describe("addToCartAction", () => {
     expect(res.ok).toBe(true);
   });
 
+  it("returns the plain line, not a combo line of the same listing", async () => {
+    vi.mocked(addToCart).mockResolvedValue(
+      cartOf(
+        { ...line("ci-combo", "L", ""), bundleId: "b1" },
+        { ...line("ci-plain", "L", ""), bundleId: "" },
+      ) as never,
+    );
+    const res = await addToCartAction("L");
+    expect(res).toEqual({ ok: true, data: { itemId: "ci-plain" } });
+  });
+
   it("Cart selection: the action returns the matching line id - returns the id of the added line", async () => {
     vi.mocked(addToCart).mockResolvedValue(
       cartOf(line("ci-w", "L", "W"), line("ci-v", "L", "V")) as never,

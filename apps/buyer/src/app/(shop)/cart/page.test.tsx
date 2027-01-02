@@ -184,9 +184,13 @@ describe("/cart page", () => {
       expect(b).toBeDisabled();
       expect(b).toHaveAttribute("aria-disabled", "true");
     }
-    expect(
-      screen.getAllByText(/Thanh toán tạm thời không khả dụng/)[0],
-    ).toBeInTheDocument();
+    for (const id of ["mobile-summary-bar", "order-summary"]) {
+      expect(
+        within(screen.getByTestId(id)).getByText(
+          /Thanh toán tạm thời không khả dụng/,
+        ),
+      ).toBeInTheDocument();
+    }
     expect(
       screen.queryByRole("link", { name: "Mua hàng" }),
     ).not.toBeInTheDocument();
@@ -248,9 +252,13 @@ describe("/cart page", () => {
     for (const b of screen.getAllByRole("button", { name: "Mua hàng" })) {
       expect(b).toBeDisabled();
     }
-    expect(
-      screen.getAllByText(/Thanh toán tạm thời không khả dụng/)[0],
-    ).toBeInTheDocument();
+    for (const id of ["mobile-summary-bar", "order-summary"]) {
+      expect(
+        within(screen.getByTestId(id)).getByText(
+          /Thanh toán tạm thời không khả dụng/,
+        ),
+      ).toBeInTheDocument();
+    }
   });
 
   it("[Cart selection: an anonymous visitor cannot reach the selectable cart] anonymous is redirected to login", async () => {
