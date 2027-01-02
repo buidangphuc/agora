@@ -28,6 +28,11 @@ The dialog of an approval, an immediate refund and a goodwill refund SHALL show 
 - **THEN** the quote is shown and the reason code is sent
 - **VERIFIED BY**: `apps/admin/src/features/decisions.test.tsx` `shows the quote and sends a reason code`
 
+#### Scenario: Admin decisions: A refund is not confirmed without its figure
+- **WHEN** the quote of an immediate refund cannot be read
+- **THEN** the confirmation is disabled and no amount is shown until a retry succeeds
+- **VERIFIED BY**: `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `confirms a refund with the amounts of the quote`
+
 ### Requirement: A closed case and a hand refund carry a reason code
 
 Closing a cash claim or a dispute hold, a goodwill refund and a refund paid by hand SHALL send a code of their list, and SHALL require the note only for "Khác". The app SHALL refuse an unknown code before the call.

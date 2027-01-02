@@ -876,6 +876,24 @@ features:
       unit:
         - "apps/admin/src/features/decisions.test.tsx::shows what is refunded before %s"
     notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-no-figure
+    title: "Admin decisions: A refund is not confirmed without its figure"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund is not confirmed without its figure (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the quote of an immediate refund cannot be read"
+      - "Then the confirmation is disabled until a retry succeeds"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::confirms a refund with the amounts of the quote"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.decisions-quote-goodwill
     title: "Admin decisions: A goodwill refund shows its quote"
     persona: admin
