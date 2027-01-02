@@ -14,6 +14,9 @@ import type { CodFlagRow } from "@/lib/gateway/codFlags";
 import { CodFlagsView } from "./CodFlagsView";
 import { resolveCodFlagAction } from "./codFlagActions";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
 vi.mock("./codFlagActions", () => ({ resolveCodFlagAction: vi.fn() }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({

@@ -45,7 +45,7 @@ function buildCsp({ analytics, media, frames = false }) {
       ...google,
     ]),
     "img-src": uniq(["'self'", "data:", "blob:", mediaOrigin, ...google]),
-    ...(frames ? { "frame-src": uniq(["'self'", mediaOrigin]) } : {}),
+    ...(frames ? { "frame-src": uniq(["'self'", mediaOrigin, "blob:"]) } : {}),
     "frame-ancestors": ["'none'"],
   };
   return Object.entries(directives)

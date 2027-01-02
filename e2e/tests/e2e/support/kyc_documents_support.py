@@ -19,6 +19,19 @@ from src.utils import data as fake
 
 DLQ_TOPIC = "identity.events.verification.dlq"
 PASSWORD = "Sup3r-secret-pass!"
+SMALL_JPEG = base64.b64decode(
+    "/9j/4AAQSkZJRgABAQAASABIAAD/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAA"
+    "AAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0Kx"
+    "wRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4"
+    "eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl"
+    "5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQD"
+    "BAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygp"
+    "KjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOk"
+    "paanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9sAQwATExMT"
+    "ExMgExMgLSAgIC09LS0tLT1NPT09PT1NXU1NTU1NTV1dXV1dXV1dcHBwcHBwg4ODg4OTk5OTk5OTk5OT"
+    "/9sAQwEXGBglIyVAIyNAmWhVaJmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZ"
+    "mZmZmZmZmZmZ/90ABAAB/9oADAMBAAIRAxEAPwDtaKKKAP/Z"
+)
 
 
 def http_put(url: str, body: bytes, content_type: str) -> httpx.Response:
@@ -45,7 +58,7 @@ def upload_doc(
     svc, content: bytes | None = None, content_type: str = "image/jpeg"
 ) -> tuple[str, bytes]:
     """CreateKycUploadUrl then PUT the exact granted bytes; returns (doc_ref, bytes)."""
-    body = content if content is not None else os.urandom(2048)
+    body = content if content is not None else SMALL_JPEG + os.urandom(16)
     resp = svc.create_kyc_upload_url_response(content_type, len(body))
     assert resp.status_code == 200, f"CreateKycUploadUrl failed: {resp.status_code} {resp.text}"
     grant = resp.json()

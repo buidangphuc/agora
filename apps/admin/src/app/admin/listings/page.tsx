@@ -1,5 +1,8 @@
 import { trailOf } from "@/domain/cursorTrail";
-import { splitQueueCursor } from "@/features/admin/domain/queueCursor";
+import {
+  UNREAD_FROM_START,
+  splitQueueCursor,
+} from "@/features/admin/domain/queueCursor";
 import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { Metadata } from "next";
 
@@ -63,9 +66,9 @@ export default async function ListingsPage({
           nextCursor: "",
         }),
     canReview && (firstPage || reviewToken)
-      ? listReviewItems(reviewToken).catch(
-          () => ({ status: "unavailable" }) as const,
-        )
+      ? listReviewItems(
+          reviewToken === UNREAD_FROM_START ? "" : reviewToken,
+        ).catch(() => ({ status: "unavailable" }) as const)
       : Promise.resolve(null),
   ]);
   if (result.status === "unauthenticated") {
@@ -98,7 +101,7 @@ export default async function ListingsPage({
           reviews?.status === "ok"
             ? reviews.nextToken
             : reviews?.status === "unavailable"
-              ? reviewToken
+              ? reviewToken || UNREAD_FROM_START
               : ""
         }
         reviewsFailed={reviews?.status === "unavailable"}

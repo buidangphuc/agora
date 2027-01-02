@@ -1,6 +1,7 @@
 "use client";
 
 import { formatMoney } from "@/features/finance/domain/amounts";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { reasonOptions } from "@/domain/reasonCodes";
@@ -26,6 +27,8 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
   const [open, setOpen] = useState<"retry" | "manual" | null>(null);
   const [reason, setReason] = useState(NONE);
   const [reference, setReference] = useState("");
+  const [stale, setStale] = useState(false);
+  const router = useRouter();
   const toast = useToast();
   const complete =
     reference.trim() !== "" &&
@@ -35,13 +38,17 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
 
   async function settle(action: Promise<ResolveRefundActionResult>) {
     const res = await action;
-    if (res.ok) {
-      toast.success(res.message);
-    } else if (res.handled) {
-      toast.error(res.error);
-      return { ok: true as const };
-    }
+    if (res.ok) toast.success(res.message);
+    else if (res.handled) setStale(true);
     return res;
+  }
+
+  function close() {
+    setOpen(null);
+    if (stale) {
+      setStale(false);
+      router.refresh();
+    }
   }
 
   return (
@@ -64,7 +71,7 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
       </div>
       <ConfirmDialog
         isOpen={open === "retry"}
-        onClose={() => setOpen(null)}
+        onClose={close}
         title="Gửi lại khoản hoàn tiền"
         consequence="Khoản hoàn được gửi lại sang cổng thanh toán."
         facts={[{ label: "Số tiền", value: formatMoney(refund.amount) }]}
@@ -73,7 +80,7 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
       />
       <ConfirmDialog
         isOpen={open === "manual"}
-        onClose={() => setOpen(null)}
+        onClose={close}
         title="Ghi nhận trả tiền thủ công"
         consequence={`Chỉ xác nhận sau khi đã chuyển ${formatMoney(refund.amount)} cho người mua. Hệ thống sẽ không gửi khoản này nữa.`}
         confirmText="Xác nhận đã trả tiền"

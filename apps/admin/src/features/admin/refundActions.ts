@@ -57,9 +57,7 @@ async function resolve(
     await resolveProviderRefund(id, resolution, note, bankReference, reason),
   );
   if (status === "unauthenticated") return redirectGuestToLogin(PATH);
-  if (status === "ok" || status === "handled" || status === "already_paid") {
-    revalidatePath(PATH);
-  }
+  if (status === "ok") revalidatePath(PATH);
   if (status === "ok") return { ok: true, message: DONE[resolution] };
   return status === "handled" || status === "already_paid"
     ? { ok: false, handled: true, error: words ?? FAILED[status] }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { CodFlagOutcomeName } from "@/lib/gateway/codFlags";
@@ -30,7 +31,17 @@ const DIALOGS: Record<
 export function CodFlagRowControls({ flagId }: { flagId: string }) {
   const [outcome, setOutcome] = useState<CodFlagOutcomeName | null>(null);
   const [note, setNote] = useState("");
+  const [stale, setStale] = useState(false);
+  const router = useRouter();
   const toast = useToast();
+
+  function close() {
+    setOutcome(null);
+    if (stale) {
+      setStale(false);
+      router.refresh();
+    }
+  }
 
   function show(next: CodFlagOutcomeName) {
     setNote("");
@@ -50,7 +61,7 @@ export function CodFlagRowControls({ flagId }: { flagId: string }) {
       {outcome ? (
         <ConfirmDialog
           isOpen
-          onClose={() => setOutcome(null)}
+          onClose={close}
           title={DIALOGS[outcome].title}
           consequence={DIALOGS[outcome].description}
           confirmText="Xác nhận"
@@ -58,10 +69,7 @@ export function CodFlagRowControls({ flagId }: { flagId: string }) {
           onConfirm={async () => {
             const res = await resolveCodFlagAction(flagId, outcome, note);
             if (res.ok) toast.success(res.message);
-            else if (res.handled) {
-              toast.error(res.error);
-              return { ok: true };
-            }
+            else if (res.handled) setStale(true);
             return res;
           }}
         >

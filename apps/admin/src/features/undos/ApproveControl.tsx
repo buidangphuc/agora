@@ -43,7 +43,7 @@ export function ApproveControl({
         title={label}
         consequence="Người mua được hoàn theo yêu cầu này."
         confirmText="Xác nhận duyệt"
-        disabled={result === null}
+        disabled={result?.status !== "ok"}
         onConfirm={async () => {
           const res = await decideReturnAction(returnId, "approve");
           if (!res.ok) {

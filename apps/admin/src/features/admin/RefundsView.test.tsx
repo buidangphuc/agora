@@ -13,6 +13,9 @@ import {
 import { RefundsView } from "./RefundsView";
 import { refundPaidByHandAction, retryRefundAction } from "./refundActions";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
 vi.mock("./refundActions", () => ({
   retryRefundAction: vi.fn(),
   refundPaidByHandAction: vi.fn(),

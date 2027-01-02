@@ -77,7 +77,8 @@ func (m *Minio) PresignPut(_ context.Context, key, contentType string, size int6
 }
 
 func (m *Minio) PresignGet(_ context.Context, key string, ttl time.Duration) (string, error) {
-	return m.presign(m.publicScheme, m.publicHost, http.MethodGet, "/"+m.cfg.Bucket+"/"+escapeKey(key), nil, nil, ttl), nil
+	noStore := url.Values{"response-cache-control": {"no-store"}}
+	return m.presign(m.publicScheme, m.publicHost, http.MethodGet, "/"+m.cfg.Bucket+"/"+escapeKey(key), noStore, nil, ttl), nil
 }
 
 func (m *Minio) Stat(ctx context.Context, key string) (Info, error) {
