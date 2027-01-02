@@ -128,8 +128,6 @@ describe("ConfirmDialog", () => {
         onConfirm={onConfirm}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: "Hoàn tiền" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Hoàn tiền" })).toBeDisabled();
   });
 });

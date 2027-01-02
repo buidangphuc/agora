@@ -14,6 +14,7 @@ import { Input } from "@fe-platform/ui/adapters/Input";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useLeaveGuard } from "@fe-platform/ui/adapters/useLeaveGuard";
 import {
   MAX_OFFER_CHANGES,
   NO_ANSWER_MESSAGE,
@@ -27,7 +28,6 @@ import {
   savedMessage,
 } from "./domain/offerEdit";
 import { type OfferSaveResult, updateOffersAction } from "./offerActions";
-import { useLeaveGuard } from "./useLeaveGuard";
 
 interface Save {
   key: string;

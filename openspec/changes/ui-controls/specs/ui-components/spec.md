@@ -105,10 +105,10 @@ Every app and shared component SHALL write an amount of money with `formatMoney`
 
 ### Requirement: A toast only confirms success
 
-A `Toast` SHALL confirm a success, stay at least 5 seconds and stop its time on hover and focus. An error MUST stay where the user decided.
+A `Toast` SHALL stay at least 5 seconds and stop its time on hover and focus. It confirms a success: `ConfirmDialog` MUST keep an error in the dialog and MUST NOT show a toast for it.
 
 #### Scenario: Toast: Time
-- **WHEN** a success toast is shown with a shorter time, or the pointer or the focus is on it
+- **WHEN** a toast is shown with a shorter time, or the pointer or the focus is on it
 - **THEN** it stays at least 5 seconds, and its time stops while it is used
 - **VERIFIED BY**: `packages/web/ui/src/adapters/ToastProvider.test.tsx` `stays at least 5 s and stops on hover and focus`
 

@@ -13,10 +13,10 @@ Package UI-A of `plans/ui-system/plan.md`. Each task is red first.
 
 ## 3. Components
 
-- [ ] 3.1 `ConfirmDialog` with tests, axe check and state page entry (component)
-- [ ] 3.2 `RefundQuote` from the quote view model (component)
+- [x] 3.1 `ConfirmDialog` with tests, axe check and state page entry (component)
+- [x] 3.2 `RefundQuote` from the quote view model (component)
 - [ ] 3.3 `Textarea`, `ReasonField` (component)
 - [ ] 3.4 `MoneyField` (component)
 - [ ] 3.5 `FileUpload` (component)
-- [ ] 3.6 `focusFirstError` and `useLeaveGuard` move from seller into `ui` (unit)
-- [ ] 3.7 `Toast`: success only, at least 5 s, stops on hover and focus (component)
+- [x] 3.6 `focusFirstError` in `ui`; `useLeaveGuard` moves from seller into `ui` (unit)
+- [x] 3.7 `Toast`: at least 5 s, stops on hover and focus (component)

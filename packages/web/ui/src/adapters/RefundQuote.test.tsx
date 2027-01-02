@@ -1,4 +1,5 @@
 import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +13,7 @@ const full = {
   money: 110000,
   xu: 20000,
   platformVoucher: 15000,
-  channel: UndoChannel.PAYMENT,
+  channel: UndoChannel.PROVIDER,
 };
 
 const lines = (container: HTMLElement) =>
@@ -51,7 +52,7 @@ describe("RefundQuote", () => {
   it("draws no line for a missing part", () => {
     const { container } = render(
       <RefundQuote
-        quote={{ money: 110000, xu: 0, channel: UndoChannel.PAYMENT }}
+        quote={{ money: 110000, xu: 0, channel: UndoChannel.PROVIDER }}
       />,
     );
     expect(lines(container)).toEqual([["Người mua nhận lại", "110.000đ"]]);
@@ -59,15 +60,15 @@ describe("RefundQuote", () => {
   });
 
   it.each([
-    [0, "Voucher đã trả hết tiền hàng, nên không có tiền hoàn lại."],
-    [50000, "Không còn tiền để hoàn thêm."],
-  ])("says why nothing comes back when %i was asked", (asked, text) => {
+    [0, "NOTHING_DUE" as const],
+    [50000, "NOTHING_MORE" as const],
+  ])("says why nothing comes back when %i was asked", (asked, name) => {
     const { container } = render(
       <RefundQuote
-        quote={{ asked, money: 0, xu: 0, channel: UndoChannel.PAYMENT }}
+        quote={{ asked, money: 0, xu: 0, channel: UndoChannel.PROVIDER }}
       />,
     );
     expect(lines(container)).toEqual([]);
-    expect(container.textContent).toBe(text);
+    expect(container.textContent).toBe(labelOf("undoFact", name));
   });
 });

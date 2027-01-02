@@ -1,4 +1,7 @@
+import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import type { ReactNode } from "react";
+import { ConfirmDialog } from "./adapters/ConfirmDialog";
+import { RefundQuote } from "./adapters/RefundQuote";
 import {
   Alert,
   Avatar,
@@ -299,6 +302,47 @@ export const stateMatrix: Record<string, Record<string, ReactNode>> = {
       >
         Body
       </Dialog>
+    ),
+  },
+  ConfirmDialog: {
+    closed: (
+      <ConfirmDialog
+        isOpen={false}
+        onClose={() => {}}
+        title="Khóa tài khoản?"
+        consequence="Người này không đăng nhập được nữa."
+        confirmText="Khóa tài khoản"
+        onConfirm={async () => ({ ok: true })}
+      />
+    ),
+    danger: (
+      <ConfirmDialog
+        isOpen
+        onClose={() => {}}
+        title="Khóa tài khoản?"
+        consequence="Người này không đăng nhập được nữa."
+        facts={[{ label: "Tài khoản", value: "Shop A" }]}
+        confirmText="Khóa tài khoản"
+        tone="danger"
+        onConfirm={async () => ({ ok: true })}
+      />
+    ),
+  },
+  RefundQuote: {
+    default: (
+      <RefundQuote
+        quote={{
+          goods: 100000,
+          shipping: 30000,
+          money: 130000,
+          xu: 0,
+          platformVoucher: 15000,
+          channel: UndoChannel.PROVIDER,
+        }}
+      />
+    ),
+    nothing: (
+      <RefundQuote quote={{ money: 0, xu: 0, channel: UndoChannel.PROVIDER }} />
     ),
   },
   Table: {

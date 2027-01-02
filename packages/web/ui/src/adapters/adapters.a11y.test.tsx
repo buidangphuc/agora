@@ -6,12 +6,14 @@ import { violations } from "../testing/axe";
 import { Alert } from "./Alert";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Drawer } from "./Drawer";
 import { FormItem } from "./FormItem";
 import { Input } from "./Input";
 import { Modal } from "./Modal";
 import { Pagination } from "./Pagination";
 import { Radio, RadioGroup } from "./Radio";
+import { RefundQuote } from "./RefundQuote";
 import { Select } from "./Select";
 import { Spin } from "./Spin";
 import { Stepper } from "./Stepper";
@@ -77,6 +79,21 @@ const states: Record<string, ReactElement> = {
     >
       <Input label="Số tiền" />
     </Modal>
+  ),
+  "ConfirmDialog open": (
+    <ConfirmDialog
+      isOpen
+      onClose={noop}
+      title="Khóa tài khoản?"
+      consequence="Người này không đăng nhập được nữa."
+      facts={[{ label: "Tài khoản", value: "Shop A" }]}
+      confirmText="Khóa tài khoản"
+      tone="danger"
+      onConfirm={async () => ({ ok: true })}
+    />
+  ),
+  RefundQuote: (
+    <RefundQuote quote={{ money: 1000, xu: 0, shipping: 500, channel: 1 }} />
   ),
   "Modal open without a description": (
     <Modal isOpen onClose={noop} title="Rút tiền">

@@ -1293,7 +1293,7 @@
     {
       "name": "ToastProvider",
       "kind": "component",
-      "purpose": "Wrap the app once; call `useToast().toast(...)` from any client component; `danger` toasts are role=alert, the others role=status; `duration: 0` keeps a toast until dismissed.",
+      "purpose": "Wrap the app once; call `useToast().toast(...)` from any client component; `danger` toasts are role=alert, the others role=status; a toast stays at least 5 s, stops on hover and focus, and `duration: 0` keeps it until dismissed.",
       "client": true,
       "platforms": [
         "web",
