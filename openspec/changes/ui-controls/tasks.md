@@ -15,8 +15,8 @@ Package UI-A of `plans/ui-system/plan.md`. Each task is red first.
 
 - [x] 3.1 `ConfirmDialog` with tests, axe check and state page entry (component)
 - [x] 3.2 `RefundQuote` from the quote view model (component)
-- [ ] 3.3 `Textarea`, `ReasonField` (component)
-- [ ] 3.4 `MoneyField` (component)
-- [ ] 3.5 `FileUpload` (component)
+- [x] 3.3 `Textarea`, `ReasonField` (component)
+- [x] 3.4 `MoneyField` (component)
+- [x] 3.5 `FileUpload` (component)
 - [x] 3.6 `focusFirstError` in `ui`; `useLeaveGuard` moves from seller into `ui` (unit)
 - [x] 3.7 `Toast`: at least 5 s, stops on hover and focus (component)

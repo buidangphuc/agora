@@ -35,12 +35,12 @@ Every app and shared component SHALL write an amount of money with `formatMoney`
 #### Scenario: Money: One form
 - **WHEN** a price is drawn by a shared component
 - **THEN** it reads `100.000đ`
-- **VERIFIED BY**: `packages/web/contract/src/views/money.test.ts`
+- **VERIFIED BY**: `packages/web/contract/src/views/money.test.ts` `writes money and xu in one way`
 
 #### Scenario: Money: A missing or invalid amount
 - **WHEN** a component gets no amount
 - **THEN** it draws no amount in place of a zero
-- **VERIFIED BY**: `packages/web/ui/src/adapters/PriceTag.test.tsx`
+- **VERIFIED BY**: `packages/web/contract/src/views/money.test.ts` `draws no amount in place of a zero`
 
 ### Requirement: A risky action is confirmed in one dialog
 
@@ -72,7 +72,7 @@ Every app and shared component SHALL write an amount of money with `formatMoney`
 
 ### Requirement: Entry fields for long text, money, files and reasons
 
-`Textarea` SHALL have a label, help, error, counter and limit. `MoneyField` MUST show thousands separators while typing, keep the caret, read the amount back and submit a whole number. `FileUpload` SHALL take one or more files with a limit, progress, preview, retry and one text for a failed upload. `ReasonField` MUST require a note for `OTHER`.
+`Textarea` SHALL have a label, help, error, counter and limit. `MoneyField` MUST show thousands separators while typing, keep the caret, read the amount back and submit a whole number. `FileUpload` SHALL take one or more files with a limit, progress, preview, retry and one text for a failed upload. `ReasonField` MUST require a note for `OTHER`. A component limit is help only; the service checks it again.
 
 #### Scenario: Entry fields: Money
 - **WHEN** a user types 1500000 and edits a digit in the middle
@@ -91,7 +91,7 @@ Every app and shared component SHALL write an amount of money with `formatMoney`
 
 #### Scenario: Entry fields: Long text
 - **WHEN** a text reaches its limit
-- **THEN** the counter shows the limit and no further character is accepted
+- **THEN** the counter shows the limit and no further character is accepted, counted in characters and after a composition ends
 - **VERIFIED BY**: `packages/web/ui/src/adapters/Textarea.test.tsx` `counts and stops at the limit`
 
 ### Requirement: Forms protect the input of the user
