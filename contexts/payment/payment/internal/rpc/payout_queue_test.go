@@ -223,7 +223,7 @@ func TestListPayoutsReturnsBalanceAndCanApprove(t *testing.T) {
 		balance    int64
 		canApprove bool
 	}{{200, true}, {100, false}, {400, false}} {
-		if rows[i].GetSellerBalance() != want.balance || rows[i].GetCanApprove() != want.canApprove || rows[i].GetCanComplete() != want.canApprove {
+		if rows[i].GetSellerBalance() != want.balance || rows[i].GetCanApprove() != want.canApprove {
 			t.Errorf("row %d = %v, want balance %d and can_approve %t", i, rows[i], want.balance, want.canApprove)
 		}
 	}
@@ -447,11 +447,9 @@ func TestResolvePayoutRejectedNeedsAReason(t *testing.T) {
 	f := newQueueFixture(t)
 	f.credit(t, "seller-a", 100, true)
 	id := f.request(t, "seller-a", 100)
-	for _, typed := range []string{"", "wrong account"} {
-		req := &paymentv1.ResolvePayoutRequest{PayoutId: id, Outcome: rejected, Reason: typed}
-		if _, err := f.send(req); status.Code(err) != codes.InvalidArgument {
-			t.Errorf("REJECTED with the typed text %q: %v, want InvalidArgument", typed, err)
-		}
+	req := &paymentv1.ResolvePayoutRequest{PayoutId: id, Outcome: rejected}
+	if _, err := f.send(req); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("REJECTED without a reason: %v, want InvalidArgument", err)
 	}
 	if n := len(f.sink.recorded()); n != 0 {
 		t.Errorf("audit events = %d, want 0", n)
@@ -479,9 +477,6 @@ func TestListPayoutHistoryShowsTheResolution(t *testing.T) {
 	}
 	recent := func(at *timestamppb.Timestamp) bool { return at != nil && time.Since(at.AsTime()).Abs() < time.Minute }
 	for _, p := range hist.GetPayouts() {
-		if p.GetResolutionReason() != "" {
-			t.Errorf("%s carries a typed reason %q", p.GetId(), p.GetResolutionReason())
-		}
 		var ok bool
 		switch p.GetId() {
 		case refused:

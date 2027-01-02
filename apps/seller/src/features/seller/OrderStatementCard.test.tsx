@@ -77,7 +77,7 @@ describe("OrderStatementCard", () => {
       ["Thực nhận qua ví", "₫296.000"],
     ]);
     expect(card()).toHaveTextContent(
-      "Tiền của đơn này không còn bị giữ từ 5/1/2027.",
+      "Tiền của đơn này đã hết thời gian giữ từ 5/1/2027. Xem số tiền còn bị giữ ở trang ví.",
     );
     const table = screen.getByRole("table", { name: "Bút toán của đơn" });
     expect(
@@ -179,11 +179,12 @@ describe("OrderStatementCard", () => {
     expect(card()).toHaveTextContent(
       "Tiền của đơn này trong ví còn đang bị giữ.",
     );
-    expect(card()).not.toHaveTextContent("không còn bị giữ");
+    expect(card()).not.toHaveTextContent("hết thời gian giữ");
     expect(card()).not.toHaveTextContent("bằng xu");
     held.unmount();
     const released = draw(statement(SETTLED, { releasedAt: "5/1/2027" }));
-    expect(card()).toHaveTextContent("không còn bị giữ từ 5/1/2027.");
+    expect(card()).toHaveTextContent("đã hết thời gian giữ từ 5/1/2027.");
+    expect(card()).not.toHaveTextContent("không còn bị giữ");
     expect(card()).not.toHaveTextContent("còn đang bị giữ");
     released.unmount();
     draw(
@@ -191,7 +192,7 @@ describe("OrderStatementCard", () => {
         releasedAt: "5/1/2027",
       }),
     );
-    expect(card()).not.toHaveTextContent("bị giữ");
+    expect(card()).not.toHaveTextContent("giữ");
   });
 
   it("shows an order that has only a correction", () => {

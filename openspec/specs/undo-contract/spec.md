@@ -105,8 +105,8 @@ Defines the event, the enums and the calls by which `order` announces an undo an
 
 #### Scenario: Answer contract: A refund paid by hand names its transfer
 
-- **WHEN** the descriptor test reads `ProviderRefund`, `ResolveProviderRefundRequest`, `GetOrderSettlementResponse` and `WalletTransactionType`
-- **THEN** `bank_reference` is field 13 and field 4, `compensation` is field 11, COMPENSATION is 12, and nothing earlier has changed
+- **WHEN** the descriptor test reads `ProviderRefund`, `ResolveProviderRefundRequest` and `WalletTransactionType`
+- **THEN** `bank_reference` is field 13 and field 4, COMPENSATION is 12, and nothing earlier has changed
 - **VERIFIED BY**: `contracts/platform/payment/v1/undo_money_contract_test.go` `TestTheFieldsOfTheNewBooksHaveFixedNumbers`
 
 #### Scenario: Answer contract: The answers match what order reads

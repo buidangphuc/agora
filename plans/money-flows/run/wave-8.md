@@ -61,7 +61,7 @@ For M7, which merges last:
 
 The rest:
 
-- The removals (section 3 of `seller-money-e2e-and-removals`) are the last PR, after this one is green on `dev`. That change stays open until then.
+- The removals, the last PR of the step, 2027-01-02: the older settlement call with its two messages, three fields of payouts that nobody filled, and the refusal that `payment` no longer sends. Neither M6 nor M7 used one of them, and no table or column goes. Its figures are tested at the statement with the same numbers. Task 5.5 of `seller-money-e2e-and-removals`, the run on `dev` after the merge, is still open.
 - The owner has not decided what happens when the comparison finds that Agora still owes an erased seller. The item stays in the list, with a ticket.
 - Accepted: after the balance was read again the same repayment can be booked twice; a second bank transfer for one payout is not noticed; a right debit of a COMPLETED payout can be corrected upwards.
 - `TestNoDebitExceedsTheWithdrawableMoney_Property` failed twice in two lanes under load and never again. Its model compares the clock of the host with that of the database; not reproduced.

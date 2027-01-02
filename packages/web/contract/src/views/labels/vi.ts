@@ -393,7 +393,8 @@ export const vi: Labels = {
       "Khoản rút {amount} đã trở lại ví của bạn: {payoutFailure}.",
     PAYOUT_REJECTED_SELLER:
       "Khoản rút {amount} đã trở lại ví của bạn: {payoutRejectReason}.",
-    MONEY_RELEASED_SELLER: "Đơn {orderId}: {amount} trong ví không còn bị giữ.",
+    MONEY_RELEASED_SELLER:
+      "Đơn {orderId}: {amount} đã hết thời gian giữ của đơn. Xem số tiền còn bị giữ ở trang ví.",
     DEBT_OPENED_SELLER:
       "Ví đang âm {amount}: {debtCause}{ofOrder}. Tiền bán hàng tiếp theo sẽ bù vào khoản này.",
     DEBT_CLOSED_SELLER:

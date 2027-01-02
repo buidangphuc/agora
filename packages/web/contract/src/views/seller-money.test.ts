@@ -64,6 +64,8 @@ describe("the words of the seller's money", () => {
     const released = PAYOUT_NOTICES[4];
     for (const language of LANGUAGES)
       expect(written(...released, language)).not.toMatch(/rút|withdraw/i);
+    expect(written(...released, "vi")).not.toMatch(/không còn bị giữ/i);
+    expect(written(...released, "en")).not.toMatch(/no longer held/i);
   });
 
   it("says nothing about the order after a wrong amount", () => {

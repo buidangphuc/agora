@@ -51,9 +51,6 @@ type SettlementLedger interface {
 	// COD_PLATFORM_SHARE when it has xu or a platform voucher, with the reversals that came before
 	// it. A repeat changes nothing.
 	CreditCodShare(ctx context.Context, sale CodSale) error
-	// OrderSettlement reads the seller's money movements of the order's settled payment
-	// without writing. ErrNotSettled when the order has no settled payment or no credit yet.
-	OrderSettlement(ctx context.Context, orderID string) (OrderSettlementView, error)
 	OrderStatement(ctx context.Context, orderID string, reader StatementReader) (OrderStatement, error)
 }
 

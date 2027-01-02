@@ -108,7 +108,6 @@ var repeatableReads = []string{
 	"platform.order.v1.OrderService/ListSellerCodFlags",
 	"platform.order.v1.OrderService/ListSellerOrders",
 	"platform.order.v1.OrderService/PreviewCheckout",
-	"platform.payment.v1.PaymentService/GetOrderSettlement",
 	"platform.payment.v1.PaymentService/GetOrderStatement",
 	"platform.payment.v1.PaymentService/ListAdjustments",
 	"platform.payment.v1.PaymentService/ListReconciliationItems",

@@ -280,7 +280,7 @@ func TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages(t *testing.T) {
 	tcRPCs(t, fd, "PaymentService", tlRPCMap(
 		"CreatePayment", "GetPayment", "ProcessMockPayment", "GetSellerWallet", "RequestPayout", "ListPayoutHistory",
 		"GetWalletBalance", "ListLedgerEntries", "GetPayoutObligations",
-		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout", "ListPayouts", "ListPaymentMethods",
+		"ChargeSellerFee", "ResolvePayout", "ListPayouts", "ListPaymentMethods",
 		"StartPayment", "GetPaymentAttempt", "HandleProviderCallback", "CompleteMockPayment",
 		"ListProviderRefunds", "ResolveProviderRefund",
 		"CreateAdjustment", "ListAdjustments", "ListReconciliationItems", "ListSellerDebts", "GetOrderStatement"))

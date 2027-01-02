@@ -25,7 +25,7 @@ func coverStores(t *testing.T) (stores, store.WalletRepository) {
 	}, store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 }
 
-func canComplete(t *testing.T, s stores, p store.PayoutRequest) bool {
+func canApprove(t *testing.T, s stores, p store.PayoutRequest) bool {
 	t.Helper()
 	funds, err := s.ledger.PayoutFunds(context.Background(), []store.PayoutRef{{SellerID: p.SellerID, RequestedAt: p.CreatedAt}})
 	if err != nil {
@@ -46,8 +46,8 @@ func TestAFeeAfterTheRequestDoesNotBlockThePayout(t *testing.T) {
 	if _, _, err := s.ledger.ChargeFee(ctx, payoutSeller, 199000, "sub:1"); err != nil {
 		t.Fatal(err)
 	}
-	if !canComplete(t, s, p) {
-		t.Fatal("can_complete = false, want true")
+	if !canApprove(t, s, p) {
+		t.Fatal("can_approve = false, want true")
 	}
 	if _, err := resolveAs(wallets, p.ID, store.PayoutStatusCompleted); err != nil {
 		t.Fatalf("complete: %v", err)
@@ -66,8 +66,8 @@ func TestARefundAfterTheRequestBlocksThePayout(t *testing.T) {
 	if _, err := rpcRefund(ctx, s, sale.ID, "r-1", 100000); err != nil {
 		t.Fatal(err)
 	}
-	if canComplete(t, s, p) {
-		t.Fatal("can_complete = true, want false")
+	if canApprove(t, s, p) {
+		t.Fatal("can_approve = true, want false")
 	}
 	if _, err := resolveAs(wallets, p.ID, store.PayoutStatusCompleted); !errors.Is(err, store.ErrSellerBalanceShort) {
 		t.Fatalf("complete: %v, want ErrSellerBalanceShort", err)

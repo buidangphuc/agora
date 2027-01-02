@@ -294,7 +294,7 @@ export const en: Labels = {
     PAYOUT_PAID_SELLER: "Payout transferred",
     PAYOUT_FAILED_SELLER: "Payout failed",
     PAYOUT_REJECTED_SELLER: "Payout rejected",
-    MONEY_RELEASED_SELLER: "Money of an order is no longer held",
+    MONEY_RELEASED_SELLER: "The hold of an order has ended",
     DEBT_OPENED_SELLER: "Your wallet is below zero",
     DEBT_CLOSED_SELLER: "Your wallet is no longer below zero",
     WALLET_CREDITED_SELLER: "Agora added money to your wallet",
@@ -398,7 +398,7 @@ export const en: Labels = {
     PAYOUT_REJECTED_SELLER:
       "The payout of {amount} is back in your wallet: {payoutRejectReason}.",
     MONEY_RELEASED_SELLER:
-      "Order {orderId}: {amount} in your wallet is no longer held.",
+      "Order {orderId}: the hold of this order on {amount} has ended. Your wallet page shows what is still held.",
     DEBT_OPENED_SELLER:
       "Your wallet is {amount} below zero: {debtCause}{ofOrder}. Your next sales will cover it.",
     DEBT_CLOSED_SELLER:
