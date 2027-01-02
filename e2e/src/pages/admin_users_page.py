@@ -55,6 +55,7 @@ class AdminUsersPage(BasePage):
     def search(self, query: str) -> None:
         form = self.search_form
         self.wait_until_interactive(form.get_by_role("button", name="Tìm"))
+        wait_streamed(self.page)
         form.get_by_label("Số điện thoại, email, tên hiển thị hoặc ID").fill(query)
         form.get_by_role("button", name="Tìm").click()
 
@@ -65,6 +66,10 @@ class AdminUsersPage(BasePage):
         reason_code: str,
         until_local: str | None = None,
     ) -> None:
+        toggle = self.row_of(user_id).get_by_role("button", name="Đổi trạng thái")
+        self.wait_until_interactive(toggle)
+        wait_streamed(self.page)
+        toggle.click()
         form = self.status_form_of(user_id)
         submit = form.get_by_role("button", name="Cập nhật trạng thái")
         self.wait_until_interactive(submit)

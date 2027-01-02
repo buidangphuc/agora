@@ -219,6 +219,7 @@ describe("UsersView", () => {
 
   it("row form offers the reason list and status choices (Users UI: Rows show the user columns)", () => {
     render(<Users {...base} users={[user({ id: "u-3", roles: ["buyer"] })]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Đổi trạng thái" }));
     const form = screen.getByTestId("users-status-form");
     const reason = within(form).getByLabelText("Mã lý do");
     const values = Array.from(reason.querySelectorAll("option"))
@@ -261,6 +262,27 @@ describe("UsersView", () => {
       within(form).getByRole("button", { name: "Cập nhật trạng thái" }),
     ).toBeInTheDocument();
     expect(form.querySelector('input[name="userId"]')).toHaveValue("u-3");
+  });
+
+  it("folds the status form of each row until it is opened (Users UI: The status form of a row starts folded)", () => {
+    render(
+      <Users {...base} users={[user({ id: "u-3" }), user({ id: "u-4" })]} />,
+    );
+    const rows = screen.getAllByTestId("users-row");
+    const toggle = within(rows[0]).getByRole("button", {
+      name: "Đổi trạng thái",
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    for (const form of screen.getAllByTestId("users-status-form"))
+      expect(form).not.toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(rows[0]).getByTestId("users-status-form")).toBeVisible();
+    expect(within(rows[1]).getByTestId("users-status-form")).not.toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(within(rows[0]).getByTestId("users-status-form")).not.toBeVisible();
   });
 
   it("warns that a ban cancels orders (Seller ban: The ban form warns about unshipped orders)", async () => {

@@ -96,6 +96,7 @@ describe("blocking decisions", () => {
         canLinkStaff={false}
       />,
     );
+    click("Đổi trạng thái");
     fireEvent.change(screen.getByLabelText("Trạng thái mới"), {
       target: { value: "banned" },
     });

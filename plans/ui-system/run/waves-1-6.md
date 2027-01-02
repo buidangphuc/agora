@@ -14,9 +14,10 @@ PR: the one of the branch `feat/ui-system-wave-0`. Built 2027-01-02. All package
 | BUYER-SHELL, SELLER-SHELL, ADMIN-SHELL, SHIPPING | buyer-phone-shell, seller-frames, admin-frames, shipping-frames | 2, 2, 3, 2 | 4, 2, 3 and 2 majors | see the archived changes |
 | WORDS, WORDS-CHECK | refusal-words | 3, then a check of all 326 rows | 10 majors in three rounds, then 48 false and 34 unclear rows | the words live in tables of their own |
 | BUYER-SCREENS, ADMIN-LISTS | buyer-screens, admin-lists | 2, 2 | 1 blocker (a test id that e2e reads), 3 majors | disputes stay cards |
-| BUYER-FORMS, SELLER-FORMS, SELLER-MONEY, ADMIN-DECISIONS | buyer-forms, seller-forms, seller-money-screens, admin-decisions | 2 each | 2, 3, 1 and 1 majors | staff without the right to open documents can no longer approve an identity |
+| BUYER-FORMS, SELLER-FORMS, SELLER-MONEY, ADMIN-DECISIONS | buyer-forms, seller-forms, seller-money-screens, admin-decisions | 2 each | 2, 3, 1 and 1 majors | staff without the right to open documents approve an identity as before (`kyc-user-staff-access`) |
 | LEFTOVERS, CHECKS | ui-checks and the changes above | 2 | 2 majors: names of filters not wired, a money rule that one spelling passed | ten `h1` exceptions, each with a cause |
 | LEGAL | notice-and-cookie-compact (open) | 2 | 2 majors: a double click stored a choice, one purpose was not named | waits for the legal owner |
+| SEEN | seen-on-a-running-system | 3 | 2 majors: one page kept its own padding, the pinned column covered the document buttons | a backport patch of the `react-dom` that Next 15.5 vendors (`patch-react-dom-replay.mjs`); a pinned action column in place of tables that fit |
 | ERASE | erase-staff-notes (open) | 3, then 2 | 3 majors | waits for the DPO; `audit` gets its first consumer |
 
 ## Results

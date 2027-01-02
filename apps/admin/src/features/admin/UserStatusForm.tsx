@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 
 import type { UserStatusName } from "@/lib/gateway/users";
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
@@ -30,6 +30,8 @@ export function UserStatusForm({
 }) {
   const [picked, setPicked] = useState<UserStatusName>("active");
   const [sending, setSending] = useState<FormData | null>(null);
+  const [open, setOpen] = useState(false);
+  const fields = useId();
   const form = useRef<HTMLFormElement>(null);
 
   function ask(event: FormEvent<HTMLFormElement>) {
@@ -45,44 +47,55 @@ export function UserStatusForm({
 
   return (
     <>
-      <form
-        ref={form}
-        data-testid="users-status-form"
-        className="flex flex-col gap-2"
-        onSubmit={ask}
-        onReset={() => setPicked("active")}
+      <Button
+        variant="outline"
+        size="sm"
+        aria-expanded={open}
+        aria-controls={fields}
+        onClick={() => setOpen(!open)}
       >
-        <input type="hidden" name="userId" value={userId} />
-        <Select
-          label="Trạng thái mới"
-          name="status"
-          value={picked}
-          helperText={picked === "banned" ? BAN_WARNING : undefined}
-          onChange={(e) => setPicked(e.target.value as UserStatusName)}
-          options={STATUS_ORDER.map((s) => ({
-            value: s,
-            label: userStatusText(s),
-          }))}
-        />
-        <Select
-          label="Mã lý do"
-          name="reason"
-          options={[
-            { value: "", label: "Chọn lý do" },
-            ...CALLER_STATUS_REASONS.map((r) => ({
-              value: String(r),
-              label: statusReasonText(r),
-            })),
-          ]}
-        />
-        <Input label="Tạm khóa đến" name="until" type="datetime-local" />
-        <Textarea
-          label="Ghi chú (tối đa 500 ký tự)"
-          name="note"
-          limit={FIELD_LIMITS["identity.account_note"].max}
-        />
-        <Button type="submit">Cập nhật trạng thái</Button>
-      </form>
+        Đổi trạng thái
+      </Button>
+      <div id={fields} hidden={!open} className="mt-3">
+        <form
+          ref={form}
+          data-testid="users-status-form"
+          className="flex flex-col gap-2"
+          onSubmit={ask}
+          onReset={() => setPicked("active")}
+        >
+          <input type="hidden" name="userId" value={userId} />
+          <Select
+            label="Trạng thái mới"
+            name="status"
+            value={picked}
+            helperText={picked === "banned" ? BAN_WARNING : undefined}
+            onChange={(e) => setPicked(e.target.value as UserStatusName)}
+            options={STATUS_ORDER.map((s) => ({
+              value: s,
+              label: userStatusText(s),
+            }))}
+          />
+          <Select
+            label="Mã lý do"
+            name="reason"
+            options={[
+              { value: "", label: "Chọn lý do" },
+              ...CALLER_STATUS_REASONS.map((r) => ({
+                value: String(r),
+                label: statusReasonText(r),
+              })),
+            ]}
+          />
+          <Input label="Tạm khóa đến" name="until" type="datetime-local" />
+          <Textarea
+            label="Ghi chú (tối đa 500 ký tự)"
+            name="note"
+            limit={FIELD_LIMITS["identity.account_note"].max}
+          />
+          <Button type="submit">Cập nhật trạng thái</Button>
+        </form>
+      </div>
       <ConfirmDialog
         isOpen={sending !== null}
         onClose={() => setSending(null)}
@@ -111,7 +124,10 @@ export function UserStatusForm({
         onConfirm={async () => {
           if (!sending) return { ok: true };
           const res = await onSetStatus(sending);
-          if (res.ok) form.current?.reset();
+          if (res.ok) {
+            form.current?.reset();
+            setOpen(false);
+          }
           return res;
         }}
       />

@@ -3141,6 +3141,23 @@ features:
         - "apps/admin/src/app/admin/cockpit/page.test.tsx::non-admin sees no users link"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.user-status-form-starts-folded
+    title: "Users UI: The status form of a row starts folded"
+    persona: admin
+    priority: P2
+    summary: "Each user row shows one button that opens its status form (change user-status-form-folded)"
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When an admin opens the users page, then uses \"Đổi trạng thái\" on one row twice"
+      - "Then no form is visible at first, the first use shows the form of that row only, and the second use folds it"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Users.test.tsx::folds the status form of each row until it is opened (Users UI: The status form of a row starts folded)"
+    notes: "VERIFIED BY the test above; the e2e scenarios of user enforcement open the form through the page object."
+
   - id: frontend.ban-the-ban-form-warns-about-unshipped-orders
     title: "Seller ban: The ban form warns about unshipped orders"
     persona: admin

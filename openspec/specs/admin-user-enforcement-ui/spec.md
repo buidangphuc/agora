@@ -235,3 +235,12 @@ The users page SHALL show the status "Đã xóa" for an account that `ListUsers`
 - **WHEN** an admin submits the status form of a row that was loaded before the account was erased
 - **THEN** `SetUserStatus` fails `FAILED_PRECONDITION` with the reason `USER_ERASED`, the page shows "Tài khoản này đã bị xóa; không thể thay đổi trạng thái." and the account stays deleted
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/set_status_erased_test.go` `TestSetUserStatusOnAnErasedUserIsRefusedWithoutAudit`, `contexts/identity/identity/internal/rpc/accountadmin_erased_reason_test.go` `TestSetUserStatusNamesTheErasedAccountAsTheReason`, `apps/admin/src/features/admin/userActionsErased.test.ts` `a refusal with the reason %s of %s has its text`
+
+### Requirement: The status form of a row opens on demand
+
+Each row of the users page that may change a status SHALL show the button "Đổi trạng thái" and SHALL keep its status form folded until that button is used. The button SHALL tell assistive technology whether the form is open.
+
+#### Scenario: Users UI: The status form of a row starts folded
+- **WHEN** an admin opens the users page, then uses "Đổi trạng thái" on one row twice
+- **THEN** no form is visible at first, the first use shows the form of that row only, and the second use folds it
+- **VERIFIED BY**: `apps/admin/src/features/admin/Users.test.tsx` `folds the status form of each row until it is opened (Users UI: The status form of a row starts folded)`
