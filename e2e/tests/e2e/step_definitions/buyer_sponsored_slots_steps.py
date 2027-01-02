@@ -15,7 +15,7 @@ from tests.e2e.support.world import World
 
 
 @given(
-    "a sponsored-slot seller with a sponsored listing and an organic listing in a fresh category"
+    "a sponsored-slot seller with a sponsored listing and an organic listing in a seeded category"
 )
 def seller(world: World) -> None:
     sup.seed(world)

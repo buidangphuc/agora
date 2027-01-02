@@ -5,7 +5,7 @@ Feature: The seller ads page lists and manages campaigns from the service (selle
   fulfilled. Scenario names echo the spec scenarios.
 
   Scenario: Pause an active campaign
-    Given an ads seller with a published listing in a fresh category
+    Given an ads seller with a published listing in a seeded category
     And the seller has an ACTIVE ad campaign with bid 1000 and budget 50000 on that listing
     And a buyer is served a sponsored slot for that listing in that category
     When the seller opens the ads page in the seller app
