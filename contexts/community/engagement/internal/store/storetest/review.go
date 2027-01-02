@@ -43,6 +43,11 @@ func (r *FakeReviewRepository) CreateReview(_ context.Context, review store.Revi
 			}
 		}
 	}
+	for _, e := range r.data {
+		if slices.ContainsFunc(review.MediaURLs, func(key string) bool { return slices.Contains(e.MediaURLs, key) }) {
+			return store.Review{}, store.ErrPictureTaken
+		}
+	}
 	r.data = append(r.data, review)
 	return review, nil
 }
@@ -251,15 +256,7 @@ func (r *FakeReviewRepository) reviewPictures(id string) (store.ReviewPictures, 
 		return store.ReviewPictures{}, false
 	}
 	rev := r.data[i]
-	p := store.ReviewPictures{Keys: rev.MediaURLs, Location: rev.PictureLocation, Hidden: rev.HiddenAt != nil}
-	for _, key := range rev.MediaURLs {
-		if slices.ContainsFunc(r.data, func(o store.Review) bool {
-			return o.ID != id && o.HiddenAt == nil && slices.Contains(o.MediaURLs, key)
-		}) {
-			p.Shown = append(p.Shown, key)
-		}
-	}
-	return p, true
+	return store.ReviewPictures{Keys: rev.MediaURLs, Location: rev.PictureLocation, Hidden: rev.HiddenAt != nil}, true
 }
 
 func (r *FakeReviewRepository) setPictureLocation(id, location string) {

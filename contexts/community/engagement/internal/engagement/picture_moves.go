@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/objects"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
@@ -57,12 +56,14 @@ func (p *Pictures) move(ctx context.Context, reviewID string) (bool, error) {
 		if len(r.Keys) == 0 || r.Location == want {
 			return nil
 		}
-		if err := save(store.PicturesMoving); err != nil {
-			return err
+		if r.Hidden || r.Location != store.PicturesClearing {
+			if err := save(store.PicturesMoving); err != nil {
+				return err
+			}
 		}
 		var err error
 		if r.Hidden {
-			err = p.takeDown(ctx, r, save)
+			err = p.takeDown(ctx, r.Keys, save)
 		} else {
 			err = p.putBack(ctx, r.Keys, save)
 		}
@@ -72,20 +73,22 @@ func (p *Pictures) move(ctx context.Context, reviewID string) (bool, error) {
 	return moved, err
 }
 
-func (p *Pictures) takeDown(ctx context.Context, r store.ReviewPictures, save func(string) error) error {
-	for _, key := range r.Keys {
+func (p *Pictures) takeDown(ctx context.Context, keys []string, save func(string) error) error {
+	var copied []string
+	for _, key := range keys {
 		_, err := p.hidden.Stat(ctx, key)
 		if errors.Is(err, objects.ErrNotFound) {
 			err = p.hidden.Copy(ctx, p.review, key)
 		}
-		if err != nil && !errors.Is(err, objects.ErrNotFound) {
-			return fmt.Errorf("%w: %w", ErrPictureStorage, err)
-		}
-	}
-	for _, key := range r.Keys {
-		if slices.Contains(r.Shown, key) {
+		if errors.Is(err, objects.ErrNotFound) {
 			continue
 		}
+		if err != nil {
+			return fmt.Errorf("%w: %w", ErrPictureStorage, err)
+		}
+		copied = append(copied, key)
+	}
+	for _, key := range copied {
 		if err := p.review.Delete(ctx, key); err != nil {
 			return fmt.Errorf("%w: %w", ErrPictureStorage, err)
 		}
@@ -94,18 +97,24 @@ func (p *Pictures) takeDown(ctx context.Context, r store.ReviewPictures, save fu
 }
 
 func (p *Pictures) putBack(ctx context.Context, keys []string, save func(string) error) error {
+	var copied []string
 	for _, key := range keys {
-		if err := p.review.Copy(ctx, p.hidden, key); err != nil && !errors.Is(err, objects.ErrNotFound) {
+		err := p.review.Copy(ctx, p.hidden, key)
+		if errors.Is(err, objects.ErrNotFound) {
+			continue
+		}
+		if err != nil {
 			return fmt.Errorf("%w: %w", ErrPictureStorage, err)
 		}
+		copied = append(copied, key)
 	}
-	if err := save(store.PicturesPublic); err != nil {
+	if err := save(store.PicturesClearing); err != nil {
 		return err
 	}
-	for _, key := range keys {
+	for _, key := range copied {
 		if err := p.hidden.Delete(ctx, key); err != nil {
 			return fmt.Errorf("%w: %w", ErrPictureStorage, err)
 		}
 	}
-	return nil
+	return save(store.PicturesPublic)
 }

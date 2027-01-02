@@ -9,9 +9,10 @@ import (
 )
 
 const (
-	PicturesPublic  = "PUBLIC"
-	PicturesMoving  = "MOVING"
-	PicturesPrivate = "PRIVATE"
+	PicturesPublic   = "PUBLIC"
+	PicturesMoving   = "MOVING"
+	PicturesPrivate  = "PRIVATE"
+	PicturesClearing = "CLEARING"
 )
 
 const unsettledPictures = `picture_location <> CASE WHEN hidden_at IS NULL THEN 'PUBLIC' ELSE 'PRIVATE' END`
@@ -20,7 +21,6 @@ type ReviewPictures struct {
 	Keys     []string
 	Location string
 	Hidden   bool
-	Shown    []string
 }
 
 func (r *PostgresRepository) WithReviewPictures(
@@ -43,10 +43,8 @@ func (r *PostgresRepository) WithReviewPictures(
 	}()
 
 	var p ReviewPictures
-	err = conn.QueryRow(ctx, `SELECT r.media_urls, r.picture_location, r.hidden_at IS NOT NULL,
-			ARRAY(SELECT k FROM unnest(r.media_urls) k WHERE EXISTS (
-				SELECT 1 FROM reviews o WHERE o.id <> r.id AND o.hidden_at IS NULL AND k = ANY(o.media_urls)))
-		FROM reviews r WHERE r.id = $1`, reviewID).Scan(&p.Keys, &p.Location, &p.Hidden, &p.Shown)
+	err = conn.QueryRow(ctx, `SELECT media_urls, picture_location, hidden_at IS NOT NULL
+		FROM reviews WHERE id = $1`, reviewID).Scan(&p.Keys, &p.Location, &p.Hidden)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

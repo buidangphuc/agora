@@ -123,15 +123,15 @@ func (m *Minio) Copy(ctx context.Context, from Store, key string) error {
 		return err
 	}
 	defer resp.Body.Close()
-	switch {
-	case resp.StatusCode == http.StatusNotFound:
-		return ErrNotFound
-	case resp.StatusCode/100 != 2:
-		return fmt.Errorf("copy object into %s: status %d", m.bucket, resp.StatusCode)
-	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
 	if err != nil {
 		return fmt.Errorf("copy object into %s: %w", m.bucket, err)
+	}
+	switch {
+	case resp.StatusCode == http.StatusNotFound && bytes.Contains(body, []byte("<Code>NoSuchKey</Code>")):
+		return ErrNotFound
+	case resp.StatusCode/100 != 2:
+		return fmt.Errorf("copy object into %s: status %d", m.bucket, resp.StatusCode)
 	}
 	if !bytes.Contains(body, []byte("<CopyObjectResult")) {
 		return fmt.Errorf("copy object into %s: no result in the answer", m.bucket)

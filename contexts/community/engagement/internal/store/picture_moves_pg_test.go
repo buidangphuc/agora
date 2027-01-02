@@ -67,7 +67,7 @@ func TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	if !seen.Hidden || seen.Location != store.PicturesPublic || !slices.Equal(seen.Keys, []string{uploadA, uploadB}) || !slices.Equal(seen.Shown, []string{uploadB}) {
+	if !seen.Hidden || seen.Location != store.PicturesPublic || !slices.Equal(seen.Keys, []string{uploadA, uploadB}) {
 		t.Errorf("state = %+v", seen)
 	}
 	if got := <-second; got != store.PicturesPrivate {

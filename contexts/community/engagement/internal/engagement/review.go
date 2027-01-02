@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
@@ -111,6 +112,9 @@ func (s *ReviewService) CreateReview(
 	}
 
 	saved, err := s.repo.CreateReview(ctx, review)
+	if errors.Is(err, store.ErrPictureTaken) {
+		return store.Review{}, ErrPictureNotYours
+	}
 	if err != nil {
 		return store.Review{}, fmt.Errorf("create review: %w", err)
 	}
@@ -207,8 +211,12 @@ func (s *ReviewService) UnhideReview(ctx context.Context, adminID, reviewID stri
 	})
 }
 
+const pictureMoveTimeout = 2 * time.Second
+
 func (s *ReviewService) movePictures(ctx context.Context, reviewID string) {
-	if err := s.pictures.Move(ctx, reviewID); err != nil {
+	moveCtx, cancel := context.WithTimeout(ctx, pictureMoveTimeout)
+	defer cancel()
+	if err := s.pictures.Move(moveCtx, reviewID); err != nil {
 		s.logger.WarnContext(ctx, "move review pictures failed, the job repeats it", "review_id", reviewID, "err", err)
 	}
 }

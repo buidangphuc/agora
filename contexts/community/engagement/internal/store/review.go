@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,6 +26,9 @@ var ErrReviewNotFound = errors.New("review not found")
 // ErrDuplicateReview is returned when a verified review already exists for the
 // same (order, listing).
 var ErrDuplicateReview = errors.New("review already exists for this order and listing")
+
+// ErrPictureTaken is returned when another review already holds a picture key.
+var ErrPictureTaken = errors.New("another review holds the picture")
 
 // ErrReplyExists is returned for a second reply to a review.
 var ErrReplyExists = errors.New("review already has a reply")
@@ -148,6 +152,9 @@ func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Revi
 			}
 			return fmt.Errorf("insert review: %w", err)
 		}
+		if err := claimPictures(ctx, tx, review.ID, review.MediaURLs); err != nil {
+			return err
+		}
 		// Seller comes from the verified order; else from our own seller_listings
 		// projection; empty when unknown. No review text travels in the fact.
 		sellerID := review.SellerID
@@ -265,6 +272,26 @@ func (r *PostgresReviewRepository) enqueueRatingChanged(ctx context.Context, tx 
 		ListingId: listingID, AverageRating: sum.AverageRating, ReviewCount: sum.ReviewCount,
 		ChangedAt: timestamppb.Now(),
 	})
+}
+
+func claimPictures(ctx context.Context, tx pgx.Tx, reviewID string, keys []string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	for _, key := range slices.Sorted(slices.Values(keys)) {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, "review_picture:"+key); err != nil {
+			return fmt.Errorf("lock review picture: %w", err)
+		}
+	}
+	var taken bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reviews WHERE media_urls && $2 AND id <> $1)`,
+		reviewID, keys).Scan(&taken); err != nil {
+		return fmt.Errorf("look for the holder of a review picture: %w", err)
+	}
+	if taken {
+		return ErrPictureTaken
+	}
+	return nil
 }
 
 func lockListingRating(ctx context.Context, tx pgx.Tx, listingID string) error {

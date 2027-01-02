@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -137,7 +136,8 @@ func (p *Pictures) Check(ctx context.Context, userID, purpose string, keys []str
 }
 
 func (p *Pictures) ReviewLinks(r store.Review) []string {
-	if p == nil || len(r.MediaURLs) == 0 || r.PictureLocation != store.PicturesPublic {
+	if p == nil || len(r.MediaURLs) == 0 ||
+		(r.PictureLocation != store.PicturesPublic && r.PictureLocation != store.PicturesClearing) {
 		return nil
 	}
 	out := make([]string, len(r.MediaURLs))
@@ -148,7 +148,7 @@ func (p *Pictures) ReviewLinks(r store.Review) []string {
 }
 
 func (p *Pictures) HiddenReviewLinks(ctx context.Context, r store.Review) ([]string, error) {
-	if p == nil || r.PictureLocation == store.PicturesPublic {
+	if p == nil || r.PictureLocation != store.PicturesPrivate {
 		return p.ReviewLinks(r), nil
 	}
 	return signedLinks(ctx, p.hidden, r.MediaURLs, HiddenPictureLinkTTL)
@@ -222,7 +222,7 @@ func (p *Pictures) sweepOne(ctx context.Context, up store.ExpiredUpload) error {
 
 func (p *Pictures) deleteRefilled(ctx context.Context, reviewID, key string) error {
 	return p.repo.WithReviewPictures(ctx, reviewID, func(r store.ReviewPictures, _ func(string) error) error {
-		if r.Location != store.PicturesPrivate || slices.Contains(r.Shown, key) {
+		if r.Location != store.PicturesPrivate {
 			return nil
 		}
 		return p.review.Delete(ctx, key)
