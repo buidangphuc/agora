@@ -54,11 +54,15 @@ describe("OrderDisputeList", () => {
     const items = screen.getAllByTestId("dispute-item");
     expect(items).toHaveLength(2);
     expect(within(items[0]).getByText("Đã giải quyết")).toBeInTheDocument();
-    expect(within(items[0]).getByText("Agora đồng ý với bạn")).toBeInTheDocument();
+    expect(
+      within(items[0]).getByText("Agora đồng ý với bạn"),
+    ).toBeInTheDocument();
     expect(within(items[0]).getByText("Hoàn tiền")).toBeInTheDocument();
     expect(within(items[1]).getByText("Đã từ chối")).toBeInTheDocument();
     expect(within(items[1]).queryByText("Agora đồng ý với bạn")).toBeNull();
-    expect(within(items[1]).queryByText("Agora đồng ý với người bán")).toBeNull();
+    expect(
+      within(items[1]).queryByText("Agora đồng ý với người bán"),
+    ).toBeNull();
   });
 
   it("[Order has no disputes] draws nothing without a dispute", () => {

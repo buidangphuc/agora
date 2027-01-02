@@ -1,5 +1,6 @@
 "use client";
 
+import { ReadFailure } from "@/components/ReadFailure";
 import {
   UndoAction,
   UndoStage,
@@ -8,7 +9,6 @@ import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/pa
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { isKnownStage } from "@fe-platform/contract/views/undos";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
@@ -16,7 +16,6 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { UndoCard } from "@fe-platform/ui/adapters/UndoCard";
 import React, { useState } from "react";
 
-import { RetryButton } from "@/features/account/RetryButton";
 import { DisputeItem } from "@/features/dispute/DisputeItem";
 import { EscalateDisputeModal } from "@/features/dispute/EscalateDisputeModal";
 import { OrderDisputeList } from "@/features/dispute/OrderDisputeList";
@@ -126,11 +125,7 @@ export function UndoSection({
   return (
     <div data-testid="return-section" className="flex flex-col gap-4">
       {list.status === "unavailable" ? (
-        <Alert
-          type="error"
-          title="Chưa tải được phần hoàn và trả."
-          action={<RetryButton />}
-        />
+        <ReadFailure message="Chưa tải được phần hoàn và trả." />
       ) : list.undos.length === 0 ? (
         <Empty description="Chưa có yêu cầu trả hàng hay hoàn tiền" />
       ) : (

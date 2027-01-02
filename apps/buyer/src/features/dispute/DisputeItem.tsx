@@ -1,7 +1,7 @@
 import { labelOf } from "@fe-platform/contract/views/labels";
 import {
-  StatusTag,
   type StatusMeaning,
+  StatusTag,
 } from "@fe-platform/ui/adapters/StatusTag";
 import React from "react";
 

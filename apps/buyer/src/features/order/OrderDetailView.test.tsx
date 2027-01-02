@@ -733,7 +733,9 @@ describe("OrderDetailView lifecycle", () => {
       expect(
         screen.getByText("Xác nhận bạn đã nhận được hàng?", { exact: false }),
       ).toBeInTheDocument();
-      expect(screen.getByTestId("receipt-confirm")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Đã nhận đủ hàng" }),
+      ).toBeInTheDocument();
     },
   );
 

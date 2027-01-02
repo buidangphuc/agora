@@ -37,7 +37,9 @@ describe("ClearCartButton", () => {
     const { user, dialog } = await ask();
     expect(clearCartAction).not.toHaveBeenCalled();
 
-    const confirm = within(dialog).getByRole("button", { name: "Xóa giỏ hàng" });
+    const confirm = within(dialog).getByRole("button", {
+      name: "Xóa giỏ hàng",
+    });
     await user.click(confirm);
     expect(confirm).toBeDisabled();
     expect(confirm).toHaveAttribute("aria-busy", "true");
