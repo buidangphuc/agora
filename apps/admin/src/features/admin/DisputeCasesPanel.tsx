@@ -334,7 +334,7 @@ export function DisputeCasesPanel({
   settled?: boolean;
 }) {
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <div className="mb-3">
         <PageHeader app="work" title="Khiếu nại cần xử lý" />
       </div>

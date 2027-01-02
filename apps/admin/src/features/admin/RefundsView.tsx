@@ -122,7 +122,7 @@ export function RefundsView({
   canPayouts: boolean;
 }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
+    <div className="space-y-4">
       <PageHeader app="work" title="Hoàn tiền" />
       <PayoutTabs
         current="refunds"

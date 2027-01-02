@@ -140,7 +140,7 @@ export function ReferralRewardsView({
   trail?: Trail;
 }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
+    <div className="space-y-4">
       <PageHeader app="work" title="Thưởng giới thiệu" />
       <FilterBar
         label="Lọc thưởng giới thiệu"

@@ -129,11 +129,19 @@ export function Table<T = Record<string, ReactNode>>({
           const content = c.render
             ? c.render(row, i)
             : (row as Record<string, ReactNode>)[c.key];
+          const empty =
+            content === null ||
+            content === undefined ||
+            content === false ||
+            content === "";
           return (
             <td
               key={c.key}
               {...role("cell")}
-              className={cx(cellClass(table.td, c, stack), stackCell(c))}
+              className={cx(
+                cellClass(table.td, c, stack),
+                stack && empty ? table.stack.empty : stackCell(c),
+              )}
             >
               {stack && !c.action ? (
                 <>

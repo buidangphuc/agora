@@ -66,7 +66,7 @@ export default async function DisputesPage({
   if (list.status === "forbidden") return <OrderForbidden />;
   if (list.status !== "ok") {
     return (
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <div className="space-y-4">
         <PageHeader app="work" title="Khiếu nại" />
         <ReadFailure text="Không tải được danh sách khiếu nại. Vui lòng thử lại sau." />
       </div>
@@ -90,12 +90,12 @@ export default async function DisputesPage({
   return (
     <>
       {detail && detail.status === "not_found" ? (
-        <p role="alert" className="mx-auto max-w-6xl p-6 pb-0 text-sm">
+        <p role="alert" className="mb-4 text-sm">
           Không tìm thấy khiếu nại này.
         </p>
       ) : null}
       {detail && detail.status === "unavailable" ? (
-        <div className="mx-auto max-w-6xl p-6 pb-0">
+        <div className="mb-4">
           <ReadFailure text="Không tải được khiếu nại này. Vui lòng thử lại sau." />
         </div>
       ) : null}

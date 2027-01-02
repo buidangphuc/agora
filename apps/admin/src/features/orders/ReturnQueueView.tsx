@@ -50,7 +50,7 @@ export function ReturnQueueView({
 }) {
   const { params, status, cursor } = filters;
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
+    <div className="space-y-4">
       <PageHeader app="work" title="Yêu cầu trả hàng" />
       <FilterBar
         label="Trạng thái trả hàng"

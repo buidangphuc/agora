@@ -44,7 +44,7 @@ export default async function DebtsPage({
 
   return (
     <AdjustmentDesk>
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <div className="space-y-4">
         <PageHeader app="work" title="Nợ của người bán" />
         <DebtsView
           list={list}

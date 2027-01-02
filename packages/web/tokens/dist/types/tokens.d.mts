@@ -392,6 +392,8 @@ export namespace components {
             export let cell: string;
             let action_1: string;
             export { action_1 as action };
+            let empty_1: string;
+            export { empty_1 as empty };
             let label_1: string;
             export { label_1 as label };
             export let value: string;
@@ -477,8 +479,8 @@ export namespace components {
         export let term: string;
         export let detail: string;
         export let loading: string;
-        let empty_1: string;
-        export { empty_1 as empty };
+        let empty_2: string;
+        export { empty_2 as empty };
     }
     export namespace statistic {
         let title_4: string;
@@ -717,8 +719,8 @@ export namespace components {
         export let placeholder: string;
         let fallback_1: string;
         export { fallback_1 as fallback };
-        let empty_2: string;
-        export { empty_2 as empty };
+        let empty_3: string;
+        export { empty_3 as empty };
         let icon_3: string;
         export { icon_3 as icon };
     }
@@ -930,7 +932,7 @@ export namespace components {
         }
     }
     export { badge_1 as badge };
-    export namespace empty_3 {
+    export namespace empty_4 {
         let root_12: string;
         export { root_12 as root };
         let image_2: string;
@@ -940,7 +942,7 @@ export namespace components {
         let action_3: string;
         export { action_3 as action };
     }
-    export { empty_3 as empty };
+    export { empty_4 as empty };
     export namespace result {
         let root_13: string;
         export { root_13 as root };

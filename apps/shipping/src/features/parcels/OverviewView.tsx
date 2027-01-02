@@ -1,5 +1,4 @@
 import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
-import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 
@@ -60,11 +59,7 @@ export function OverviewView({
           {cards(stats).map((card) => (
             <li key={card.title}>
               <Link href={card.href} className="block">
-                <Card hoverable>
-                  <CardContent>
-                    <Statistic title={card.title} value={String(card.value)} />
-                  </CardContent>
-                </Card>
+                <Statistic title={card.title} value={String(card.value)} />
               </Link>
             </li>
           ))}
