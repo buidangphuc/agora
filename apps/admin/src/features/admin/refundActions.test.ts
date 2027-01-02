@@ -105,7 +105,7 @@ describe("refund actions", () => {
         ok: false,
         handled: true,
       });
-      expect(revalidatePath).toHaveBeenCalledTimes(1);
+      expect(revalidatePath).not.toHaveBeenCalled();
     },
   );
 

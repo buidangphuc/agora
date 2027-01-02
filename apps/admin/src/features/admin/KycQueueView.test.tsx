@@ -41,8 +41,19 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 
-beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
+const stored = (type = "image/jpeg", ok = true) =>
+  vi.fn(async () => ({ ok, blob: async () => new Blob(["x"], { type }) }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("fetch", stored());
+  URL.createObjectURL = vi.fn(() => "blob:doc");
+  URL.revokeObjectURL = vi.fn();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: "k-1",
@@ -74,7 +85,7 @@ async function openAllDocuments(
   vi.mocked(viewKycDocumentAction).mockResolvedValue({
     ok: true,
     url: "https://files.test/doc",
-    expiresAt: "2026-12-01T00:05:00Z",
+    expiresAt: "2099-12-01T00:05:00Z",
   });
   const buttons = scope.getAllByRole("button", { name: /Xem tài liệu/ });
   for (const [i, button] of buttons.entries()) {
@@ -179,7 +190,7 @@ describe("KycQueueView", () => {
     vi.mocked(viewKycDocumentAction).mockResolvedValue({
       ok: true,
       url: "https://files.example/kyc/doc-2?sig=abc",
-      expiresAt: "2026-10-05T17:05:00.000Z",
+      expiresAt: "2099-10-05T17:05:00.000Z",
     });
     view([row({ documentCount: 2 })]);
     fireEvent.click(screen.getByRole("button", { name: "Xem tài liệu 2" }));
@@ -191,7 +202,7 @@ describe("KycQueueView", () => {
     expect(link).toHaveAttribute("target", "_blank");
     expect(link.getAttribute("rel")).toContain("noopener");
     expect(link.getAttribute("rel")).toContain("noreferrer");
-    expect(document.body.textContent).toContain("2026-10-06 00:05:00");
+    expect(document.body.textContent).toContain("2099-10-06 00:05:00");
     expect(viewKycDocumentAction).toHaveBeenCalledTimes(1);
     const fd = vi.mocked(viewKycDocumentAction).mock.calls[0][0] as FormData;
     expect(fd.get("submissionId")).toBe("k-1");
@@ -294,6 +305,87 @@ describe("KycQueueView with a document that changed after the submission", () =>
     fireEvent.click(screen.getByRole("button", { name: "Xem tài liệu 1" }));
     expect((await screen.findByRole("alert")).textContent).toBe(changed.error);
     expect(screen.queryByRole("button", { name: "Từ chối" })).toBeNull();
+  });
+});
+
+describe("KycQueueView documents", () => {
+  const url = "https://files.test/doc";
+  const open = (expiresAt = "2099-12-01T00:05:00Z") => {
+    vi.mocked(viewKycDocumentAction).mockResolvedValue({
+      ok: true,
+      url,
+      expiresAt,
+    });
+    view([row({ documentCount: 1 })]);
+    fireEvent.click(screen.getByRole("button", { name: "Xem tài liệu 1" }));
+  };
+  const approve = () => screen.getByRole("button", { name: "Duyệt" });
+
+  it("keeps approval closed when the picture cannot be drawn, and offers a retry", async () => {
+    open();
+    fireEvent.error(await screen.findByRole("img", { name: "Tài liệu 1" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Không mở được tài liệu.",
+    );
+    expect(screen.queryByTitle("Tài liệu 1")).toBeNull();
+    expect(approve()).toBeDisabled();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Xem tài liệu 1" }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    await screen.findByRole("img", { name: "Tài liệu 1" });
+    expect(viewKycDocumentAction).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["refuses", stored("image/jpeg", false)],
+    ["answers with an error page", stored("text/html")],
+    [
+      "is unreachable",
+      vi.fn(async () => {
+        throw new TypeError("network");
+      }),
+    ],
+  ])("draws nothing when the store %s", async (_, fetched) => {
+    vi.stubGlobal("fetch", fetched);
+    open();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Không mở được tài liệu.",
+    );
+    expect(screen.queryByRole("img", { name: "Tài liệu 1" })).toBeNull();
+    expect(screen.queryByTitle("Tài liệu 1")).toBeNull();
+    expect(approve()).toBeDisabled();
+  });
+
+  it("reads the file without the browser cache and frames a PDF", async () => {
+    const fetched = stored("application/pdf");
+    vi.stubGlobal("fetch", fetched);
+    open();
+    const frame = await screen.findByTitle("Tài liệu 1");
+    expect(frame).toHaveAttribute("src", "blob:doc");
+    fireEvent.load(frame);
+    expect(approve()).toBeEnabled();
+    expect(fetched).toHaveBeenCalledWith(
+      url,
+      expect.objectContaining({
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      }),
+    );
+  });
+
+  it("takes the document off the page when its link expires", async () => {
+    open(new Date(Date.now() + 200).toISOString());
+    await screen.findByRole("img", { name: "Tài liệu 1" });
+    await waitFor(() =>
+      expect(screen.queryByRole("img", { name: "Tài liệu 1" })).toBeNull(),
+    );
+    expect(screen.queryByRole("link", { name: "Mở tài liệu" })).toBeNull();
+    expect(screen.getByText(/Liên kết đã hết hạn/)).toBeInTheDocument();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:doc");
   });
 });
 

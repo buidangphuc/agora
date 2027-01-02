@@ -42,7 +42,7 @@ describe("admin isolation headers", () => {
         .flatMap((r) => r.headers)
         .find((h) => h.key === "Content-Security-Policy")?.value ?? "";
     expect(csp).toMatch(/img-src [^;]*http:\/\/localhost:9000/);
-    expect(csp).toContain("frame-src 'self' http://localhost:9000");
+    expect(csp).toContain("frame-src 'self' http://localhost:9000 blob:");
   });
 
   it("disallows every crawler in robots.txt", () => {

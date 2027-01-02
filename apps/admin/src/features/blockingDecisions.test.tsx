@@ -225,8 +225,20 @@ describe("case facts", () => {
     actions.viewKycDocumentAction.mockImplementation(async (fd: FormData) => ({
       ok: true,
       url: `https://files.test/doc-${fd.get("index")}`,
-      expiresAt: "2026-12-01T00:05:00Z",
+      expiresAt: "2099-12-01T00:05:00Z",
     }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => ({
+        ok: true,
+        blob: async () =>
+          new Blob(["x"], {
+            type: url.endsWith("1") ? "application/pdf" : "image/jpeg",
+          }),
+      })),
+    );
+    URL.createObjectURL = vi.fn(() => "blob:doc");
+    URL.revokeObjectURL = vi.fn();
     shown(
       <KycQueueView
         items={[submission]}
@@ -242,8 +254,7 @@ describe("case facts", () => {
     fireEvent.load(await screen.findByRole("img", { name: "Tài liệu 1" }));
     expect(approve).toBeDisabled();
     click("Xem tài liệu 2");
-    fireEvent.error(await screen.findByRole("img", { name: "Tài liệu 2" }));
-    fireEvent.load(screen.getByTitle("Tài liệu 2"));
+    fireEvent.load(await screen.findByTitle("Tài liệu 2"));
     expect(approve).toBeEnabled();
     fireEvent.click(approve);
     expect(actions.reviewKycAction).not.toHaveBeenCalled();

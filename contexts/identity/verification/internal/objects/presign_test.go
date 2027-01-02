@@ -98,3 +98,18 @@ func TestPresignedPutBindsSizeAndContentType(t *testing.T) {
 		seen[raw] = name
 	}
 }
+
+func TestPresignedGetForbidsStoringTheFile(t *testing.T) {
+	m := clientAt(t, config.Storage{Endpoint: "http://localhost:39000", Bucket: "kyc-documents", AccessKey: "test-access", SecretKey: "test-secret"}, time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC))
+	raw, err := m.PresignGet(context.Background(), "kyc/u/doc", 5*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := u.Query().Get("response-cache-control"); got != "no-store" {
+		t.Errorf("response-cache-control = %q, want no-store", got)
+	}
+}

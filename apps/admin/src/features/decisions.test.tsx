@@ -31,6 +31,8 @@ const actions = vi.hoisted(() => ({
   refundPaidByHandAction: vi.fn(),
   retryRefundAction: vi.fn(),
 }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/features/orders/actions", () => actions);
 vi.mock("@/features/undos/actions", () => actions);
 vi.mock("@/features/finance/goodwillActions", () => actions);
@@ -126,6 +128,14 @@ describe("closing a dispute hold", () => {
 });
 
 describe("deciding a return", () => {
+  it("does not approve without its figure", async () => {
+    actions.quoteUndoAction.mockResolvedValue({ status: "unavailable" });
+    draw(<ApproveControl orderId="o-1" returnId="r-1" label="Duyệt" />);
+    press("Duyệt");
+    await within(dialog()).findByRole("button", { name: "Thử lại" });
+    expect(button("Xác nhận duyệt")).toBeDisabled();
+  });
+
   it.each([
     [
       "Hoàn ngay",
@@ -235,6 +245,24 @@ describe("a refund at the payment provider", () => {
     await waitFor(() =>
       expect(actions.retryRefundAction).toHaveBeenCalledWith("f-1"),
     );
+  });
+
+  it("keeps the dialog on a refund settled elsewhere and reads the list on close", async () => {
+    router.refresh.mockReset();
+    actions.retryRefundAction.mockResolvedValue({
+      ok: false,
+      handled: true,
+      error: "Đã được xử lý.",
+    });
+    draw(<RefundRowControls refund={refund} />);
+    press("Gửi lại");
+    fireEvent.click(button("Xác nhận gửi lại"));
+    expect(
+      await within(dialog()).findByText("Đã được xử lý."),
+    ).toBeInTheDocument();
+    expect(router.refresh).not.toHaveBeenCalled();
+    fireEvent.click(button("Hủy"));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("records a payment by hand with a reason code", async () => {
