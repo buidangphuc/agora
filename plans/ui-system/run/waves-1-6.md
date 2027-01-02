@@ -24,7 +24,7 @@ PR: the one of the branch `feat/ui-system-wave-0`. Built 2027-01-02. All package
 | Check | Result (pass, fail, skip) | Time |
 |---|---|---|
 | `npm run check` of packages/web, buyer, seller, admin, shipping | 3,142, 2,929, 1,662, 2,232 and 138 pass, 0 fail | |
-| `make check` with real stores of 15 units | see the pull request | |
+| `make check` with real stores of 15 units and `audit` | green; `TestLivenessCheckLatency` of engagement failed four times on a loaded machine and passed in the last run | |
 | `tools/ci/parts.py repo` | green | |
 | A trial revert of the merge of LEGAL and of ERASE | no conflict | |
 
