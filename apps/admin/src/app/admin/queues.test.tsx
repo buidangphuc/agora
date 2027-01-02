@@ -387,3 +387,11 @@ describe("a queue shows that it is loading", () => {
     expect(existsSync(resolve(__dirname, route, "loading.tsx"))).toBe(true);
   });
 });
+
+describe("the overview", () => {
+  it("calls its money goods value, not revenue", async () => {
+    const { metadata } = await import("./cockpit/page");
+    expect(metadata.description).toContain("giá trị hàng bán");
+    expect(metadata.description).not.toContain("doanh thu");
+  });
+});

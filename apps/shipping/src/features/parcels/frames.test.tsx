@@ -25,7 +25,7 @@ import { IncidentsView } from "./IncidentsView";
 import { OverviewView } from "./OverviewView";
 import { ParcelDetailView } from "./ParcelDetailView";
 import { ParcelsView } from "./ParcelsView";
-import { parseFilters } from "./domain/filters";
+import { listPathFrom, parseFilters } from "./domain/filters";
 import type { ParcelRow } from "./domain/rows";
 import { stateMeaning } from "./domain/words";
 
@@ -242,5 +242,36 @@ describe("state tone", () => {
     [99, "stopped"],
   ])("state %s is %s", (state, meaning) => {
     expect(stateMeaning(state)).toBe(meaning);
+  });
+});
+
+describe("the state row on a phone", () => {
+  it("keeps the clearing outside the scrolling row and the chosen state in view", () => {
+    render(list({ state: "6" }));
+    const nav = screen.getByRole("navigation", { name: "Trạng thái kiện" });
+    const clear = screen.getByRole("link", { name: "Xóa lọc" });
+    expect(nav.contains(clear)).toBe(false);
+    expect(nav.parentElement?.className).toContain(
+      "max-md:[&_[aria-current]]:sticky",
+    );
+  });
+});
+
+describe("a parcel opened on the incidents page", () => {
+  it("is linked with that place", () => {
+    render(<IncidentsView failed={[]} stuck={[row]} lost={[]} canEdit />);
+    expect(href(row.code)).toBe("/parcels/CC1?from=%2Fincidents");
+  });
+
+  it("goes back to the incidents", () => {
+    render(
+      <ParcelDetailView
+        parcel={row}
+        events={[]}
+        canEdit
+        listPath={listPathFrom("/incidents")}
+      />,
+    );
+    expect(href("Sự cố")).toBe("/incidents");
   });
 });
