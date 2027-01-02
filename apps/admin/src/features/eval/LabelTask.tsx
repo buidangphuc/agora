@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { BlindTaskView } from "@/lib/gateway/eval";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 
 import { submitLabelAction } from "./labelActions";
 
@@ -135,22 +136,12 @@ export function LabelTask({
           Không đạt
         </label>
       </fieldset>
-      <label className="block">
-        Nhận xét
-        <textarea
-          className="mt-1 w-full border"
-          value={critique}
-          onChange={(e) => setCritique(e.target.value)}
-        />
-      </label>
-      <label className="block">
-        Câu trả lời chỉnh sửa
-        <textarea
-          className="mt-1 w-full border"
-          value={editedAnswer}
-          onChange={(e) => setEditedAnswer(e.target.value)}
-        />
-      </label>
+      <Textarea label="Nhận xét" value={critique} onValueChange={setCritique} />
+      <Textarea
+        label="Câu trả lời chỉnh sửa"
+        value={editedAnswer}
+        onValueChange={setEditedAnswer}
+      />
       {error ? <p role="alert">{error}</p> : null}
       <Button type="button" disabled={!verdict || busy} onClick={submit}>
         Gửi nhãn

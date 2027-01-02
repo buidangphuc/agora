@@ -6,6 +6,7 @@ import { ExpiringLink } from "@fe-platform/ui/adapters/ExpiringLink";
 import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Select } from "@fe-platform/ui/adapters/Select";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { ReviewVisibilityControl } from "./ReviewVisibilityControl";
@@ -97,6 +98,11 @@ const HIDDEN_COLUMNS: TableColumn<ReviewRow>[] = [
   },
 ];
 
+const RATING_OPTIONS = [
+  { value: "", label: "Tất cả" },
+  ...STARS.map((n) => ({ value: String(n), label: `${n} sao` })),
+];
+
 function ReviewViews({
   listing,
   hidden,
@@ -162,27 +168,12 @@ export function ReviewsView({
         {hidden ? (
           <input type="hidden" name="view" value="hidden" />
         ) : (
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="reviews-rating"
-              className="text-xs text-text-secondary"
-            >
-              Số sao
-            </label>
-            <select
-              id="reviews-rating"
-              name="rating"
-              defaultValue={rating ? String(rating) : ""}
-              className={inputClass}
-            >
-              <option value="">Tất cả</option>
-              {STARS.map((n) => (
-                <option key={n} value={n}>
-                  {`${n} sao`}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Số sao"
+            name="rating"
+            defaultValue={rating ? String(rating) : ""}
+            options={RATING_OPTIONS}
+          />
         )}
         <div>
           <button
