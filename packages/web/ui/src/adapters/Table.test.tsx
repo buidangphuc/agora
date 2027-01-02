@@ -177,6 +177,27 @@ describe("Table", () => {
     expect(screen.getAllByRole("cell")[0]).not.toHaveClass("max-md:flex");
   });
 
+  it.each([
+    ["marked as the action", { key: "act", action: true }],
+    ["with the key actions", { key: "actions" }],
+  ])("a column %s stays at the right edge of a wide screen", (_, mark) => {
+    render(
+      <Table
+        columns={columns.map((c) => (c.key === "act" ? { ...c, ...mark } : c))}
+        dataSource={data}
+        rowKey="id"
+        caption="Sản phẩm"
+      />,
+    );
+    const head = screen.getAllByRole("columnheader").at(-1);
+    const cell = within(
+      screen.getAllByRole("row")[1] as HTMLElement,
+    ).getAllByRole("cell");
+    for (const el of [head, cell.at(-1)])
+      expect(el).toHaveClass("lg:sticky", "lg:right-0", "lg:bg-surface-card");
+    expect(cell[0]).not.toHaveClass("lg:sticky");
+  });
+
   const stackedColumns = columns.map((c) =>
     c.key === "act" ? { ...c, action: true } : c,
   );
