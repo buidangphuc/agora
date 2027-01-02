@@ -21,12 +21,12 @@
 
 ### Requirement: Only an own uploaded key is accepted
 
-`CreateReview` and `CreateDispute` SHALL accept at most 5 keys, each given to the caller for that purpose, whose object exists with the type and size asked for, no later than 30 minutes after the address expired.
+`CreateReview` and `CreateDispute` SHALL accept at most 5 keys, each given to the caller for that purpose and, for a review, held by no other review, whose object exists with the type and size asked for, no later than 30 minutes after the address expired.
 
 #### Scenario: Picture uploads: A key needs its owner, purpose and object
-- **WHEN** a key is sent by another user, for another purpose, without an object or with an object that differs
+- **WHEN** a key is sent by another user, for another purpose, without an object, with an object that differs or, for a review, when another review holds it
 - **THEN** it is refused with its reason, and no money is held for a dispute
-- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/pictures_test.go` `TestAKeyIsAcceptedOnlyFromItsOwnerForItsPurposeOnceTheObjectIsThere`, `contexts/community/engagement/internal/rpc/pictures_test.go` `TestADisputeTakesOnlyTheCallersEvidenceAndHoldsNoMoneyOtherwise`
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/pictures_test.go` `TestAKeyIsAcceptedOnlyFromItsOwnerForItsPurposeOnceTheObjectIsThere`, `contexts/community/engagement/internal/rpc/pictures_test.go` `TestADisputeTakesOnlyTheCallersEvidenceAndHoldsNoMoneyOtherwise`, `contexts/community/engagement/internal/rpc/pictures_hidden_test.go` `TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks`, `contexts/community/engagement/internal/store/picture_moves_pg_test.go` `TestOneOfTwoReviewsThatTakeAKeyAtOnceGetsIt`, `contexts/community/engagement/internal/store/picture_moves_pg_test.go` `TestTheHoldersOfAPictureAreFoundThroughTheIndex`
 
 #### Scenario: Picture uploads: A late key is refused
 - **WHEN** a key is sent more than 30 minutes after its address expired
@@ -67,13 +67,13 @@ Hiding a review SHALL move its pictures to a private, encrypted bucket and showi
 
 #### Scenario: Picture uploads: Hiding a review moves its pictures
 - **WHEN** a review with pictures is hidden, and later shown again
-- **THEN** each object is copied to the private bucket and the public one is deleted before the review is recorded as private, and showing copies back before the private one is deleted; a picture that a shown review also holds stays public
-- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestHidingAReviewMovesItsPicturesAndShowingMovesThemBack`, `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestAPictureThatAShownReviewAlsoHoldsStaysPublic`, `contexts/community/engagement/internal/objects/minio_test.go` `TestCopyAsksTheStoreToCopyFromTheOtherBucket`
+- **THEN** each object is copied to the private bucket and the public one is deleted before the review is recorded as private, and showing copies back before the private one is deleted
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestHidingAReviewMovesItsPicturesAndShowingMovesThemBack`, `contexts/community/engagement/internal/objects/minio_test.go` `TestCopyAsksTheStoreToCopyFromTheOtherBucket`
 
 #### Scenario: Picture uploads: A move that stops is finished
 - **WHEN** the store fails at any step of a move, or the decision of staff turns round before it ends
-- **THEN** the hide or show stays, a copy of each object is kept, the review stays marked as moving and a job that runs every minute finishes the move; two moves of one review do not run at once
-- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestAMoveThatFailsAtAnyStepKeepsACopyAndIsRepeated`, `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestTheJobMovesEveryReviewWhosePicturesAreElsewhere`, `contexts/community/engagement/internal/store/picture_moves_pg_test.go` `TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer`
+- **THEN** the hide or show stays, a copy of each object is kept, the review stays marked as unfinished and a job that runs every minute finishes the move; a missing bucket is a fault and not a missing picture; a hide or show waits at most 2 seconds for the store; two moves of one review do not run at once
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestAMoveThatFailsAtAnyStepKeepsACopyAndIsRepeated`, `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestTheJobMovesEveryReviewWhosePicturesAreElsewhere`, `contexts/community/engagement/internal/engagement/picture_moves_test.go` `TestAMissingDestinationBucketKeepsTheOnlyCopy`, `contexts/community/engagement/internal/objects/minio_test.go` `TestCopyAsksTheStoreToCopyFromTheOtherBucket`, `contexts/community/engagement/internal/rpc/pictures_hidden_test.go` `TestAStoreThatDoesNotAnswerDoesNotHoldUpAHide`, `contexts/community/engagement/internal/store/picture_moves_pg_test.go` `TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer`
 
 #### Scenario: Picture uploads: A new upload does not replace a hidden picture
 - **WHEN** the owner writes the public key again with an address that still lives, after the review was hidden
@@ -82,7 +82,7 @@ Hiding a review SHALL move its pictures to a private, encrypted bucket and showi
 
 #### Scenario: Picture uploads: Staff read hidden pictures through signed links
 - **WHEN** ListHiddenReviews and ListReviews are read around a hide and a show
-- **THEN** staff get signed links of 5 minutes for private pictures, a shown review carries no link until its pictures are public, and no signed link is logged
+- **THEN** staff get signed links of 5 minutes for private pictures and none while the move is not finished, a shown review carries no link until its pictures are public, and no signed link is logged
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/pictures_hidden_test.go` `TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks`
 
 ### Requirement: Erasure removes pictures

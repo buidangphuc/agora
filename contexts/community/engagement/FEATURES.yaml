@@ -533,6 +533,10 @@ features:
       unit:
         - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAKeyIsAcceptedOnlyFromItsOwnerForItsPurposeOnceTheObjectIsThere"
         - "contexts/community/engagement/internal/rpc/pictures_test.go::TestADisputeTakesOnlyTheCallersEvidenceAndHoldsNoMoneyOtherwise"
+        - "contexts/community/engagement/internal/rpc/pictures_hidden_test.go::TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks"
+      integration:
+        - "contexts/community/engagement/internal/store/picture_moves_pg_test.go::TestOneOfTwoReviewsThatTakeAKeyAtOnceGetsIt"
+        - "contexts/community/engagement/internal/store/picture_moves_pg_test.go::TestTheHoldersOfAPictureAreFoundThroughTheIndex"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer-picture-uploads.a-late-key-is-refused
@@ -599,7 +603,6 @@ features:
     tests:
       unit:
         - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestHidingAReviewMovesItsPicturesAndShowingMovesThemBack"
-        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAPictureThatAShownReviewAlsoHoldsStaysPublic"
         - "contexts/community/engagement/internal/objects/minio_test.go::TestCopyAsksTheStoreToCopyFromTheOtherBucket"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -618,6 +621,9 @@ features:
       unit:
         - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAMoveThatFailsAtAnyStepKeepsACopyAndIsRepeated"
         - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestTheJobMovesEveryReviewWhosePicturesAreElsewhere"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAMissingDestinationBucketKeepsTheOnlyCopy"
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestCopyAsksTheStoreToCopyFromTheOtherBucket"
+        - "contexts/community/engagement/internal/rpc/pictures_hidden_test.go::TestAStoreThatDoesNotAnswerDoesNotHoldUpAHide"
       integration:
         - "contexts/community/engagement/internal/store/picture_moves_pg_test.go::TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer"
     notes: "VERIFIED BY the tests above; no e2e scenario."
