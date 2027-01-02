@@ -46,4 +46,4 @@ Each row of `contracts/testdata/refusal-reasons.json` SHALL list in `metadata` t
 
 - **WHEN** a seller saves a name or a tagline with a list of sizes, a phone number or a link
 - **THEN** the list of sizes is accepted and the contact detail is refused
-- **VERIFIED BY**: `packages/go/pkg/textcheck/textcheck_test.go` `TestAcceptedTexts`
+- **VERIFIED BY**: `contexts/shop/shop/internal/shop/text_test.go` `TestTheShopTextsUseTheSharedCheck`, `packages/go/pkg/textcheck/textcheck_test.go` `TestRefusedTexts`

@@ -406,7 +406,11 @@ features:
   - refusal-contract
   - unit
   status: not-testable
-  notes: VERIFIED BY `packages/go/pkg/textcheck` `TestAcceptedTexts`. A list of sizes is accepted and a contact detail is refused; no e2e scenario.
+  tests:
+    unit:
+    - "contexts/shop/shop/internal/shop/text_test.go::TestTheShopTextsUseTheSharedCheck"
+    - "packages/go/pkg/textcheck/textcheck_test.go::TestRefusedTexts"
+  notes: VERIFIED BY `contexts/shop/shop/internal/shop` `TestTheShopTextsUseTheSharedCheck` and `packages/go/pkg/textcheck` `TestRefusedTexts`. A list of sizes is accepted and a contact detail is refused; no e2e scenario.
 - id: shop-core.the-checks-of-a-shop
   title: "Screening: The database holds the codes"
   persona: admin

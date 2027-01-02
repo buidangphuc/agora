@@ -11,3 +11,4 @@
 ## 3. Text check
 
 - [x] 3.1 One `textcheck` package in `packages/go/pkg`
+- [ ] 3.2 A person deletes the old `contexts/shop/shop/internal/textcheck` and `contracts/testdata/payment-limits.json`
