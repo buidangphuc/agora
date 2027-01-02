@@ -112,6 +112,21 @@ describe("KycQueueView", () => {
     expect(screen.getByRole("button", { name: "Duyệt" })).toBeInTheDocument();
   });
 
+  it("puts the documents before the time and the status", () => {
+    view([row()]);
+    expect(
+      screen.getAllByRole("columnheader").map((head) => head.textContent),
+    ).toEqual([
+      "Mã hồ sơ",
+      "Người bán",
+      "Loại giấy tờ",
+      "Tài liệu",
+      "Gửi lúc",
+      "Trạng thái",
+      "Thao tác",
+    ]);
+  });
+
   it("renders rows in the given order with user id, count and UTC+07:00 time (KYC queue: Pending submissions are listed oldest first)", () => {
     view([
       row({ id: "k-1", userId: "u-a", createdAt: "2026-10-05T17:00:00.000Z" }),
