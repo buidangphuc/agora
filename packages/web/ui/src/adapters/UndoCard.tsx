@@ -48,7 +48,9 @@ const tones: Partial<Record<UndoStage, TagColor>> = {
 };
 
 export function toneOf(stage: UndoStage, reader: UndoReader): TagColor {
-  if (stage === UndoStage.MONEY_STUCK && reader === "staff") return "danger";
+  const failed =
+    stage === UndoStage.MONEY_STUCK || stage === UndoStage.REFUND_REFUSED;
+  if (failed && reader === "staff") return "danger";
   return tones[stage] ?? "neutral";
 }
 
@@ -115,6 +117,13 @@ function rowsOf(undo: ViewUndo, reader: UndoReader): DescriptionItem[] {
       children: formatDateTime(undo.openedAt),
     });
   }
+  if (undo.stageAt) {
+    rows.push({
+      key: "stage",
+      label: "Trạng thái từ",
+      children: formatDateTime(undo.stageAt),
+    });
+  }
   return rows;
 }
 
@@ -125,7 +134,7 @@ export function UndoCard({ undo, reader, method, children }: UndoCardProps) {
         title={undoTitle(undo)}
         extra={
           <Tag color={toneOf(undo.stage, reader)} data-testid="undo-badge">
-            {undoBadge(undo.stage)}
+            {undoBadge(undo.stage, "vi", reader)}
           </Tag>
         }
         items={rowsOf(undo, reader)}

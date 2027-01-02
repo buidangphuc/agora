@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { primitives, semanticNames } from "@fe-platform/tokens";
 import ts from "typescript";
@@ -6,6 +6,7 @@ import { isMain, repo, root } from "./lib.mjs";
 
 const uiRoot = join(root, "ui");
 const entryFile = join(uiRoot, "src", "index.ts");
+const adaptersDir = join(uiRoot, "src", "adapters");
 const PLATFORMS = ["web", "wap"];
 const outFile = join(repo, "docs", "frontend", "agents", "catalog.json");
 
@@ -87,8 +88,11 @@ function describe(symbol, checker) {
   return entry;
 }
 
-export function collectComponents(entry, options) {
-  const program = ts.createProgram([entry], options);
+export function collectComponents(
+  entry,
+  options,
+  program = ts.createProgram([entry], options),
+) {
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(entry);
   const moduleSymbol = checker.getSymbolAtLocation(source);
@@ -107,10 +111,87 @@ export function collectComponents(entry, options) {
   return found.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function adapterProps(decl, checker) {
+  const param = decl.parameters?.[0];
+  if (!param) return [];
+  const type = checker.getTypeAtLocation(param);
+  const members = type.isUnion() ? type.types : [type];
+  const props = new Map();
+  for (const member of members) {
+    for (const symbol of member.getProperties()) {
+      const own = symbol.declarations?.find((d) =>
+        d.getSourceFile().fileName.startsWith(join(uiRoot, "src")),
+      );
+      if (!own) continue;
+      const optional = Boolean(symbol.flags & ts.SymbolFlags.Optional);
+      const known = props.get(symbol.getName());
+      const typeName = checker
+        .typeToString(
+          own.type
+            ? checker.getTypeAtLocation(own.type)
+            : checker.getTypeOfSymbolAtLocation(symbol, decl),
+          decl,
+          ts.TypeFormatFlags.NoTruncation,
+        )
+        .replace(/import\("[^"]*"\)\./g, "");
+      props.set(symbol.getName(), {
+        name: symbol.getName(),
+        required: !optional && (known?.required ?? true),
+        type: typeName,
+        count: (known?.count ?? 0) + 1,
+      });
+    }
+  }
+  return [...props.values()].map(({ count, required, ...prop }) => ({
+    ...prop,
+    required: required && count === members.length,
+  }));
+}
+
+function adapterFiles(dir) {
+  return readdirSync(dir)
+    .filter((f) => /\.tsx?$/.test(f) && !f.includes(".test."))
+    .sort();
+}
+
+function collectAdapters(dir, files, program) {
+  const checker = program.getTypeChecker();
+  return files.flatMap((file) => {
+    const source = program.getSourceFile(join(dir, file));
+    const exported = checker.getExportsOfModule(
+      checker.getSymbolAtLocation(source),
+    );
+    const from = `@fe-platform/ui/adapters/${file.replace(/\.tsx?$/, "")}`;
+    return exported
+      .flatMap((symbol) => {
+        const item = describe(symbol, checker);
+        if (!item) return [];
+        const target =
+          symbol.flags & ts.SymbolFlags.Alias
+            ? checker.getAliasedSymbol(symbol)
+            : symbol;
+        const decl = target.declarations.find(ts.isFunctionDeclaration);
+        const { name, kind, purpose, client, platforms } = item;
+        const props =
+          decl && kind === "component"
+            ? adapterProps(decl, checker)
+            : item.props;
+        return [{ name, from, kind, purpose, client, platforms, props }];
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+}
+
 export function buildCatalog() {
   const options = loadOptions(join(uiRoot, "tsconfig.json"));
+  const files = adapterFiles(adaptersDir);
+  const program = ts.createProgram(
+    [entryFile, ...files.map((f) => join(adaptersDir, f))],
+    options,
+  );
   return {
-    components: collectComponents(entryFile, options),
+    components: collectComponents(entryFile, options, program),
+    adapters: collectAdapters(adaptersDir, files, program),
     tokens: {
       colors: [...semanticNames()].sort(),
       fontSize: Object.keys(primitives.fontSize),

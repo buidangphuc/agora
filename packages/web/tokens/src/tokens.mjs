@@ -317,6 +317,17 @@ export const components = {
     },
     skeleton: "block h-4 w-full animate-pulse rounded-lg bg-surface-muted",
     error: "flex flex-col items-start gap-3 text-sm text-text-danger",
+    stack: {
+      root: "max-md:block",
+      head: "max-md:sr-only",
+      body: "max-md:block",
+      row: "max-md:flex max-md:flex-col max-md:border-b max-md:border-border-strong max-md:py-2",
+      cell: "max-md:flex max-md:justify-between max-md:gap-3 max-md:border-b-0 max-md:py-1",
+      action:
+        "max-md:order-last max-md:block max-md:w-full max-md:border-b-0 max-md:py-2 max-md:[&>*]:w-full",
+      label: "font-semibold text-sm text-text-secondary md:hidden",
+      value: "min-w-0 break-words max-md:text-right",
+    },
   },
   skeleton: {
     block: "animate-pulse bg-surface-muted",

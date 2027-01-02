@@ -149,11 +149,13 @@ describe("Table", () => {
       />,
     );
     const [name, qty, action] = within(
-      screen.getAllByRole("row")[1]!,
+      screen.getAllByRole("row")[1] as HTMLElement,
     ).getAllByRole("cell");
     expect(name).toHaveTextContent("TênÁo");
     expect(qty).toHaveTextContent("SL2");
-    expect(within(name!).getByText("Tên")).toHaveClass("md:hidden");
+    expect(within(name as HTMLElement).getByText("Tên")).toHaveClass(
+      "md:hidden",
+    );
     expect(name).toHaveClass("max-md:flex");
     expect(action).toHaveTextContent(/^Sửa Áo$/);
     expect(action).toHaveClass("max-md:order-last", "max-md:w-full");

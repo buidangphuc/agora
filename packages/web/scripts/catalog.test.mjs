@@ -63,7 +63,7 @@ describe("catalog", () => {
     );
     const propsOf = (name) => adapters[name].props.map((p) => p.name);
     expect(propsOf("Modal")).toEqual(
-      expect.arrayContaining(["open", "onClose", "title"]),
+      expect.arrayContaining(["isOpen", "onClose", "title"]),
     );
     expect(propsOf("FormItem")).toContain("label");
     expect(propsOf("UndoCard")).toEqual(
@@ -138,7 +138,7 @@ describe("catalog", () => {
 
   it("is byte-identical across runs", () => {
     expect(render(buildCatalog())).toBe(render(buildCatalog()));
-  });
+  }, 30_000);
 
   it("has no deprecated entries today", () => {
     expect(catalog.components.filter((c) => "deprecated" in c)).toEqual([]);

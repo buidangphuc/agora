@@ -12,6 +12,7 @@ export type TableColumn<T = Record<string, ReactNode>> = {
   align?: keyof typeof table.align;
   sticky?: boolean;
   hideBelow?: keyof typeof table.hideBelow;
+  action?: boolean;
 };
 
 export type TableProps<T = Record<string, ReactNode>> = {
@@ -27,6 +28,7 @@ export type TableProps<T = Record<string, ReactNode>> = {
   error?: string;
   onRetry?: () => void;
   retryLabel?: string;
+  stack?: boolean;
 };
 
 function cellClass<T>(base: string, c: TableColumn<T>) {
@@ -57,6 +59,7 @@ export function Table<T = Record<string, ReactNode>>({
   error,
   onRetry,
   retryLabel = "Try again",
+  stack = false,
 }: TableProps<T>) {
   let body: ReactNode;
   if (error) {
@@ -97,26 +100,45 @@ export function Table<T = Record<string, ReactNode>>({
       <tr
         key={rowKey(row, i)}
         data-testid={rowTestId?.(row, i)}
-        className={table.row}
+        className={cx(table.row, stack && table.stack.row)}
       >
-        {columns.map((c) => (
-          <td key={c.key} className={cellClass(table.td, c)}>
-            {c.render
-              ? c.render(row, i)
-              : (row as Record<string, ReactNode>)[c.key]}
-          </td>
-        ))}
+        {columns.map((c) => {
+          const content = c.render
+            ? c.render(row, i)
+            : (row as Record<string, ReactNode>)[c.key];
+          return (
+            <td
+              key={c.key}
+              className={cx(
+                cellClass(table.td, c),
+                stack && (c.action ? table.stack.action : table.stack.cell),
+              )}
+            >
+              {stack && !c.action ? (
+                <>
+                  <span className={table.stack.label}>{c.header}</span>
+                  <span className={table.stack.value}>{content}</span>
+                </>
+              ) : (
+                content
+              )}
+            </td>
+          );
+        })}
       </tr>
     ));
   }
 
   return (
     <div className={table.wrap}>
-      <table className={table.root} aria-busy={loading ? true : undefined}>
+      <table
+        className={cx(table.root, stack && table.stack.root)}
+        aria-busy={loading ? true : undefined}
+      >
         <caption className={captionHidden ? "sr-only" : table.caption}>
           {caption}
         </caption>
-        <thead>
+        <thead className={stack ? table.stack.head : undefined}>
           <tr>
             {columns.map((c) => (
               <th key={c.key} scope="col" className={cellClass(table.th, c)}>
@@ -125,7 +147,7 @@ export function Table<T = Record<string, ReactNode>>({
             ))}
           </tr>
         </thead>
-        <tbody>{body}</tbody>
+        <tbody className={stack ? table.stack.body : undefined}>{body}</tbody>
       </table>
     </div>
   );
