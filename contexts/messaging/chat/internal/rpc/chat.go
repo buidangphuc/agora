@@ -25,6 +25,8 @@ const (
 	threadsDefaultPageSize  = 20
 	messagesDefaultPageSize = 50
 	maxPageSize             = 100
+
+	refusalDomain = "chat"
 )
 
 type NameReader interface {
@@ -50,15 +52,21 @@ func NewHandler(svc *chat.Service, names NameReader, logger *slog.Logger) (*Hand
 		return nil, errors.New("rpc: logger is required")
 	}
 	errs, err := grpcx.NewErrorTable(
-		grpcx.Rule{Target: chat.ErrSelfChat, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: chat.ErrSelfChat, Code: codes.InvalidArgument, Reason: "CHAT_OWN_SHOP", Domain: refusalDomain},
 		grpcx.Rule{Target: chat.ErrEmptySender, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: chat.ErrEmptyContent, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: chat.ErrEmptyContent, Code: codes.InvalidArgument, Reason: "CHAT_MESSAGE_EMPTY", Domain: refusalDomain},
 		grpcx.Rule{Target: chat.ErrEmptyThreadID, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: chat.ErrEmptyListing, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: chat.ErrNotListingOwner, Code: codes.InvalidArgument, Message: "seller is not the owner of the listing"},
-		grpcx.Rule{Target: chat.ErrContentTooLong, Code: codes.InvalidArgument, Message: "content too long"},
+		grpcx.Rule{
+			Target: chat.ErrNotListingOwner, Code: codes.InvalidArgument, Message: "seller is not the owner of the listing",
+			Reason: "CHAT_SELLER_NOT_OF_LISTING", Domain: refusalDomain,
+		},
+		grpcx.Rule{
+			Target: chat.ErrContentTooLong, Code: codes.InvalidArgument, Message: "content too long",
+			Reason: "CHAT_MESSAGE_LENGTH", Domain: refusalDomain, Metadata: map[string]string{"max": strconv.Itoa(chat.MaxContentRunes)},
+		},
 		grpcx.Rule{Target: chat.ErrMessageType, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: chat.ErrPayload, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: chat.ErrPayload, Code: codes.InvalidArgument, Reason: "CHAT_PAYLOAD_REFUSED", Domain: refusalDomain},
 		grpcx.Rule{Target: upstream.ErrListingNotFound, Code: codes.NotFound, Message: "listing not found"},
 		grpcx.Rule{Target: upstream.ErrDomainUnavailable, Code: codes.Unavailable, Message: "listing service unavailable"},
 		grpcx.Rule{Target: chat.ErrUnauthorizedChat, Code: codes.PermissionDenied, Message: "unauthorized to access this thread"},
@@ -109,7 +117,7 @@ func (h *Handler) GetOrCreateThread(ctx context.Context, req *chatv1.GetOrCreate
 		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
 	}
 	if p.ID == req.GetSellerId() {
-		return nil, status.Error(codes.InvalidArgument, "cannot create chat thread with oneself")
+		return nil, h.fail(ctx, chat.ErrSelfChat)
 	}
 	thread, err := h.svc.GetOrCreateThread(ctx, p.ID, req.GetSellerId(), req.GetListingId())
 	if err != nil {
@@ -173,7 +181,7 @@ func (h *Handler) SendMessage(ctx context.Context, req *chatv1.SendMessageReques
 		return nil, status.Error(codes.InvalidArgument, "thread_id is required")
 	}
 	if req.GetContent() == "" {
-		return nil, status.Error(codes.InvalidArgument, "content is required")
+		return nil, h.fail(ctx, chat.ErrEmptyContent)
 	}
 	senderName := h.names.DisplayName(ctx, p.ID)
 	msg, err := h.svc.SendRichMessage(ctx, req.GetThreadId(), p.ID, senderName, req.GetContent(), req.GetMessageType(), req.GetListingId(), req.GetPayload())

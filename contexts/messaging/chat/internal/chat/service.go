@@ -2,7 +2,6 @@ package chat
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,8 +14,7 @@ import (
 )
 
 const (
-	maxContentRunes = 4000
-	maxPayloadBytes = 4096
+	MaxContentRunes = 4000
 )
 
 var (
@@ -29,7 +27,7 @@ var (
 	ErrNotListingOwner  = errors.New("seller is not the owner of the listing")
 	ErrContentTooLong   = errors.New("content too long")
 	ErrMessageType      = errors.New("unsupported message type")
-	ErrPayload          = errors.New("payload must be valid JSON of at most 4096 bytes")
+	ErrPayload          = errors.New("a message takes no payload")
 )
 
 type Service struct {
@@ -148,7 +146,7 @@ func (s *Service) SendMessage(
 }
 
 // SendRichMessage persists a message that may carry a rich type (LISTING_CARD /
-// QUICK_REPLY) plus an optional listing_id and JSON payload. Auth-scoped: only a
+// QUICK_REPLY) plus an optional listing_id. Auth-scoped: only a
 // thread participant may send.
 func (s *Service) SendRichMessage(
 	ctx context.Context,
@@ -172,7 +170,7 @@ func (s *Service) SendRichMessage(
 	if thread.BuyerID != senderID && thread.SellerID != senderID {
 		return store.ChatMessage{}, ErrUnauthorizedChat
 	}
-	if utf8.RuneCountInString(content) > maxContentRunes {
+	if utf8.RuneCountInString(content) > MaxContentRunes {
 		return store.ChatMessage{}, ErrContentTooLong
 	}
 	if err := checkRich(messageType, listingID, payload); err != nil {
@@ -210,7 +208,7 @@ func checkRich(messageType chatv1.MessageType, listingID, payload string) error 
 	default:
 		return ErrMessageType
 	}
-	if payload != "" && (len(payload) > maxPayloadBytes || !json.Valid([]byte(payload))) {
+	if payload != "" {
 		return ErrPayload
 	}
 	return nil

@@ -112,7 +112,7 @@ func TestEveryUpHasDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_erased_flags.down.sql", "0002_erased_flags.up.sql"}
+	want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_erased_flags.down.sql", "0002_erased_flags.up.sql", "0003_message_checks.down.sql", "0003_message_checks.up.sql"}
 	if !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}

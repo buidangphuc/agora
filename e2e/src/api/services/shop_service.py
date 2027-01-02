@@ -34,7 +34,12 @@ class ShopService(BaseService):
     def set_suspension(self, shop_id: str, suspended: bool, reason: str = "") -> dict[str, Any]:
         return self.post(
             ep.SHOP_SET_SUSPENSION,
-            {"shopId": shop_id, "suspended": suspended, "reason": reason},
+            {
+                "shopId": shop_id,
+                "suspended": suspended,
+                "reasonCode": "SHOP_SUSPENSION_REASON_OTHER",
+                "reason": reason,
+            },
         )["shop"]
 
 

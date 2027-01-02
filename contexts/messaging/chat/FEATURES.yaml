@@ -391,6 +391,36 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestChatHandler_SendListingCardRoundtrip`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
+  - id: chat-runtime.a-refused-chat-call-names-its-reason
+    title: "Chat refusals: A refused call names its reason"
+    persona: buyer
+    priority: P2
+    summary: Unit-verified scenario of change comms-causes-and-codes.
+    entry_route: /
+    services:
+    - chat
+    acceptance:
+    - "Chat refusals: A refused call names its reason"
+    tags:
+    - comms-causes-and-codes
+    - unit
+    status: not-testable
+    notes: VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestARefusedChatCallNamesItsReason`. Not producible end to end through the gateway (unit or database level).
+  - id: chat-runtime.the-database-holds-the-message-rules
+    title: "Chat refusals: The database holds the message rules"
+    persona: buyer
+    priority: P2
+    summary: Unit-verified scenario of change comms-causes-and-codes.
+    entry_route: /
+    services:
+    - chat
+    acceptance:
+    - "Chat refusals: The database holds the message rules"
+    tags:
+    - comms-causes-and-codes
+    - unit
+    status: not-testable
+    notes: VERIFIED BY `contexts/messaging/chat/internal/store` `TestTheChecksOfAMessageMatchTheGoRules`. Not producible end to end through the gateway (unit or database level).
   - id: chat-runtime.a-plain-text-message-keeps-working
     title: "A plain text message keeps working"
     persona: buyer

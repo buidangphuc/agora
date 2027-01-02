@@ -40,7 +40,7 @@ func TestReopeningDoesNotLiftASuspension(t *testing.T) {
 	}
 	ev := e.audit.events[0]
 	if ev.ActorID != "staff-1" || ev.Action != "shop.set_suspension" || ev.TargetType != "shop" || ev.TargetID != id ||
-		!maps.Equal(ev.Metadata, map[string]string{"suspended": "true", "reason_length": "8"}) {
+		!maps.Equal(ev.Metadata, map[string]string{"suspended": "true", "reason_code": "other", "reason_length": "8"}) {
 		t.Errorf("audit entry = %+v", ev)
 	}
 }

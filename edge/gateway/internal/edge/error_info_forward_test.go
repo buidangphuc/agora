@@ -118,3 +118,46 @@ func TestUnlistedMetadataOfARefusalIsDropped(t *testing.T) {
 		}
 	}
 }
+
+func TestTheLimitsAndFieldsOfAFormRefusalReachTheClient(t *testing.T) {
+	for _, tc := range []struct {
+		domain, reason string
+		keys           []string
+	}{
+		{"shop", "SHOP_NAME_LENGTH", []string{"min", "max"}},
+		{"shop", "SHOP_TAGLINE_LENGTH", []string{"max"}},
+		{"shop", "SLUG_INVALID", []string{"min", "max"}},
+		{"shop", "SUSPEND_NOTE_LENGTH", []string{"max"}},
+		{"shop", "BANNER_SIZE", []string{"max_bytes"}},
+		{"logistics", "PARCEL_NOTE_LENGTH", []string{"max"}},
+		{"logistics", "PARCEL_MOVES_COUNT", []string{"min", "max"}},
+		{"chat", "CHAT_MESSAGE_LENGTH", []string{"max"}},
+		{"ai", "ASSISTANT_MESSAGE_LENGTH", []string{"max"}},
+		{"eval", "BATCH_SIZE_RANGE", []string{"field", "min", "max"}},
+		{"eval", "BATCH_RATIO_RANGE", []string{"field", "max"}},
+		{"eval", "CRITIQUE_LENGTH", []string{"field", "max"}},
+		{"eval", "EDITED_ANSWER_LENGTH", []string{"field", "max"}},
+		{"eval", "REJECT_NOTE_LENGTH", []string{"field", "max"}},
+		{"eval", "AUDIENCE_REQUIRED", []string{"field"}},
+		{"eval", "CRITERION_UNKNOWN", []string{"field"}},
+		{"eval", "FEATURE_UNKNOWN", []string{"field"}},
+		{"eval", "VERDICT_REQUIRED", []string{"field"}},
+		{"eval", "CRITIQUE_REQUIRED", []string{"field"}},
+		{"eval", "REJECT_REASON_REQUIRED", []string{"field"}},
+		{"eval", "REJECT_NOTE_REQUIRED", []string{"field"}},
+		{"eval", "REJECT_REASON_NOT_ALLOWED", []string{"field"}},
+		{"eval", "DAY_FORM", []string{"field"}},
+		{"eval", "DAY_ORDER", []string{"field"}},
+		{"eval", "JUDGE_UNKNOWN", []string{"field"}},
+	} {
+		sent := map[string]string{"user_id": "u-1"}
+		want := map[string]string{}
+		for _, k := range tc.keys {
+			sent[k], want[k] = "2", "2"
+		}
+		got := forwardedInfo(t, codes.InvalidArgument, &errdetails.ErrorInfo{Domain: tc.domain, Reason: tc.reason, Metadata: sent})
+		if !maps.Equal(got.GetMetadata(), want) {
+			t.Errorf("%s/%s: metadata = %v, want %v", tc.domain, tc.reason, got.GetMetadata(), want)
+		}
+	}
+}

@@ -42,7 +42,7 @@ service ShopService {
   rpc ListShopsForStaff(ListShopsForStaffRequest) returns (ListShopsForStaffResponse);
   // SetShopSuspension needs the staff permission shop.suspend. The audit entry
   // shop.set_suspension is written first; if the audit store is down the call fails
-  // UNAVAILABLE and changes nothing. A reason is required to suspend.
+  // UNAVAILABLE and changes nothing. A reason code is required to suspend.
   rpc SetShopSuspension(SetShopSuspensionRequest) returns (SetShopSuspensionResponse);
 }
 
@@ -60,6 +60,18 @@ enum ShopTheme {
   SHOP_THEME_DEFAULT = 1;
   SHOP_THEME_DARK = 2;
   SHOP_THEME_FESTIVE = 3;
+}
+
+// Why staff suspended a shop. UNSPECIFIED is refused on a suspension.
+enum ShopSuspensionReason {
+  SHOP_SUSPENSION_REASON_UNSPECIFIED = 0;
+  SHOP_SUSPENSION_REASON_PROHIBITED_GOODS = 1;
+  SHOP_SUSPENSION_REASON_COUNTERFEIT = 2;
+  SHOP_SUSPENSION_REASON_FRAUD = 3;
+  SHOP_SUSPENSION_REASON_UNDELIVERED_ORDERS = 4;
+  SHOP_SUSPENSION_REASON_COMPLAINTS = 5;
+  SHOP_SUSPENSION_REASON_IDENTITY_UNVERIFIED = 6;
+  SHOP_SUSPENSION_REASON_OTHER = 7;
 }
 
 message Shop {
@@ -80,9 +92,13 @@ message Shop {
   int64 version = 11;
   // True when the owner closed the shop, also while it is suspended.
   bool closed_by_owner = 12;
-  // Empty unless the shop is suspended and the caller is the owner or holds shop.view.
+  // The note of staff. Empty unless the shop is suspended and the caller holds
+  // shop.view; the owner reads only suspend_reason_code.
   string suspend_reason = 13;
   google.protobuf.Timestamp created_at = 14;
+  // UNSPECIFIED unless the shop is suspended and the caller is the owner or holds
+  // shop.view.
+  ShopSuspensionReason suspend_reason_code = 15;
 }
 
 message ShopSummary {
@@ -198,8 +214,11 @@ message ListShopsForStaffResponse {
 message SetShopSuspensionRequest {
   string shop_id = 1;
   bool suspended = 2;
-  // 1 to 500 characters when suspended is true; ignored otherwise.
+  // The note: at most 500 characters, required when reason_code is OTHER. Ignored
+  // when suspended is false.
   string reason = 3;
+  // Required when suspended is true; ignored otherwise.
+  ShopSuspensionReason reason_code = 4;
 }
 
 message SetShopSuspensionResponse {
