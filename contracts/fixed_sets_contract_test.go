@@ -43,8 +43,6 @@ var textFieldsOfFixedSetNames = map[string]string{
 	"order.v1.CancelOrderRequest.reason":                     "note the buyer typed; the code is reason_code",
 	"order.v1.CreateReturnRequestRequest.reason":             "note the buyer typed; the code is reason_code",
 	"order.v1.ForceFailSagaRequest.fail_step":                "C3 types it: saga step",
-	"order.v1.GetSagaStateResponse.compensation_reason":      "C5 types it: saga detail written by order",
-	"order.v1.GetSagaStateResponse.current_step":             "C3 types it: saga step",
 	"order.v1.OrderReturn.reason":                            "note the buyer typed; the code is reason_code",
 	"payment.v1.HandleProviderCallbackResponse.content_type": "money design (M-steps), which owns payment.proto: MIME type",
 	"payment.v1.PayoutRequest.resolution_reason":             "money design (M-steps), which owns payment.proto: staff note on a payout",

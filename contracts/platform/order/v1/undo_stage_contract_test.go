@@ -106,7 +106,7 @@ func TestTheStagesHaveFixedNamesAndNumbers(t *testing.T) {
 		42: "UndoStockState stock_state", 43: "int64 shipping_value",
 		45: "bool cash_reported", 46: "int64 awarded_value",
 		47: "string dispute_id", 48: "Timestamp dispute_opened_at", 49: "bool dispute_unconfirmed",
-		50: "bool order_money_held",
+		50: "bool order_money_held", 51: "GoodwillReason goodwill_reason", 52: "CaseCloseReason close_reason",
 	})
 	assertRPC(t, "ListOrderUndos")
 	assertShape(t, "ListOrderUndosRequest", messageFields(t, "ListOrderUndosRequest"), map[int]string{1: "string order_id"})

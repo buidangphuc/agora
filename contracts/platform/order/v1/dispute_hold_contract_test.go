@@ -15,7 +15,7 @@ func TestTheHoldOfADisputeHasFixedNamesAndNumbers(t *testing.T) {
 	shapes := map[string]map[int]string{
 		"OpenDisputeHoldRequest":   {1: "string return_id", 2: "string order_id", 3: "string dispute_id", 4: "string buyer_id"},
 		"OpenDisputeHoldResponse":  {1: "string seller_id", 2: "int64 award_limit", 3: "bool award_fixed"},
-		"CloseDisputeHoldRequest":  {1: "string return_id", 2: "string note"},
+		"CloseDisputeHoldRequest":  {1: "string return_id", 2: "string note", 3: "CaseCloseReason reason_code"},
 		"CloseDisputeHoldResponse": {},
 	}
 	for name, want := range shapes {
@@ -27,7 +27,7 @@ func TestTheHoldOfADisputeHasFixedNamesAndNumbers(t *testing.T) {
 			continue
 		}
 		for i := range request.Fields().Len() {
-			if f := request.Fields().Get(i); f.Kind() != protoreflect.StringKind {
+			if f := request.Fields().Get(i); f.Kind() != protoreflect.StringKind && f.Name() != "reason_code" {
 				t.Errorf("%s.%s is %s", name, f.Name(), f.Kind())
 			}
 		}
