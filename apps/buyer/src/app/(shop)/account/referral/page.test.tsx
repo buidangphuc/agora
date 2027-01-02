@@ -427,7 +427,9 @@ describe("/account/referral shared links", () => {
     render(await ReferralPage({}));
     await user.click(screen.getByRole("button", { name: "Xóa link" }));
     await user.click(screen.getByRole("button", { name: "Xác nhận xóa" }));
-    expect(toast.error).toHaveBeenCalledWith("Link này không còn tồn tại.");
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Link này không còn tồn tại.",
+    );
   });
 
   it("S30 shows the rest of the page when the links cannot be read", async () => {

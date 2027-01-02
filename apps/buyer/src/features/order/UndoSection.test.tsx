@@ -42,6 +42,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 const ESCALATE = { name: "Khiếu nại lên Agora" };
 const MISSING = { name: "Chưa nhận được tiền" };
 const RECEIVED = { name: "Đã nhận tiền" };
+const CONFIRM = "Xác nhận đã nhận";
 const REQUEST = { name: "Yêu cầu trả hàng" };
 const METHOD = PaymentMethod.MOCK_MOMO;
 
@@ -397,9 +398,7 @@ describe("UndoSection", () => {
       "Chỉ xác nhận khi bạn đã nhận đủ 30.000đ.",
     );
     expect(await violations(document.body)).toEqual([]);
-    await user.click(
-      within(dialog).getByTestId("undo-action-confirm-cash-confirm"),
-    );
+    await user.click(within(dialog).getByRole("button", { name: CONFIRM }));
     await waitFor(() =>
       expect(confirmCashReceivedAction).toHaveBeenCalledWith("o1", "r1"),
     );
@@ -424,8 +423,10 @@ describe("UndoSection", () => {
     );
     const user = setupUser();
     await user.click(screen.getByRole("button", RECEIVED));
-    await user.click(screen.getByTestId("undo-action-confirm-cash-confirm"));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("refused"));
+    await user.click(screen.getByRole("button", { name: CONFIRM }));
+    expect(
+      await within(screen.getByRole("dialog")).findByRole("alert"),
+    ).toHaveTextContent("refused");
   });
 
   it("says that there is nothing when the list was read and is empty", () => {
