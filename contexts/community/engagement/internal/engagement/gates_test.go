@@ -88,7 +88,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 		if len(evs) != 1 {
 			t.Fatalf("audit events = %d, want 1", len(evs))
 		}
-		requireEvent(t, evs[0], "adm-1", "report.resolve", "report", "rp-1", "status", "listing_id", "resolution_note", "about_user_ids")
+		requireEvent(t, evs[0], "adm-1", "report.resolve", "report", "rp-1", "status", "listing_id", "resolution_note", "about_user_ids", "erasure_reporter_id")
 	})
 }
 

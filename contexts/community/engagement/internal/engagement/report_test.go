@@ -373,8 +373,11 @@ func TestResolveReportAuditEventFields_Service(t *testing.T) {
 	if ev.Metadata["about_user_ids"] != "seller-7" || ev.Metadata["status"] != "ACTIONED" || ev.Metadata["listing_id"] != "L-1" || ev.Metadata["resolution_note"] != "đã gỡ tin" {
 		t.Errorf("metadata = %v", ev.Metadata)
 	}
+	if ev.Metadata["erasure_reporter_id"] != "reporter-9" {
+		t.Errorf("erasure_reporter_id = %q, want reporter-9", ev.Metadata["erasure_reporter_id"])
+	}
 	for k, v := range ev.Metadata {
-		if k == "reporter_id" || k == "note" || strings.Contains(v, "reporter-9") || strings.Contains(v, "secret-complaint") {
+		if k == "reporter_id" || k == "note" || (k != "erasure_reporter_id" && strings.Contains(v, "reporter-9")) || strings.Contains(v, "secret-complaint") {
 			t.Errorf("metadata leaks complainant data: %s=%s", k, v)
 		}
 	}
