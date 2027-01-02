@@ -20,6 +20,8 @@ type BundleService struct {
 	repo     store.BundleRepository
 	listings store.ListingRepository
 	shops    *ShopLinker
+	kw       KeywordMatcher
+	ai       Screener
 }
 
 var (
@@ -36,6 +38,12 @@ func NewBundleService(repo store.BundleRepository, listings store.ListingReposit
 
 func (s *BundleService) WithShopLinker(l *ShopLinker) *BundleService {
 	s.shops = l
+	return s
+}
+
+func (s *BundleService) WithScreener(kw KeywordMatcher, ai Screener) *BundleService {
+	s.kw = kw
+	s.ai = ai
 	return s
 }
 
