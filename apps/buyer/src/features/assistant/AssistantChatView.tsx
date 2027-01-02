@@ -64,7 +64,7 @@ export function AssistantChatView({
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 min-h-viewport-main flex flex-col">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-600 via-primary-600 to-blue-600 rounded-2xl p-6 text-text-inverse shadow-lg mb-4 flex items-center justify-between">
+      <div className="bg-gradient-to-r from-action-primary-hover via-action-primary to-accent-brand rounded-2xl p-6 text-text-inverse shadow-lg mb-4 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">
@@ -88,7 +88,7 @@ export function AssistantChatView({
           >
             <div className="flex items-start gap-2.5 max-w-bubble-wide">
               {msg.sender === "ai" && (
-                <div className="w-8 h-8 rounded-full bg-primary-600 text-text-inverse flex items-center justify-center font-bold text-xs shrink-0 shadow">
+                <div className="w-8 h-8 rounded-full bg-action-primary text-text-inverse flex items-center justify-center font-bold text-xs shrink-0 shadow">
                   AI
                 </div>
               )}
@@ -96,7 +96,7 @@ export function AssistantChatView({
               <div
                 className={`p-4 rounded-2xl text-base leading-relaxed ${
                   msg.sender === "user"
-                    ? "bg-primary-600 text-text-inverse rounded-tr-none shadow-md"
+                    ? "bg-action-primary text-text-inverse rounded-tr-none shadow-md"
                     : "bg-surface-page text-text-primary border border-border-subtle rounded-tl-none"
                 }`}
               >
@@ -211,7 +211,7 @@ export function AssistantChatView({
                       aria-label={b.label}
                       aria-pressed={votes[requestId] === b.helpful}
                       onClick={() => onVote?.(requestId, b.helpful)}
-                      className="min-h-touch min-w-touch rounded-full text-sm border border-border-subtle aria-pressed:bg-primary-100"
+                      className="min-h-touch min-w-touch rounded-full text-sm border border-border-subtle aria-pressed:bg-surface-brand-strong"
                     >
                       <span aria-hidden="true">{b.icon}</span>
                     </button>
@@ -228,7 +228,7 @@ export function AssistantChatView({
                     key={f}
                     type="button"
                     onClick={() => onSend(f)}
-                    className="min-h-touch px-3 py-1 bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-200 rounded-full text-sm font-medium transition-all shadow-2xs text-left"
+                    className="min-h-touch px-3 py-1 bg-surface-brand hover:bg-surface-brand-strong text-text-link border border-border-brand rounded-full text-sm font-medium transition-all shadow-2xs text-left"
                   >
                     <span aria-hidden="true">💡 </span>
                     <span>{f}</span>
@@ -241,9 +241,9 @@ export function AssistantChatView({
 
         {loading && (
           <div className="flex items-center gap-2 text-text-secondary text-xs italic pl-10">
-            <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce" />
-            <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce [animation-delay:0.2s]" />
-            <div className="w-2 h-2 bg-primary-600 rounded-full animate-bounce [animation-delay:0.4s]" />
+            <div className="w-2 h-2 bg-action-primary rounded-full animate-bounce" />
+            <div className="w-2 h-2 bg-action-primary rounded-full animate-bounce [animation-delay:0.2s]" />
+            <div className="w-2 h-2 bg-action-primary rounded-full animate-bounce [animation-delay:0.4s]" />
             <span>Đang tìm sản phẩm phù hợp...</span>
           </div>
         )}
@@ -262,12 +262,12 @@ export function AssistantChatView({
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           placeholder="Nhập câu hỏi mua sắm (VD: 'Tìm tai nghe pin trâu dưới 5 triệu')..."
-          className="min-h-touch min-w-0 flex-1 px-4 py-3 bg-surface-card border border-border-strong rounded-xl text-base focus:outline-hidden focus:ring-2 focus:ring-primary-500 shadow-sm"
+          className="min-h-touch min-w-0 flex-1 px-4 py-3 bg-surface-card border border-border-strong rounded-xl text-base focus:outline-hidden focus:ring-2 focus:ring-focus-ring shadow-sm"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="min-h-touch px-6 py-3 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-text-inverse font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-2"
+          className="min-h-touch px-6 py-3 bg-action-primary hover:bg-action-primary-hover disabled:opacity-50 text-text-inverse font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-2"
         >
           <span>Gửi</span>
           <span>➔</span>

@@ -1,6 +1,7 @@
 "use server";
 
 import { wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -29,7 +30,7 @@ export type AdjustmentActionResult =
   | { ok: true; message: string; settledItems: ReconciliationItemRef[] }
   | { ok: false; error: string; unanswered?: true; balanceChanged?: true };
 
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ; ví không thay đổi.";
 const NO_ANSWER =
   "Chưa nhận được kết quả. Hãy bấm Gửi lại ngay trên biểu mẫu này để không ghi hai lần. Nếu đã đóng, hãy xem Điều chỉnh ví của người bán này trước khi ghi lại.";

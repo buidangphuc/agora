@@ -83,8 +83,8 @@ describe("ReportListingButton", () => {
     render(<ReportListingButton listingId="L" loggedIn />);
     openDialog();
     const note = screen.getByLabelText(/Chi tiết/) as HTMLTextAreaElement;
-    expect(note).toHaveAttribute("maxlength", "500");
-    fireEvent.change(note, { target: { value: "a".repeat(500) } });
+    fireEvent.change(note, { target: { value: "a".repeat(501) } });
+    expect(note.value).toHaveLength(500);
     expect(screen.getByText("500/500")).toBeInTheDocument();
   });
 });

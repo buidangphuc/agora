@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { ActionError } from "@/components/ActionError";
 
 import { useState } from "react";
@@ -9,7 +11,7 @@ import { QuantityPicker } from "@fe-platform/ui/adapters/QuantityPicker";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { removeFromCartAction, updateCartItemAction } from "./actions";
 
-const BUNDLE_DROPPED_NOTICE = "Combo đã bị huỷ, các sản phẩm tính giá thường";
+const BUNDLE_DROPPED_NOTICE = "Combo đã bị hủy, các sản phẩm tính giá thường";
 
 /**
  * Quantity stepper + remove for one cart row. The quantity shown is always the
@@ -49,7 +51,9 @@ export function CartQuantityControl({
       } else {
         setFailure(res.error);
       }
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       setFailure("Không thể cập nhật giỏ hàng. Vui lòng thử lại.");
     } finally {
       setPending(null);

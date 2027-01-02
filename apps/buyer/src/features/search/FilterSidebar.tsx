@@ -1,5 +1,5 @@
 import { formatMoney } from "@fe-platform/ui";
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
 import type { ViewCategory } from "@/lib/gateway/listings";
 import type {

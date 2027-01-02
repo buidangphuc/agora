@@ -76,7 +76,7 @@ npm run dev          # http://localhost:3001
 | `npm run proto` | Generates the client of all frontends from `contracts` into `packages/web/contract/src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server on 3001 / production build / serve on 3001 |
 | `npm test` | `vitest run` |
-| `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `fe-checks boundaries` + `vitest run` |
+| `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `fe-checks ui` + `fe-checks boundaries` + `vitest run` |
 
 The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses).
 
@@ -94,7 +94,7 @@ Checks: `npm run check`, which the CI runs; `npm run build` runs with the image 
 
 ## 9. Known gaps
 
-- Duplicated from `apps/buyer` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/order/OrderStatusBadge.tsx`, and `src/features/account/skeletons.tsx`.
+- Duplicated from `apps/buyer` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), and `src/features/account/skeletons.tsx`.
 - SSO with the buyer app is a one-time hand-off code (buyer "Kênh Người Bán" and the seller layout's "Về trang mua sắm"); other links to the buyer app, such as "Chăm sóc khách hàng", still open it with whatever buyer session it has. Logout ("Đăng xuất" in the sidebar, the mobile drawer and the in-place 403) revokes the server session and clears only `seller_session`/`seller_refresh`.
 - `NEXT_PUBLIC_SELLER_APP_URL` is read at runtime and defaults to `http://localhost:3001`: any other host must set `NEXT_PUBLIC_SELLER_APP_URL` in the container environment, or every hand-off `POST` is refused (`tools/devenv/agora_env.py` sets it for feature environments).
 - Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=buyer,seller,admin` (service `gateway` in `infra/compose/services.yaml`). The gitops gateway config still trusts only `buyer` (`TRUSTED_PROXIES` in `infra/gitops/services/gateway.yaml`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.

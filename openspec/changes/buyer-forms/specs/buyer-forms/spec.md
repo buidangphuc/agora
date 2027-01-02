@@ -71,6 +71,11 @@ The forms and pages of the buyer app SHALL take limits from `FIELD_LIMITS`, amou
 - **THEN** the filters are sent under the keys of the search service and the link applies them
 - **VERIFIED BY**: `apps/buyer/src/features/search/domain/savedFilters.test.ts` `are kept under the keys of the search service`, `apps/buyer/src/features/search/domain/savedFilters.test.ts` `come back when the saved search is opened`, `apps/buyer/src/app/(shop)/search/page.test.tsx` `gives the panel the filters of the URL`, `apps/buyer/src/features/search/SavedSearches.test.tsx` `saves the filters and links the saved row with them`
 
+#### Scenario: Buyer forms: Saved searches of one keyword are told apart
+- **WHEN** two saved searches have one keyword and different filters
+- **THEN** each row shows its filters and the names of the rows and of their delete buttons differ, also when two filters read the same
+- **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `tells apart the rows and delete buttons of one keyword by their filters`
+
 #### Scenario: Buyer forms: Search is filtered by brand
 - **WHEN** the search answers a brand facet
 - **THEN** each brand is offered by its name and the chosen one is a removable filter
@@ -100,6 +105,11 @@ The forms and pages of the buyer app SHALL take limits from `FIELD_LIMITS`, amou
 - **WHEN** an action of the buyer fails
 - **THEN** the message is shown beside the control and no error toast is raised
 - **VERIFIED BY**: `apps/buyer/src/app/noErrorToast.test.ts` `are messages in place, never error toasts`, `apps/buyer/src/features/order/CancelDialog.test.tsx` `says in the dialog that no answer came when the cancel throws`, `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `says in place that no answer came when the action throws`
+
+#### Scenario: Buyer forms: A redirect of an action is not shown as a failure
+- **WHEN** a server action of an app ends in a redirect or a not-found and the form that called it catches what it throws
+- **THEN** the form lets the control error of Next pass and shows no message of a failure
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `lets a redirect of the action pass without a message`, `packages/web/contract/src/views/server-action-catches.test.ts` `lets the control errors of Next pass`
 
 #### Scenario: Buyer forms: Cancel order and delete account confirm in a dialog
 - **WHEN** a buyer cancels an order or asks for deletion

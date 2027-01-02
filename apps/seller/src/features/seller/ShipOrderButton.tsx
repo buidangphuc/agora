@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { shipOrderAction } from "@/features/order/actions";
 import { NO_ANSWER } from "@/lib/action-result";
 import { SHIPPING_BRAND } from "@fe-platform/contract/views/parcels";
@@ -29,10 +31,13 @@ export function ShipOrderButton({
   async function ship() {
     setError("");
     const ran = await run(() =>
-      shipOrderAction(orderId).catch(() => ({
-        ok: false as const,
-        error: NO_ANSWER,
-      })),
+      shipOrderAction(orderId).catch((thrown) => {
+        unstable_rethrow(thrown);
+        return {
+          ok: false as const,
+          error: NO_ANSWER,
+        };
+      }),
     );
     if (!ran.ok) return;
     const res = ran.value;
@@ -66,7 +71,7 @@ export function ShipOrderButton({
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>
-              Huỷ
+              Hủy
             </Button>
             <Button onClick={ship} isLoading={pending}>
               Xác nhận bàn giao

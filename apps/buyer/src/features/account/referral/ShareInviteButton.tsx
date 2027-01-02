@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { ActionError } from "@/components/ActionError";
 
 import { useAsyncAction } from "@fe-platform/ui";
@@ -29,7 +31,9 @@ export function ShareInviteButton({ code }: { code: string }) {
           `${window.location.origin}/s/${res.data.shortCode}`,
         );
         toast.success("Đã sao chép link mời.");
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setFailure(LINK_ERROR);
       }
     });

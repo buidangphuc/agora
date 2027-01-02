@@ -97,11 +97,52 @@ describe("SavedSearches", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Lưu tìm kiếm này/ }));
-    const link = await screen.findByRole("link", { name: "ao" });
+    const link = await screen.findByRole("link", {
+      name: "ao · SAMSUNG · Từ 1.000đ",
+    });
     expect(save).toHaveBeenCalledWith("ao", filtersJson);
     expect(link).toHaveAttribute(
       "href",
       "/search?q=ao&brand=SAMSUNG&minPrice=1000",
     );
+  });
+
+  it("tells apart the rows and delete buttons of one keyword by their filters", () => {
+    const row = (id: string, filtersJson: string) => ({
+      id,
+      query: "ao",
+      filtersJson,
+      createdAt: "",
+    });
+    render(
+      <SavedSearches
+        currentQuery=""
+        categoryNames={{ c1: "Thời trang" }}
+        brandNames={{ SAMSUNG: "Samsung" }}
+        initialSaved={[
+          row("1", ""),
+          row("2", '{"category_id":"c1","brand_code":"SAMSUNG"}'),
+          row(
+            "3",
+            '{"min_price":"1000","max_price":"2000","min_rating":"4","sku.color":"do"}',
+          ),
+          row("4", '{"seller_id":"s1"}'),
+          row("5", '{"seller_id":"s2"}'),
+        ]}
+      />,
+    );
+    const names = [
+      "ao",
+      "ao · Thời trang · Samsung",
+      "ao · 1.000đ - 2.000đ · Từ 4 sao · Đỏ",
+      "ao · Một shop",
+      "ao · Một shop (2)",
+    ];
+    for (const name of names) {
+      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: `Xóa tìm kiếm ${name}` }),
+      ).toBeInTheDocument();
+    }
   });
 });

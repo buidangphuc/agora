@@ -1,4 +1,8 @@
 import { trailOf } from "@/domain/cursorTrail";
+import {
+  GATEWAY_DENIED,
+  NO_PERMISSION_TITLE,
+} from "@fe-platform/contract/views/access";
 import type { Metadata } from "next";
 
 import {
@@ -17,7 +21,7 @@ import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Chiến dịch flash sale",
-  description: "Xem, lọc, sửa và huỷ chiến dịch flash sale.",
+  description: "Xem, lọc, sửa và hủy chiến dịch flash sale.",
   referrer: "no-referrer",
 };
 
@@ -38,7 +42,7 @@ function Forbidden({ subTitle }: { subTitle: string }) {
   return (
     <Result
       status="403"
-      title="Không có quyền"
+      title={NO_PERMISSION_TITLE}
       subTitle={subTitle}
       extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
     />
@@ -80,9 +84,7 @@ export default async function CampaignsPage({
     return null;
   }
   if (list.status === "forbidden") {
-    return (
-      <Forbidden subTitle="Gateway từ chối quyền cho phiên đăng nhập này." />
-    );
+    return <Forbidden subTitle={GATEWAY_DENIED} />;
   }
   return (
     <CampaignListView

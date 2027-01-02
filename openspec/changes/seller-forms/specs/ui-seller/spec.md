@@ -123,6 +123,16 @@ While the listing form differs from what was last saved, closing the tab or foll
 - **THEN** the form asks before the save and not after it
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `warns only after a change and is quiet after the save`
 
+#### Scenario: A created listing leaves nothing to ask about
+- **WHEN** a new listing is created while a variant row that was not sent holds input
+- **THEN** closing the tab and following a link of the result ask nothing
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `does not make the form ask after the listing is created`
+
+#### Scenario: A variant row that will not be sent is marked
+- **WHEN** a new variant row holds a SKU, a price or stock and no option
+- **THEN** the row says before the save that it will not be saved
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `is marked before the save once it holds input`
+
 #### Scenario: Cancel asks
 
 - **WHEN** a seller changes a field and chooses "Hủy"
@@ -203,6 +213,16 @@ a thrown upload error and an HTTP status SHALL NOT be shown.
 - **WHEN** an upload throws
 - **THEN** the field says "Tải tệp thất bại, vui lòng thử lại."
 - **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `never shows the text of a thrown upload error`
+
+#### Scenario: A refused bulk send has no toast
+- **WHEN** the bulk send of orders is refused, or some of its orders cannot be sent
+- **THEN** the dialog or the result list says so and no error toast appears
+- **VERIFIED BY**: `apps/seller/src/features/seller/BulkShipModal.test.tsx` `keeps a refused send in the dialog, without a toast`, `apps/seller/src/features/seller/BulkShipModal.test.tsx` `failed rows stay selected`
+
+#### Scenario: A failed mark-all has no toast
+- **WHEN** marking all notifications as read fails
+- **THEN** a message stands above the list and no error toast appears
+- **VERIFIED BY**: `apps/seller/src/features/seller/NotificationList.test.tsx` `shows why a mark of all failed`
 
 ### Requirement: The overview links to the product list
 

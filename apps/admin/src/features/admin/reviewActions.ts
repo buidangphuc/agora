@@ -1,6 +1,7 @@
 "use server";
 
 import { read } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -19,7 +20,7 @@ export type ReviewActionResult =
   | { ok: false; error: string };
 
 const PATH = "/admin/reviews";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const REFUSED = "Dữ liệu không hợp lệ; đánh giá không thay đổi.";
 
 const fail = (error: string): ReviewActionResult => ({ ok: false, error });

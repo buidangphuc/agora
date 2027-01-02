@@ -159,6 +159,14 @@ export namespace semantic {
         "border-success-subtle": string;
         "border-warning-subtle": string;
         "focus-ring": string;
+        "surface-skeleton": string;
+        "surface-brand": string;
+        "surface-brand-strong": string;
+        "border-brand": string;
+        "accent-brand": string;
+        "text-inverse-brand": string;
+        "text-brand-light": string;
+        "text-brand-deep": string;
     };
     export { light_1 as light };
     let dark_1: {
@@ -189,6 +197,14 @@ export namespace semantic {
         "border-success-subtle": string;
         "border-warning-subtle": string;
         "focus-ring": string;
+        "surface-skeleton": string;
+        "surface-brand": string;
+        "surface-brand-strong": string;
+        "border-brand": string;
+        "accent-brand": string;
+        "text-inverse-brand": string;
+        "text-brand-light": string;
+        "text-brand-deep": string;
     };
     export { dark_1 as dark };
 }

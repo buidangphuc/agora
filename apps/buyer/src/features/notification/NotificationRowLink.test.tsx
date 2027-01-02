@@ -7,7 +7,10 @@ import { NotificationRowLink } from "./NotificationRowLink";
 import { markNotificationReadAction } from "./actions";
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  useRouter: () => ({ push }),
+}));
 vi.mock("./actions", () => ({ markNotificationReadAction: vi.fn() }));
 
 const SELLER_URL = "http://localhost:3001/seller/orders/o1";

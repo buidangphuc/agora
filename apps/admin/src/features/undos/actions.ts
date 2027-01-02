@@ -1,6 +1,7 @@
 "use server";
 
 import { wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { CaseCloseReason } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -32,7 +33,7 @@ export type RetryActionResult =
   | { ok: false; error: string };
 
 const UNDOS = "/admin/undos";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ.";
 
 const FAILED: Record<

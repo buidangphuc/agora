@@ -2,13 +2,13 @@
 
 import { Code } from "@connectrpc/connect";
 import { codeOf } from "@fe-platform/contract/errors";
+import { SESSION_EXPIRED } from "@fe-platform/contract/views/access";
 import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { createReview, markReviewHelpful } from "@/lib/gateway/reviews";
 
-const SESSION_EXPIRED = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
 const ORDERS_HINT = "Vui lòng đánh giá từ trang Đơn hàng của tôi.";
 
 function createErrorMessage(err: unknown): string {

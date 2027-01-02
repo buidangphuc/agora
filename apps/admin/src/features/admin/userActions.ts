@@ -1,6 +1,7 @@
 "use server";
 
 import { wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { parseVnDateTimeLocal } from "@/domain/dateTime";
@@ -35,7 +36,7 @@ export async function setUserStatusAction(
   const { principal, allowed } = requirePermission("user.set_status");
   if (!principal) redirectGuestToLogin(PATH);
   if (!allowed) {
-    return fail("Bạn không có quyền thực hiện thao tác này.");
+    return fail(NO_PERMISSION);
   }
 
   const userId = field(formData, "userId");
@@ -79,7 +80,7 @@ export async function setUserStatusAction(
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
-      return fail("Bạn không có quyền thực hiện thao tác này.");
+      return fail(NO_PERMISSION);
     case "invalid":
       return fail("Dữ liệu không hợp lệ; trạng thái không thay đổi.");
     case "not_found":

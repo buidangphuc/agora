@@ -2,6 +2,7 @@
 
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
+import { ExpiringLink } from "@fe-platform/ui/adapters/ExpiringLink";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
@@ -195,13 +196,13 @@ function DisputeCard({
         <ul className="mt-2 flex flex-wrap gap-2">
           {dispute.evidenceLinks.map((u, i) => (
             <li key={u}>
-              <a href={u} target="_blank" rel="noopener noreferrer">
+              <ExpiringLink href={u}>
                 <img
                   src={u}
                   alt={`Ảnh bằng chứng ${i + 1}`}
                   className="h-32 w-32 rounded-md object-cover"
                 />
-              </a>
+              </ExpiringLink>
             </li>
           ))}
         </ul>

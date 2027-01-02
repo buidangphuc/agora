@@ -2979,6 +2979,79 @@ features:
         - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::warns only after a change and is quiet after the save"
     notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-forms.failure.mark-all
+    title: "A failed mark-all has no toast"
+    persona: seller
+    priority: P1
+    summary: "A failed mark-all has no toast (change seller-forms)."
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A failed mark-all has no toast"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/NotificationList.test.tsx::shows why a mark of all failed"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller-forms.failure.bulk-send
+    title: "A refused bulk send has no toast"
+    persona: seller
+    priority: P1
+    summary: "A refused bulk send has no toast (change seller-forms)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A refused bulk send has no toast"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/BulkShipModal.test.tsx::keeps a refused send in the dialog, without a toast"
+        - "apps/seller/src/features/seller/BulkShipModal.test.tsx::failed rows stay selected"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller-forms.listing.created-is-quiet
+    title: "A created listing leaves nothing to ask about"
+    persona: seller
+    priority: P1
+    summary: "A created listing leaves nothing to ask about (change seller-forms)."
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A created listing leaves nothing to ask about"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::does not make the form ask after the listing is created"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller-forms.listing.unsent-row-marked
+    title: "A variant row that will not be sent is marked"
+    persona: seller
+    priority: P1
+    summary: "A variant row that will not be sent is marked (change seller-forms)."
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A variant row that will not be sent is marked"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::is marked before the save once it holds input"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: seller.listing-unsaved-cancel
     title: "Cancel asks"
     persona: seller
@@ -4027,6 +4100,24 @@ features:
       unit:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::reports the cash only after the confirmation, and shows a refusal"
     notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.ruled-cash-notice
+    title: "Ruled cash: The notice ends the hold as the card does"
+    persona: seller
+    priority: P1
+    summary: "Ruled cash: The notice ends the hold as the card does (change seller-money-screens)."
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Ruled cash: The notice ends the hold as the card does"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::ends the hold of the notice as the card does and names the step"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: seller.undo-screens.a-claim-without-an-amount-can-still-be-rejected
     title: "Undo screens: A claim without an amount can still be rejected"
@@ -7321,7 +7412,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller opens the confirmation and chooses \"Huỷ bỏ\""
+      - "When a seller opens the confirmation and chooses \"Hủy bỏ\""
       - "Then no RPC is called and the row state is unchanged"
     tags: [unit]
     status: not-testable
@@ -7393,7 +7484,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller selects the filter \"Đã huỷ\""
+      - "When a seller selects the filter \"Đã hủy\""
       - "Then the URL contains `status=cancelled`, `ListMyCampaigns` is called with `statuses=[CANCELLED]`, and only cancelled rows are shown"
     tags: [seller, promo]
     status: not-testable
@@ -7588,8 +7679,8 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller confirms \"Huỷ\" on a SCHEDULED campaign"
-      - "Then the row shows Đã huỷ within 2 s and the campaign never becomes active for buyers"
+      - "When a seller confirms \"Hủy\" on a SCHEDULED campaign"
+      - "Then the row shows Đã hủy within 2 s and the campaign never becomes active for buyers"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -7610,7 +7701,7 @@ features:
       login: seller
     acceptance:
       - "When a seller views an ACTIVE, an ENDED and a CANCELLED campaign row"
-      - "Then none of the three rows has a \"Huỷ\" control"
+      - "Then none of the three rows has a \"Hủy\" control"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -7628,7 +7719,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller confirms \"Huỷ\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
+      - "When a seller confirms \"Hủy\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
       - "Then the message \"Flash sale đã bắt đầu nên không hủy được nữa.\" is shown and the row refreshes to Đang chạy"
     tags: [seller, promo]
     status: not-testable
@@ -8548,7 +8639,7 @@ features:
     services: [seller, gateway, order]
     acceptance:
       - "When 3 orders are confirmed and `UpdateOrderStatus` answers FAILED_PRECONDITION for the second"
-      - "Then the result list shows rows 1 and 3 as success and row 2 as \"Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)\", and the other two calls still happened"
+      - "Then the result list shows rows 1 and 3 as success and row 2 as \"Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)\", and the other two calls still happened"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `one failure does not stop the others`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."

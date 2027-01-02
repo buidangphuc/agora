@@ -13,7 +13,12 @@ import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  unstable_rethrow,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useState } from "react";
 import { previewVoucherAction } from "./actions";
 
@@ -99,7 +104,9 @@ export function VoucherModal({
         setOpen(false);
         setCode("");
         setVoucherParam(trimmed);
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         const msg = "Không kiểm tra được mã giảm giá. Vui lòng thử lại.";
         setError(msg);
       }

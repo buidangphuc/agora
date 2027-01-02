@@ -13,6 +13,7 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Select } from "@fe-platform/ui/adapters/Select";
 
 import {
   VoucherDetails,
@@ -32,9 +33,6 @@ import {
   formatVnDateTime,
   voucherHref,
 } from "./domain/voucherFormat";
-
-const selectClass =
-  "min-h-touch w-full rounded-xl border border-border-strong bg-surface-card px-4 py-3 text-base text-text-primary";
 
 function Summary({ input }: { input: CreatePlatformVoucherInput }) {
   const rows: [string, string][] = [
@@ -177,28 +175,18 @@ export function CreateVoucherForm() {
             helperText="3 đến 32 ký tự: chữ cái không dấu, số, gạch ngang hoặc gạch dưới."
             error={errors.code}
           />
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="voucher-discount-type"
-              className="text-sm font-semibold text-text-primary"
-            >
-              Loại giảm giá
-            </label>
-            <select
-              id="voucher-discount-type"
-              name="discountType"
-              value={values.discountType}
-              onChange={(e) => set("discountType")(e.target.value)}
-              className={selectClass}
-              aria-invalid={errors.discountType ? true : undefined}
-            >
-              <option value="percent">Theo phần trăm</option>
-              <option value="fixed">Số tiền cố định</option>
-            </select>
-            {errors.discountType ? (
-              <p className="text-sm text-danger">{errors.discountType}</p>
-            ) : null}
-          </div>
+          <Select
+            id="voucher-discount-type"
+            label="Loại giảm giá"
+            name="discountType"
+            value={values.discountType}
+            onChange={(e) => set("discountType")(e.target.value)}
+            error={errors.discountType}
+            options={[
+              { value: "percent", label: "Theo phần trăm" },
+              { value: "fixed", label: "Số tiền cố định" },
+            ]}
+          />
           <Input
             label={percent ? "Phần trăm giảm" : "Số tiền giảm (đồng)"}
             name="discountValue"
@@ -265,7 +253,7 @@ export function CreateVoucherForm() {
               size="md"
               fullWidth="mobile"
             >
-              Huỷ
+              Hủy
             </Link>
           </div>
         </form>

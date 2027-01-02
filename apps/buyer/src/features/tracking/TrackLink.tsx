@@ -1,7 +1,7 @@
 "use client";
 
 import { trackEcommerce } from "@fe-platform/analytics";
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import type { ComponentProps, MouseEvent } from "react";
 
 type TrackLinkProps = ComponentProps<typeof Link> & {

@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { SESSION_EXPIRED } from "@fe-platform/contract/views/access";
 import {
   refusalText,
   refusalTexts,
@@ -18,7 +19,6 @@ import {
 
 const PAGE = "/account/privacy";
 const CONSENT_VERSION = "1";
-const SESSION_EXPIRED = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
 
 function blockedText(e: unknown): string {
   const known = refusalTexts(e, "buyer");

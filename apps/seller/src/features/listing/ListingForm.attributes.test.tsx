@@ -224,6 +224,32 @@ describe("ListingForm unsaved work", () => {
   });
 });
 
+describe("ListingForm row without options", () => {
+  const unsent = "Chưa chọn tuỳ chọn nên phân loại này sẽ không được lưu.";
+  const addRow = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
+
+  it("is marked before the save once it holds input", () => {
+    renderForm({ defaults: valid });
+    addRow();
+    expect(screen.queryByText(unsent)).toBeNull();
+    set("SKU", "A1");
+    expect(screen.getByText(unsent)).toBeInTheDocument();
+    set("Màu sắc", ":other");
+    expect(screen.queryByText(unsent)).toBeNull();
+  });
+
+  it("does not make the form ask after the listing is created", async () => {
+    renderForm({ defaults: valid });
+    addRow();
+    set("SKU", "A1");
+    expect(closeTab()).toBe(true);
+    submit();
+    await screen.findByText("Đã đăng bán sản phẩm");
+    expect(closeTab()).toBe(false);
+  });
+});
+
 const pendingText = "Tin đăng đã được gửi và đang chờ kiểm duyệt.";
 
 const refuse = (extra: Record<string, unknown> = {}) =>

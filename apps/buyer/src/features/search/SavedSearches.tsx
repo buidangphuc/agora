@@ -1,11 +1,13 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { ActionError } from "@/components/ActionError";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useAsyncAction } from "@fe-platform/ui";
-import NextLink from "next/link";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 import { useState } from "react";
 
 import type { ViewSavedSearch } from "@/lib/gateway/search";
@@ -14,6 +16,7 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 import { deleteSavedSearchAction, saveSearchAction } from "./actions";
+import { savedSearchLabels } from "./domain/savedLabel";
 import { savedSearchHref } from "./domain/url";
 
 /**
@@ -26,10 +29,14 @@ export function SavedSearches({
   currentQuery,
   currentFiltersJson = "",
   initialSaved,
+  categoryNames = {},
+  brandNames = {},
 }: {
   currentQuery: string;
   currentFiltersJson?: string;
   initialSaved: ViewSavedSearch[];
+  categoryNames?: Record<string, string>;
+  brandNames?: Record<string, string>;
 }) {
   const [saved, setSaved] = useState(initialSaved);
   const saving = useAsyncAction();
@@ -37,6 +44,11 @@ export function SavedSearches({
   const toast = useToast();
 
   const [failure, setFailure] = useState("");
+
+  const labels = savedSearchLabels(saved, {
+    categories: categoryNames,
+    brands: brandNames,
+  });
 
   async function save() {
     setFailure("");
@@ -53,7 +65,9 @@ export function SavedSearches({
         } else if (!res.ok) {
           setFailure(res.error || GENERIC_ERROR_MESSAGE);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setFailure(GENERIC_ERROR_MESSAGE);
       }
     });
@@ -72,7 +86,9 @@ export function SavedSearches({
           setSaved(before);
           setFailure(res.error || GENERIC_ERROR_MESSAGE);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setSaved(before);
         setFailure(GENERIC_ERROR_MESSAGE);
       }
@@ -107,20 +123,26 @@ export function SavedSearches({
           </p>
         ) : (
           <ul className="space-y-1">
-            {saved.map((s) => (
+            {saved.map((s, i) => (
               <li key={s.id} className="flex items-center gap-2">
                 <NextLink
                   href={savedSearchHref(s.query, s.filtersJson)}
-                  className={`flex min-h-touch min-w-0 flex-1 items-center truncate rounded-xl px-3 text-text-link transition duration-150 hover:bg-surface-muted hover:text-text-link-hover ${focusRing}`}
+                  aria-label={labels[i].label}
+                  className={`flex min-h-touch min-w-0 flex-1 flex-col justify-center rounded-xl px-3 text-text-link transition duration-150 hover:bg-surface-muted hover:text-text-link-hover ${focusRing}`}
                 >
-                  <span className="truncate">{s.query || "(tất cả)"}</span>
+                  <span className="truncate">{labels[i].title}</span>
+                  {labels[i].filters && (
+                    <span className="text-xs text-text-secondary">
+                      {labels[i].filters}
+                    </span>
+                  )}
                 </NextLink>
                 <Button
                   size="xs"
                   variant="ghost"
                   onClick={() => remove(s.id)}
                   disabled={removal.isRunning}
-                  aria-label={`Xóa tìm kiếm ${s.query}`}
+                  aria-label={`Xóa tìm kiếm ${labels[i].label}`}
                 >
                   Xóa
                 </Button>

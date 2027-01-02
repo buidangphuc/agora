@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { type ReactNode, useEffect, useState } from "react";
 
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -100,9 +102,10 @@ export function PaymentOutcome({
     if (!polling) return;
     let live = true;
     const timer = setTimeout(async () => {
-      const next = await readAttemptAction(attemptId).catch(
-        () => "waiting" as const,
-      );
+      const next = await readAttemptAction(attemptId).catch((thrown) => {
+        unstable_rethrow(thrown);
+        return "waiting" as const;
+      });
       if (!live) return;
       setOutcome(next);
       setPolls(polls + 1);

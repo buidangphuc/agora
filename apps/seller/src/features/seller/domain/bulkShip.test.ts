@@ -80,7 +80,7 @@ describe("reasonForError", () => {
     [Code.NotFound, "Không tìm thấy đơn"],
     [
       Code.FailedPrecondition,
-      "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)",
+      "Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)",
     ],
     [Code.Unavailable, "Dịch vụ đơn hàng đang bận"],
     [Code.DeadlineExceeded, "Dịch vụ đơn hàng đang bận"],

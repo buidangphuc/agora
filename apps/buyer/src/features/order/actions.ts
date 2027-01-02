@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -226,7 +227,7 @@ export async function confirmCashReceivedAction(
     return ok();
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
-      return fail("Bạn không có quyền thực hiện thao tác này.");
+      return fail(NO_PERMISSION);
     }
     return fail(buyerOrderError(err));
   } finally {

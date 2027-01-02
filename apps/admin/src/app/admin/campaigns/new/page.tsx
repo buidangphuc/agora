@@ -1,3 +1,4 @@
+import { NO_PERMISSION_TITLE } from "@fe-platform/contract/views/access";
 import type { Metadata } from "next";
 
 import { CreateCampaignForm } from "@/features/campaigns/CreateCampaignForm";
@@ -28,7 +29,7 @@ export default async function NewCampaignPage() {
     return (
       <Result
         status="403"
-        title="Không có quyền"
+        title={NO_PERMISSION_TITLE}
         subTitle="Tài khoản của bạn không có quyền tạo chiến dịch."
         extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
       />

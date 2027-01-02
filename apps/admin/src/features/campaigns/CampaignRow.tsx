@@ -128,7 +128,7 @@ function CampaignActions({
             data-testid="campaign-cancel"
             onClick={() => setCancelOpen(true)}
           >
-            Huỷ
+            Hủy
           </Button>
         ) : null}
       </div>
@@ -136,7 +136,7 @@ function CampaignActions({
         isOpen={cancelOpen}
         onClose={closeCancel}
         size="sm"
-        title="Huỷ flash sale"
+        title="Hủy flash sale"
         description={`Chiến dịch ${campaign.id} sẽ dừng ngay và không hoàn tác được.`}
         footer={
           <>
@@ -154,7 +154,7 @@ function CampaignActions({
               isLoading={pending}
               disabled={pending}
             >
-              Xác nhận huỷ
+              Xác nhận hủy
             </Button>
           </>
         }

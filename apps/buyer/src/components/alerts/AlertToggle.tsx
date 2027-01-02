@@ -99,7 +99,7 @@ function ToggleButton({
         disabled={pending}
         className={`inline-flex min-h-touch items-center gap-2 rounded-xl border px-4 text-sm font-medium transition disabled:opacity-60 ${
           active
-            ? "border-action-primary bg-primary-50 text-action-primary"
+            ? "border-action-primary bg-surface-brand text-action-primary"
             : "border-border-strong text-text-secondary hover:border-action-primary hover:text-action-primary"
         }`}
       >

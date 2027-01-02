@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
 import React, { useId, useRef, useState } from "react";
@@ -81,7 +83,9 @@ export function EscalateDisputeModal({
         } else {
           setError(res.error);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setError(GENERIC_ERROR_MESSAGE);
       }
     });

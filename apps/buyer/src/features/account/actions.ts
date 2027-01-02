@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { SESSION_EXPIRED } from "@fe-platform/contract/views/access";
 import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
@@ -26,7 +27,7 @@ const EMAIL_REFUSALS: Partial<Record<Code, string>> = {
   [Code.ResourceExhausted]:
     "Bạn đã yêu cầu quá nhiều email. Vui lòng thử lại sau.",
   [Code.FailedPrecondition]: "Không có email nào đang chờ xác nhận.",
-  [Code.Unauthenticated]: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  [Code.Unauthenticated]: SESSION_EXPIRED,
 };
 
 function emailRefusal(err: unknown): string {

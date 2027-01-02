@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { useRef, useState } from "react";
 
 import type { ViewListing } from "@/lib/gateway/listings";
@@ -141,7 +143,10 @@ export function QuickEditTable({
     if (!sent) return;
     setError("");
     const ran = await run(() =>
-      updateOffersAction(sent.key, sent.changes).catch(() => NO_ANSWER),
+      updateOffersAction(sent.key, sent.changes).catch((thrown) => {
+        unstable_rethrow(thrown);
+        return NO_ANSWER;
+      }),
     );
     if (!ran.ok) return;
     const answer = ran.value;

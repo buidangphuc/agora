@@ -4,7 +4,7 @@
  * so content replaces it without layout shift.
  */
 
-const block = "animate-pulse bg-neutral-200";
+const block = "animate-pulse bg-surface-skeleton";
 
 function CardBlock({ height }: { height: string }) {
   return <div className={`w-full rounded-xl ${block} ${height}`} />;

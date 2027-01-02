@@ -96,6 +96,7 @@ def review_with_picture(world: World, text: str) -> None:
             {"name": "review.png", "mimeType": "image/png", "buffer": PNG}
         )
     assert upload.value.ok, f"the store answered {upload.value.status}"
+    expect(dialog.locator('[data-upload="done"]')).to_have_count(1, timeout=timeouts.NAVIGATION)
     dialog.get_by_role("button", name="Hoàn thành").click()
 
 

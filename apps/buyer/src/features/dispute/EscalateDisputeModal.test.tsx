@@ -262,4 +262,19 @@ describe("EscalateDisputeModal", () => {
     expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("lets a redirect of the action pass without a message", async () => {
+    const thrown = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/login;307;",
+    });
+    vi.mocked(createDisputeAction).mockRejectedValue(thrown);
+    const { onClose } = setup();
+    choose("DAMAGED");
+    await setupUser().click(screen.getByTestId("dispute-submit"));
+    await waitFor(() =>
+      expect(screen.getByTestId("dispute-submit")).toBeEnabled(),
+    );
+    expect(screen.queryByText(GENERIC_ERROR_MESSAGE)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

@@ -5,6 +5,7 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Select } from "@fe-platform/ui/adapters/Select";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "./domain/auditCatalogue";
 import type { AuditFilterError, AuditParams } from "./domain/auditFilters";
@@ -120,24 +121,16 @@ function SelectField({
 }) {
   const id = `audit-${name}`;
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs text-text-secondary">
-        {label}
-      </label>
-      <select
-        id={id}
-        name={name}
-        defaultValue={value ?? ""}
-        className={inputClass}
-      >
-        <option value="">Tất cả</option>
-        {[...options].map(([code, text]) => (
-          <option key={code} value={code}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </div>
+    <Select
+      id={id}
+      label={label}
+      name={name}
+      defaultValue={value ?? ""}
+      options={[
+        { value: "", label: "Tất cả" },
+        ...[...options].map(([code, text]) => ({ value: code, label: text })),
+      ]}
+    />
   );
 }
 

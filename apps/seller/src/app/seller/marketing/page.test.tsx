@@ -252,7 +252,7 @@ describe("/seller/marketing page", () => {
     expect(vi.mocked(listMyCampaigns).mock.calls[0][0].statuses).toEqual([
       CampaignStatus.CANCELLED,
     ]);
-    const filter = screen.getByRole("link", { name: "Đã huỷ" });
+    const filter = screen.getByRole("link", { name: "Đã hủy" });
     expect(filter.getAttribute("href")).toContain("status=cancelled");
     expect(filter.getAttribute("href")).toContain("tab=flashsale");
     expect(screen.getAllByTestId("campaign-row")).toHaveLength(1);

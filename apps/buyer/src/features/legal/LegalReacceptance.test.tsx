@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
   usePathname: () => m.pathname,
+  unstable_rethrow: () => {},
 }));
 vi.mock("./actions", () => ({
   getLegalAcceptance: m.getLegalAcceptance,

@@ -116,7 +116,7 @@ export function SearchBar() {
           e.preventDefault();
           submit(query);
         }}
-        className="flex items-center gap-1 rounded-lg border border-transparent bg-surface-card p-1 shadow-sm transition duration-150 focus-within:border-primary-300 focus-within:ring-2 focus-within:ring-focus-ring"
+        className="flex items-center gap-1 rounded-lg border border-transparent bg-surface-card p-1 shadow-sm transition duration-150 focus-within:border-border-brand focus-within:ring-2 focus-within:ring-focus-ring"
       >
         <svg
           className="ml-3 mr-1 hidden h-4 w-4 shrink-0 text-text-disabled lg:block"
@@ -181,7 +181,7 @@ export function SearchBar() {
                   if (e.key === "Enter") submit(s);
                 }}
                 className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 text-left text-sm text-text-primary transition duration-150 ${
-                  i === active ? "bg-primary-50" : "hover:bg-surface-muted"
+                  i === active ? "bg-surface-brand" : "hover:bg-surface-muted"
                 }`}
               >
                 <span className="truncate font-medium">{s}</span>

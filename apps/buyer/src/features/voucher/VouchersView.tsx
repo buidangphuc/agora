@@ -31,9 +31,9 @@ export function VouchersView({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-primary-500 to-primary-700 p-6 text-text-inverse shadow-preline-card sm:p-8">
+      <section className="rounded-2xl bg-gradient-to-r from-accent-brand to-action-primary-hover p-6 text-text-inverse shadow-preline-card sm:p-8">
         <h1 className="text-lg font-bold sm:text-2xl">Kho Voucher</h1>
-        <p className="mt-2 max-w-xl text-sm text-primary-100">
+        <p className="mt-2 max-w-xl text-sm text-text-inverse-brand">
           Xem các mã giảm giá đang có, lưu lại và chọn khi thanh toán.
         </p>
       </section>

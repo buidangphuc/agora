@@ -1,5 +1,5 @@
 import { formatMoney } from "@fe-platform/ui";
-import NextLink from "next/link";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 
 import { EMPTY_FACETS, type ViewFacets } from "@/lib/gateway/search";
 

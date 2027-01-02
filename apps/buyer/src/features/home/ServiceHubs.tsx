@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 
@@ -29,7 +29,7 @@ export function ServiceHubs() {
             >
               <span
                 aria-hidden="true"
-                className="grid h-12 w-12 place-items-center rounded-2xl bg-primary-50 text-2xl"
+                className="grid h-12 w-12 place-items-center rounded-2xl bg-surface-brand text-2xl"
               >
                 {hub.icon}
               </span>

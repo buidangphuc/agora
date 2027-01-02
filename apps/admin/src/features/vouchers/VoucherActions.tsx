@@ -149,7 +149,7 @@ export function VoucherActions({ voucher }: { voucher: VoucherView }) {
               }}
               disabled={pending}
             >
-              Huỷ
+              Hủy
             </Button>
           </div>
         </form>

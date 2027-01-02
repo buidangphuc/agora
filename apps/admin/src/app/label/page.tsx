@@ -1,3 +1,4 @@
+import { NO_PERMISSION_TITLE } from "@fe-platform/contract/views/access";
 import { redirect } from "next/navigation";
 
 import { LabelRetry } from "@/features/eval/LabelRetry";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 function Forbidden() {
   return (
     <main className="mx-auto w-full max-w-page px-4 py-10">
-      <Result status="403" title="Không có quyền" />
+      <Result status="403" title={NO_PERMISSION_TITLE} />
     </main>
   );
 }

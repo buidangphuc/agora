@@ -2,7 +2,7 @@ import { ReadFailure } from "@/components/ReadFailure";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { formatXu } from "@fe-platform/ui";
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
 import { AccountShell } from "@/features/account/AccountShell";
 import { settle } from "@/features/account/domain/settle";

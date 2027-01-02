@@ -10,7 +10,14 @@ import type { MagicApply } from "../MagicListingAssist";
 import { type SellState, saveListingAction } from "../actions";
 import { type SellField, validateListingFields } from "../domain/validation";
 import { optionsOfCategory } from "../domain/variantOptions";
-import { type VariantRow, deltaError, isSent, toDelta, toNumber } from "./rows";
+import {
+  type VariantRow,
+  deltaError,
+  holdsInput,
+  isSent,
+  toDelta,
+  toNumber,
+} from "./rows";
 import type { FormVariant, ListingDefaults } from "./types";
 
 export const OTHER_BRAND = "__other";
@@ -20,9 +27,6 @@ const toWeight = (typed: string) => {
   if (digits === "") return undefined;
   return /^\d+$/.test(digits) ? Number(digits) : Number.NaN;
 };
-
-const holdsInput = (v: FormVariant) =>
-  Boolean(v.sku?.trim()) || v.price !== undefined || v.stock !== undefined;
 
 const initialSellState: SellState = { ok: false, message: "" };
 
@@ -116,9 +120,10 @@ export function useListingForm(
   const snapshot = snapshotOf(rows);
   const [saved, setSaved] = useState<string | null>(snapshot);
   if (saved === null) {
-    setSaved(snapshotOf(rows.filter((r) => isSent(r) || !holdsInput(r.value))));
+    setSaved(snapshotOf(rows.filter((r) => isSent(r) || !holdsInput(r))));
   }
-  useLeaveGuard(!readOnly && saved !== null && snapshot !== saved);
+  const created = state.ok && !id;
+  useLeaveGuard(!readOnly && !created && saved !== null && snapshot !== saved);
 
   const formRef = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);

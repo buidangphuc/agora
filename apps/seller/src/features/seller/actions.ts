@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
@@ -139,7 +140,7 @@ async function moveReturn<T>(
     return ok(await move());
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
-      return fail("Bạn không có quyền thực hiện thao tác này.");
+      return fail(NO_PERMISSION);
     }
     return fail(sellerMoveError(err));
   } finally {
@@ -551,7 +552,7 @@ function canWrite(): boolean {
   return Boolean(getPrincipal()?.scopes.includes("listing.write"));
 }
 
-const NO_WRITE = "Bạn không có quyền thực hiện thao tác này.";
+const NO_WRITE = NO_PERMISSION;
 const NOT_WHOLE = "Số tiền và số lượng phải là số nguyên, không âm.";
 const isPartial = (n: number) =>
   typeof n === "number" && !(Number.isSafeInteger(n) && n >= 0);

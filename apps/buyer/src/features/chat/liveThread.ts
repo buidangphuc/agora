@@ -1,4 +1,5 @@
 import type { ThreadMessagesPage } from "@/lib/gateway/chat";
+import { unstable_rethrow } from "next/navigation";
 import { fetchThreadMessagesAction } from "./actions";
 
 const POLL_WITH_STREAM_MS = 30_000;
@@ -31,7 +32,10 @@ export function startLiveThread(
       do {
         readAgain = false;
         const page = await fetchThreadMessagesAction(threadId).catch(
-          () => null,
+          (thrown) => {
+            unstable_rethrow(thrown);
+            return null;
+          },
         );
         if (page && !stopped) onPage(page);
       } while (readAgain && !stopped);

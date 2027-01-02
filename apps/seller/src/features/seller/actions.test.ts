@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { reasonText } from "@fe-platform/contract/views/refusals";
 import { join } from "node:path";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 
 import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";

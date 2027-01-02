@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { getKycDocumentUrl, reviewKyc } from "@/lib/gateway/kyc";
@@ -17,7 +18,7 @@ export type ReviewKycActionResult =
   | { ok: false; error: string; documentChanged?: true };
 
 const PATH = "/admin/kyc";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const DOCUMENT_CHANGED = {
   ok: false,
   error: "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi.",

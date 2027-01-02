@@ -133,13 +133,13 @@ npm run dev          # http://localhost:3000
 | `npm run dev` / `build` / `start` | Next dev server / production build / serve the build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | `vitest run` (jsdom; base config and setup from `@fe-platform/config`) |
-| `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `fe-checks boundaries` + `vitest run` |
+| `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `fe-checks ui` + `fe-checks boundaries` + `vitest run` |
 
 `UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses); the Dockerfile uses node 22.
 
 ### UI system
 
-Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives in `@fe-platform/tokens` (`packages/web/tokens`), semantic aliases (`bg-action-primary`, `text-text-primary`, ...) that `@fe-platform/config/tailwind`, re-exported by `tailwind.config.ts`, writes to `:root` as CSS variables, and components in `@fe-platform/ui/adapters/*` (shared with the other apps) and `src/components/ui/`. `fe-checks tokens` (`@fe-platform/checks/tokens`) fails on raw hex, `rgb()/hsl()` literals, arbitrary Tailwind values (`text-[9px]`) and literal inline-style colours in `src/**/*.tsx` (excluding `src/generated`); exempt a line with a `tokens-allow: <reason>` comment. Browse components at `/dev/ui` (dev only). Shell chrome (header, disclaimer banner, floating chat) is `src/components/shell/ConsumerShell.tsx` (below `lg` the utility row gives way to `MobileMenu`; account links are in `shellLinks.ts`); the cart, checkout and product bars are `BottomBar` of `@fe-platform/ui`; `FloatingChatBubble` is in `src/components/ui/`, `ToastProvider` in `@fe-platform/ui/adapters`.
+Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives in `@fe-platform/tokens` (`packages/web/tokens`), semantic aliases (`bg-action-primary`, `text-text-primary`, ...) that `@fe-platform/config/tailwind`, re-exported by `tailwind.config.ts`, writes to `:root` as CSS variables, and components in `@fe-platform/ui/adapters/*` (shared with the other apps) and `src/components/ui/`. `fe-checks tokens` (`@fe-platform/checks/tokens`) fails on raw hex, `rgb()/hsl()` literals, arbitrary Tailwind values (`text-[9px]`) and literal inline-style colours in `src/**/*.tsx` (excluding `src/generated`); exempt a line with a `tokens-allow: <reason>` comment. `fe-checks ui` refuses copies of the shared parts (`packages/web/checks/src/ui.mjs`, exceptions with their cause in `EXCEPTIONS`). Browse components at `/dev/ui` (dev only). Shell chrome (header, disclaimer banner, floating chat) is `src/components/shell/ConsumerShell.tsx` (below `lg` the utility row gives way to `MobileMenu`; account links are in `shellLinks.ts`); the cart, checkout and product bars are `BottomBar` of `@fe-platform/ui`; `FloatingChatBubble` is in `src/components/ui/`, `ToastProvider` in `@fe-platform/ui/adapters`.
 
 ## 7. Spec and verification
 

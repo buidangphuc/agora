@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import type { ViewPayoutAccount } from "@/lib/gateway/payment";
 import {
   PAYOUT_BANKS,
@@ -115,7 +117,10 @@ export function PayoutButton({
     };
     const ran = await run(() =>
       requestPayoutAction(sellerId, details, submissionKey.current).catch(
-        () => NO_ANSWER,
+        (thrown) => {
+          unstable_rethrow(thrown);
+          return NO_ANSWER;
+        },
       ),
     );
     if (!ran.ok) return;

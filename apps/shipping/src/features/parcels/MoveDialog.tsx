@@ -1,5 +1,6 @@
 "use client";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -23,7 +24,7 @@ import {
 import { moveText, reasonText, refusalText } from "./domain/words";
 
 const PROBLEM_TEXT: Record<MoveProblem, string> = {
-  forbidden: "Không có quyền",
+  forbidden: NO_PERMISSION,
   invalid: "Yêu cầu không hợp lệ",
   unavailable: "Chưa chuyển được, vui lòng thử lại",
   uncertain:

@@ -99,7 +99,7 @@ describe("FlashSaleTab", () => {
   it("Cancelling a scheduled campaign: a server refusal (already started) is shown", async () => {
     vi.mocked(cancelCampaignAction).mockResolvedValue({
       ok: false,
-      error: "Flash sale đã bắt đầu, không thể huỷ",
+      error: "Flash sale đã bắt đầu, không thể hủy",
     });
     render(<FlashSaleTab titles={{}} rows={[campaignRow({ id: "c7" })]} />);
     fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
@@ -109,7 +109,7 @@ describe("FlashSaleTab", () => {
       }),
     );
     expect(
-      await screen.findByText("Flash sale đã bắt đầu, không thể huỷ"),
+      await screen.findByText("Flash sale đã bắt đầu, không thể hủy"),
     ).toBeInTheDocument();
   });
 

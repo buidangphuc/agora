@@ -661,6 +661,24 @@ features:
         - "contexts/community/engagement/internal/rpc/pictures_hidden_test.go::TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer-picture-uploads.a-signed-picture-is-not-stored
+    title: "Picture uploads: A signed picture is not stored"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A signed picture is not stored (change buyer-picture-uploads)."
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Picture uploads: A signed picture is not stored"
+    tags: [engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestSignedAndPublicAddressesNameTheBucketAndThePublicHost"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: buyer-picture-uploads.evidence-links-are-for-the-claimant-and-staff
     title: "Picture uploads: Evidence links are for the claimant and staff"
     persona: buyer

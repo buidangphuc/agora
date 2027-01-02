@@ -21,6 +21,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 vi.mock("./actions", () => ({

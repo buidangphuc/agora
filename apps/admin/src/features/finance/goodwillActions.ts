@@ -1,6 +1,7 @@
 "use server";
 
 import { wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
@@ -35,7 +36,7 @@ export type GoodwillRefundActionResult =
   | { ok: false; error: string; stale?: true };
 
 const REFUND_NOTE_LIMIT = FIELD_LIMITS["order.goodwill_note"].max;
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
 const ACCEPTED = "Đã chấp nhận hoàn tiền.";
 const PAID_BY_AGORA = "Agora bù cho người bán số tiền này.";

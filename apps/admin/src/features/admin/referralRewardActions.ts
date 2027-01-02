@@ -1,6 +1,7 @@
 "use server";
 
 import { read } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -36,7 +37,7 @@ export async function resolveReferralRewardAction(
 ): Promise<ResolveRewardActionResult> {
   const { principal, allowed } = requirePermission("referral.decide");
   if (!principal) redirectGuestToLogin(PATH);
-  if (!allowed) return fail("Bạn không có quyền thực hiện thao tác này.");
+  if (!allowed) return fail(NO_PERMISSION);
   if (!rewardId || !(decision in DONE) || typeof note !== "string") {
     return fail(INVALID);
   }
@@ -57,7 +58,7 @@ export async function resolveReferralRewardAction(
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
-      return fail("Bạn không có quyền thực hiện thao tác này.");
+      return fail(NO_PERMISSION);
     case "not_found":
       return fail("Thưởng này không còn tồn tại.");
     case "failed_precondition":

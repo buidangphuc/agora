@@ -23,7 +23,10 @@ vi.mock("./actions", () => ({
   buyNowFromAssistantAction: vi.fn(),
 }));
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  useRouter: () => ({ push }),
+}));
 vi.mock("@/lib/analytics/ai", () => ({ trackAiInteraction: vi.fn() }));
 vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 vi.mock("next/link", () => ({

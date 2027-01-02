@@ -1595,6 +1595,18 @@
       ]
     },
     {
+      "name": "BoxLink",
+      "from": "@fe-platform/ui/adapters/BoxLink",
+      "kind": "component",
+      "purpose": "A link that the screen lays out itself: a card, a row, a tile or a menu entry. Use Link for a link in a sentence or one drawn as a button.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
       "name": "Breadcrumb",
       "from": "@fe-platform/ui/adapters/Breadcrumb",
       "kind": "component",
@@ -2100,6 +2112,29 @@
       ]
     },
     {
+      "name": "ExpiringLink",
+      "from": "@fe-platform/ui/adapters/ExpiringLink",
+      "kind": "component",
+      "purpose": "A link to a signed object in a new tab. When the signature ends, or the store no longer answers, the link and its picture are replaced by a button that reads the page again. A link without a signature stays.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "href",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true
+        }
+      ]
+    },
+    {
       "name": "FileUpload",
       "from": "@fe-platform/ui/adapters/FileUpload",
       "kind": "component",
@@ -2449,19 +2484,9 @@
           "required": false
         },
         {
-          "name": "fullWidth",
-          "type": "boolean | \"mobile\"",
-          "required": false
-        },
-        {
           "name": "href",
           "type": "string",
           "required": true
-        },
-        {
-          "name": "prefetch",
-          "type": "boolean",
-          "required": false
         },
         {
           "name": "replace",
@@ -2471,6 +2496,16 @@
         {
           "name": "scroll",
           "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "prefetch",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean | \"mobile\"",
           "required": false
         }
       ]
@@ -3906,10 +3941,12 @@
   ],
   "tokens": {
     "colors": [
+      "accent-brand",
       "action-danger",
       "action-danger-hover",
       "action-primary",
       "action-primary-hover",
+      "border-brand",
       "border-danger",
       "border-danger-subtle",
       "border-strong",
@@ -3917,16 +3954,22 @@
       "border-success-subtle",
       "border-warning-subtle",
       "focus-ring",
+      "surface-brand",
+      "surface-brand-strong",
       "surface-card",
       "surface-danger",
       "surface-muted",
       "surface-overlay",
       "surface-page",
+      "surface-skeleton",
       "surface-success",
       "surface-warning",
+      "text-brand-deep",
+      "text-brand-light",
       "text-danger",
       "text-disabled",
       "text-inverse",
+      "text-inverse-brand",
       "text-link",
       "text-link-hover",
       "text-primary",

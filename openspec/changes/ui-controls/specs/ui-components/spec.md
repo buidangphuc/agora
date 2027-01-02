@@ -109,6 +109,11 @@ Every app and shared component SHALL write an amount of money with `formatMoney`
 - **THEN** the counter shows the limit and no further character is accepted, counted in characters and after a composition ends
 - **VERIFIED BY**: `packages/web/ui/src/adapters/Textarea.test.tsx` `counts and stops at the limit`
 
+#### Scenario: Entry fields: The admin forms use the shared select and text area
+- **WHEN** staff open the batch form, the labelling screen or the review filter
+- **THEN** each select and text area is the shared component, with its label
+- **VERIFIED BY**: `packages/web/contract/src/views/no-raw-controls.test.ts` `is the shared component`
+
 ### Requirement: Forms protect the input of the user
 
 `focusFirstError` SHALL put the focus on the first invalid field of a form. `useLeaveGuard` MUST ask before unsaved work is left. Both SHALL be offered by the shared library.

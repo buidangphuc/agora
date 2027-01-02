@@ -225,6 +225,9 @@ describe("OrderDetailView", () => {
     const header = screen
       .getByRole("heading", { level: 1 })
       .closest("header") as HTMLElement;
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+      ...components.pageHeader.title.buyer.split(" "),
+    );
     expect(within(header).getByText("120.000đ")).toBeInTheDocument();
     expect(within(header).getByTestId("order-status")).toHaveClass(
       ...components.tone.info.split(" "),

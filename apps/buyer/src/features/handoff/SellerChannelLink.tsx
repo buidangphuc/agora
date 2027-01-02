@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 
 import { sellerEntryUrl } from "@/domain/apps";
@@ -22,7 +23,8 @@ export function SellerChannelLink({
     let target = fallback;
     try {
       target = (await startSellerHandoff(SELLER_HOME)) || fallback;
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
       target = fallback;
     }
     window.location.assign(target);

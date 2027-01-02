@@ -257,7 +257,9 @@ describe("first login forced password change", () => {
       userId: "u-someone-else",
     } as never);
     expect(other.ok).toBe(false);
-    expect(other.ok === false && other.error).toBe("Không có quyền");
+    expect(other.ok === false && other.error).toBe(
+      "Bạn không có quyền thực hiện thao tác này.",
+    );
     expect(changePassword).not.toHaveBeenCalled();
 
     changePassword.mockRejectedValueOnce(
@@ -265,7 +267,9 @@ describe("first login forced password change", () => {
     );
     const denied = await changePasswordAction(input());
     expect(denied.ok).toBe(false);
-    expect(denied.ok === false && denied.error).toBe("Không có quyền");
+    expect(denied.ok === false && denied.error).toBe(
+      "Bạn không có quyền thực hiện thao tác này.",
+    );
     expect(fieldsOf(denied)).toEqual([]);
 
     const jar = await cookies();

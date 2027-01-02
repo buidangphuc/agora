@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { ActionError } from "@/components/ActionError";
 
 import { useAsyncAction } from "@fe-platform/ui";
@@ -46,7 +48,9 @@ export function ReviewHelpfulButton({
           setHelpful(initialCount);
           setFailure(res.error);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setVoted(false);
         setHelpful(initialCount);
         setFailure("Không ghi nhận được lượt hữu ích.");

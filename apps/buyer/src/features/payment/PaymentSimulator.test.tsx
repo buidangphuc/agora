@@ -11,7 +11,10 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  useRouter: () => router,
+}));
 vi.mock("./actions", () => ({ completeMockPaymentAction: vi.fn() }));
 
 const RETURN = "/checkout/pay/return?attempt=a1";
