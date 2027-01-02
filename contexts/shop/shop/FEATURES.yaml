@@ -392,6 +392,25 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestACreatedShopIsScreened`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.public-texts-are-checked-as-reviews-are
+  title: "Public texts: A shop text is checked as a review is"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change refusal-facts-and-limits.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Public texts: A shop text is checked as a review is"
+  tags:
+  - refusal-contract
+  - unit
+  status: not-testable
+  tests:
+    unit:
+    - "contexts/shop/shop/internal/shop/text_test.go::TestTheShopTextsUseTheSharedCheck"
+    - "packages/go/pkg/textcheck/textcheck_test.go::TestRefusedTexts"
+  notes: VERIFIED BY `contexts/shop/shop/internal/shop` `TestTheShopTextsUseTheSharedCheck` and `packages/go/pkg/textcheck` `TestRefusedTexts`. A list of sizes is accepted and a contact detail is refused; no e2e scenario.
 - id: shop-core.the-checks-of-a-shop
   title: "Screening: The database holds the codes"
   persona: admin

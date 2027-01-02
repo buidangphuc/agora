@@ -52,7 +52,6 @@ var errTable = mustTable(
 	grpcx.Rule{Target: identity.ErrErasedTarget, Code: codes.FailedPrecondition, Message: "status change not allowed", Domain: "identity.platform", Reason: "USER_ERASED"},
 	grpcx.Rule{Target: identity.ErrOwnStatus, Code: codes.FailedPrecondition, Message: "status change not allowed", Reason: "OWN_STATUS", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrWorkTarget, Code: codes.FailedPrecondition, Message: "status change not allowed", Reason: "WORK_ACCOUNT_TARGET", Domain: reasonDomain},
-	grpcx.Rule{Target: identity.ErrStatusPrecondition, Code: codes.FailedPrecondition, Message: "status change not allowed"},
 	grpcx.Rule{Target: identity.ErrInvalidRefreshToken, Code: codes.Unauthenticated, Message: invalidRefreshMessage},
 	grpcx.Rule{Target: store.ErrHandoffCapReached, Code: codes.ResourceExhausted, Message: "too many live handoff codes", Reason: "HANDOFF_LIMIT", Domain: reasonDomain, Metadata: limitOf(identity.MaxLiveHandoffs)},
 	grpcx.Rule{Target: identity.ErrPasswordMismatch, Code: codes.PermissionDenied, Message: "password does not match", Reason: "CURRENT_PASSWORD_WRONG", Domain: reasonDomain},

@@ -15,7 +15,7 @@ import (
 	adminunits "github.com/buidangphuc/agora/contracts/admin-units"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 
-	"github.com/buidangphuc/agora/contexts/shop/shop/internal/textcheck"
+	"github.com/buidangphuc/agora/packages/go/pkg/textcheck"
 )
 
 var ErrInvalid = errors.New("invalid")

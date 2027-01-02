@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/textcheck"
+	"github.com/buidangphuc/agora/packages/go/pkg/textcheck"
 )
 
 var (

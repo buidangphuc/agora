@@ -77,7 +77,7 @@ func newErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: listing.ErrVariantOptionInvalid, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: listing.ErrOfferBatchInvalid, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: objects.ErrContentTypeNotAllowed, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: objects.ErrImageSizeInvalid, Code: codes.InvalidArgument, Reason: "IMAGE_SIZE_OUT_OF_RANGE", Domain: errorDomain, Metadata: map[string]string{"max": "10485760"}},
+		grpcx.Rule{Target: objects.ErrImageSizeInvalid, Code: codes.InvalidArgument, Reason: "IMAGE_SIZE_OUT_OF_RANGE", Domain: errorDomain, Metadata: map[string]string{"max": strconv.Itoa(objects.MaxImageBytes)}},
 		grpcx.Rule{Target: store.ErrReservationMismatch, Code: codes.FailedPrecondition, Message: msgReusedID, Reason: "RESERVATION_REUSED", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrReturnKeyTaken, Code: codes.FailedPrecondition, Message: msgKeyTaken, Reason: "RETURN_KEY_TAKEN", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrReturnAboveReservation, Code: codes.FailedPrecondition, Message: msgAboveSold, Reason: "RETURN_ABOVE_RESERVATION", Domain: errorDomain},

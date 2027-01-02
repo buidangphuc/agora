@@ -16,22 +16,21 @@ var stateOrLimitCodes = []string{"Aborted", "AlreadyExists", "FailedPrecondition
 const (
 	onlyOrder    = "only the order service calls this; it answers the buyer with its own reason"
 	onlyServices = "only another service calls this, never a person"
+
+	rebuildsWithMetadata = "adds metadata to a status that already has its ErrorInfo"
 )
 
 var refusalsAllowedWithoutReason = map[string]string{
-	"ai/eval/internal/rpc step.message":                                                            "a batch step answers only Internal or Unavailable",
-	"growth/promotion/internal/rpc message":                                                        "the fallback of xuRefusal, reached only when the ErrorInfo cannot be encoded",
-	"catalog/listing/internal/rpc store.ErrListingNotReservable":                                   onlyOrder,
-	"catalog/listing/internal/rpc store.ErrReservationReleased":                                    onlyOrder,
-	"catalog/listing/internal/rpc store.ErrReservationMismatch":                                    onlyOrder,
-	"catalog/listing/internal/rpc store.ErrReturnKeyTaken":                                         onlyOrder,
-	"catalog/listing/internal/rpc store.ErrReturnAboveReservation":                                 onlyOrder,
-	"catalog/listing/internal/rpc store.ErrReservationNotCommitted":                                onlyOrder,
-	"catalog/listing/internal/rpc reservation already released; reserve with a new reservation_id": onlyOrder,
-	"growth/promotion/internal/rpc reservation cannot be bound":                                    onlyServices,
-	"growth/promotion/internal/rpc checkout or order already holds other xu":                       onlyOrder,
-	"identity/identity/internal/rpc blocked.Error()":                                               "the details carry the reason of each blocker",
-	"growth/promotion/internal/upstream insufficient withdrawable balance":                         "an upstream error that the handler maps to its own rule before it leaves the service",
+	"ai/eval/internal/rpc step.message":                                      "a batch step answers only Internal or Unavailable",
+	"growth/promotion/internal/rpc message":                                  "the fallback of xuRefusal, reached only when the ErrorInfo cannot be encoded",
+	"growth/promotion/internal/rpc reservation cannot be bound":              onlyServices,
+	"growth/promotion/internal/rpc checkout or order already holds other xu": onlyOrder,
+	"identity/identity/internal/rpc blocked.Error()":                         "the details carry the reason of each blocker",
+	"catalog/listing/internal/rpc st.Message()":                              rebuildsWithMetadata,
+	"growth/promotion/internal/rpc st.Message()":                             rebuildsWithMetadata,
+	"growth/referral/internal/rpc st.Message()":                              rebuildsWithMetadata,
+	"payment/payment/internal/rpc st.Message()":                              rebuildsWithMetadata,
+	"growth/promotion/internal/upstream insufficient withdrawable balance":   "an upstream error that the handler maps to its own rule before it leaves the service",
 }
 
 func mayBeStateOrLimit(code ast.Expr) bool {

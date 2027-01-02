@@ -1404,7 +1404,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/community/engagement/internal/textcheck/textcheck_test.go::TestRefusedTexts"
+        - "packages/go/pkg/textcheck/textcheck_test.go::TestRefusedTexts"
     notes: "review-text-check: verified by the tests above; no e2e scenario."
 
   - id: review-integrity.prices-sizes-dates-and-order-numbers-are-accepted
@@ -1421,7 +1421,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/community/engagement/internal/textcheck/textcheck_test.go::TestAcceptedTexts"
+        - "packages/go/pkg/textcheck/textcheck_test.go::TestAcceptedTexts"
     notes: "review-text-check: verified by the tests above; no e2e scenario."
 
   - id: review-integrity.a-review-with-a-phone-number-is-refused
