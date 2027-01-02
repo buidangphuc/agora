@@ -89,3 +89,43 @@ Each reason code of a form and of the order saga and shipping zone, and the bran
 - **WHEN** a code that this build does not know is shown
 - **THEN** it is not shown as another code but as unknown
 - **VERIFIED BY**: `packages/web/contract/src/views/labels.test.ts` `shows a value that this build does not know as unknown`
+
+### Requirement: The apps show these words
+
+Each app SHALL turn a refusal into words through the contract package and SHALL hold no map of its own from a reason to a sentence.
+
+#### Scenario: Refusal words: the buyer app shows them
+
+- **WHEN** a refusal with a buyer audience reaches a screen of the buyer app
+- **THEN** the screen shows the words of the reason and no server text
+- **VERIFIED BY**: `apps/buyer/src/features/order/refusals.contract.test.ts` `$reason has its own text`
+
+#### Scenario: Refusal words: the seller app shows them
+
+- **WHEN** a refusal with a seller audience reaches a screen of the seller app
+- **THEN** the screen shows the words of the reason and no server text
+- **VERIFIED BY**: `apps/seller/src/features/order/refusals.contract.test.ts` `$domain $reason has its own text`
+
+#### Scenario: Refusal words: the admin app shows them
+
+- **WHEN** a refusal with an admin audience reaches a screen of the admin app
+- **THEN** the screen shows the words of the reason and no server text
+- **VERIFIED BY**: `apps/admin/src/features/admin/refusals.contract.test.ts` `$reason has its own text`
+
+#### Scenario: Refusal words: the shipping app shows them
+
+- **WHEN** a refusal with a shipping audience reaches a screen of the shipping app
+- **THEN** the screen shows the words of the reason and no server text
+- **VERIFIED BY**: `apps/shipping/src/features/refusals.contract.test.ts` `$reason has its own text`
+
+#### Scenario: Refusal words: a saga step reads its code
+
+- **WHEN** staff open the saga of an order
+- **THEN** the detail of each step is the words of its code
+- **VERIFIED BY**: `apps/admin/src/lib/gateway/orders.saga.test.ts` `words the detail code of a step`
+
+#### Scenario: Refusal words: an app meets a reason without words
+
+- **WHEN** a refusal reaches a screen without words for its domain and reason
+- **THEN** the screen does not show it as another refusal
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`

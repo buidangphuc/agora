@@ -7,7 +7,7 @@ initiative: ui-system (wave R3a, WORDS)
 ## What Changes
 
 - `packages/web/contract` holds Vietnamese and English words for every refusal reason that an app reads, with a variant per reader, filled from the metadata.
-- `refusalText` and `errorText` turn an error into words.
+- `refusalText` and `errorText` turn an error into words, and the four apps use them in place of their own maps.
 - Words for the reason codes of the forms, the order saga detail, the shipping zone and the brand, origin and weight of a listing.
 - The rows of `listing` and `search` that a screen can receive name their readers; the identity rows that staff of shipping can hit name `shipping`.
 
@@ -19,11 +19,11 @@ initiative: ui-system (wave R3a, WORDS)
 
 ## Impact
 
-`contracts/testdata/refusal-reasons.json`, `packages/web/contract`.
+`contracts/testdata/refusal-reasons.json`, `packages/web/contract`, `apps/buyer`, `apps/seller`, `apps/admin`, `apps/shipping`.
 
 ## Non-goals
 
-- Replacing the word maps of the apps (second half of WORDS).
+- Shared words for refusals without a reason (permission, session), and the numbers that the apps' own form checks type.
 
 ## Non-functional requirements
 

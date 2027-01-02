@@ -6,4 +6,4 @@
 
 ## 2. Apps
 
-- [ ] 2.1 Buyer, seller, admin and shipping read `refusalText`; their word maps go
+- [x] 2.1 Buyer, seller, admin and shipping read `refusalText`; their word maps go

@@ -11369,7 +11369,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::%s has words for each of its readers"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-the-tables-follow-the-contract
     title: "Refusal words: The tables follow the contract"
@@ -11385,7 +11385,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::the %s table names only rows, readers and metadata of the contract"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-listing-and-search-rows-are-read
     title: "Refusal words: Listing and search rows are read"
@@ -11401,7 +11401,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::includes the refusals of listing and search that a screen shows"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-numbers-and-dates
     title: "Refusal words: Numbers and dates"
@@ -11417,7 +11417,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::carry the number and the date of the metadata"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-an-unreadable-value
     title: "Refusal words: An unreadable value"
@@ -11433,7 +11433,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::drop a value that cannot be read"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-voucher-refusal
     title: "Refusal words: Voucher refusal"
@@ -11449,7 +11449,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::name why a voucher is refused"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-fixed-or-limited-award
     title: "Refusal words: Fixed or limited award"
@@ -11465,7 +11465,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::say whether an award is fixed or a limit"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-reader-variants
     title: "Refusal words: Reader variants"
@@ -11481,7 +11481,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::differ by reader where the advice differs"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-unknown-stays-generic
     title: "Refusal words: Unknown stays generic"
@@ -11497,7 +11497,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/refusals.test.ts::are the generic text for %s"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-codes
     title: "Refusal words: Codes"
@@ -11513,7 +11513,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-country-of-origin
     title: "Refusal words: Country of origin"
@@ -11529,7 +11529,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/attributes.test.ts::name the country of origin"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-weight
     title: "Refusal words: Weight"
@@ -11545,7 +11545,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/attributes.test.ts::write a weight in grams or kilograms"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.refusal-words-a-code-that-is-not-known
     title: "Refusal words: A code that is not known"
@@ -11561,7 +11561,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/labels.test.ts::shows a value that this build does not know as unknown"
-    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+    notes: "refusal-words: no user journey; verified by the named tests."
 
   - id: contracts.seller-money-nobody-reads-too-early-that-a-payout-was-transferred
     title: "Seller money contract: Nobody reads too early that a payout was transferred"

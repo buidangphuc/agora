@@ -9,7 +9,7 @@ import {
   errorReasons,
   toApiError,
 } from "./errors";
-import { orderErrorMessage, orderErrorReason } from "./order-errors";
+import { orderErrorReason } from "./order-errors";
 
 describe("toApiError", () => {
   const cases: [Code, string][] = [
@@ -71,14 +71,5 @@ describe("error reasons", () => {
     expect(errorReason(new Error("x"))).toBe("");
     expect(codeOf(new Error("x"))).toBeUndefined();
     expect(codeOf(refused())).toBe(Code.FailedPrecondition);
-  });
-
-  it("maps an order refusal to its message and anything else to the generic one", () => {
-    const refusals = new Map([["OUT_OF_STOCK", "Hết hàng"]]);
-    const known = refused({ reason: "OUT_OF_STOCK", domain: "order" });
-    expect(orderErrorMessage(known, refusals)).toBe("Hết hàng");
-    expect(orderErrorMessage(new Error("db down"), refusals)).toMatch(
-      /^Có lỗi xảy ra/,
-    );
   });
 });

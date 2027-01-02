@@ -9,7 +9,13 @@ import { ErrorInfo } from "../errors";
 import type { RefusalText, RefusalWords } from "./labels/refusals";
 import { refusalsEn } from "./labels/refusals.en";
 import { refusalsVi } from "./labels/refusals.vi";
-import { type Reader, errorText, refusalText, refusalTexts } from "./refusals";
+import {
+  type Reader,
+  errorText,
+  reasonText,
+  refusalText,
+  refusalTexts,
+} from "./refusals";
 
 interface Row {
   domain: string;

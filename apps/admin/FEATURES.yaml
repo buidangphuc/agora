@@ -9943,3 +9943,41 @@ features:
         - "apps/admin/src/features/undos/UndoWorkView.test.tsx::says what a claim without goods excludes"
         - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::says what a claim without goods excludes"
     notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.refusal-words.the-admin-app-shows-them
+    title: "Refusal words: The admin app shows them"
+    persona: admin
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/admin"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a refusal with an admin audience reaches a screen of the admin app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/refusals.contract.test.ts::$reason has its own text"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.refusal-words.a-saga-step-reads-its-code
+    title: "Refusal words: A saga step reads its code"
+    persona: admin
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/admin/orders"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open the saga of an order"
+      - "Then the detail of each step is the words of its code"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/orders.saga.test.ts::words the detail code of a step"
+    notes: "VERIFIED BY the test above; no e2e scenario."

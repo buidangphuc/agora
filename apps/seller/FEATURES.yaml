@@ -9940,3 +9940,22 @@ features:
       unit:
         - "packages/web/contract/src/views/no-own-rules.test.ts::the apps hold no rule about undos"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.refusal-words.the-seller-app-shows-them
+    title: "Refusal words: The seller app shows them"
+    persona: seller
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/seller"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a refusal with a seller audience reaches a screen of the seller app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/order/refusals.contract.test.ts::$domain $reason has its own text"
+    notes: "VERIFIED BY the test above; no e2e scenario."
