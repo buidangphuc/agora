@@ -11,7 +11,7 @@ import {
 } from "../domain/validation";
 import { variantOptionErrors } from "../domain/variantOptions";
 import { Section } from "./Section";
-import { isSent } from "./rows";
+import { holdsInput, isSent } from "./rows";
 import type { ListingFormState } from "./useListingForm";
 
 export function VariantsSection({ form }: { form: ListingFormState }) {
@@ -129,6 +129,12 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
               }
             />
           )}
+          {!isSent({ key, value: v, picked }) &&
+            holdsInput({ key, value: v }) && (
+              <p className="text-sm text-text-warning sm:col-span-2 xl:col-span-4">
+                Chưa chọn tuỳ chọn nên phân loại này sẽ không được lưu.
+              </p>
+            )}
           <div className="flex items-end sm:col-span-2 xl:col-span-4 xl:justify-end">
             <Button
               variant="danger"

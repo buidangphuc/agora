@@ -2979,6 +2979,42 @@ features:
         - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::warns only after a change and is quiet after the save"
     notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-forms.listing.created-is-quiet
+    title: "A created listing leaves nothing to ask about"
+    persona: seller
+    priority: P1
+    summary: "A created listing leaves nothing to ask about (change seller-forms)."
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A created listing leaves nothing to ask about"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::does not make the form ask after the listing is created"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller-forms.listing.unsent-row-marked
+    title: "A variant row that will not be sent is marked"
+    persona: seller
+    priority: P1
+    summary: "A variant row that will not be sent is marked (change seller-forms)."
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A variant row that will not be sent is marked"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::is marked before the save once it holds input"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: seller.listing-unsaved-cancel
     title: "Cancel asks"
     persona: seller

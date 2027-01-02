@@ -17,6 +17,14 @@ export function isSent({ value, picked }: VariantRow): boolean {
   return Boolean(value.id || picked || value.options?.length);
 }
 
+export function holdsInput({ value }: VariantRow): boolean {
+  return (
+    Boolean(value.sku?.trim()) ||
+    value.price !== undefined ||
+    value.stock !== undefined
+  );
+}
+
 export function toNumber(value: string): number {
   return value.trim() === "" ? Number.NaN : Number(value);
 }
