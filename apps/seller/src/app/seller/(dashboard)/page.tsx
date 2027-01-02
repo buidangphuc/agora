@@ -1,21 +1,11 @@
 import { GettingStartedCard } from "@/features/seller/GettingStartedCard";
 import { KpiRow } from "@/features/seller/KpiRow";
 import { LinkButton } from "@/features/seller/LinkButton";
-import { ProductList } from "@/features/seller/ProductList";
 import { QuickActions } from "@/features/seller/QuickActions";
 import { RECENT_ORDERS, RecentOrders } from "@/features/seller/RecentOrders";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { GettingStartedSkeleton } from "@/features/seller/SellerSkeletons";
 import { deriveWorkplaceKpis } from "@/features/seller/domain/kpi";
-import {
-  type SearchParams,
-  buildListHref,
-  parseListParams,
-} from "@/features/seller/domain/listParams";
-import {
-  LISTING_STATUSES,
-  listingStatusView,
-} from "@/features/seller/domain/listingStatus";
+import type { SearchParams } from "@/features/seller/domain/listParams";
 import { isOverdue } from "@/features/seller/domain/shipBy";
 import { LISTINGS_PAGE_SIZE } from "@/features/seller/listingsPage";
 import { listMyListings } from "@/lib/gateway/listings";
@@ -27,6 +17,7 @@ import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +34,6 @@ function settled<T>(r: PromiseSettledResult<T>): T | null {
   return r.status === "fulfilled" ? r.value : null;
 }
 
-/** Dashboard > Workplace: KPIs, quick actions, recent orders, product Table List. */
 export default async function SellerPage(props: {
   searchParams?: Promise<SearchParams>;
 }) {
@@ -53,33 +43,17 @@ export default async function SellerPage(props: {
   if (!hasScope("listing.write")) return null;
 
   const sellerId = principal?.id ?? "";
-  const params = parseListParams(searchParams, LISTING_STATUSES);
+  const [firstPageResult, publishedResult, ordersResult, toShipResult] =
+    await Promise.allSettled([
+      listMyListings({ pageSize: LISTINGS_PAGE_SIZE }),
+      listMyListings({ pageSize: 1, statuses: [ListingStatus.PUBLISHED] }),
+      listSellerOrdersPage({ pageSize: RECENT_ORDERS }),
+      listSellerOrdersPage({
+        statuses: [OrderStatus.PENDING, OrderStatus.PAID],
+        pageSize: TO_SHIP_ROWS,
+      }),
+    ]);
 
-  const selected = listingStatusView(params.status);
-  const statuses = selected ? [selected.status] : [];
-  const [
-    pageResult,
-    firstPageResult,
-    publishedResult,
-    ordersResult,
-    toShipResult,
-  ] = await Promise.allSettled([
-    listMyListings({
-      cursor: params.cursor,
-      pageSize: LISTINGS_PAGE_SIZE,
-      statuses,
-      query: params.q,
-    }),
-    listMyListings({ pageSize: LISTINGS_PAGE_SIZE }),
-    listMyListings({ pageSize: 1, statuses: [ListingStatus.PUBLISHED] }),
-    listSellerOrdersPage({ pageSize: RECENT_ORDERS }),
-    listSellerOrdersPage({
-      statuses: [OrderStatus.PENDING, OrderStatus.PAID],
-      pageSize: TO_SHIP_ROWS,
-    }),
-  ]);
-
-  const listings = settled(pageResult);
   const firstPage = settled(firstPageResult);
   const orderPage = settled(ordersResult);
   const orders: ViewOrder[] | null = orderPage ? orderPage.orders : null;
@@ -92,14 +66,14 @@ export default async function SellerPage(props: {
       settled(toShipResult)?.orders.filter((o) => isOverdue(o)).length ?? 0,
     statusCounts: orderPage ? orderPage.statusCounts : null,
   });
-  const here = buildListHref("/seller", { q: params.q, status: params.status });
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Tổng quan gian hàng"
         description="Theo dõi sản phẩm, đơn hàng và thao tác nhanh của shop."
-        action={
+        actions={
           <LinkButton href="/seller/new" variant="primary">
             Thêm sản phẩm
           </LinkButton>
@@ -140,7 +114,7 @@ export default async function SellerPage(props: {
           type="warning"
           description="Không tải được số liệu tổng quan."
           action={
-            <LinkButton href={here} size="sm">
+            <LinkButton href="/seller" size="sm">
               Thử lại
             </LinkButton>
           }
@@ -149,11 +123,10 @@ export default async function SellerPage(props: {
 
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start lg:gap-8">
         <div className="min-w-0 lg:col-span-2">
-          <RecentOrders orders={orders} retryHref={here} />
+          <RecentOrders orders={orders} retryHref="/seller" />
         </div>
         <QuickActions />
       </div>
-      <ProductList listings={listings} params={params} />
     </>
   );
 }

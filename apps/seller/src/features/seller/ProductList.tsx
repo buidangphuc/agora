@@ -1,11 +1,6 @@
 import type { ListingPage } from "@/lib/gateway/listings";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@fe-platform/ui/adapters/Card";
+import { Card, CardHeader, CardTitle } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { LinkButton } from "./LinkButton";
 import { ProductTable } from "./ProductTable";
@@ -14,23 +9,27 @@ import { SellerFilterBar } from "./SellerFilterBar";
 import { SellerPagination } from "./SellerPagination";
 import { type ListParams, buildListHref } from "./domain/listParams";
 import { LISTING_STATUS_OPTIONS } from "./domain/listingStatus";
+import { PRODUCTS_HREF } from "./nav";
 
 /**
- * Product Table List of /seller: filter bar (URL), Table, Pagination.
+ * Product Table List of /seller/products: filter bar (URL), Table, Pagination.
  * `listings === null` = the read failed (Alert with retry above an empty table).
  */
 export function ProductList({
   listings,
   params,
 }: { listings: ListingPage | null; params: ListParams }) {
-  const here = buildListHref("/seller", { q: params.q, status: params.status });
-  const firstHref = buildListHref("/seller", {
+  const here = buildListHref(PRODUCTS_HREF, {
+    q: params.q,
+    status: params.status,
+  });
+  const firstHref = buildListHref(PRODUCTS_HREF, {
     q: params.q,
     status: params.status,
   });
   const nextHref =
     listings && listings.nextCursor !== ""
-      ? buildListHref("/seller", {
+      ? buildListHref(PRODUCTS_HREF, {
           ...params,
           cursor: listings.nextCursor,
           page: params.page + 1,
@@ -62,7 +61,7 @@ export function ProductList({
           <Empty
             description="Không có kết quả"
             action={
-              <LinkButton href="/seller" size="sm">
+              <LinkButton href={PRODUCTS_HREF} size="sm">
                 Xoá bộ lọc
               </LinkButton>
             }
@@ -90,9 +89,6 @@ export function ProductList({
           <CardTitle>
             Sản phẩm{listings ? ` (${listings.total})` : ""}
           </CardTitle>
-          <CardDescription>
-            Quản lý giá bán, tồn kho và trạng thái hiển thị.
-          </CardDescription>
         </div>
       </CardHeader>
       <ProductTableEditor
@@ -101,7 +97,7 @@ export function ProductList({
         filter={
           <div className="border-b border-border-subtle p-4 sm:p-6">
             <SellerFilterBar
-              basePath="/seller"
+              basePath={PRODUCTS_HREF}
               q={params.q}
               status={params.status}
               statusOptions={LISTING_STATUS_OPTIONS}

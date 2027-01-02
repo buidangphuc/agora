@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { ListingForm } from "@/features/listing/ListingForm";
 import { ModerationBanner } from "@/features/listing/ModerationBanner";
 import { LinkButton } from "@/features/seller/LinkButton";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import {
   isHeldByShop,
   isListingLocked,
 } from "@/features/seller/domain/listingStatus";
+import { PRODUCTS_HREF } from "@/features/seller/nav";
 import { listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 import { loadListing } from "./data";
@@ -49,10 +50,11 @@ export default async function SellerEditPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Chỉnh sửa sản phẩm"
         description={`Cập nhật thông tin, giá bán và tồn kho cho mã ${listing.id.slice(0, 8)}.`}
-        action={<LinkButton href="/seller">Quay lại danh sách</LinkButton>}
+        back={{ href: PRODUCTS_HREF, label: "Tất cả sản phẩm" }}
       />
       <ModerationBanner
         status={listing.status}

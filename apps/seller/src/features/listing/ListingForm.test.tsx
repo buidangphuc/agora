@@ -233,7 +233,7 @@ describe("ListingForm submit", () => {
     expect(bar).toHaveClass("sticky", "bottom-0");
     expect(within(bar).getByRole("link", { name: "Huỷ" })).toHaveAttribute(
       "href",
-      "/seller",
+      "/seller/products",
     );
   });
 });

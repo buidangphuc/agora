@@ -8,15 +8,16 @@ import { notFound } from "next/navigation";
 import { ReviewReplyForm } from "@/features/reviews/ReviewReplyForm";
 import { REVIEWS_PAGE_SIZE } from "@/features/reviews/domain";
 import { LinkButton } from "@/features/seller/LinkButton";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerPagination } from "@/features/seller/SellerPagination";
 import {
   type SearchParams,
   parseListParams,
 } from "@/features/seller/domain/listParams";
+import { PRODUCTS_HREF } from "@/features/seller/nav";
 import { getListing } from "@/lib/gateway/listings";
 import { listListingReviews } from "@/lib/gateway/reviews";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -52,10 +53,11 @@ export default async function SellerReviewsPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Đánh giá sản phẩm"
         description={listing.title}
-        action={<LinkButton href="/seller">Quay lại danh sách</LinkButton>}
+        back={{ href: PRODUCTS_HREF, label: "Tất cả sản phẩm" }}
       />
       {result === null ? (
         <Alert

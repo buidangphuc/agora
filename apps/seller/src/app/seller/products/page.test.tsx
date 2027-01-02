@@ -53,6 +53,17 @@ function listing(i: number, over: Record<string, unknown> = {}) {
   };
 }
 
+function givenListings(
+  items: ReturnType<typeof listing>[],
+  total = items.length,
+) {
+  vi.mocked(listMyListings).mockResolvedValue({
+    items,
+    nextCursor: "",
+    total,
+  } as never);
+}
+
 async function renderPage(searchParams: Record<string, string> = {}) {
   const ui = await ProductsPage({
     searchParams: Promise.resolve(searchParams),
@@ -217,7 +228,9 @@ describe("/seller/products", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/boom/)).toBeNull();
     const retry = screen.getAllByRole("link", { name: "Thử lại" });
-    expect(retry.some((a) => a.getAttribute("href") === "/seller/products")).toBe(true);
+    expect(
+      retry.some((a) => a.getAttribute("href") === "/seller/products"),
+    ).toBe(true);
   });
 
   it("falls back to defaults for invalid page and status", async () => {

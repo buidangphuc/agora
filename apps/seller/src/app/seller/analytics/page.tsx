@@ -2,7 +2,6 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { AnalyticsView } from "@/features/seller/AnalyticsView";
 import type { ForecastItem } from "@/features/seller/ForecastCard";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import {
   RANGES,
   RANGE_LABEL,
@@ -17,6 +16,7 @@ import {
 } from "@/lib/gateway/analytics";
 import { type ViewListing, getListings } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
 export const dynamic = "force-dynamic";
@@ -96,7 +96,8 @@ export default async function SellerAnalyticsPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Báo cáo doanh thu"
         description="Phễu chuyển đổi và doanh thu theo ngày từ dữ liệu thật của shop."
       />

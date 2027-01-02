@@ -1,12 +1,12 @@
 import Link from "next/link";
 
 import { NotificationList } from "@/features/seller/NotificationList";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { NOTIFICATIONS_HREF } from "@/features/seller/nav";
 import { notificationHref } from "@/features/seller/notificationHref";
 import { listNotifications } from "@/lib/gateway/notification";
 import { noticeText } from "@fe-platform/contract/views/notifications";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +29,10 @@ export default async function SellerNotificationsPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Thông báo"
         description="Đơn hàng, khoản hoàn, ví và tin nhắn của shop."
-        trail={[]}
       />
       {list ? (
         <div className="space-y-4">

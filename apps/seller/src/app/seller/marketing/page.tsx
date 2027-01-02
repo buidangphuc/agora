@@ -1,4 +1,3 @@
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import {
   type MarketingTab,
   type SearchParams,
@@ -15,6 +14,7 @@ import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -139,7 +139,8 @@ export default async function MarketingPage({
 
   return (
     <div className="space-y-6">
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Marketing"
         description="Voucher của shop và flash sale của bạn."
       />

@@ -31,6 +31,7 @@ export interface WorkNavProps {
   defaultFolded?: boolean;
   footer?: ReactNode;
   foldedFooter?: ReactNode;
+  pathname?: string;
 }
 
 function Groups({
@@ -109,14 +110,15 @@ export function WorkNav({
   defaultFolded = false,
   footer,
   foldedFooter,
+  pathname,
 }: WorkNavProps) {
-  const pathname = usePathname() ?? "";
+  const routerPath = usePathname() ?? "";
   const [folded, setFolded] = useState(defaultFolded);
   const [open, setOpen] = useState(false);
   const sideFooter = folded ? foldedFooter : footer;
   const current = currentHref(
     groups.flatMap((group) => group.items.map((item) => item.href)),
-    pathname,
+    pathname ?? routerPath,
   );
   const toggle = () => {
     document.cookie = `${WORK_NAV_COOKIE}=${folded ? "0" : "1"}; path=/; max-age=31536000; samesite=lax`;

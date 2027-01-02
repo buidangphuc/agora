@@ -66,9 +66,9 @@ describe("seller menu", () => {
       const links = within(screen.getByRole("list", { name })).getAllByRole(
         "link",
       );
-      expect(
-        links.map((a) => [a.textContent, a.getAttribute("href")]),
-      ).toEqual(items);
+      expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual(
+        items,
+      );
     }
     expect(
       screen.getByRole("link", { name: "Tổng quan gian hàng" }),

@@ -432,9 +432,6 @@ describe("/seller getting started card", () => {
       within(step as HTMLElement).getByRole("link", { name: "Thực hiện" }),
     ).toHaveAttribute("href", "/seller/new");
     expect(screen.getByTestId("kpi-row")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Sản phẩm 1" }),
-    ).toBeInTheDocument();
   });
 
   it("a hanging source does not block the dashboard and the card sits above the KPI row", async () => {

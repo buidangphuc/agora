@@ -7,7 +7,6 @@ import { BulkShipSelectionProvider } from "@/features/seller/BulkShipSelection";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { SellerFilterBar } from "@/features/seller/SellerFilterBar";
 import { SellerOrdersTable } from "@/features/seller/SellerOrdersTable";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerPagination } from "@/features/seller/SellerPagination";
 import {
   type SearchParams,
@@ -28,6 +27,7 @@ import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
 export const dynamic = "force-dynamic";
@@ -108,7 +108,8 @@ export default async function SellerOrdersPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Quản lý đơn hàng"
         description="Theo dõi, đóng gói và xác nhận gửi hàng tới người mua."
       />

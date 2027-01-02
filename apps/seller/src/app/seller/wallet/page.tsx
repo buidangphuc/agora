@@ -1,7 +1,6 @@
 import { LinkButton } from "@/features/seller/LinkButton";
 import { PayoutButton } from "@/features/seller/PayoutButton";
 import { PayoutHistoryCard } from "@/features/seller/PayoutHistoryCard";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { WalletDebtCard } from "@/features/seller/WalletDebtCard";
 import { WalletLedgerCard } from "@/features/seller/WalletLedgerCard";
 import { WalletVerificationNotice } from "@/features/seller/WalletVerificationNotice";
@@ -22,6 +21,7 @@ import { formatMoney } from "@fe-platform/contract/views/money";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +67,8 @@ export default async function SellerWalletPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Ví người bán"
         description="Số tiền có thể rút và lịch sử giao dịch ví."
       />

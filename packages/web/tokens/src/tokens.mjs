@@ -607,7 +607,7 @@ export const components = {
   workNav: {
     phoneBar:
       "sticky top-0 z-sticky flex items-center gap-3 border-b border-border-subtle bg-surface-card px-4 py-2 md:hidden print:hidden",
-    side: "hidden shrink-0 flex-col gap-4 border-r border-border-subtle bg-surface-card p-3 md:flex print:hidden",
+    side: "sticky top-0 hidden h-screen shrink-0 self-start overflow-y-auto flex-col gap-4 border-r border-border-subtle bg-surface-card p-3 md:flex print:hidden",
     wide: "w-sidebar",
     narrow: "w-20",
     head: "flex items-center justify-between gap-2",
