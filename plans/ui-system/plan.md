@@ -97,3 +97,98 @@ Modified requirement: `dispute-cases-ui` "Staff rule on a dispute with an amount
 
 ### Not in wave 0
 The disabled button and the invalid field that look normal (wave 1). Confirmation for user bans, KYC and return approval (wave 3). The "15 ngày" in the texts of returns (B1).
+
+## 5. One pull request for the rest
+
+On 2027-01-02 the owner asked for all remaining findings in one pull request, released once ("làm hết các finding của bạn trong 1 PR rồi sẽ lên 1 lần"). So waves 1 to 6 and B1 to B4 are built on `feat/ui-system-wave-0` (PR 251) in three rounds. `findings.json` holds every finding with its evidence, its correction and the packages that solve it. A package reads its own entries: `jq '.[]|select(.packages|index("UI-A"))' plans/ui-system/findings.json`. A correction wins over the claim. An entry with several packages is solved by each in its own files. `none` means refuted or fine as it is.
+
+What the order of section 3 wanted to protect stays true in the PR:
+- Decision 5 (legal text) and decision 17 (erasing notes) are each one branch and one merge commit, merged last, so that each can be taken out with one revert. The description of the PR names both as waiting for a third party.
+- The reason lists of decision 14 stand in 5.2. The owner reads them in the PR.
+
+### 5.1 Rounds
+
+| Round | Packages | Starts from |
+|---|---|---|
+| R1 | UI-A, UI-B, BE-ORDER, BE-PAYMENT, BE-CATALOG, BE-COMMUNITY, BE-GROWTH, BE-IDENTITY, BE-COMMS | this commit |
+| R2 | WORDS, BUYER-SHELL, LEGAL, SELLER-SHELL, ADMIN-SHELL, SHIPPING | R1 merged |
+| R3 | BUYER-SCREENS, BUYER-FORMS, SELLER-FORMS, SELLER-MONEY, ADMIN-DECISIONS, ADMIN-LISTS, ERASE, CHECKS | R2 merged |
+
+Backend packages of R1 change no file of `apps/` or `packages/web/` except generated code. They keep the apps compiling: a field or a method that an app uses is added or extended in R1 and removed by nobody here. Each package owns one OpenSpec change named in its entry and writes its own migration with the next number of its context.
+
+### 5.2 Reason lists
+
+Each is an enum of its context with `_UNSPECIFIED` refused on write, a CHECK on the column and words in the contract package. The note is optional, and required for `OTHER`. Length limits stay or become 500 characters. The Vietnamese words are the labels.
+
+| Place | Codes |
+|---|---|
+| Hide a review | SPAM "Spam hoặc quảng cáo", OFFENSIVE "Lời lẽ xúc phạm", PERSONAL_DATA "Lộ thông tin cá nhân", OFF_TOPIC "Không liên quan đến sản phẩm", FAKE "Đánh giá không có thật", OTHER "Khác" |
+| Show it again | HIDDEN_BY_MISTAKE "Ẩn nhầm", APPEAL_ACCEPTED "Chấp nhận khiếu nại của người viết", OTHER "Khác" |
+| Suspend a shop | PROHIBITED_GOODS "Bán hàng cấm", COUNTERFEIT "Bán hàng giả", FRAUD "Có dấu hiệu gian lận", UNDELIVERED_ORDERS "Nhiều đơn không giao", COMPLAINTS "Nhiều khiếu nại", IDENTITY_UNVERIFIED "Chưa xác minh được danh tính", OTHER "Khác" |
+| Goodwill refund | LATE_DELIVERY "Giao trễ", MINOR_DAMAGE "Hư hỏng nhẹ, không trả hàng", SERVICE_FAILURE "Dịch vụ chưa tốt", PRICE_ERROR "Sai giá", PLATFORM_FAULT "Lỗi của sàn", OTHER "Khác" |
+| Reject an AI answer | WRONG_FACT "Sai thông tin", UNGROUNDED "Không có căn cứ", UNSAFE "Không an toàn", OFF_TOPIC "Lạc đề", TONE "Giọng điệu không phù hợp", OTHER "Khác" |
+| Open a dispute | NOT_RECEIVED "Chưa nhận được hàng", NOT_AS_DESCRIBED "Không đúng mô tả", DAMAGED "Hàng hư hỏng", WRONG_ITEM "Giao sai hàng", MISSING_ITEMS "Thiếu hàng", COUNTERFEIT "Nghi là hàng giả", REFUND_REFUSED "Người bán từ chối hoặc chưa hoàn tiền", OTHER "Khác" |
+| Refund paid by hand | PROVIDER_REJECTED "Cổng thanh toán từ chối", PROVIDER_EXPIRED "Quá hạn hoàn qua cổng", ACCOUNT_CLOSED "Thẻ hoặc tài khoản đã đóng", PROVIDER_OUTAGE "Cổng thanh toán gặp sự cố", OTHER "Khác" |
+| Staff close a cash claim or a dispute hold | PROOF_ACCEPTED "Đã xem bằng chứng", AGREED "Hai bên đã thỏa thuận", UNREACHABLE "Không liên lạc được", OPENED_BY_MISTAKE "Mở nhầm", OTHER "Khác" |
+
+A code that the service can prove wrong for its case is refused with a reason. Drop a code that can never happen in the code and report it.
+
+### 5.3 Packages of R1
+
+**UI-A, controls and decisions** (`ui-controls`). Owns `packages/web/tokens`, `packages/web/ui/src/{Button,Input,NativeSelect,Toast,Dialog,format}*`, the adapters of these, new files for the components below, and every use of a money formatter in the apps.
+1. A disabled `Button` is faded and loses its hover in each variant; an invalid `Input` and `Select` have a red border. A test compiles the real Tailwind CSS and checks the winning declaration. Give the class maps one state at a time, and not two classes that compete.
+2. `FormItem`, `Radio` legend and `Input` have one label style (`text-sm font-semibold`). Information is never in the disabled text colour (library-07).
+3. One money formatter, `formatMoney` of the contract package, `100.000đ`. `format.ts` of `ui`, the hand-made ones and their tests go. Change the e2e literals that read the old form.
+4. New, all in `ui/src/adapters` with tests, an accessibility test and a state page entry:
+   - `ConfirmDialog`: on `Modal`. Props: title, consequence, facts (label and value), confirm text (a verb, never "OK"), tone `normal` or `danger`, children for fields, `onConfirm` that returns `{ok}` or `{ok:false,error}`. It is locked while it runs, stays open with the error and the input after a failure or a throw (the text for a throw is "Chưa nhận được kết quả. Vui lòng thử lại."), closes after a success, runs once for two clicks, and gives the focus back. Cancel reads "Hủy".
+   - `RefundQuote`: the lines of a refund (goods, shipping part, voucher taken back, total, who pays) from the quote view model, the same for seller and staff.
+   - `Textarea` with label, help, error, counter and limit; `MoneyField`, a text input with thousands separators while typing, a caret that does not jump, a read-back and a whole number in the hidden field; `FileUpload` for one or more files with limit, progress, preview, retry and the one text for a failed upload; `ReasonField`, a select of codes plus a note that becomes required for `OTHER`.
+   - `focusFirstError(form)` and `useLeaveGuard`, moved from seller into `ui`.
+   - `Toast` only for success; the time is at least 5 s and stops on hover and focus.
+
+**UI-B, frames and lists** (`ui-frames`). Owns the other files of `packages/web/ui` and `packages/web/scripts/catalog.mjs`. Both packages add lines to `index.ts` and `tokens.mjs`; keep them apart by adding next to related entries.
+- `BottomBar`: fixed below `lg`, safe area, slots for a summary, a reason and one main action; it publishes its height as a CSS variable on the root, and content and other floating parts read it. One scale of layers in the tokens: content, sticky, bar, floating, notice, overlay, toast.
+- `WorkNav`: groups with names, `aria-current="page"` for the longest matching path, a folded state kept in a cookie so the server draws it right, and a drawer on a phone. It takes the link list as data.
+- `StatusTag`: tone and words from the contract view models; one tone per meaning (waiting, running, done, refused, stopped).
+- `ErrorState`: words, retry, request id. `DataState` and the hand-made ones end in it.
+- `Pagination` with a cursor mode: "Trang đầu", "Trang trước" and "Trang sau", page number. The way back is kept in the URL as a stack of cursors with a limit, so that the browser's back button works; write a pure helper for it.
+- `Table`: `stack` shows a row as a block below `md` with header names as labels and the action at the end, full width; the scroll wrapper stays for the others.
+- `PageHeader` (title size by app of decision 10, description, actions, back link), `FilterBar` (the chosen filter is visible and has `aria-current` or `aria-pressed`, "Xóa lọc"), `Icon` on `lucide-react` with a fixed list of names, size and `aria-hidden` unless it has a label.
+- `UndoCard`: badge and tone by reader (buyer, seller, staff), and the time since when the state holds.
+- The catalogue lists the adapters, because the apps use those.
+
+**All backend packages.** Every refusal for a state or a limit has an ErrorInfo reason (`grpcx.Rule`) with the limit, the remaining amount or the date as metadata where the rule has one, and stands in `contracts/testdata/refusal-reasons.json`. Two causes never share a reason. Codes that only Go checks get a CHECK, in a migration that also works on the dev data: first map or clean the rows, then add the CHECK. The CHECK lists are tested against the Go list. Text from a user or staff has one limit in the service and the table, counted in characters. Publish the limits that a form needs in the contract as a constant that the web can read, when a pattern for it exists; else report it. Numbers that the apps type today are sent by the service.
+
+**BE-ORDER** (`order-causes-and-codes`): `RETURN_WINDOW_CLOSED` and the order carry the window; the fee range and the free-shipping threshold are readable for the product page (public call, no login); the fee answer and the saga view send codes and numbers in place of sentences; voucher codes are stored upper-case and trimmed; an erased order holds empty values and its flag, not "Đã xóa"; `REPORT_CASH_PAID` is also allowed from `SELLER_OWES_RULED` (decision 12), the money effects compared with the path before a ruling; goodwill reason and close reason of 5.2; N-54: `AddToCart` of a listing with variants without a variant is refused with a reason.
+
+**BE-PAYMENT** (`payment-causes-and-codes`): account number `^\d{6,19}$` and holder name upper-case without accents and without doubled spaces, in the service and the table; the last used account can be read so that the form can offer it, masked; the bank reference is normalised and unique; the reason of a refund by hand; the CHECKs; the refund quote tells staff the shipping part and the voucher part. PR 252 of another session changes `payment.proto`, `FEATURES.yaml`, `settlement.go` and `payout_queue.go`: touch these as little as possible and do not use `GetOrderSettlement`.
+
+**BE-CATALOG** (`listing-attributes-and-causes`): three reasons for the one refusal of msgback-02. Attributes: a table `brands` (code, name, seeded with about 60 brands that fit the categories, plus `NO_BRAND`), `listings.brand_code` null or a known code, `brand_other` up to 50 characters that is shown but is no filter, `origin_country` ISO 3166 alpha-2, `weight_grams` 1 to 1,000,000; all optional. Search indexes brand and origin and filters and counts by brand. Size lists for the six categories that have none, and colours for food where they make sense. SKU: trimmed, `[A-Za-z0-9._-]{1,64}`, unique per seller when not empty. Limits for title 200, description 5,000, bundle title 120. An unknown category and a currency other than VND are refused. Custom text, SKU and bundle title are screened like the title. A variant image is a key of the upload service. The saved search keeps its filters, 200 characters, no duplicates.
+
+**BE-COMMUNITY** (`community-codes-and-limits`): reasons of 5.2 for reviews and disputes; the seller of the order reads state, ruling and the buyer's reason code and words of a dispute, never pictures or a staff note (decision 11), with a scope check and a test for another seller; limits: question and answer 1,000, review comment 2,000, collection name 80, resolution 1,000; questions and answers pass the contact screen that review replies have; review pictures and dispute evidence are keys of the upload service, at most 5; "Khác" of a report needs a note. Erasing stays for ERASE.
+
+**BE-GROWTH** (`growth-causes-and-codes`): bid limits and the referral age limit are readable and sent in the refusal; one reason per cause of msgweb-12; voucher code `[A-Z0-9]{3,32}` in the service and the table; a flash sale checks that the variant belongs to the listing; the CHECKs.
+
+**BE-IDENTITY** (`identity-causes-and-codes`): the delivery phone follows the rule of the login, mobile numbers only, stored as +84, in the service and the table (decision 16); limits: street 200, name 80; two reasons for the staff refusals; the CHECKs. Order copies of an address keep working.
+
+**BE-COMMS** (`comms-causes-and-codes`), for `chat`, `notification`, `shop`, `logistics`, `eval` and `ai`: reasons for the rules that a user can hit; the field of a wrong eval form as metadata; suspension reason and AI rejection reason of 5.2; shop name and tagline are screened; assistant message 1,000 characters and the last 10 turns; the chat payload has a shape per type or is refused; the CHECKs. The refusal contract test covers all Go services and turns red for a state or limit refusal without a reason; a case that no user can reach stands in a list with its cause. Write that test last, and list what the other packages still have to add.
+
+### 5.4 Packages of R2
+
+**WORDS** (`refusal-words`): labels per reason in `packages/web/contract/src/views/labels` (vi and en), a variant per reader where the advice differs, filled from the metadata. One function turns an error into words; the generic text stays for the unknown. The maps of buyer, seller, admin and shipping go. Words of the codes of 5.2 and of the new attributes. A test turns red for a reason with an app reader and no words. Does not touch the files of the other packages of R2.
+**BUYER-SHELL** (`buyer-phone-shell`): decision 4; `BottomBar` for cart, checkout and product; one main action per checkout step on a phone; real links or nothing for the dead ones; 44 px in the shell. The chat bubble reads the height of the bar.
+**LEGAL** (`notice-and-cookie-compact`): decision 5. The full text of both stays one tap away, and nothing is stored before a choice. Only the notice and consent files.
+**SELLER-SHELL** (`seller-frames`): `WorkNav` with groups; a page for the products; `Table stack`, `Pagination`, `StatusTag`, `PageHeader` and `FilterBar` on all seller lists; a tab for cancelled orders.
+**ADMIN-SHELL** (`admin-frames`): decision 7; `PageHeader` on every page; the overview in Vietnamese for staff, tools for engineers under their own heading and only where the address is configured; English left-overs.
+**SHIPPING** (`shipping-frames`): the same parts for the shipping app.
+
+### 5.5 Packages of R3
+
+**BUYER-SCREENS** (`buyer-screens`): text sizes, touch sizes, `ConfirmDialog` and `ErrorState`, a dispute inside the card of its refund and addressed to the buyer.
+**BUYER-FORMS** (`buyer-forms`): address, review with `FileUpload`, dispute with `ReasonField`, questions, saved search, collections, values from the backend in place of typed numbers, filter by brand, attributes on the product page.
+**SELLER-FORMS** (`seller-forms`): listing form with attributes, `MoneyField`, focus on the first wrong field, warning for unsaved work in all six forms, one listing picker, limits with counters, one rule for messages.
+**SELLER-MONEY** (`seller-money-screens`): dispute facts, cash paid after a ruling, `RefundQuote`, confirmation for approving, one look for states, the last account offered in the payout form.
+**ADMIN-DECISIONS** (`admin-decisions`): `ConfirmDialog` with `ReasonField` and `RefundQuote` on each action of decision 3; moderation shows pictures, description and a link; KYC shows the documents on the page and approves after they were opened; evidence as pictures; a failed form keeps its input.
+**ADMIN-LISTS** (`admin-lists`): `FilterBar`, `Table`, `Pagination`, `StatusTag`, `ErrorState` and a loading state on every list and queue.
+**ERASE** (`erase-staff-notes`, decision 17): erasing an account empties staff notes about that person in orders, refunds, disputes, parcels and audit metadata; codes, actor and time stay. One merge commit.
+**CHECKS** (`ui-checks`): the web checks refuse raw palette classes, raw `textarea` and `select`, `window.confirm`, a hand-made `h1`, a second money formatter and a direct `next/link` outside `ui`, each proved with a wrong sample. Runs after the others.
