@@ -1,12 +1,9 @@
-import { Alert } from "@fe-platform/ui/adapters/Alert";
+"use client";
 
-import { RetryRead } from "./RetryRead";
+import { ErrorState } from "@fe-platform/ui/adapters/ErrorState";
+import { useRouter } from "next/navigation";
 
 export function ReadFailure({ text }: { text: string }) {
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <Alert type="error" description={text} />
-      <RetryRead />
-    </div>
-  );
+  const router = useRouter();
+  return <ErrorState error={text} onRetry={() => router.refresh()} />;
 }

@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -49,6 +50,8 @@ export default async function KycPage({
   }
   return (
     <KycQueueView
+      cursor={cursor}
+      trail={trailOf(sp)}
       items={result.items}
       nextCursor={result.nextCursor}
       status={status}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { trailOf } from "@/domain/cursorTrail";
 import { Users } from "@/features/admin/Users";
 import { parseUserFilters } from "@/features/admin/domain/userFilters";
 import { OrderForbidden } from "@/features/orders/OrderRefusal";
@@ -48,6 +49,7 @@ export default async function UsersPage({
         users={result.users}
         nextCursor={result.nextCursor}
         filters={filters}
+        trail={trailOf(sp)}
         selfId={principal.id}
         canSetStatus={canSetStatus}
         canLinkStaff={canLinkStaff}

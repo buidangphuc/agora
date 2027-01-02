@@ -15,8 +15,10 @@ export function queueOf(name: string | undefined): UndoQueue {
     : UndoQueue.UNSPECIFIED;
 }
 
+export const queueName = (queue: UndoQueue) => UndoQueue[queue].toLowerCase();
+
 export function queueHref(queue: UndoQueue, cursor = "") {
-  const q = new URLSearchParams({ queue: UndoQueue[queue].toLowerCase() });
+  const q = new URLSearchParams({ queue: queueName(queue) });
   if (cursor) q.set("cursor", cursor);
   return `${UNDOS_PATH}?${q}`;
 }

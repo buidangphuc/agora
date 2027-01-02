@@ -822,6 +822,195 @@ features:
         - "apps/admin/src/app/failedReads.test.tsx::keeps its one title"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
+  - id: admin.lists-one-page
+    title: "Admin lists: One page has no pager"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One page has no pager (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a list has no other page"
+      - "Then it is drawn without a pager"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::offers no pager without another page"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-one-order
+    title: "Admin lists: One order marks no filter"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One order marks no filter (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the refunds are narrowed to one order"
+      - "Then a status filter is not marked"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::marks no status filter"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-unknown-state
+    title: "Admin lists: An unknown state is not done"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: An unknown state is not done (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an account has a state the app does not know"
+      - "Then the tag is not drawn as done"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::does not tag an unknown account state as done"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-two-pagers
+    title: "Admin lists: One list pages and the other stays"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One list pages and the other stays (change admin-lists)."
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff pages one list of the wallet adjustments"
+      - "Then the other list keeps its page"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/queues.test.tsx::pages the two lists of the adjustments apart"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-goods-value
+    title: "Admin lists: The overview says goods value"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: The overview says goods value (change admin-lists)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff opens the overview"
+      - "Then its description says goods value"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/queues.test.tsx::calls its money goods value, not revenue"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-go-back
+    title: "Admin lists: A later page leads back"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: A later page leads back (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff is on a later page of a list"
+      - "Then the first, previous and next page are linked with the same filter"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::offers first, previous and next on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::offers first, previous and next on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-chosen-filter
+    title: "Admin lists: The chosen filter stands out"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: The chosen filter stands out (change admin-lists)."
+    entry_route: /admin/returns
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff opens a list with a status filter"
+      - "Then the chosen value is marked and looks different"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::marks it on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::marks it on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-retry
+    title: "Admin lists: A failed list is read again"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: A failed list is read again (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a read fails and the person presses Thử lại"
+      - "Then the page is read again"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::reads again on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::reads again on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-states
+    title: "Admin lists: States look alike"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: States look alike (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff reads a list with a state"
+      - "Then the state is a tag with the tone of its meaning"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of an order"
+        - "apps/admin/src/app/admin/queues.test.tsx::tags a shop"
+        - "apps/admin/src/app/admin/queues.test.tsx::tags a report"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a refund"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a dispute"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of an account"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a payment"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-loading
+    title: "Admin lists: Loading is shown"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: Loading is shown (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a list is still being read"
+      - "Then the page shows the shared skeleton"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::has a loading state: %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.staff-groups-admin-guard-a-foreign-area
     title: "Admin guard: A foreign area"
     persona: admin
@@ -7048,6 +7237,26 @@ features:
     tags: [admin, eval, unit]
     status: not-testable
     notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/app/admin/listings/page.test.tsx` `keeps listings when review items fail`"
+
+  - id: admin.lists-unread-replies
+    title: "Moderation UI: Unread replies do not make an empty queue"
+    persona: admin
+    priority: P2
+    summary: "Moderation UI: Unread replies do not make an empty queue (change admin-lists)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the assistant replies are not read and no listing waits"
+      - "Then a retry is offered and the queue is not called empty"
+    tags: [admin, eval, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/listings/page.test.tsx::does not call the queue empty when the answers were not read"
+        - "apps/admin/src/app/admin/listings/page.test.tsx::offers a retry on a later page of answers only"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-a-reply-already-resolved-elsewhere-is-dropped
     title: "Moderation UI: A reply already resolved elsewhere is dropped"

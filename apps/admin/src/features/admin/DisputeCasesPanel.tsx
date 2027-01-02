@@ -2,12 +2,13 @@
 
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
-import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import type { Trail } from "@/domain/cursorTrail";
 import { customerHref } from "@/domain/customer";
 import { formatVnSeconds } from "@/domain/dateTime";
+import { disputeMeaning } from "@/domain/statusMeaning";
 import { resolveDisputeAction } from "@/features/dispute/actions";
 import {
   type DisputeAction,
@@ -22,8 +23,11 @@ import { ageText } from "@/features/undos/domain/queues";
 import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 
 export type DisputeFilter = "open" | "investigating" | "resolved" | "rejected";
 
@@ -182,11 +186,11 @@ function DisputeCard({
         {waiting ? (
           <span>{`Chờ ${ageText(dispute.createdAt, now)}`}</span>
         ) : null}
-        {detail ? (
-          <span>{`Trạng thái: ${labelOf("disputeStatus", dispute.status)}`}</span>
-        ) : (
-          <span>{labelOf("disputeStatus", dispute.status)}</span>
-        )}
+        <StatusTag meaning={disputeMeaning(dispute.status)}>
+          {detail
+            ? `Trạng thái: ${labelOf("disputeStatus", dispute.status)}`
+            : labelOf("disputeStatus", dispute.status)}
+        </StatusTag>
         {dispute.ruling ? (
           <span>{labelOf("disputeRuling", dispute.ruling)}</span>
         ) : null}
@@ -308,7 +312,7 @@ function DisputeCard({
                   disabled={pending}
                   onClick={cancel}
                 >
-                  Hủy
+                  Huỷ
                 </Button>
               </div>
             </div>
@@ -346,6 +350,8 @@ function DisputeCard({
 export function DisputeCasesPanel({
   disputes,
   nextCursor,
+  cursor = "",
+  trail,
   status,
   detail,
   canDecide,
@@ -355,6 +361,8 @@ export function DisputeCasesPanel({
 }: {
   disputes: ViewDispute[];
   nextCursor: string;
+  cursor?: string;
+  trail?: Trail;
   status: DisputeFilter;
   detail?: ViewDispute;
   canDecide: boolean;
@@ -367,19 +375,12 @@ export function DisputeCasesPanel({
       <div className="mb-3">
         <PageHeader app="work" title="Khiếu nại cần xử lý" />
       </div>
-      <div className="flex gap-3 text-sm">
-        <span className="text-text-secondary">Trạng thái</span>
-        {FILTERS.map(([s, label]) => (
-          <NextLink
-            key={s}
-            href={`/admin/disputes?status=${s}`}
-            aria-current={s === status ? "true" : undefined}
-            className={s === status ? "font-semibold" : "text-text-secondary"}
-          >
-            {label}
-          </NextLink>
-        ))}
-      </div>
+      <FilterBar
+        label="Trạng thái khiếu nại"
+        filters={FILTERS.map(([id, label]) => ({ id, label }))}
+        current={status}
+        hrefFor={(id) => `/admin/disputes?status=${id}`}
+      />
       {detail ? (
         <ul className="mt-4">
           <DisputeCard
@@ -412,16 +413,13 @@ export function DisputeCasesPanel({
           ))}
         </ul>
       )}
-      {nextCursor ? (
-        <span className="mt-4 inline-block text-sm text-text-secondary">
-          <Link
-            href={`/admin/disputes?status=${status}&cursor=${encodeURIComponent(nextCursor)}`}
-            variant="subtle"
-          >
-            Trang sau
-          </Link>
-        </span>
-      ) : null}
+      <div className="mt-4">
+        <Pagination
+          pathname="/admin/disputes"
+          params={{ status, cursor, ...trail }}
+          nextCursor={nextCursor}
+        />
+      </div>
     </div>
   );
 }

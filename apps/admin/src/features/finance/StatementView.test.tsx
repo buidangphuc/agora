@@ -1,11 +1,15 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   WalletEntryStatus,
   WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 
 import type { StatementDetail } from "@/lib/gateway/payments";
 import type { LedgerRow } from "@/lib/gateway/wallets";
@@ -166,7 +170,7 @@ describe("StatementView", () => {
     const none = render(
       <StatementView result={{ status: "not_found" }} linkSellers />,
     );
-    expect(screen.getByText("Đơn chưa được quyết toán.")).toBeVisible();
+    expect(screen.getByText("Đơn chưa được đối soát vào ví.")).toBeVisible();
     expect(await violations(none.container)).toEqual([]);
     cleanup();
 
@@ -174,7 +178,7 @@ describe("StatementView", () => {
       <StatementView result={{ status: "unavailable" }} linkSellers />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Chưa tải được quyết toán. Vui lòng thử lại sau.",
+      "Chưa tải được đối soát thanh toán. Vui lòng thử lại sau.",
     );
     expect(screen.queryByText(/bút toán/)).toBeNull();
     expect(await violations(failed.container)).toEqual([]);

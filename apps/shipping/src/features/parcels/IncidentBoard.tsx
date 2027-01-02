@@ -27,6 +27,7 @@ export function IncidentBoard({
       ) : (
         <ParcelTable
           caption="Giao không thành công"
+          listPath="/incidents"
           rows={rows}
           trailing={
             canEdit

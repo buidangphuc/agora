@@ -5,7 +5,7 @@ const { filterBar } = components;
 
 export interface FilterBarProps {
   label: string;
-  filters: { id: string; label: string; count?: number }[];
+  filters: { id: string; label: string; count?: number; testId?: string }[];
   current: string;
   hrefFor?: (id: string) => string;
   onSelect?: (id: string) => void;
@@ -24,7 +24,7 @@ export function FilterBar({
 }: FilterBarProps) {
   return (
     <nav aria-label={label} className={filterBar.root}>
-      {filters.map(({ id, label: text, count }) => {
+      {filters.map(({ id, label: text, count, testId }) => {
         const chosen = id === current;
         const className = `${filterBar.item} ${chosen ? filterBar.chosen : filterBar.other}`;
         const words = count === undefined ? text : `${text} (${count})`;
@@ -32,6 +32,7 @@ export function FilterBar({
           <Link
             key={id}
             href={hrefFor(id)}
+            data-testid={testId}
             aria-current={chosen ? "true" : undefined}
             className={className}
           >
@@ -41,6 +42,7 @@ export function FilterBar({
           <button
             key={id}
             type="button"
+            data-testid={testId}
             aria-pressed={chosen}
             onClick={() => onSelect?.(id)}
             className={className}

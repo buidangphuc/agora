@@ -1,6 +1,8 @@
+import type { Trail } from "@/domain/cursorTrail";
 import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
@@ -20,7 +22,11 @@ import type {
 import { AdjustmentButton } from "./AdjustmentDesk";
 import { OpenItemsTable } from "./OpenItemsTable";
 import { debtCauseText } from "./domain/adjustment";
-import { adjustmentsHref, walletHref } from "./domain/financeParams";
+import {
+  WALLETS_PATH,
+  adjustmentsHref,
+  walletHref,
+} from "./domain/financeParams";
 
 const orderColumn = (linkOrders: boolean): TableColumn<LedgerRow> => ({
   key: "order",
@@ -129,12 +135,6 @@ export const ledgerColumns: TableColumn<LedgerRow>[] = [
   },
 ];
 
-const Failed = ({ children }: { children: string }) => (
-  <p role="alert" className="text-sm text-text-secondary">
-    {children}
-  </p>
-);
-
 export function WalletView({
   seller,
   balance,
@@ -143,6 +143,8 @@ export function WalletView({
   linkOrders = false,
   canAdjust = false,
   now = 0,
+  cursor = "",
+  trail,
 }: {
   seller: string;
   balance: SellerBalanceResult;
@@ -151,6 +153,8 @@ export function WalletView({
   linkOrders?: boolean;
   canAdjust?: boolean;
   now?: number;
+  cursor?: string;
+  trail?: Trail;
 }) {
   const known = balance.status === "ok" ? balance.balance : null;
   const owed = known !== null && known < 0 ? -known : 0;
@@ -176,7 +180,7 @@ export function WalletView({
           </div>
         </Card>
       ) : (
-        <Failed>Không tải được số dư. Vui lòng thử lại sau.</Failed>
+        <ReadFailure text="Không tải được số dư. Vui lòng thử lại sau." />
       )}
       {balance.status === "ok" && owed > 0 ? (
         <Debt amount={owed} debt={balance.debt} linkOrders={linkOrders} />
@@ -238,21 +242,14 @@ export function WalletView({
               emptyText="Chưa có giao dịch nào."
             />
           </Card>
-          {ledger.nextCursor ? (
-            <div className="flex justify-end">
-              <Link
-                href={walletHref(seller, ledger.nextCursor)}
-                variant="secondary"
-                size="sm"
-                fullWidth="mobile"
-              >
-                Trang sau
-              </Link>
-            </div>
-          ) : null}
+          <Pagination
+            pathname={WALLETS_PATH}
+            params={{ seller, cursor, ...trail }}
+            nextCursor={ledger.nextCursor}
+          />
         </>
       ) : (
-        <Failed>Không tải được lịch sử giao dịch. Vui lòng thử lại sau.</Failed>
+        <ReadFailure text="Không tải được lịch sử giao dịch. Vui lòng thử lại sau." />
       )}
     </div>
   );

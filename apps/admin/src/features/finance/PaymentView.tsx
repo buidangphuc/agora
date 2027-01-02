@@ -1,15 +1,18 @@
 import { getPaymentMethodText, getPaymentStatusText } from "@/domain/labels";
 import { formatMoney } from "@/features/finance/domain/amounts";
 import {
+  hasRefundProvider,
   refundProviderText,
   refundSourceText,
 } from "@/features/finance/domain/paymentLabels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { formatVnMinutes } from "@/domain/dateTime";
+import { paymentMeaning, refundMeaning } from "@/domain/statusMeaning";
 import { formatXu } from "@/features/finance/domain/amounts";
 import { orderHref } from "@/features/orders/domain/orderFilters";
 import type { PaymentDetail, PaymentRefundRow } from "@/lib/gateway/payments";
@@ -54,7 +57,14 @@ const columns: TableColumn<PaymentRefundRow>[] = [
   {
     key: "provider",
     title: "Đơn vị thanh toán",
-    render: (r) => refundProviderText(r.providerStatus),
+    render: (r) =>
+      hasRefundProvider(r.providerStatus) ? (
+        <StatusTag meaning={refundMeaning(r.providerStatus)}>
+          {refundProviderText(r.providerStatus)}
+        </StatusTag>
+      ) : (
+        refundProviderText(r.providerStatus)
+      ),
   },
 ];
 
@@ -104,7 +114,11 @@ export function PaymentView({
             {
               key: "status",
               label: "Trạng thái",
-              children: getPaymentStatusText(payment.status),
+              children: (
+                <StatusTag meaning={paymentMeaning(payment.status)}>
+                  {getPaymentStatusText(payment.status)}
+                </StatusTag>
+              ),
             },
             {
               key: "amount",

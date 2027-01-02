@@ -84,7 +84,7 @@ describe("CodFlagsView", () => {
     expect(links[0]).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/cod-flags?status=open&cursor=c+1",
+      "/admin/cod-flags?status=open&cursor=c+1&page=2",
     );
   });
 

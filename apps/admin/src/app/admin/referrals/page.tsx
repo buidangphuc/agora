@@ -1,3 +1,5 @@
+import { trailOf } from "@/domain/cursorTrail";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { Metadata } from "next";
 
 import { ReferralRewardsView } from "@/features/admin/ReferralRewardsView";
@@ -39,10 +41,8 @@ export default async function ReferralsPage({
   if (!allowed) return <OrderForbidden />;
 
   const status = parseRewardStatus(sp.status);
-  const result = await listHeldRewards(
-    status,
-    first(sp.cursor).slice(0, MAX_CURSOR),
-  );
+  const cursor = first(sp.cursor).slice(0, MAX_CURSOR);
+  const result = await listHeldRewards(status, cursor);
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/referrals", sp);
     return null;
@@ -52,14 +52,14 @@ export default async function ReferralsPage({
     return (
       <div className="mx-auto max-w-6xl space-y-4 p-6">
         <PageHeader app="work" title="Thưởng giới thiệu" />
-        <p role="alert" className="text-sm text-text-secondary">
-          Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau.
-        </p>
+        <ReadFailure text="Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau." />
       </div>
     );
   }
   return (
     <ReferralRewardsView
+      cursor={cursor}
+      trail={trailOf(sp)}
       rows={result.rows}
       nextCursor={result.nextCursor}
       status={status}

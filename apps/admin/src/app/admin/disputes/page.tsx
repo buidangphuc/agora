@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { trailOf } from "@/domain/cursorTrail";
 import {
   DisputeCasesPanel,
   type DisputeFilter,
@@ -56,10 +57,8 @@ export default async function DisputesPage({
   const rawStatus = first(sp.status).toLowerCase() as DisputeFilter;
   const filter = FILTERS.includes(rawStatus) ? rawStatus : "open";
   const disputeId = first(sp.dispute);
-  const list = await listDisputes(
-    filter.toUpperCase(),
-    first(sp.cursor).slice(0, MAX_CURSOR),
-  );
+  const cursor = first(sp.cursor).slice(0, MAX_CURSOR);
+  const list = await listDisputes(filter.toUpperCase(), cursor);
   if (list.status === "unauthenticated") {
     redirectGuestToLogin(PATH, sp);
     return null;
@@ -69,9 +68,7 @@ export default async function DisputesPage({
     return (
       <div className="mx-auto max-w-6xl space-y-4 p-6">
         <PageHeader app="work" title="Khiếu nại" />
-        <p role="alert" className="text-sm text-text-secondary">
-          Không tải được danh sách khiếu nại. Vui lòng thử lại sau.
-        </p>
+        <ReadFailure text="Không tải được danh sách khiếu nại. Vui lòng thử lại sau." />
       </div>
     );
   }
@@ -98,13 +95,15 @@ export default async function DisputesPage({
         </p>
       ) : null}
       {detail && detail.status === "unavailable" ? (
-        <p role="alert" className="mx-auto max-w-6xl p-6 pb-0 text-sm">
-          Không tải được khiếu nại này. Vui lòng thử lại sau.
-        </p>
+        <div className="mx-auto max-w-6xl p-6 pb-0">
+          <ReadFailure text="Không tải được khiếu nại này. Vui lòng thử lại sau." />
+        </div>
       ) : null}
       <DisputeCasesPanel
         disputes={list.disputes}
         nextCursor={list.nextCursor}
+        cursor={cursor}
+        trail={trailOf(sp)}
         status={filter}
         detail={dispute}
         card={

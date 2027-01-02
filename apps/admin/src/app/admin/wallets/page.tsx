@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -68,6 +69,8 @@ export default async function WalletsPage({
         {found ? (
           <WalletView
             seller={seller}
+            cursor={cursor}
+            trail={trailOf(sp)}
             balance={found[0]}
             ledger={found[1]}
             items={found[2]}

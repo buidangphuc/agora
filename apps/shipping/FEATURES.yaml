@@ -179,6 +179,61 @@ features:
         - "apps/shipping/src/features/parcels/screens.test.tsx::links to the next page"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: shipping-app.sign-in-keeps-list
+    title: "Shipping app: The sign-in keeps the list of a parcel"
+    persona: admin
+    priority: P2
+    summary: "Shipping app: The sign-in keeps the list of a parcel (change admin-lists)."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a person signs in on a parcel opened from a filtered list"
+      - "Then the return path holds that list"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/app/(shipping)/parcels/[code]/page.test.tsx::keeps the list the parcel was opened from"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: shipping-app.back-to-incidents
+    title: "Shipping app: Back to the incidents"
+    persona: admin
+    priority: P2
+    summary: "Shipping app: Back to the incidents (change admin-lists)."
+    entry_route: "/incidents"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a parcel is opened on the incidents page"
+      - "Then its back link leads to the incidents"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::is linked with that place"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::goes back to the incidents"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: shipping-app.state-row-on-a-phone
+    title: "Shipping app: The state row on a phone"
+    persona: admin
+    priority: P2
+    summary: "Shipping app: The state row on a phone (change admin-lists)."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the parcel list is filtered on a phone"
+      - "Then the chosen state stays in view and clearing is not scrolled away"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::keeps the clearing outside the scrolling row and the chosen state in view"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: shipping-app.the-menu-marks-the-page
     title: "Shipping app: The menu marks the page"
     persona: admin

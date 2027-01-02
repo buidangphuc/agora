@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import {
@@ -89,6 +90,7 @@ export default async function CampaignsPage({
       campaigns={list.status === "ok" ? list.campaigns : []}
       nextCursor={list.status === "ok" ? list.nextCursor : ""}
       cursor={cursor}
+      trail={trailOf(sp)}
       filter={filter}
       flashSaleDisabled={list.status === "ok" && list.flashSaleDisabled}
       error={list.status === "ok" ? undefined : "unavailable"}

@@ -146,7 +146,7 @@ describe("PayoutsView list", () => {
     ]);
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/payouts?status=pending&cursor=c1",
+      "/admin/payouts?status=pending&cursor=c1&page=2",
     );
   });
 

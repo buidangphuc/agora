@@ -133,7 +133,7 @@ describe("parcel page", () => {
     ["/parcels?search=CC1&state=6", "/parcels?state=6"],
     ["https://evil.example/parcels?state=6", "/parcels"],
     ["//evil.example/parcels", "/parcels"],
-    ["/incidents", "/parcels"],
+    ["/incidents", "/incidents"],
   ])("leads back from %s to %s", async (from, listPath) => {
     getParcel.mockResolvedValue({ parcel, events: [] });
     expect((await open({ from })).props.listPath).toBe(listPath);

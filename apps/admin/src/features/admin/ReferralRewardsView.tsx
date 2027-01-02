@@ -1,3 +1,4 @@
+import type { Trail } from "@/domain/cursorTrail";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { labelOf } from "@/domain/labels";
 import type {
@@ -6,8 +7,10 @@ import type {
 } from "@/lib/gateway/referralRewards";
 import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { ReferralRewardControls } from "./ReferralRewardControls";
@@ -127,29 +130,29 @@ export function ReferralRewardsView({
   status,
   linkUsers,
   canDecide,
+  cursor = "",
+  trail,
 }: {
   rows: HeldRewardRow[];
   nextCursor: string;
   status: HeldRewardStatus;
   linkUsers: boolean;
   canDecide: boolean;
+  cursor?: string;
+  trail?: Trail;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <PageHeader app="work" title="Thưởng giới thiệu" />
-      <nav aria-label="Lọc thưởng giới thiệu" className="flex gap-3 text-sm">
-        {REWARD_FILTERS.map((f) => (
-          <Link
-            key={f.status}
-            href={rewardsHref(f.status)}
-            variant="secondary"
-            size="sm"
-            aria-current={f.status === status ? "true" : undefined}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+      <FilterBar
+        label="Lọc thưởng giới thiệu"
+        filters={REWARD_FILTERS.map((f) => ({
+          id: f.status,
+          label: f.label,
+        }))}
+        current={status}
+        hrefFor={(id) => rewardsHref(id as HeldRewardStatus)}
+      />
       <Card>
         <Table<HeldRewardRow>
           caption="Thưởng giới thiệu cần xem xét"
@@ -159,18 +162,11 @@ export function ReferralRewardsView({
           emptyText="Không có thưởng nào."
         />
       </Card>
-      {nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={rewardsHref(status, nextCursor)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname={"/admin/referrals"}
+        params={{ status, cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

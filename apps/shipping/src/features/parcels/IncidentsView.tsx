@@ -32,13 +32,21 @@ export function IncidentsView({
         <>
           <section className="space-y-2">
             <h2 className="font-semibold text-text-primary">Đứng yên</h2>
-            <ParcelTable caption="Đứng yên" rows={stuck} />
+            <ParcelTable
+              caption="Đứng yên"
+              listPath="/incidents"
+              rows={stuck}
+            />
           </section>
           <section className="space-y-2">
             <h2 className="font-semibold text-text-primary">
               Thất lạc và hư hỏng
             </h2>
-            <ParcelTable caption="Thất lạc và hư hỏng" rows={lost} />
+            <ParcelTable
+              caption="Thất lạc và hư hỏng"
+              listPath="/incidents"
+              rows={lost}
+            />
           </section>
         </>
       )}

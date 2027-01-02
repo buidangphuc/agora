@@ -114,6 +114,7 @@ export function listAddress(
 
 export function listPathFrom(from: string | string[] | undefined): string {
   if (typeof from !== "string") return "/parcels";
+  if (from === "/incidents") return from;
   return from === "/parcels" || from.startsWith("/parcels?")
     ? withoutSearch(from)
     : "/parcels";

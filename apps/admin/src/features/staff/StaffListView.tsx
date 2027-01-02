@@ -1,7 +1,10 @@
+import type { Trail } from "@/domain/cursorTrail";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { accountMeaning } from "@/domain/statusMeaning";
 import type { StaffGroupView, StaffMemberView } from "@/lib/gateway/staff";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { StaffGroupsForm } from "./StaffGroupsForm";
@@ -11,10 +14,14 @@ export function StaffListView({
   members,
   groups,
   nextCursor,
+  cursor = "",
+  trail,
 }: {
   members: StaffMemberView[];
   groups: StaffGroupView[];
   nextCursor: string;
+  cursor?: string;
+  trail?: Trail;
 }) {
   const columns: TableColumn<StaffMemberView>[] = [
     {
@@ -34,7 +41,13 @@ export function StaffListView({
     {
       key: "status",
       title: "Trạng thái",
-      render: (m) => statusLabel(m),
+      render: (m) => (
+        <StatusTag
+          meaning={m.employmentEnded ? "stopped" : accountMeaning(m.status)}
+        >
+          {statusLabel(m)}
+        </StatusTag>
+      ),
     },
     {
       key: "lastLogin",
@@ -65,13 +78,11 @@ export function StaffListView({
         rowKey="userId"
         emptyText="Chưa có nhân viên."
       />
-      {nextCursor ? (
-        <LinkButton
-          href={`/admin/staff?cursor=${encodeURIComponent(nextCursor)}`}
-        >
-          Trang sau
-        </LinkButton>
-      ) : null}
+      <Pagination
+        pathname={"/admin/staff"}
+        params={{ cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
+import { trailOf } from "@/domain/cursorTrail";
 import { OrderListView } from "@/features/orders/OrderListView";
 import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { parseOrderFilters } from "@/features/orders/domain/orderFilters";
@@ -42,6 +43,7 @@ export default async function OrdersPage({
       rows={ok?.rows ?? []}
       nextCursor={ok?.nextCursor ?? ""}
       cursor={cursor}
+      trail={trailOf(sp)}
       params={params}
       error={error ?? (ok ? undefined : "unavailable")}
     />

@@ -1,10 +1,14 @@
+import type { Trail } from "@/domain/cursorTrail";
 import { labelOf } from "@/domain/labels";
+import { shopMeaning } from "@/domain/statusMeaning";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Select } from "@fe-platform/ui/adapters/Select";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
 import type { ShopFilters, ShopRow } from "@/lib/gateway/shops";
@@ -22,12 +26,14 @@ export function ShopsView({
   nextCursor,
   filters,
   canSuspend,
+  trail,
 }: {
   rows: ShopRow[];
   provinces: Record<number, string>;
   nextCursor: string;
   filters: ShopFilters;
   canSuspend: boolean;
+  trail?: Trail;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
@@ -96,7 +102,11 @@ export function ShopsView({
             {
               key: "status",
               title: "Trạng thái",
-              render: (s) => labelOf("shopStatus", s.status),
+              render: (s) => (
+                <StatusTag meaning={shopMeaning(s.status)}>
+                  {labelOf("shopStatus", s.status)}
+                </StatusTag>
+              ),
             },
             {
               key: "reason",
@@ -122,24 +132,17 @@ export function ShopsView({
           ]}
         />
       </Card>
-      {filters.cursor || nextCursor ? (
-        <div className="flex flex-wrap gap-3">
-          {filters.cursor ? (
-            <Link href={shopsHref(filters)} variant="outline" size="sm">
-              Trang đầu
-            </Link>
-          ) : null}
-          {nextCursor ? (
-            <Link
-              href={shopsHref(filters, nextCursor)}
-              variant="outline"
-              size="sm"
-            >
-              Trang sau
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      <Pagination
+        pathname={SHOPS_PATH}
+        params={{
+          q: filters.query || undefined,
+          owner: filters.ownerId || undefined,
+          status: filters.status || undefined,
+          cursor: filters.cursor,
+          ...trail,
+        }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

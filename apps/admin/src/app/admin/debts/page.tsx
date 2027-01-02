@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -47,6 +48,8 @@ export default async function DebtsPage({
         <PageHeader app="work" title="Nợ của người bán" />
         <DebtsView
           list={list}
+          cursor={parseDebtParams(sp).cursor}
+          trail={trailOf(sp)}
           linkOrders={principal.scopes.includes("order.view")}
           linkPayouts={principal.scopes.includes("payout.view")}
           canAdjust={principal.scopes.includes("wallet.adjust")}

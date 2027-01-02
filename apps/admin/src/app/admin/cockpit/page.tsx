@@ -12,7 +12,7 @@ import { getToken } from "@/lib/gateway/session";
 
 export const metadata: Metadata = {
   title: "Tổng quan",
-  description: "Số liệu đơn hàng, doanh thu và các báo cáo của sàn.",
+  description: "Số liệu đơn hàng, giá trị hàng bán và các báo cáo của sàn.",
   referrer: "no-referrer",
 };
 

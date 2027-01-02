@@ -1,4 +1,4 @@
-import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -24,7 +24,7 @@ export function OrderUnavailable({
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <PageHeader app="work" title={title} />
-      <Alert type="error" description={description} />
+      <ReadFailure text={description} />
     </div>
   );
 }

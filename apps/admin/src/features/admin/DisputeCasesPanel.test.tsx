@@ -159,7 +159,7 @@ describe("DisputeCasesPanel", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/disputes?status=open&cursor=c2",
+      "/admin/disputes?status=open&cursor=c2&page=2",
     );
     rerender(
       <DisputeCasesPanel canDecide {...base} status="open" nextCursor="" />,
@@ -306,7 +306,7 @@ describe("DisputeCasesPanel", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
 
-    click("Hủy");
+    click("Huỷ");
     expect(screen.queryByText(text)).toBeNull();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
 
@@ -406,7 +406,7 @@ describe("DisputeCasesPanel", () => {
       const dialog = screen.getByRole("alertdialog", { name: REFUSE });
       expect(dialog).toHaveFocus();
       expect(resolveDisputeAction).not.toHaveBeenCalled();
-      click("Hủy");
+      click("Huỷ");
       expect(screen.queryByRole("alertdialog")).toBeNull();
       expect(refuse).toHaveFocus();
       expect(resolveDisputeAction).not.toHaveBeenCalled();
@@ -435,7 +435,7 @@ describe("DisputeCasesPanel", () => {
     expect(
       screen.getByRole("alertdialog", { name: SELLER_WINS }),
     ).toHaveFocus();
-    click("Hủy");
+    click("Huỷ");
     expect(resolve).toHaveFocus();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
     fireEvent.click(resolve);

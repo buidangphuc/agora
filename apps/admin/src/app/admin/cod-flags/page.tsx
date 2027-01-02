@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -36,10 +37,8 @@ export default async function CodFlagsPage({
 
   const status = parseCodFlagStatus(sp.status);
   const raw = Array.isArray(sp.cursor) ? sp.cursor[0] : sp.cursor;
-  const result = await listCodFlags(
-    status,
-    (raw?.trim() ?? "").slice(0, MAX_CURSOR),
-  );
+  const cursor = (raw?.trim() ?? "").slice(0, MAX_CURSOR);
+  const result = await listCodFlags(status, cursor);
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/cod-flags", sp);
     return null;
@@ -55,6 +54,8 @@ export default async function CodFlagsPage({
   }
   return (
     <CodFlagsView
+      cursor={cursor}
+      trail={trailOf(sp)}
       rows={result.rows}
       nextCursor={result.nextCursor}
       status={status}

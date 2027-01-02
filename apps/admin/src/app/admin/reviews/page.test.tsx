@@ -6,7 +6,11 @@ import { listHiddenReviews, listReviews } from "@/lib/gateway/reviews";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import ReviewsPage from "./page";
 
-vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(),
+  notFound: vi.fn(),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),

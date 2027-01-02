@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -72,6 +73,7 @@ export default async function AdjustmentsPage({
         </form>
         <AdjustmentsView
           params={params}
+          trail={trailOf(sp)}
           items={items}
           list={list}
           linkOrders={principal.scopes.includes("order.view")}

@@ -157,15 +157,18 @@ describe("AdjustmentsPage", () => {
     await open({ cursor: "a1" });
     const next = screen.getAllByRole("link", { name: "Trang sau" });
     expect(next.map((a) => a.getAttribute("href"))).toEqual([
-      "/admin/adjustments?cursor=a1&items=i2",
-      "/admin/adjustments?cursor=a2",
+      "/admin/adjustments?cursor=a1&items=i2&items_page=2",
+      "/admin/adjustments?cursor=a2&back=a1&page=3",
     ]);
     await open({ cursor: "a1", items: "i2" });
     expect(listOpenItems).toHaveBeenLastCalledWith({ sellerId: "" }, "i2");
     expect(listAdjustments).toHaveBeenLastCalledWith("", "a1");
     expect(
       screen.getAllByRole("link", { name: "Trang sau" })[1],
-    ).toHaveAttribute("href", "/admin/adjustments?cursor=a2&items=i2");
+    ).toHaveAttribute(
+      "href",
+      "/admin/adjustments?items=i2&cursor=a2&back=a1&page=3",
+    );
   });
 
   it("tells no open items from a failed read", async () => {
