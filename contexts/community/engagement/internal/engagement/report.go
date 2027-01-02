@@ -126,7 +126,10 @@ func (s *ReportService) ResolveReport(ctx context.Context, adminID, id string, s
 		Action:     auditx.ActionReportResolve,
 		TargetType: auditx.TargetReport,
 		TargetID:   id,
-		Metadata:   map[string]string{"status": string(status), "listing_id": existing.TargetID, "resolution_note": note, "about_user_ids": strings.Join(sellers, ",")},
+		Metadata: map[string]string{
+			"status": string(status), "listing_id": existing.TargetID, "resolution_note": note,
+			"about_user_ids": strings.Join(sellers, ","), auditx.MetadataErasureReporterID: existing.ReporterID,
+		},
 	}, func(ctx context.Context) error {
 		ok, err := s.repo.CloseReport(ctx, id, adminID, status, note)
 		if err != nil {

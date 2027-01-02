@@ -153,3 +153,5 @@ func KnownAction(name string) bool { return slices.Contains(actions, name) }
 
 // KnownTargetType reports whether name is a target type of the catalogue.
 func KnownTargetType(name string) bool { return slices.Contains(targetTypes, name) }
+
+const MetadataErasureReporterID = "erasure_reporter_id"

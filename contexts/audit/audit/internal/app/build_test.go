@@ -27,6 +27,7 @@ func TestReadinessFollowsDatabaseLivenessDoesNot(t *testing.T) {
 		Postgres: sdkconfig.Postgres{URL: url},
 		Kafka:    sdkconfig.Kafka{Brokers: "127.0.0.1:1"},
 		Erasure:  config.Erasure{Topic: "identity.events", Group: "audit.erasure", DLQTopic: "identity.events.audit.dlq"},
+		Reports:  config.Reports{RetentionDays: 730, SweepInterval: time.Hour},
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)

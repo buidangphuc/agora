@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"strings"
+	"time"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 )
@@ -27,6 +28,22 @@ func (e Erasure) Validate() error {
 	return errors.Join(errs...)
 }
 
+type Reports struct {
+	RetentionDays int           `env:"REPORT_RETENTION_DAYS" default:"730"`
+	SweepInterval time.Duration `env:"REPORT_SWEEP_INTERVAL" default:"24h"`
+}
+
+func (r Reports) Validate() error {
+	var errs []error
+	if r.RetentionDays <= 0 {
+		errs = append(errs, errors.New("REPORT_RETENTION_DAYS must be > 0"))
+	}
+	if r.SweepInterval <= 0 {
+		errs = append(errs, errors.New("REPORT_SWEEP_INTERVAL must be > 0"))
+	}
+	return errors.Join(errs...)
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -34,6 +51,7 @@ type Settings struct {
 	OTel     sdkconfig.OTel
 	Kafka    sdkconfig.Kafka
 	Erasure  Erasure
+	Reports  Reports
 }
 
 func Load() (Settings, error) { return sdkconfig.Load[Settings]() }

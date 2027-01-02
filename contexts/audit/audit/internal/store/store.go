@@ -61,6 +61,24 @@ func (r *Postgres) EraseNotes(ctx context.Context, userID string) (int64, error)
 	if err != nil {
 		return 0, fmt.Errorf("erase audit notes: %w", err)
 	}
+	const reporter = `
+		UPDATE audit_events SET metadata = jsonb_set(metadata - $3::text, '{resolution_note}', '""')
+		WHERE action = $2 AND metadata->>$3::text = $1`
+	named, err := r.pool.Exec(ctx, reporter, userID, auditx.ActionReportResolve, auditx.MetadataErasureReporterID)
+	if err != nil {
+		return 0, fmt.Errorf("erase audit notes of a reporter: %w", err)
+	}
+	return tag.RowsAffected() + named.RowsAffected(), nil
+}
+
+func (r *Postgres) ForgetReporters(ctx context.Context, cutoff time.Time) (int64, error) {
+	const q = `
+		UPDATE audit_events SET metadata = metadata - $2::text
+		WHERE action = $1 AND created_at < $3 AND metadata->>$2::text IS NOT NULL`
+	tag, err := r.pool.Exec(ctx, q, auditx.ActionReportResolve, auditx.MetadataErasureReporterID, cutoff)
+	if err != nil {
+		return 0, fmt.Errorf("forget reporters: %w", err)
+	}
 	return tag.RowsAffected(), nil
 }
 
