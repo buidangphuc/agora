@@ -34,4 +34,4 @@ Not run, and why: the e2e scenarios run on `dev` after the merge: `frontend/buye
 | Lesson | Outcome: check, rule, ADR or `AGENTS.md`, dropped | Where |
 |---|---|---|
 | `wave.js` takes wave 0 for a missing argument | dropped: pass `"0"` | – |
-| Four full vitest runs at once make tests time out | dropped: the CI runs one app at a time; rerun the red files alone | – |
+| Four full vitest runs at once make tests time out | dropped: rerun the red files alone before reading the code | – |
