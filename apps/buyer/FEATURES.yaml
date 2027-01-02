@@ -131,6 +131,194 @@ features:
         - "apps/buyer/src/features/shop/ShopHeaderCard.test.tsx::falls back to Shop # plus 6 characters for an empty or missing name"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ai.assistant-buy-now-checks-out-the-card
+    title: "Assistant buy now checks out the card only"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now checks out the card only (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a signed-in buyer clicks Mua Ngay on a card of the assistant'
+      - 'Then one unit of that listing is in the cart and the checkout holds that line only'
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/buyer_stop_harm.feature::Assistant buy now checks out the card only"
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::buys one unit of the card and opens the checkout of that line"
+        - "apps/buyer/src/features/assistant/actions.test.ts::adds one unit and answers the line of the cart"
+
+  - id: ai.assistant-buy-now-opens-the-listing
+    title: "Assistant buy now with a variant or no stock opens the listing"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now with a variant or no stock opens the listing (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the listing has variants or no stock, its page opens and nothing is added'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/actions.test.ts::adds nothing when the listing %s"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::opens the listing when the buyer has to choose there"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.assistant-buy-now-guest
+    title: "Assistant buy now as a guest goes to the login"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now as a guest goes to the login (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a guest clicks Mua Ngay, the login opens with the listing as return address'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/actions.test.ts::tells that the caller is a guest"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::sends a guest to the login and back to the listing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.assistant-buy-now-refusal
+    title: "Assistant buy now shows a refusal on the card"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now shows a refusal on the card (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the cart refuses or the call throws, the card shows the reason and the page stays'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/actions.test.ts::passes the refusal of the service on"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::shows the refusal on the card and stays"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::shows a failure when the call throws"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.assistant-buy-now-second-click
+    title: "Assistant buy now ignores a second click"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now ignores a second click (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the buyer clicks again while the purchase runs, no second call and no second event is made'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::ignores a second click while it runs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cart.phone-nothing-chosen
+    title: "A phone cart with nothing chosen says why and keeps the chat off its bar"
+    persona: buyer
+    priority: P1
+    summary: "A phone cart with nothing chosen says why and keeps the chat off its bar (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    no_backend: true
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a buyer on a phone unticks every line'
+      - 'Then the bar says to choose a product above the disabled button and the chat bubble is not shown'
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat off its bar"
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartSelection.test.tsx::asks for a product when nothing is chosen"
+
+  - id: cart.phone-checkout-off
+    title: "The phone cart says that checkout is off"
+    persona: buyer
+    priority: P1
+    summary: "The phone cart says that checkout is off (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When checkout is off, the bar and the card both say so'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartSelection.test.tsx::says that checkout is off, above the disabled button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cart.phone-discount-later
+    title: "The phone cart says that the discount comes at checkout"
+    persona: buyer
+    priority: P1
+    summary: "The phone cart says that the discount comes at checkout (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a voucher is applied and only some lines are chosen, the bar says that the discount is worked out at checkout'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartSelection.test.tsx::says that the discount is worked out at checkout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cart.phone-end-of-page
+    title: "The end of the page stays clear of the taller cart bar"
+    persona: buyer
+    priority: P1
+    summary: "The end of the page stays clear of the taller cart bar (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the bar has a notice, the page is padded below lg by the height of the bar'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::keeps the end of the page clear of the taller bar below lg"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cart.phone-chat-bubble
+    title: "The chat bubble gives way to the cart bar"
+    persona: buyer
+    priority: P1
+    summary: "The chat bubble gives way to the cart bar (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a page below lg has the bar, the bubble is not drawn'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::gives way to the cart bar below lg, whatever its height"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: cart.item-management
     title: Cart quantity and item clearing
     persona: buyer
@@ -253,6 +441,42 @@ features:
       unit:
         - "apps/buyer/src/lib/gateway/cart.test.ts::batch failure -> items still returned with empty names"
         - "apps/buyer/src/features/cart/CartGroups.test.tsx::falls back to Shop #<6 chars> only for an empty name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.claims-no-one-online
+    title: "The chat claims no one is online"
+    persona: buyer
+    priority: P1
+    summary: "The chat claims no one is online (change buyer-stop-harm)."
+    entry_route: /chat
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a buyer opens a conversation, no online label or dot is shown'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/ChatView.test.tsx::claims no one is online"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.bubble-does-not-pulse
+    title: "The chat bubble does not pulse"
+    persona: buyer
+    priority: P1
+    summary: "The chat bubble does not pulse (change buyer-stop-harm)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the bubble is drawn, it does not pulse'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::shows no pulse, because no presence data stands behind it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.floating-bubble
