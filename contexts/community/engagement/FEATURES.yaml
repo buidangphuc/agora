@@ -6929,14 +6929,29 @@ features:
     acceptance:
       - "When an account that is claimant, defendant and seller of reported listings is erased"
       - "Then those resolutions and notes are empty and all others are unchanged"
-      - "And the note of a report about a listing that was taken down is emptied too"
     tags: [user-erasure]
     status: not-testable
     tests:
       integration:
         - "contexts/community/engagement/internal/store/erase_notes_pg_test.go::TestErasingAnAccountEmptiesTheStaffNotesAboutIt"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.engagement-taken-down
+    title: "Staff notes: A report about a taken-down listing"
+    persona: admin
+    priority: P1
+    summary: "Staff notes: A report about a taken-down listing (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a listing is taken down after it was reported, staff then resolve the report and the seller is erased"
+      - "Then the audit metadata names the seller and the resolution note is empty"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
         - "contexts/community/engagement/internal/engagement/report_takedown_pg_test.go::TestTheNoteOfATakenDownListingStaysTiedToItsSeller"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: engagement.qa.engagement-sdk-questions-page-forward-through-every-row
     title: "Engagement SDK: Questions page forward through every row"
@@ -6953,7 +6968,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/qa_test.go::TestPostgresQuestionsPageThroughEveryRow"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: engagement.qa.engagement-sdk-a-question-cursor-at-the-end-returns-an-empty-page
     title: "Engagement SDK: A question cursor at the end returns an empty page"
