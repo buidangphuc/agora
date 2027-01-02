@@ -29,7 +29,9 @@ import { ShopsView } from "@/features/shops/ShopsView";
 import { StaffListView } from "@/features/staff/StaffListView";
 import { StaffRefusal } from "@/features/staff/StaffRefusal";
 import { UndoWorkView } from "@/features/undos/UndoWorkView";
+import { VoucherStateBadge } from "@/features/vouchers/VoucherDetails";
 import { VoucherListView } from "@/features/vouchers/VoucherListView";
+import type { VoucherView } from "@/lib/gateway/vouchers";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -299,6 +301,7 @@ describe("a failed queue read offers a retry", () => {
       />,
     ],
     ["wallet balance", wallet("")],
+    ["work queue", undos({ error: "unavailable" })],
   ])("reads again on %s", async (_name, element) => {
     render(element);
     expect(screen.getByRole("alert")).toBeInTheDocument();
@@ -337,6 +340,26 @@ describe("a queue state is a tag", () => {
       }),
     );
     tagged("Tạm dừng", "refused");
+  });
+
+  it("tags a used up voucher as done", () => {
+    render(
+      <VoucherStateBadge
+        voucher={
+          {
+            active: true,
+            startsAt: "",
+            endsAt: "",
+            used: 1,
+            quota: 1,
+          } as VoucherView
+        }
+        now={new Date(0)}
+      />,
+    );
+    expect(screen.getByTestId("voucher-state").className).toBe(
+      toneClass("done"),
+    );
   });
 
   it("tags a report", () => {

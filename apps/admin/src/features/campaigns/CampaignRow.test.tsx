@@ -128,3 +128,22 @@ describe("CampaignRow", () => {
     expect(statusOf()).toBe("active");
   });
 });
+
+describe("CampaignTable rows read again", () => {
+  it("shows the server row after an edit made on an earlier read", async () => {
+    vi.mocked(updateCampaignAction).mockResolvedValue({
+      ok: true,
+      campaign: { ...base, stockSold: 0 },
+    });
+    const view = renderRow({ ...base, stockSold: 0 });
+    fireEvent.click(screen.getByTestId("campaign-edit"));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() => expect(updateCampaignAction).toHaveBeenCalled());
+    view.rerender(<CampaignTable canEdit campaigns={[]} />);
+    view.rerender(
+      <CampaignTable canEdit campaigns={[{ ...base, status: "active" }]} />,
+    );
+    expect(statusOf()).toBe("active");
+    expect(screen.getByText("7 / 50")).toBeInTheDocument();
+  });
+});
