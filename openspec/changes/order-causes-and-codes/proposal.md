@@ -16,7 +16,9 @@ typed voucher codes are stored as typed, and the reasons of staff are prose only
   `VARIANT_UNKNOWN` for a cart line of a listing with variants.
 - Voucher codes are stored trimmed and in upper case.
 - An erased order holds empty values and `buyer_erased`.
-- The seller can report cash as paid after a ruling too.
+- The seller can report cash as paid after a ruling too. Such a report does not count for the seller flag again, and `order`
+  tells `payment` with `cash_ruled` that the debt stays.
+- Preview, checkout and reorder refuse a line without its variant.
 - A goodwill refund and a close by staff name a reason code; the note is optional and required for `OTHER`, 500 characters.
 - The codes that only Go checks get a CHECK.
 
@@ -35,6 +37,8 @@ None.
 - `order-user-erasure`: empty values and the flag.
 - `cash-refund-claims`: a report after a ruling, the close reason.
 - `goodwill-refunds`: the reason code.
+- `seller-cod-flags`: a report after a ruling.
+- `cash-debts`, `money-reconciliation`: ruled cash that is reported stays a debt (the code of `payment` is task 2.10).
 
 ## Impact
 

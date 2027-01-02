@@ -87,3 +87,15 @@ only `UserStatusChanged` (`order-lifecycle-guards`) and SHALL ignore the rest.
 - **WHEN** staff closed a hold with a note, and the buyer or the seller of the order is erased
 - **THEN** the note reads empty, the times and the reason of the hold are unchanged, and the note of an order without that user is not touched
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestEraseUserMasksTheNoteOfAClosedHold`
+
+## ADDED Requirements
+
+### Requirement: Rows erased before hold empty values too
+
+The migration of this change SHALL give an order that was erased before, known by its flag or by the former mask, empty address fields and `buyer_erased`, and SHALL empty the former mask in reasons and notes.
+
+#### Scenario: An order erased before the change
+- **WHEN** the migration runs over orders, returns, undos and holds that hold the former mask
+- **THEN** they hold empty values, the order is marked erased, and only a close by staff has the reason OTHER
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/codes_migration_test.go` `TestOlderRowsAreCleanedForCodesAndReasons`
+

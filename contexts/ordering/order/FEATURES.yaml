@@ -2046,6 +2046,91 @@ features:
         - "contexts/ordering/order/internal/rpc/goodwill_reason_test.go::TestAGoodwillRefundNeedsAReason"
     notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.causes-a-report-after-a-resolved-ruling
+    title: "A report after a resolved ruling"
+    persona: buyer
+    priority: P1
+    summary: "A report after a resolved ruling (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the seller reports ruled cash after staff resolved the flag"
+      - "Then no new flag exists"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestAReportAfterAResolvedRulingRaisesNoNewFlag"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-report-after-a-ruling-keeps-the-listed-time
+    title: "A report after a ruling keeps the listed time"
+    persona: buyer
+    priority: P1
+    summary: "A report after a ruling keeps the listed time (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the seller reports ruled cash while the flag is open"
+      - "Then the returns are listed with the times of the rulings"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestAReportAfterARulingKeepsTheTimeOfTheRuling"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-cart-line-without-its-variant
+    title: "A cart line without its variant"
+    persona: buyer
+    priority: P1
+    summary: "A cart line without its variant (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When checkout takes a line without a variant of a listing with variants"
+      - "Then it is refused with the line and nothing is reserved"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/checkout_variant_test.go::TestACartLineWithoutItsVariantIsNotSold"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-reorder-with-a-refused-line
+    title: "A reorder with a refused line"
+    persona: buyer
+    priority: P1
+    summary: "A reorder with a refused line (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a line of a past order can no longer be added"
+      - "Then the cart does not change"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cart_test.go::TestAReorderWithARefusedLineAddsNothing"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-an-order-erased-before-the-change
+    title: "An order erased before the change"
+    persona: buyer
+    priority: P1
+    summary: "An order erased before the change (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the migration runs over masked rows"
+      - "Then they hold empty values and the order is marked erased"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/codes_migration_test.go::TestOlderRowsAreCleanedForCodesAndReasons"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.causes-a-code-typed-in-lower-case
     title: "A code typed in lower case"
     persona: buyer

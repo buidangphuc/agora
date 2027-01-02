@@ -22,3 +22,17 @@
 - **WHEN** a buyer adds a listing with variants without a variant
 - **THEN** the call is refused with a reason and the cart is unchanged
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cart_input_test.go` `TestAListingWithVariantsNeedsAVariant`
+
+### Requirement: Checkout and reorder never take a line without its variant
+
+Preview and checkout SHALL refuse, before anything is held, a selected line of a listing with variants that names none (`VARIANT_REQUIRED`) or one that the listing does not have (`VARIANT_UNKNOWN`), with `listing_id` and `cart_item_id` in the metadata. A reorder SHALL check all lines before it writes the first, and its refusal SHALL name the `listing_id`.
+
+#### Scenario: A cart line without its variant
+- **WHEN** a selected cart line names no variant, or one that is gone, of a listing with variants
+- **THEN** preview and checkout are refused with the line named and nothing is reserved
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/checkout_variant_test.go` `TestACartLineWithoutItsVariantIsNotSold`
+
+#### Scenario: A reorder with a refused line
+- **WHEN** the second line of a past order can no longer be added
+- **THEN** the reorder is refused with its listing and the cart does not change
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cart_test.go` `TestAReorderWithARefusedLineAddsNothing`

@@ -123,8 +123,7 @@ func unitsTakenRefusal(err error) grpcx.Rule {
 	return rule
 }
 
-func variantRefusal(err, sentinel error, reason string) grpcx.Rule {
-	rule := refusal(sentinel, codes.InvalidArgument, "", reason)
+func variantRefusal(err error, rule grpcx.Rule) grpcx.Rule {
 	var line *order.VariantError
 	if errors.As(err, &line) {
 		rule.Metadata = map[string]string{"listing_id": line.ListingID}
@@ -195,7 +194,8 @@ func errorRules() []grpcx.Rule {
 func fail(ctx context.Context, logger *slog.Logger, err error, first ...grpcx.Rule) error {
 	table, terr := grpcx.NewErrorTable(append(append(first, buyerLimitRefusal(err), aboveRestRefusal(err), unitsTakenRefusal(err), returnWindowRefusal(err), claimAboveRefusal(err),
 		bundleStockRefusal(err), bundleQuantityRefusal(),
-		variantRefusal(err, order.ErrVariantRequired, "VARIANT_REQUIRED"), variantRefusal(err, order.ErrVariantUnknown, "VARIANT_UNKNOWN")), errorRules()...)...)
+		variantRefusal(err, refusal(order.ErrVariantRequired, codes.InvalidArgument, "", "VARIANT_REQUIRED")),
+		variantRefusal(err, refusal(order.ErrVariantUnknown, codes.InvalidArgument, "", "VARIANT_UNKNOWN"))), errorRules()...)...)
 	if terr != nil {
 		err = errors.Join(terr, err)
 	}

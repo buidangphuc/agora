@@ -12,3 +12,7 @@
 - [x] 2.5 `AddToCart` of a listing with variants without a variant is refused with a reason
 - [x] 2.6 Migration with CHECKs on the code columns, after the rows are mapped or cleaned
 - [x] 2.7 The FEATURES entries of the scenarios of part 2
+- [x] 2.8 A report after a ruling stays out of the flag count; `cash_ruled` on `UndoMoney` and `UndoMoneyRepeated`
+- [x] 2.9 Checkout, preview and reorder check variants; old erased rows and voucher codes are cleaned
+- [ ] 2.10 `payment`: open and expect the debt at SELLER_SAYS_PAID with `cash_ruled` (`cash-debts`, `money-reconciliation`), with their tests and scenarios
+

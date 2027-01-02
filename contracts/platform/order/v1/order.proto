@@ -282,7 +282,8 @@ service OrderService {
   rpc OpenDisputeHold(OpenDisputeHoldRequest) returns (OpenDisputeHoldResponse);
   // CloseDisputeHold ends a hold for which no dispute was ever announced. For a user with dispute.decide, audited first as return.dispute_hold_close.
   // Only 24 hours after the hold was opened and only without a confirmation, else FAILED_PRECONDITION with reason DISPUTE_HOLD_NOT_CLOSABLE: a dispute
-  // that exists ends by its ruling. INVALID_ARGUMENT for a note that is blank or over 500 characters. NOT_FOUND for an unknown return.
+  // that exists ends by its ruling. INVALID_ARGUMENT for reason_code UNSPECIFIED, for a note over 500 characters and for a blank note with OTHER.
+  // NOT_FOUND for an unknown return.
   rpc CloseDisputeHold(CloseDisputeHoldRequest) returns (CloseDisputeHoldResponse);
   // CreateGoodwillRefund gives back a part of an order without a request of the buyer. Allowed for the seller of the order and
   // for a user with payment.refund, whose call is audited first. The caller chooses refund_id: a repeat with the same order, amounts and
@@ -720,8 +721,8 @@ message OpenDisputeHoldResponse {
 
 message CloseDisputeHoldRequest {
   string return_id = 1;
-  string note = 2; // 1 to 500 characters
-  CaseCloseReason reason_code = 3;
+  string note = 2;                 // at most 500 characters, required for OTHER
+  CaseCloseReason reason_code = 3; // UNSPECIFIED is refused
 }
 
 message CloseDisputeHoldResponse {}
@@ -960,8 +961,8 @@ enum CaseCloseReason {
 
 message CloseCashClaimRequest {
   string return_id = 1;
-  string note = 2; // 1 to 500 characters
-  CaseCloseReason reason_code = 3;
+  string note = 2;                 // at most 500 characters, required for OTHER
+  CaseCloseReason reason_code = 3; // UNSPECIFIED is refused
 }
 
 message CloseCashClaimResponse {
@@ -1001,9 +1002,9 @@ message CreateGoodwillRefundRequest {
   string refund_id = 2;       // 1 to 64 characters of [A-Za-z0-9._:-]
   int64 goods_amount = 3;     // order value: money plus xu; integer VND
   int64 shipping_amount = 4;  // the sum of both is above 0, neither is negative
-  string note = 5;            // 1 to 200 characters, kept with the refund
+  string note = 5;            // at most 500 characters, required for OTHER, kept with the refund
   UndoBearer borne_by = 6;    // UNSPECIFIED means SELLER
-  GoodwillReason reason_code = 7;
+  GoodwillReason reason_code = 7; // UNSPECIFIED is refused
 }
 
 message CreateGoodwillRefundResponse {
