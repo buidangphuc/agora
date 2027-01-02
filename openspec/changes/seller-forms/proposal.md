@@ -24,6 +24,7 @@ None.
 - `ui-seller`: the listing form and the other seller forms.
 - `seller-marketing-hub`: the confirmation dialog and its spelling.
 - `seller-shop-customisation-ui`: the featured limit of the plan.
+- `seller-listing-status-ui`: a save that ends pending is shown in the form.
 
 ## Impact
 
