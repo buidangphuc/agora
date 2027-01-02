@@ -259,8 +259,8 @@ export const refusalsVi: RefusalTable = {
       "Không còn chủ sàn nào khác đang hoạt động. Hãy đặt người khác làm chủ sàn trước.",
   },
   "identity/LOGIN_BACKOFF": [
-    "Tài khoản này vừa bị nhập sai nhiều lần. Hãy thử lại sau {retry_at:time}.",
-    "Tài khoản này vừa bị nhập sai nhiều lần. Hãy đợi khoảng nửa phút rồi thử lại.",
+    "Số điện thoại hoặc email này vừa bị đăng nhập sai nhiều lần. Hãy thử lại sau {retry_at:time}.",
+    "Số điện thoại hoặc email này vừa bị đăng nhập sai nhiều lần. Hãy đợi khoảng nửa phút rồi thử lại.",
   ],
   "identity/MAIL_LIMIT": [
     "Chưa gửi thêm email được. Hãy thử lại sau {retry_at:time}.",
@@ -544,7 +544,7 @@ export const refusalsVi: RefusalTable = {
   ],
   "order/REFUND_ABOVE_REST": {
     admin: [
-      "Chỉ còn hoàn được {goods_left:money} tiền hàng và {shipping_left:money} phí ship, không tính phần đang nằm trong yêu cầu trả hàng.",
+      "Chỉ còn hoàn được {goods_left:money} tiền hàng và {shipping_left:money} phí ship, không tính phần đang giữ cho yêu cầu trả hàng (đơn tiền mặt: cả yêu cầu đã từ chối mà người mua còn khiếu nại được).",
       "Số tiền hoàn vượt quá phần còn lại. Hãy tải lại trang và nhập lại.",
     ],
   },
@@ -660,7 +660,7 @@ export const refusalsVi: RefusalTable = {
   },
   "payment/ADJUSTMENT_SELLER_ERASED": {
     admin:
-      "Người bán đã xóa tài khoản. Chỉ có thể ghi nhận trả nợ hoặc xóa nợ, không quá khoản nợ hiện tại.",
+      "Người bán đã xóa tài khoản nên không thể cộng tiền vào ví, trừ khi ghi nhận trả nợ hoặc xóa nợ không quá khoản nợ hiện tại.",
   },
   "payment/ADJUSTMENT_TARGET_UNKNOWN": {
     admin:
@@ -879,7 +879,7 @@ export const refusalsVi: RefusalTable = {
   "referral/ALREADY_PURCHASED":
     "Chỉ tài khoản chưa có đơn hoàn thành mới nhập được mã giới thiệu.",
   "referral/ALREADY_REDEEMED":
-    "Tài khoản của bạn đã có mã giới thiệu nên không nhập thêm được.",
+    "Tài khoản của bạn đã được gắn với một người giới thiệu nên không nhập thêm mã được.",
   "referral/INVITE_LINK_NOT_DELETABLE": "Không xóa được liên kết mời bạn bè.",
   "referral/NOT_ELIGIBLE": [
     "Chỉ tài khoản mở chưa quá {max_account_age_seconds:days} ngày mới nhập được mã giới thiệu.",
@@ -974,8 +974,8 @@ export const refusalsVi: RefusalTable = {
   "verification/UPLOAD_GRANT_INVALID":
     "Tệp này không dùng được hoặc đã được gửi rồi. Hãy tải lại trang để xem hồ sơ.",
   "verification/UPLOAD_GRANT_LIMIT": [
-    "Bạn đã tải {limit} tệp mà chưa gửi hồ sơ. Hãy đợi ít phút rồi thử lại.",
-    "Bạn đã tải nhiều tệp mà chưa gửi hồ sơ. Hãy đợi ít phút rồi thử lại.",
+    "Bạn đã bắt đầu tải tệp {limit} lần mà chưa gửi được hồ sơ. Hãy thử lại sau khoảng 15 phút.",
+    "Bạn đã bắt đầu tải tệp nhiều lần mà chưa gửi được hồ sơ. Hãy thử lại sau khoảng 15 phút.",
   ],
   "verification/UPLOAD_SIZE_INVALID": [
     "Tệp không được rỗng và tối đa {limit:mb}. Hãy chọn tệp khác.",

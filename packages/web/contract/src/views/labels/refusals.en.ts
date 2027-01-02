@@ -260,8 +260,8 @@ export const refusalsEn: RefusalTable = {
     admin: "There is no other active owner. Make somebody else an owner first.",
   },
   "identity/LOGIN_BACKOFF": [
-    "There were too many wrong tries for this sign-in. Try again after {retry_at:time}.",
-    "There were too many wrong tries for this sign-in. Wait about half a minute and try again.",
+    "There were too many wrong tries for this phone number or email. Try again after {retry_at:time}.",
+    "There were too many wrong tries for this phone number or email. Wait about half a minute and try again.",
   ],
   "identity/MAIL_LIMIT": [
     "Another email cannot be sent yet. Try again after {retry_at:time}.",
@@ -543,7 +543,7 @@ export const refusalsEn: RefusalTable = {
   ],
   "order/REFUND_ABOVE_REST": {
     admin: [
-      "Only {goods_left:money} of goods and {shipping_left:money} of shipping can still be refunded, without the part held by return requests.",
+      "Only {goods_left:money} of goods and {shipping_left:money} of shipping can still be refunded, without the part held for return requests (cash orders: also rejected requests that the buyer can still dispute).",
       "The refund is above what is left. Reload the page and type it again.",
     ],
   },
@@ -655,7 +655,7 @@ export const refusalsEn: RefusalTable = {
   },
   "payment/ADJUSTMENT_SELLER_ERASED": {
     admin:
-      "The seller erased the account. You can only record a repaid debt or write off a debt, up to the current debt.",
+      "The seller erased the account, so no money can be added to the wallet, except a repaid debt or a write-off up to the current debt.",
   },
   "payment/ADJUSTMENT_TARGET_UNKNOWN": {
     admin:
@@ -867,7 +867,7 @@ export const refusalsEn: RefusalTable = {
   "referral/ALREADY_PURCHASED":
     "Only an account without a finished order can enter a referral code.",
   "referral/ALREADY_REDEEMED":
-    "Your account already has a referral code, so you cannot enter another.",
+    "Your account is already linked to a referrer, so you cannot enter another code.",
   "referral/INVITE_LINK_NOT_DELETABLE": "The invite link cannot be deleted.",
   "referral/NOT_ELIGIBLE": [
     "Only an account younger than {max_account_age_seconds:days} days can enter a referral code.",
@@ -960,8 +960,8 @@ export const refusalsEn: RefusalTable = {
   "verification/UPLOAD_GRANT_INVALID":
     "This file cannot be used or was already sent. Reload the page to see your submission.",
   "verification/UPLOAD_GRANT_LIMIT": [
-    "You uploaded {limit} files without sending them for review. Wait a few minutes and try again.",
-    "You uploaded many files without sending them for review. Wait a few minutes and try again.",
+    "You started {limit} uploads without sending them for review. Try again in about 15 minutes.",
+    "You started many uploads without sending them for review. Try again in about 15 minutes.",
   ],
   "verification/UPLOAD_SIZE_INVALID": [
     "The file must not be empty and must be at most {limit:mb}. Choose another.",
