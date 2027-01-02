@@ -229,7 +229,7 @@ describe("OrderStatementCard", () => {
       <OrderStatementCard read={{ status: "none" }} retryHref={retryHref} />,
     );
     expect(card()).toHaveTextContent("Đơn chưa được đối soát vào ví");
-    expect(card()).not.toHaveTextContent("₫");
+    expect(card()).not.toHaveTextContent(/\d\s*đ/);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -245,7 +245,7 @@ describe("OrderStatementCard", () => {
     expect(
       within(alert).getByRole("link", { name: "Thử lại" }),
     ).toHaveAttribute("href", retryHref);
-    expect(card()).not.toHaveTextContent("₫");
+    expect(card()).not.toHaveTextContent(/\d\s*đ/);
     expect(card()).not.toHaveTextContent("Đơn chưa được đối soát vào ví");
     expect(await violations(document.body)).toEqual([]);
   });

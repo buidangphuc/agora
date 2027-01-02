@@ -129,7 +129,7 @@ describe("SellerPlansPage", () => {
     expect(pro).toMatch(/199\.000đ\s*\/\s*30 ngày/);
     expect(prem).toMatch(/499\.000đ\s*\/\s*30 ngày/);
     expect(document.body.textContent).not.toMatch(
-      /₫(?:[5-9]\d\d|\d{4,})\.\d{3}/,
+      /(?:[5-9]\d\d|\d{4,})\.\d{3}đ/,
     );
   });
 
