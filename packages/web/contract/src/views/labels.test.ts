@@ -280,6 +280,7 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   screenFlagSource: proto3.getEnumType(ScreenFlagSource),
   disputeStatus: proto3.getEnumType(DisputeStatus),
   disputeRuling: proto3.getEnumType(DisputeRuling),
+  disputeRulingBuyer: proto3.getEnumType(DisputeRuling),
   voucherRefusal: proto3.getEnumType(VoucherRefusal),
   discountType: proto3.getEnumType(DiscountType),
   voucherScope: proto3.getEnumType(VoucherScope),

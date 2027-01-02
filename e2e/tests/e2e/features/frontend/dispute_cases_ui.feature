@@ -21,4 +21,4 @@ Feature: The admin Khiếu nại page in the browser (frontend-dispute-cases)
     When the dispute buyer is signed in the browser
     And the buyer reloads the order after the refund settles
     Then the returns tab shows the refund of the return as accepted
-    And the order detail dispute shows the ruling "Người mua thắng"
+    And the order detail dispute shows the ruling "Agora đồng ý với bạn"

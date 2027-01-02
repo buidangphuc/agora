@@ -46,6 +46,11 @@ export const en: Labels = {
     BUYER_FAVOUR: "Buyer wins",
     SELLER_FAVOUR: "Seller wins",
   },
+  disputeRulingBuyer: {
+    UNSPECIFIED: "",
+    BUYER_FAVOUR: "Agora agreed with you",
+    SELLER_FAVOUR: "Agora agreed with the seller",
+  },
   voucherRefusal: {
     UNSPECIFIED: "This voucher code is not valid.",
     CODE_REQUIRED: "Please enter a voucher code.",
