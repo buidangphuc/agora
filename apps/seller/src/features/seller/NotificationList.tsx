@@ -1,6 +1,7 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
@@ -8,7 +9,7 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
-import React, { type MouseEvent, useEffect, useRef } from "react";
+import React, { type MouseEvent, useEffect, useRef, useState } from "react";
 
 import {
   markAllNotificationsReadAction,
@@ -103,12 +104,14 @@ export function NotificationList({
 }) {
   const toast = useToast();
   const { isRunning, run } = useAsyncAction();
+  const [error, setError] = useState("");
 
   function markAll() {
+    setError("");
     void run(async () => {
       const res = await markAllNotificationsReadAction();
       if (res.ok) toast.success("Đã đánh dấu tất cả thông báo là đã đọc.");
-      else toast.error(res.error);
+      else setError(res.error);
     });
   }
 
@@ -127,6 +130,7 @@ export function NotificationList({
           </Button>
         </div>
       )}
+      {error && <Alert type="error" description={error} />}
       <Card>
         {notifications.length === 0 ? (
           <Empty description={emptyText} />

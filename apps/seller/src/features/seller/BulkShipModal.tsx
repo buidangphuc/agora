@@ -40,15 +40,12 @@ export function BulkShipModal({
     const res = ran.value;
     if (!res.ok) {
       setError(res.error);
-      toast.error(res.error);
       return;
     }
     const rows = (res.data?.results ?? []) as Row[];
     setResults(rows);
     setSelected(rows.filter((r) => !r.ok).map((r) => r.orderId));
-    const failed = rows.filter((r) => !r.ok).length;
-    if (failed === 0) toast.success("Đã bàn giao vận chuyển");
-    else toast.error(`${failed} đơn chưa gửi được`);
+    if (rows.every((r) => r.ok)) toast.success("Đã bàn giao vận chuyển");
     onClose();
   }
 
@@ -62,6 +59,11 @@ export function BulkShipModal({
     <>
       {results && (
         <section aria-label="Kết quả gửi hàng loạt" className="w-full">
+          {results.some((r) => !r.ok) && (
+            <p role="alert" className="text-sm text-danger">
+              {results.filter((r) => !r.ok).length} đơn chưa gửi được
+            </p>
+          )}
           <ul className="space-y-1">
             {results.map((r) => (
               <li key={r.orderId} className="text-sm">

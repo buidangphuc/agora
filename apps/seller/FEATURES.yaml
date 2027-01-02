@@ -2979,6 +2979,43 @@ features:
         - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::warns only after a change and is quiet after the save"
     notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-forms.failure.mark-all
+    title: "A failed mark-all has no toast"
+    persona: seller
+    priority: P1
+    summary: "A failed mark-all has no toast (change seller-forms)."
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A failed mark-all has no toast"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/NotificationList.test.tsx::shows why a mark of all failed"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller-forms.failure.bulk-send
+    title: "A refused bulk send has no toast"
+    persona: seller
+    priority: P1
+    summary: "A refused bulk send has no toast (change seller-forms)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A refused bulk send has no toast"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/BulkShipModal.test.tsx::keeps a refused send in the dialog, without a toast"
+        - "apps/seller/src/features/seller/BulkShipModal.test.tsx::failed rows stay selected"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: seller-forms.listing.created-is-quiet
     title: "A created listing leaves nothing to ask about"
     persona: seller
