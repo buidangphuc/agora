@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   PaymentMethod,
   PaymentStatus,
@@ -8,7 +9,6 @@ import {
   ProviderRefundStatus,
   UnmatchedMoneyReason,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   type StatusMeaning,
   StatusTag,
@@ -156,9 +156,7 @@ describe("a list can go back", () => {
   ])("offers first, previous and next on %s", (_name, element, base) => {
     render(element);
     expect(href("Trang trước")).toBe(`${base}cursor=c1&page=2`);
-    expect(href("Trang sau")).toBe(
-      `${base}cursor=c3&back=c1&back=c2&page=4`,
-    );
+    expect(href("Trang sau")).toBe(`${base}cursor=c3&back=c1&back=c2&page=4`);
     expect(href("Trang đầu")).toBe(base.slice(0, -1));
     expect(screen.getByText("Trang 3")).toHaveAttribute("aria-current", "page");
   });
@@ -166,7 +164,7 @@ describe("a list can go back", () => {
 
 describe("the chosen filter is visible", () => {
   it.each([
-    ["returns", returns(), "Yêu cầu trả hàng", "Chờ duyệt"],
+    ["returns", returns(), "Trạng thái trả hàng", "Chờ duyệt"],
     ["refunds", refunds(), "Lọc khoản hoàn tiền", "Cần xử lý"],
     ["disputes", disputes(), "Trạng thái khiếu nại", "Đang chờ xử lý"],
   ])("marks it on %s", (_name, element, nav) => {
@@ -312,6 +310,8 @@ describe("a status is a tag with one tone per meaning", () => {
           refundedAmount: 0,
           refundedXu: 0,
           refunds: [],
+          refundable: false,
+          remainder: 0,
         }}
         linkBuyer={false}
         refund="none"

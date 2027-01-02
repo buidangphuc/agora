@@ -117,7 +117,7 @@ describe("RefundsView", () => {
       "/admin/payouts/refunds?filter=unmatched",
     );
     expect(href("Trang sau")).toBe(
-      "/admin/payouts/refunds?filter=failed&cursor=c1",
+      "/admin/payouts/refunds?filter=failed&cursor=c1&page=2",
     );
   });
 

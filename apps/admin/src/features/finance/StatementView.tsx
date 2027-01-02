@@ -5,6 +5,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
 import { formatVnMinutes } from "@/domain/dateTime";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type {
   GetStatementResult,
   StatementDetail,
@@ -79,9 +80,7 @@ export function StatementView({
     return result.status === "not_found" ? (
       <p className="text-sm text-text-secondary">Đơn chưa được quyết toán.</p>
     ) : (
-      <p role="alert" className="text-sm text-text-secondary">
-        Chưa tải được quyết toán. Vui lòng thử lại sau.
-      </p>
+      <ReadFailure text="Chưa tải được quyết toán. Vui lòng thử lại sau." />
     );
   }
   const s = result.statement;

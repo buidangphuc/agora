@@ -1,10 +1,19 @@
 import { useState } from "react";
 
+import type { Trail } from "@/domain/cursorTrail";
 import { customerHref } from "@/domain/customer";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { accountMeaning } from "@/domain/statusMeaning";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Select } from "@fe-platform/ui/adapters/Select";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
+import { Table } from "@fe-platform/ui/adapters/Table";
 
 import { CALLER_STATUS_REASONS, statusReasonText } from "./domain/codeLabels";
 import type { UserFilters } from "./domain/userFilters";
@@ -16,27 +25,8 @@ const STATUS_ORDER: UserStatusName[] = [
   "suspended",
   "banned",
 ];
-function nextHref(filters: UserFilters, cursor: string): string {
-  const q = new URLSearchParams();
-  if (filters.query) q.set("query", filters.query);
-  if (filters.status) q.set("status", filters.status);
-  q.set("cursor", cursor);
-  return `/admin/users?${q.toString()}`;
-}
-
 const inputClass =
   "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
-
-const HEADERS = [
-  "Tên hiển thị",
-  "Đăng nhập",
-  "ID",
-  "Vai trò",
-  "Trạng thái",
-  "Lý do",
-  "Hết hạn lúc",
-  "Thao tác",
-];
 
 function RowForm({
   userId,
@@ -127,6 +117,7 @@ export interface UserFlash {
 export interface UsersViewProps {
   users: AdminUserView[];
   nextCursor: string;
+  trail?: Trail;
   filters: UserFilters;
   selfId: string;
   canSetStatus: boolean;
@@ -139,6 +130,7 @@ export interface UsersViewProps {
 export function UsersView({
   users,
   nextCursor,
+  trail,
   filters,
   selfId,
   canSetStatus,
@@ -157,49 +149,28 @@ export function UsersView({
         action="/admin/users"
         className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3"
       >
-        <div className="flex flex-col gap-1">
-          <label htmlFor="users-query" className="text-xs text-text-secondary">
-            Số điện thoại, email, tên hiển thị hoặc ID
-          </label>
-          <input
-            id="users-query"
-            name="query"
-            type="text"
-            defaultValue={filters.query}
-            className={inputClass}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="users-filter-status"
-            className="text-xs text-text-secondary"
-          >
-            Trạng thái
-          </label>
-          <select
-            id="users-filter-status"
-            name="status"
-            defaultValue={filters.status ?? ""}
-            className={inputClass}
-          >
-            <option value="">Tất cả</option>
-            {STATUS_ORDER.map((s) => (
-              <option key={s} value={s}>
-                {userStatusText(s)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-end">
-          <button
-            type="submit"
-            className="rounded-md bg-action-primary px-4 py-2 text-sm text-text-inverse hover:bg-action-primary-hover"
-          >
-            Tìm
-          </button>
-          <span className="ml-3 px-2 py-2 text-sm">
-            <Link href="/admin/users">Xóa bộ lọc</Link>
-          </span>
+        <Input
+          label="Số điện thoại, email, tên hiển thị hoặc ID"
+          name="query"
+          defaultValue={filters.query}
+        />
+        <Select
+          label="Trạng thái"
+          name="status"
+          defaultValue={filters.status ?? ""}
+          options={[
+            { value: "", label: "Tất cả" },
+            ...STATUS_ORDER.map((s) => ({
+              value: s,
+              label: userStatusText(s),
+            })),
+          ]}
+        />
+        <div className="flex items-end gap-3">
+          <Button type="submit">Tìm</Button>
+          <Link href="/admin/users" variant="subtle">
+            Xóa bộ lọc
+          </Link>
         </div>
       </form>
 
@@ -214,70 +185,85 @@ export function UsersView({
         ) : null}
       </div>
 
-      {error ? (
-        <div
-          role="alert"
-          className="mt-4 rounded-md border border-border-strong bg-surface-muted p-3 text-sm text-text-primary"
-        >
-          Không tải được danh sách người dùng. Vui lòng thử lại sau.
-        </div>
-      ) : users.length === 0 ? (
-        <p className="mt-4 text-sm text-text-secondary">
-          Không tìm thấy người dùng nào
-        </p>
-      ) : (
-        <table className="mt-4 w-full text-left text-sm">
-          <thead>
-            <tr>
-              {HEADERS.map((h) => (
-                <th key={h} scope="col" className="p-2">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id} data-testid="users-row" className="align-top">
-                <td className="p-2">
-                  {canLinkStaff && isWorkAccount(u) ? (
+      <div className="mt-4 space-y-4">
+        {error ? (
+          <ReadFailure text="Không tải được danh sách người dùng. Vui lòng thử lại sau." />
+        ) : (
+          <Table<AdminUserView>
+            caption="Danh sách người dùng"
+            dataSource={users}
+            rowKey="id"
+            rowProps={() => ({ "data-testid": "users-row" })}
+            emptyText="Không tìm thấy người dùng nào"
+            columns={[
+              {
+                key: "name",
+                title: "Tên hiển thị",
+                render: (u) =>
+                  canLinkStaff && isWorkAccount(u) ? (
                     <Link href={`/admin/staff/${encodeURIComponent(u.id)}`}>
                       {u.displayName}
                     </Link>
                   ) : (
                     u.displayName
-                  )}
-                </td>
-                <td className="p-2">{u.loginHint}</td>
-                <td className="p-2">
-                  <Link href={customerHref(u.id)}>{u.id}</Link>
-                </td>
-                <td className="p-2">{u.roles.join(", ")}</td>
-                <td className="p-2">{userStatusText(u.status)}</td>
-                <td className="p-2">{statusReasonText(u.statusReason)}</td>
-                <td className="p-2">{formatVnMinutes(u.statusUntil)}</td>
-                <td className="p-2">
-                  {!canSetStatus ||
+                  ),
+              },
+              { key: "login", title: "Đăng nhập", dataIndex: "loginHint" },
+              {
+                key: "id",
+                title: "ID",
+                render: (u) => <Link href={customerHref(u.id)}>{u.id}</Link>,
+              },
+              {
+                key: "roles",
+                title: "Vai trò",
+                render: (u) => u.roles.join(", "),
+              },
+              {
+                key: "status",
+                title: "Trạng thái",
+                render: (u) => (
+                  <StatusTag meaning={accountMeaning(u.status)}>
+                    {userStatusText(u.status)}
+                  </StatusTag>
+                ),
+              },
+              {
+                key: "reason",
+                title: "Lý do",
+                render: (u) => statusReasonText(u.statusReason),
+              },
+              {
+                key: "until",
+                title: "Hết hạn lúc",
+                render: (u) => formatVnMinutes(u.statusUntil),
+              },
+              {
+                key: "actions",
+                title: "Thao tác",
+                render: (u) =>
+                  !canSetStatus ||
                   u.id === selfId ||
                   isWorkAccount(u) ||
                   u.status === "deleted" ||
                   u.status === "unknown" ? null : (
                     <RowForm userId={u.id} onSetStatus={onSetStatus} />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      {nextCursor ? (
-        <span className="mt-4 inline-block text-sm text-text-secondary">
-          <Link href={nextHref(filters, nextCursor)} variant="subtle">
-            Trang sau
-          </Link>
-        </span>
-      ) : null}
+                  ),
+              },
+            ]}
+          />
+        )}
+        <Pagination
+          pathname="/admin/users"
+          params={{
+            ...(filters.query ? { query: filters.query } : {}),
+            ...(filters.status ? { status: filters.status } : {}),
+            cursor: filters.cursor,
+            ...trail,
+          }}
+          nextCursor={nextCursor}
+        />
+      </div>
     </div>
   );
 }

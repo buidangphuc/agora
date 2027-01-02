@@ -10,6 +10,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 // The row form posts to the server action; keep the server-only gateway out.
 vi.mock("./userActions", () => ({
   setUserStatusAction: vi.fn(async () => ({ ok: true, message: "" })),
