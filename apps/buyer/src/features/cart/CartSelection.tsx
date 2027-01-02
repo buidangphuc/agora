@@ -87,21 +87,28 @@ export function CartSelection({
   const canBuy = checkoutEnabled && chosen.length > 0;
   const href = selectionHref(chosen.map((l) => l.id));
 
-  const notices = (
-    <>
-      {checkoutEnabled ? undefined : (
-        <Alert
-          type="warning"
-          description="Thanh toán tạm thời không khả dụng. Vui lòng thử lại sau."
-        />
-      )}
-      {partial && voucherCode ? (
-        <p className="text-sm text-text-secondary">
-          Giảm giá được tính ở bước thanh toán
-        </p>
-      ) : undefined}
-    </>
-  );
+  const discountLater = partial && Boolean(voucherCode);
+  const notices =
+    !checkoutEnabled || chosen.length === 0 || discountLater ? (
+      <>
+        {checkoutEnabled ? undefined : (
+          <Alert
+            type="warning"
+            description="Thanh toán tạm thời không khả dụng. Vui lòng thử lại sau."
+          />
+        )}
+        {chosen.length === 0 ? (
+          <p className="text-sm text-text-secondary">
+            Hãy chọn sản phẩm để mua
+          </p>
+        ) : undefined}
+        {discountLater ? (
+          <p className="text-sm text-text-secondary">
+            Giảm giá được tính ở bước thanh toán
+          </p>
+        ) : undefined}
+      </>
+    ) : undefined;
 
   return (
     <SelectionContext.Provider value={state}>

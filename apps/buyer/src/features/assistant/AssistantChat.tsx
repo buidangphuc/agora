@@ -1,14 +1,20 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { formatTime } from "@/domain/dateTime";
 import { type AiProvenance, trackAiInteraction } from "@/lib/analytics/ai";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { readConsent } from "@fe-platform/analytics/consent";
+import { loginPath } from "@fe-platform/session/return-url";
 import { AssistantChatView, type ChatMessage } from "./AssistantChatView";
-import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
+import {
+  askAssistantAction,
+  buyNowFromAssistantAction,
+  recordAssistantFeedbackAction,
+} from "./actions";
 
 const PLACEMENT = "assistant.suggestions";
 
@@ -53,6 +59,13 @@ export function AssistantChat({
 
   const [input, setInput] = useState("");
   const ask = useAsyncAction();
+  const router = useRouter();
+  const buy = useAsyncAction();
+  const [buyFailure, setBuyFailure] = useState<{
+    messageId: string;
+    listingId: string;
+    text: string;
+  }>();
   const [votes, setVotes] = useState<Record<string, boolean>>({});
   const [consented, setConsented] = useState(false);
   const inFlight = useRef<Set<string>>(new Set());
@@ -86,6 +99,58 @@ export function AssistantChat({
       });
     }
     inFlight.current.delete(requestId);
+  };
+
+  const reportCardClick = (
+    listingId: string,
+    position: number,
+    provenance?: AiProvenance,
+  ) => {
+    trackEcommerce("select_item", {
+      items: [cardItem(listingId, position, provenance)],
+    });
+    trackAiInteraction("assistant", "accepted", listingId, provenance);
+  };
+
+  const handleBuy = async (
+    messageId: string,
+    listingId: string,
+    position: number,
+    provenance?: AiProvenance,
+  ) => {
+    await buy.run(async () => {
+      setBuyFailure(undefined);
+      reportCardClick(listingId, position, provenance);
+      const fail = (text: string) =>
+        setBuyFailure({ messageId, listingId, text });
+      try {
+        const res = await buyNowFromAssistantAction(listingId);
+        if (res.ok) {
+          trackEcommerce("add_to_cart", {
+            currency: "VND",
+            value: res.price,
+            items: [
+              {
+                itemId: listingId,
+                itemName: res.title,
+                price: res.price,
+                quantity: 1,
+                itemCategory: res.categoryId,
+              },
+            ],
+          });
+          router.push(`/checkout?items=${encodeURIComponent(res.itemId)}`);
+        } else if ("guest" in res) {
+          router.push(loginPath(`/listing/${listingId}`));
+        } else if ("openListing" in res) {
+          router.push(`/listing/${listingId}`);
+        } else {
+          fail(res.error);
+        }
+      } catch {
+        fail("Có lỗi xảy ra khi thêm vào giỏ hàng.");
+      }
+    });
   };
 
   const reportedShown = useRef<Set<string>>(new Set());
@@ -165,12 +230,10 @@ export function AssistantChat({
       loading={ask.isRunning}
       onInputChange={setInput}
       onSend={handleSend}
-      onProductOpen={(listingId, position, provenance) => {
-        trackEcommerce("select_item", {
-          items: [cardItem(listingId, position, provenance)],
-        });
-        trackAiInteraction("assistant", "accepted", listingId, provenance);
-      }}
+      onProductOpen={reportCardClick}
+      onBuy={handleBuy}
+      buying={buy.isRunning}
+      buyFailure={buyFailure}
       canVote={signedIn && consented}
       votes={votes}
       onVote={handleVote}

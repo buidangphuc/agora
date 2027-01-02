@@ -765,7 +765,7 @@ describe("AssistantChat buy now", () => {
       guest: true,
     });
     await clickBuy();
-    expect(push).toHaveBeenCalledWith("/login?next=%2Flisting%2Flst_1");
+    expect(push).toHaveBeenCalledWith("/login?returnUrl=%2Flisting%2Flst_1");
     expect(tracked("add_to_cart")).toEqual([]);
   });
 
