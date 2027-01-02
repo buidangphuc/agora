@@ -41,12 +41,12 @@ func (r *sellerVoucherRig) seed(t *testing.T, code, seller string, scope int32, 
 func TestListMyShopVouchersOwn_SellerSeesOwnVouchersOfEveryState(t *testing.T) {
 	r := newSellerVoucherRig(t)
 	future := time.Now().Add(24 * time.Hour)
-	r.seed(t, "S1-LIVE", "seller-1", 1, future)
-	off := r.seed(t, "S1-OFF", "seller-1", 1, future)
-	r.seed(t, "S1-OLD", "seller-1", 1, time.Now().Add(-time.Hour))
-	r.seed(t, "S2-LIVE", "seller-2", 1, future)
+	r.seed(t, "S1LIVE", "seller-1", 1, future)
+	off := r.seed(t, "S1OFF", "seller-1", 1, future)
+	r.seed(t, "S1OLD", "seller-1", 1, time.Now().Add(-time.Hour))
+	r.seed(t, "S2LIVE", "seller-2", 1, future)
 	r.seed(t, "PLAT", "", 2, future)
-	r.seed(t, "PLAT-UNDER-S1", "seller-1", 2, future)
+	r.seed(t, "PLATUNDERS1", "seller-1", 2, future)
 	if _, err := r.vouchers.Deactivate(t.Context(), off.ID, time.Now()); err != nil {
 		t.Fatal(err)
 	}
@@ -59,14 +59,14 @@ func TestListMyShopVouchersOwn_SellerSeesOwnVouchersOfEveryState(t *testing.T) {
 	for _, v := range resp.GetVouchers() {
 		got[v.GetCode()] = v
 	}
-	if len(resp.GetVouchers()) != 3 || got["S1-LIVE"] == nil || got["S1-OFF"] == nil || got["S1-OLD"] == nil {
+	if len(resp.GetVouchers()) != 3 || got["S1LIVE"] == nil || got["S1OFF"] == nil || got["S1OLD"] == nil {
 		t.Fatalf("vouchers = %v, want exactly S1-LIVE S1-OFF S1-OLD", got)
 	}
-	if got["S1-LIVE"].GetQuota() != 7 || !got["S1-LIVE"].GetActive() {
-		t.Errorf("S1-LIVE = %v, want quota 7 active", got["S1-LIVE"])
+	if got["S1LIVE"].GetQuota() != 7 || !got["S1LIVE"].GetActive() {
+		t.Errorf("S1-LIVE = %v, want quota 7 active", got["S1LIVE"])
 	}
-	if got["S1-OFF"].GetActive() || got["S1-OFF"].GetDeactivatedAt() == nil {
-		t.Errorf("S1-OFF = %v, want inactive with deactivated_at", got["S1-OFF"])
+	if got["S1OFF"].GetActive() || got["S1OFF"].GetDeactivatedAt() == nil {
+		t.Errorf("S1-OFF = %v, want inactive with deactivated_at", got["S1OFF"])
 	}
 	if resp.GetPage().GetNextCursor() != "" {
 		t.Errorf("next cursor = %q, want empty", resp.GetPage().GetNextCursor())
@@ -76,7 +76,7 @@ func TestListMyShopVouchersOwn_SellerSeesOwnVouchersOfEveryState(t *testing.T) {
 
 func TestListMyShopVouchersEmpty(t *testing.T) {
 	r := newSellerVoucherRig(t)
-	r.seed(t, "S2-LIVE", "seller-2", 1, time.Now().Add(time.Hour))
+	r.seed(t, "S2LIVE", "seller-2", 1, time.Now().Add(time.Hour))
 	resp, err := r.vc.ListMyShopVouchers(sellerCtx(t), &promotionv1.ListMyShopVouchersRequest{})
 	if err != nil {
 		t.Fatalf("ListMyShopVouchers: %v", err)
@@ -139,7 +139,7 @@ func deactivateMine(r *sellerVoucherRig, t *testing.T, id string) (*promotionv1.
 
 func TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher(t *testing.T) {
 	r := newSellerVoucherRig(t)
-	v := r.seed(t, "S1-LIVE", "seller-1", 1, time.Now().Add(time.Hour))
+	v := r.seed(t, "S1LIVE", "seller-1", 1, time.Now().Add(time.Hour))
 	resp, err := deactivateMine(r, t, v.ID)
 	if err != nil {
 		t.Fatalf("DeactivateMyShopVoucher: %v", err)
@@ -153,7 +153,7 @@ func TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher(t *testing.T) {
 		t.Fatal("voucher still active in the store")
 	}
 	res, err := r.vc.ValidateAndReserve(orderSvcCtx(t), &promotionv1.ValidateAndReserveRequest{
-		ReservationId: "res-1", Code: "S1-LIVE", BuyerId: "buyer-1", CartSubtotal: 10000, SellerId: "seller-1",
+		ReservationId: "res-1", Code: "S1LIVE", BuyerId: "buyer-1", CartSubtotal: 10000, SellerId: "seller-1",
 	})
 	if err != nil || res.GetValid() {
 		t.Fatalf("ValidateAndReserve: valid=%v err=%v, want invalid", res.GetValid(), err)
@@ -163,7 +163,7 @@ func TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher(t *testing.T) {
 
 func TestDeactivateMyShopVoucherIdempotent_DeactivatingTwiceKeepsTheFirstTimestamp(t *testing.T) {
 	r := newSellerVoucherRig(t)
-	v := r.seed(t, "S1-LIVE", "seller-1", 1, time.Now().Add(time.Hour))
+	v := r.seed(t, "S1LIVE", "seller-1", 1, time.Now().Add(time.Hour))
 	a, err := deactivateMine(r, t, v.ID)
 	if err != nil {
 		t.Fatalf("first: %v", err)
@@ -179,7 +179,7 @@ func TestDeactivateMyShopVoucherIdempotent_DeactivatingTwiceKeepsTheFirstTimesta
 
 func TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId(t *testing.T) {
 	r := newSellerVoucherRig(t)
-	v := r.seed(t, "S1-LIVE", "seller-1", 1, time.Now().Add(time.Hour))
+	v := r.seed(t, "S1LIVE", "seller-1", 1, time.Now().Add(time.Hour))
 	other := authCtx(t, "seller-2", "listing.write")
 	_, foreign := r.vc.DeactivateMyShopVoucher(other, &promotionv1.DeactivateMyShopVoucherRequest{VoucherId: v.ID})
 	_, unknown := r.vc.DeactivateMyShopVoucher(other, &promotionv1.DeactivateMyShopVoucherRequest{VoucherId: "no-such-id"})
@@ -201,7 +201,7 @@ func TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeni
 func TestDeactivateMyShopVoucherPlatformScopeDenied(t *testing.T) {
 	r := newSellerVoucherRig(t)
 	plat := r.seed(t, "PLAT", "", 2, time.Now().Add(time.Hour))
-	under := r.seed(t, "PLAT-S1", "seller-1", 2, time.Now().Add(time.Hour))
+	under := r.seed(t, "PLATS1", "seller-1", 2, time.Now().Add(time.Hour))
 	for _, v := range []store.Voucher{plat, under} {
 		if _, err := deactivateMine(r, t, v.ID); code(err) != codes.PermissionDenied {
 			t.Errorf("%s: code = %v, want PermissionDenied", v.Code, code(err))
@@ -231,7 +231,7 @@ func TestDeactivateMyShopVoucherAuthz_BuyerWithoutListingWriteIsDenied(t *testin
 func TestDeactivateMyShopVoucherNoAudit_SellerDeactivationWritesNoAuditEvent(t *testing.T) {
 	rec := &recordingAudit{err: status.Error(codes.Unavailable, "audit down")}
 	r := &sellerVoucherRig{rig: startRig(t, rigOpts{audit: rec}), rec: rec}
-	v := r.seed(t, "S1-LIVE", "seller-1", 1, time.Now().Add(time.Hour))
+	v := r.seed(t, "S1LIVE", "seller-1", 1, time.Now().Add(time.Hour))
 	if _, err := deactivateMine(r, t, v.ID); err != nil {
 		t.Fatalf("deactivate with audit down: %v", err)
 	}
@@ -240,7 +240,7 @@ func TestDeactivateMyShopVoucherNoAudit_SellerDeactivationWritesNoAuditEvent(t *
 
 func TestDeactivateMyShopVoucherAdminRegression_AdminDeactivateKeepsItsAdminRules(t *testing.T) {
 	r := newSellerVoucherRig(t)
-	v := r.seed(t, "S1-LIVE", "seller-1", 1, time.Now().Add(time.Hour))
+	v := r.seed(t, "S1LIVE", "seller-1", 1, time.Now().Add(time.Hour))
 	if _, err := r.vc.DeactivateVoucher(sellerCtx(t), &promotionv1.DeactivateVoucherRequest{VoucherId: v.ID}); code(err) != codes.PermissionDenied {
 		t.Fatalf("seller on admin RPC: code = %v, want PermissionDenied", code(err))
 	}
@@ -248,7 +248,7 @@ func TestDeactivateMyShopVoucherAdminRegression_AdminDeactivateKeepsItsAdminRule
 		t.Fatalf("admin deactivate: %v", err)
 	}
 	evs := r.rec.got()
-	if len(evs) != 1 || evs[0].Action != "voucher.deactivate" || evs[0].TargetID != "S1-LIVE" {
+	if len(evs) != 1 || evs[0].Action != "voucher.deactivate" || evs[0].TargetID != "S1LIVE" {
 		t.Fatalf("events = %+v, want one voucher.deactivate for S1-LIVE", evs)
 	}
 }

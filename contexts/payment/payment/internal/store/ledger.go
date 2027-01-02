@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -143,7 +144,7 @@ func (r *PostgresLedgerRepository) ChargeFee(ctx context.Context, sellerID strin
 		return "", false, err
 	}
 	if funds.Balance < amount {
-		return "", false, ErrInsufficientBalance
+		return "", false, &Refused{Cause: ErrInsufficientBalance, Facts: map[string]string{"balance": strconv.FormatInt(funds.Balance, 10)}}
 	}
 	if _, err := books.Write(ctx, tx, batch); err != nil {
 		if errors.Is(err, books.ErrBatchConflict) {

@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 var (
@@ -39,6 +41,7 @@ type ProviderRefund struct {
 	PaidByHand      bool
 	Note            string
 	BankReference   string
+	ByHandReason    paymentv1.RefundByHandReason
 	CreatedAt       time.Time
 	PaymentID       string
 	OrderID         string
@@ -59,6 +62,7 @@ type RefundDecision struct {
 	PaidByHand    bool
 	Note          string
 	BankReference string
+	ByHandReason  paymentv1.RefundByHandReason
 	DecidedBy     string
 	NextTryAt     time.Time
 }
@@ -80,10 +84,14 @@ type ProviderRefundStore interface {
 	DecideProviderRefund(ctx context.Context, id string, d RefundDecision) (ProviderRefund, error)
 }
 
+const bankReferenceIndex = "provider_refunds_bank_reference_uidx"
+
+var ErrBankReferenceTaken = errors.New("bank_reference is the reference of another refund")
+
 func UnmatchedRefundID(unmatchedID string) string { return "unmatched:" + unmatchedID }
 
 const providerRefundSelect = `SELECT p.id, p.provider, p.provider_txn_id, p.amount, p.status, p.provider_refund_ref, p.tries, p.next_try_at,
-	p.last_error_code, p.paid_by_hand, p.note, p.bank_reference, p.created_at, COALESCE(t.id, ''), COALESCE(t.order_id, ''), COALESCE(u.reason, ''), p.version
+	p.last_error_code, p.paid_by_hand, p.note, p.bank_reference, p.by_hand_reason, p.created_at, COALESCE(t.id, ''), COALESCE(t.order_id, ''), COALESCE(u.reason, ''), p.version
 	FROM provider_refunds p
 	LEFT JOIN payment_undos r ON r.transfer_id = p.id AND p.unmatched_id IS NULL
 	LEFT JOIN unmatched_money u ON u.id = p.unmatched_id
@@ -116,10 +124,11 @@ func loadProviderRefunds(ctx context.Context, q DBTX, where string, args ...any)
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ProviderRefund, error) {
 		var p ProviderRefund
-		var status, reason string
+		var status, reason, byHand string
 		err := row.Scan(&p.ID, &p.Provider, &p.ProviderTxnID, &p.Amount, &status, &p.ProviderRef, &p.Tries, &p.NextTryAt,
-			&p.LastErrorCode, &p.PaidByHand, &p.Note, &p.BankReference, &p.CreatedAt, &p.PaymentID, &p.OrderID, &reason, &p.Version)
+			&p.LastErrorCode, &p.PaidByHand, &p.Note, &p.BankReference, &byHand, &p.CreatedAt, &p.PaymentID, &p.OrderID, &reason, &p.Version)
 		p.Status, p.UnmatchedReason = parseWord[ProviderRefundStatus](status), parseWord[UnmatchedReason](reason)
+		p.ByHandReason, _ = enumtext.Parse[paymentv1.RefundByHandReason](byHand)
 		return p, err
 	})
 	if err != nil {
@@ -206,9 +215,13 @@ func (s *PgAttemptStore) DecideProviderRefund(ctx context.Context, id string, d 
 	var decided bool
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE provider_refunds SET status = $2, paid_by_hand = $3, note = $4, resolved_by = $5,
-				next_try_at = $6, bank_reference = $7, tries = 0, version = version + 1, updated_at = now()
+				next_try_at = $6, bank_reference = $7, tries = 0, by_hand_reason = $9, version = version + 1, updated_at = now()
 			WHERE id = $1 AND status = $8`, id, wordOf(d.Status), d.PaidByHand, d.Note, d.DecidedBy, d.NextTryAt, d.BankReference,
-			wordOf(ProviderRefundFailed))
+			wordOf(ProviderRefundFailed), enumtext.Of(d.ByHandReason))
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.ConstraintName == bankReferenceIndex {
+			return ErrBankReferenceTaken
+		}
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}

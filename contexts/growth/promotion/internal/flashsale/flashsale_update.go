@@ -3,7 +3,6 @@ package flashsale
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"google.golang.org/genproto/googleapis/rpc/code"
@@ -43,24 +42,26 @@ func (s *Service) UpdateCampaign(ctx context.Context, p UpdateCampaignParams) (s
 	now := s.nowFn()
 	switch {
 	case p.StockCap <= 0:
-		return store.FlashSaleCampaign{}, fmt.Errorf("%w: stock_cap must be positive", ErrInvalidCampaign)
+		return store.FlashSaleCampaign{}, ErrStockCap
 	case p.PerBuyerLimit < 0:
-		return store.FlashSaleCampaign{}, fmt.Errorf("%w: per_buyer_limit must not be negative", ErrInvalidCampaign)
+		return store.FlashSaleCampaign{}, ErrPerBuyerLimit
 	case p.SalePrice <= 0:
-		return store.FlashSaleCampaign{}, fmt.Errorf("%w: sale_price must be positive", ErrInvalidCampaign)
-	case !p.EndsAt.After(p.StartsAt) || !p.EndsAt.After(now):
-		return store.FlashSaleCampaign{}, fmt.Errorf("%w: ends_at must be after starts_at and in the future", ErrInvalidCampaign)
+		return store.FlashSaleCampaign{}, ErrSalePrice
+	case !p.EndsAt.After(p.StartsAt):
+		return store.FlashSaleCampaign{}, ErrPeriod
+	case !p.EndsAt.After(now):
+		return store.FlashSaleCampaign{}, ErrEndsInPast
 	}
 	resp, err := s.listings.GetListing(ctx, &listingv1.GetListingRequest{Id: cur.ListingID})
 	if err != nil {
 		if status.Convert(err).Proto().GetCode() == int32(code.Code_NOT_FOUND) {
-			return store.FlashSaleCampaign{}, fmt.Errorf("%w: listing_id does not exist", ErrInvalidCampaign)
+			return store.FlashSaleCampaign{}, ErrListingUnknown
 		}
 		s.logger.WarnContext(ctx, "listing price lookup failed", "listing_id", cur.ListingID, "err", err)
 		return store.FlashSaleCampaign{}, listing.ErrLookupFailed
 	}
 	if p.SalePrice >= resp.GetListing().GetPrice() {
-		return store.FlashSaleCampaign{}, fmt.Errorf("%w: sale_price must be below the listing price", ErrInvalidCampaign)
+		return store.FlashSaleCampaign{}, priceNotBelow(resp.GetListing().GetPrice())
 	}
 	next := store.FlashSaleCampaign{
 		SalePrice:     p.SalePrice,

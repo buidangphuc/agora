@@ -86,7 +86,17 @@ export const primitives = {
     ],
   },
   breakpoint: { sm: 640, md: 768, lg: 1024 },
+  layer: {
+    content: 0,
+    sticky: 30,
+    bar: 40,
+    floating: 45,
+    notice: 50,
+    overlay: 60,
+    toast: 70,
+  },
   touchTarget: 44,
+  sidebar: 256,
 };
 
 export const shadow = {
@@ -141,6 +151,14 @@ export const semantic = {
     "border-success-subtle": "success-light",
     "border-warning-subtle": "promo-light",
     "focus-ring": "primary-600",
+    "surface-skeleton": "neutral-200",
+    "surface-brand": "primary-50",
+    "surface-brand-strong": "primary-100",
+    "border-brand": "primary-200",
+    "accent-brand": "primary-500",
+    "text-inverse-brand": "primary-100",
+    "text-brand-light": "primary-400",
+    "text-brand-deep": "primary-900",
   },
   dark: {
     "action-primary": "primary-600",
@@ -170,28 +188,41 @@ export const semantic = {
     "border-success-subtle": "success-dark",
     "border-warning-subtle": "promo-dark",
     "focus-ring": "primary-400",
+    "surface-skeleton": "neutral-700",
+    "surface-brand": "primary-950",
+    "surface-brand-strong": "primary-900",
+    "border-brand": "primary-800",
+    "accent-brand": "primary-400",
+    "text-inverse-brand": "primary-100",
+    "text-brand-light": "primary-300",
+    "text-brand-deep": "primary-100",
   },
+};
+
+const buttonLook = {
+  primary: "bg-action-primary text-text-inverse shadow-card",
+  secondary: "bg-surface-card text-text-primary border border-border-strong",
+  ghost: "text-text-primary",
+  danger: "bg-action-danger text-text-inverse shadow-card",
 };
 
 export const components = {
   button: {
     base: "relative inline-flex items-center justify-center gap-2 rounded-xl font-sans font-semibold min-h-touch focus-visible:ring-2 focus-visible:ring-focus-ring",
     variant: {
-      primary:
-        "bg-action-primary text-text-inverse hover:bg-action-primary-hover shadow-card",
-      secondary:
-        "bg-surface-card text-text-primary border border-border-strong hover:bg-surface-muted",
-      ghost: "text-text-primary hover:bg-surface-muted",
-      danger:
-        "bg-action-danger text-text-inverse hover:bg-action-danger-hover shadow-card",
+      primary: `${buttonLook.primary} hover:bg-action-primary-hover`,
+      secondary: `${buttonLook.secondary} hover:bg-surface-muted`,
+      ghost: `${buttonLook.ghost} hover:bg-surface-muted`,
+      danger: `${buttonLook.danger} hover:bg-action-danger-hover`,
     },
+    resting: buttonLook,
     size: {
       xs: "px-3 py-1 text-xs",
       sm: "px-4 py-2 text-sm",
       md: "px-6 py-3 text-base",
       lg: "px-8 py-4 text-base",
     },
-    disabled: "text-text-disabled",
+    disabled: "cursor-not-allowed opacity-50",
     fullWidth: "w-full",
     fullWidthMobile: "w-full sm:w-auto",
     icon: "inline-flex shrink-0",
@@ -208,18 +239,24 @@ export const components = {
     required: "ml-1 text-text-danger",
   },
   input: {
-    base: "w-full rounded-xl border border-border-strong bg-surface-card text-text-primary text-base px-4 py-3 min-h-touch focus-visible:ring-2 focus-visible:ring-focus-ring",
-    invalid: "border-border-danger",
-    disabled: "bg-surface-muted text-text-disabled",
+    base: "w-full rounded-xl border text-base px-4 py-3 min-h-touch focus-visible:ring-2 focus-visible:ring-focus-ring",
+    border: {
+      normal: "border-border-strong",
+      invalid: "border-border-danger",
+    },
+    fill: {
+      normal: "bg-surface-card text-text-primary",
+      disabled: "bg-surface-muted text-text-disabled",
+    },
   },
   select: {
     trigger:
-      "inline-flex w-full items-center justify-between rounded-xl border border-border-strong bg-surface-card text-text-primary text-base px-4 py-3 min-h-touch focus-visible:ring-2 focus-visible:ring-focus-ring",
+      "inline-flex w-full items-center justify-between rounded-xl border text-base px-4 py-3 min-h-touch focus-visible:ring-2 focus-visible:ring-focus-ring",
     content:
       "rounded-2xl border border-border-subtle bg-surface-card text-text-primary p-2 shadow-pop",
     item: "flex items-center rounded-lg px-4 py-3 min-h-touch text-base text-text-primary",
     native:
-      "w-full appearance-none rounded-xl border border-border-strong bg-surface-card text-text-primary text-base pl-4 pr-10 py-3 min-h-touch focus-visible:ring-2 focus-visible:ring-focus-ring",
+      "w-full appearance-none rounded-xl border text-base pl-4 pr-10 py-3 min-h-touch focus-visible:ring-2 focus-visible:ring-focus-ring",
     icon: "pointer-events-none absolute inset-y-0 right-4 flex items-center text-text-secondary",
   },
   checkbox: {
@@ -229,9 +266,9 @@ export const components = {
     mixed: "bg-action-primary",
   },
   dialog: {
-    overlay: "fixed inset-0 z-50 bg-surface-overlay",
+    overlay: "fixed inset-0 z-overlay bg-surface-overlay",
     content:
-      "fixed inset-4 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-auto flex-col overflow-hidden rounded-2xl bg-surface-card text-text-primary border border-border-subtle p-0 shadow-pop",
+      "fixed inset-4 z-overlay m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-auto flex-col overflow-hidden rounded-2xl bg-surface-card text-text-primary border border-border-subtle p-0 shadow-pop",
     size: {
       sm: "max-w-md",
       md: "max-w-lg",
@@ -251,8 +288,9 @@ export const components = {
   },
   toast: {
     viewport: {
-      top: "fixed top-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4",
-      bottom: "fixed bottom-4 right-4 flex w-full max-w-lg flex-col gap-2",
+      top: "fixed top-4 right-4 z-toast flex w-full max-w-sm flex-col gap-2 px-4",
+      bottom:
+        "fixed bottom-4 right-4 z-toast flex w-full max-w-lg flex-col gap-2",
     },
     root: "flex items-start justify-between gap-3 rounded-2xl border bg-surface-card text-text-primary p-4 shadow-pop",
     tone: {
@@ -300,12 +338,27 @@ export const components = {
       right: "text-right",
     },
     sticky: "sticky left-0 z-10 bg-surface-card md:static",
+    pinned:
+      "lg:sticky lg:right-0 lg:z-10 lg:bg-surface-card lg:before:absolute lg:before:inset-y-0 lg:before:left-0 lg:before:border-l lg:before:border-border-strong",
     hideBelow: {
       sm: "hidden sm:table-cell",
       md: "hidden md:table-cell",
     },
     skeleton: "block h-4 w-full animate-pulse rounded-lg bg-surface-muted",
     error: "flex flex-col items-start gap-3 text-sm text-text-danger",
+    stack: {
+      root: "max-md:block",
+      message: "max-md:block",
+      head: "max-md:sr-only",
+      body: "max-md:block",
+      row: "max-md:flex max-md:flex-col max-md:border-b max-md:border-border-strong max-md:py-2",
+      cell: "max-md:flex max-md:justify-between max-md:gap-3 max-md:border-b-0 max-md:py-1",
+      action:
+        "max-md:order-last max-md:flex max-md:flex-col max-md:w-full max-md:border-b-0 max-md:py-2",
+      empty: "max-md:hidden",
+      label: "font-semibold text-sm text-text-secondary md:hidden",
+      value: "min-w-0 break-words max-md:text-right",
+    },
   },
   skeleton: {
     block: "animate-pulse bg-surface-muted",
@@ -436,7 +489,7 @@ export const components = {
       current:
         "border-2 border-action-primary bg-surface-card text-action-primary",
       upcoming:
-        "border-2 border-border-subtle bg-surface-card text-text-disabled",
+        "border-2 border-border-subtle bg-surface-card text-text-secondary",
       failed: "border-2 border-border-danger bg-surface-card text-text-danger",
     },
     label: "sr-only sm:not-sr-only",
@@ -444,7 +497,7 @@ export const components = {
     titleStatus: {
       complete: "text-text-primary",
       current: "text-action-primary",
-      upcoming: "text-text-disabled",
+      upcoming: "text-text-secondary",
       failed: "text-text-danger",
     },
     link: "inline-flex min-h-touch items-center rounded-xs hover:underline focus-visible:ring-2 focus-visible:ring-focus-ring",
@@ -482,37 +535,32 @@ export const components = {
       warning: "text-text-warning",
       danger: "text-text-danger",
     },
-    time: "ml-2 font-normal text-text-disabled",
+    time: "ml-2 font-normal text-text-secondary",
     description: "mt-1 text-xs text-text-secondary",
   },
   priceTag: {
     root: "inline-flex flex-wrap items-baseline gap-1",
     price: "flex items-baseline gap-1 tracking-tight text-action-primary",
-    symbol: "font-semibold",
-    original: "font-normal text-text-disabled line-through",
+    original: "font-normal text-text-secondary line-through",
     discount:
       "rounded-xs bg-surface-muted font-bold leading-tight text-action-primary",
     size: {
       sm: {
-        symbol: "text-xs",
         price: "text-xs font-bold",
         original: "text-xs",
         discount: "px-1 text-xs",
       },
       md: {
-        symbol: "text-xs",
         price: "text-sm font-bold",
         original: "text-xs",
         discount: "px-1 text-xs",
       },
       lg: {
-        symbol: "text-sm",
         price: "text-xl font-bold",
         original: "text-xs",
         discount: "px-2 text-xs",
       },
       xl: {
-        symbol: "text-xl",
         price: "text-2xl font-black",
         original: "text-sm",
         discount: "px-2 text-xs",
@@ -549,9 +597,9 @@ export const components = {
     initials: "font-semibold text-text-secondary",
   },
   drawer: {
-    overlay: "fixed inset-0 z-50 bg-surface-overlay",
+    overlay: "fixed inset-0 z-overlay bg-surface-overlay",
     content:
-      "fixed inset-y-0 z-50 flex h-full w-full flex-col border-border-subtle bg-surface-card text-text-primary shadow-pop",
+      "fixed inset-y-0 z-overlay flex h-full w-full flex-col border-border-subtle bg-surface-card text-text-primary shadow-pop",
     placement: { left: "left-0 border-r", right: "right-0 border-l" },
     size: { sm: "max-w-xs", md: "max-w-md", lg: "max-w-xl" },
     header:
@@ -564,6 +612,69 @@ export const components = {
     body: "flex-1 overflow-y-auto px-5 py-4",
     footer:
       "flex items-center justify-end gap-2 border-t border-border-subtle bg-surface-muted px-5 py-3",
+  },
+  bottomBar: {
+    spacer: "h-bottom-bar lg:hidden",
+    root: "fixed inset-x-0 bottom-0 z-bar border-t border-border-subtle bg-surface-card text-text-primary shadow-pop pb-safe lg:hidden",
+    inner: "flex flex-col gap-2 px-4 py-3",
+    reason: "block text-sm text-text-secondary",
+    row: "flex items-center gap-3",
+    summary: "min-w-0 flex-1",
+    action: "flex shrink-0 flex-col",
+    actionFull: "flex flex-1 flex-col",
+  },
+  workNav: {
+    phoneBar:
+      "sticky top-0 z-sticky flex items-center gap-3 border-b border-border-subtle bg-surface-card px-4 py-2 md:hidden print:hidden",
+    side: "sticky top-0 hidden h-screen shrink-0 self-start overflow-y-auto flex-col gap-4 border-r border-border-subtle bg-surface-card p-3 md:flex print:hidden",
+    wide: "w-sidebar",
+    narrow: "w-20",
+    head: "flex items-center justify-between gap-2",
+    title: "text-base font-semibold text-text-primary",
+    button:
+      "inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-focus-ring",
+    nav: "space-y-4",
+    groupName: "px-3 py-1 text-xs font-semibold text-text-secondary",
+    list: "space-y-1",
+    item: "flex min-h-touch items-center rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-focus-ring",
+    itemOpen: "gap-3 px-3",
+    itemFolded: "relative justify-center",
+    active: "bg-surface-muted font-semibold text-text-primary",
+    inactive:
+      "font-medium text-text-secondary hover:bg-surface-muted hover:text-text-primary",
+    label: "min-w-0 flex-1",
+    hidden: "sr-only",
+    count:
+      "rounded-full bg-action-primary text-xs font-semibold text-text-inverse",
+    countOpen: "px-2",
+    countFolded: "absolute right-0 top-0 px-1",
+    footer: "mt-auto",
+  },
+  pageHeader: {
+    root: "space-y-2",
+    back: "inline-flex min-h-touch items-center gap-1 rounded-lg text-sm font-semibold text-text-link hover:text-text-link-hover focus-visible:ring-2 focus-visible:ring-focus-ring",
+    row: "flex flex-wrap items-start justify-between gap-3",
+    text: "min-w-0 space-y-1",
+    title: {
+      work: "text-2xl font-bold text-text-primary",
+      buyer: "text-2xl lg:text-3xl font-bold text-text-primary",
+    },
+    description: "text-sm text-text-secondary",
+    actions: "flex flex-wrap items-center gap-3",
+  },
+  filterBar: {
+    root: "flex flex-wrap items-center gap-2",
+    item: "inline-flex min-h-touch items-center rounded-full border px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-focus-ring",
+    chosen: "border-action-primary bg-action-primary text-text-inverse",
+    other:
+      "border-border-strong bg-surface-card text-text-primary hover:bg-surface-muted",
+    clear:
+      "inline-flex min-h-touch items-center rounded-lg px-3 text-sm font-semibold text-text-link underline underline-offset-4 hover:text-text-link-hover focus-visible:ring-2 focus-visible:ring-focus-ring",
+  },
+  icon: {
+    sm: "size-4 shrink-0",
+    md: "size-5 shrink-0",
+    lg: "size-6 shrink-0",
   },
   card: {
     base: "overflow-hidden rounded-2xl bg-surface-card border border-border-subtle text-text-primary shadow-card transition duration-200",

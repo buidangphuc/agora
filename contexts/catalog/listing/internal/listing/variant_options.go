@@ -14,7 +14,10 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 )
 
-var ErrVariantOptionInvalid = errors.New("invalid variant options")
+var (
+	ErrVariantOptionInvalid = errors.New("invalid variant options")
+	ErrVariantTextInvalid   = errors.New("invalid custom variant text")
+)
 
 const variantNameSeparator = " / "
 
@@ -47,7 +50,7 @@ func resolveOptions(sent []store.VariantOption, categoryID string) ([]store.Vari
 			o.CustomText = strings.TrimSpace(o.CustomText)
 			label = o.CustomText
 			if n := utf8.RuneCountInString(label); n < 1 || n > list.CustomTextMaxLength || strings.ContainsFunc(label, unicode.IsControl) {
-				return nil, "", fmt.Errorf("%w: a custom %s needs 1 to %d characters and no control character", ErrVariantOptionInvalid, o.Group, list.CustomTextMaxLength)
+				return nil, "", fmt.Errorf("%w: %w: a custom %s needs 1 to %d characters and no control character", ErrVariantOptionInvalid, ErrVariantTextInvalid, o.Group, list.CustomTextMaxLength)
 			}
 		} else if !list.Allows(o.Group, o.Value, categoryID) {
 			return nil, "", fmt.Errorf("%w: the %s is not on the list of the category", ErrVariantOptionInvalid, o.Group)

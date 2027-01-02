@@ -236,7 +236,7 @@ func TestCreateReportNoteLengthBoundary(t *testing.T) { // LR Listing reports: N
 
 func TestCreateReportUnknownListingAccepted(t *testing.T) { // LR Listing reports: Report of an unknown listing is accepted
 	f := newReportFixture(t)
-	res, err := f.create(userCtx("buyer-1"), newListingID(), listingv1.ModerationReason_MODERATION_REASON_OTHER, "")
+	res, err := f.create(userCtx("buyer-1"), newListingID(), listingv1.ModerationReason_MODERATION_REASON_OTHER, "note")
 	if err != nil || res.GetReport().GetStatus() != engagementv1.ReportStatus_REPORT_STATUS_OPEN {
 		t.Fatalf("res=%v err=%v", res, err)
 	}

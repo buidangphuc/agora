@@ -71,11 +71,11 @@ type failingHideRepo struct {
 	err error
 }
 
-func (r *failingHideRepo) HideReview(ctx context.Context, id, adminID, reason string) (bool, error) {
+func (r *failingHideRepo) HideReview(ctx context.Context, id, adminID, reasonCode, reason string) (bool, error) {
 	if r.err != nil {
 		return false, r.err
 	}
-	return r.FakeReviewRepository.HideReview(ctx, id, adminID, reason)
+	return r.FakeReviewRepository.HideReview(ctx, id, adminID, reasonCode, reason)
 }
 
 type reviewFixture struct {
@@ -90,6 +90,11 @@ type reviewFixture struct {
 // logger) go to fx.logs, so tests can assert what is never logged.
 func newReviewFixture(t *testing.T) *reviewFixture {
 	t.Helper()
+	return newReviewFixtureWith(t, uploadedPictures(t, "buyer-1", store.UploadPurposeReview, pictureKey))
+}
+
+func newReviewFixtureWith(t *testing.T, pictures *engagement.Pictures) *reviewFixture {
+	t.Helper()
 	logs := &bytes.Buffer{}
 	logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	prev := slog.Default()
@@ -99,8 +104,8 @@ func newReviewFixture(t *testing.T) *reviewFixture {
 	repo := &failingHideRepo{FakeReviewRepository: storetest.NewFakeReviewRepository()}
 	verifier := &reviewVerifier{orders: map[string]string{}}
 	audit := &auditSpy{}
-	svc := engagement.NewReviewService(repo, verifier, auditx.NewGate(audit, logger), logger)
-	h := newHandler(t, deps{reviews: svc, logger: logger})
+	svc := engagement.NewReviewService(repo, verifier, auditx.NewGate(audit, logger), logger).WithPictures(pictures)
+	h := newHandler(t, deps{reviews: svc, logger: logger, options: []rpc.Option{rpc.WithPictures(pictures)}})
 	return &reviewFixture{h: h, repo: repo, verifier: verifier, audit: audit, logs: logs}
 }
 
@@ -137,7 +142,7 @@ func (f *reviewFixture) listIDs(ctx context.Context, t *testing.T, listing strin
 }
 
 func (f *reviewFixture) hide(ctx context.Context, id, reason string) (*engagementv1.HideReviewResponse, error) {
-	return f.h.HideReview(ctx, &engagementv1.HideReviewRequest{ReviewId: id, Reason: reason})
+	return f.h.HideReview(ctx, &engagementv1.HideReviewRequest{ReviewId: id, Reason: reason, ReasonCode: engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER})
 }
 
 func (f *reviewFixture) stillVisible(ctx context.Context, t *testing.T, id string) {
@@ -454,7 +459,7 @@ func TestHideReviewNonAdminNoFact(t *testing.T) {
 	svc := engagement.NewReviewService(repo, &reviewVerifier{orders: map[string]string{}}, auditx.NewGate(audit, nil), nil)
 	h := newHandler(t, deps{reviews: svc})
 	hide := func(ctx context.Context) error {
-		_, err := h.HideReview(ctx, &engagementv1.HideReviewRequest{ReviewId: "r1", Reason: "spam"})
+		_, err := h.HideReview(ctx, &engagementv1.HideReviewRequest{ReviewId: "r1", Reason: "spam", ReasonCode: engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER})
 		return err
 	}
 
@@ -562,7 +567,7 @@ func TestUnauthorisedHideReviewWritesNoRatingEvent(t *testing.T) {
 	svc := engagement.NewReviewService(repo, &reviewVerifier{orders: map[string]string{}}, permissiveGate(), nil)
 	h := newHandler(t, deps{reviews: svc})
 	hide := func(ctx context.Context) error {
-		_, err := h.HideReview(ctx, &engagementv1.HideReviewRequest{ReviewId: "r1", Reason: "spam"})
+		_, err := h.HideReview(ctx, &engagementv1.HideReviewRequest{ReviewId: "r1", Reason: "spam", ReasonCode: engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER})
 		return err
 	}
 

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  hideReasonError,
-  parseReviewParams,
-  reviewsHref,
-  unhideReasonError,
-} from "./reviewParams";
+import { parseReviewParams, reviewsHref } from "./reviewParams";
 
 describe("parseReviewParams", () => {
   it.each([
@@ -56,25 +51,5 @@ describe("reviewsHref", () => {
     expect(reviewsHref("l-1", 0, 2, true)).toBe(
       "/admin/reviews?listing=l-1&view=hidden&page=2",
     );
-  });
-});
-
-describe("hideReasonError", () => {
-  it("needs 1 to 500 characters that are not all spaces", () => {
-    expect(hideReasonError("")).toBe("Vui lòng nhập lý do ẩn.");
-    expect(hideReasonError("   ")).toBe("Vui lòng nhập lý do ẩn.");
-    expect(hideReasonError("a".repeat(501))).toBe("Lý do ẩn tối đa 500 ký tự.");
-    expect(hideReasonError(` ${"a".repeat(500)} `)).toBeNull();
-    expect(hideReasonError("😀".repeat(500))).toBeNull();
-  });
-});
-
-describe("unhideReasonError", () => {
-  it("needs 1 to 500 characters that are not all spaces", () => {
-    expect(unhideReasonError("  ")).toBe("Vui lòng nhập lý do hiện lại.");
-    expect(unhideReasonError("a".repeat(501))).toBe(
-      "Lý do hiện lại tối đa 500 ký tự.",
-    );
-    expect(unhideReasonError("Ẩn nhầm")).toBeNull();
   });
 });

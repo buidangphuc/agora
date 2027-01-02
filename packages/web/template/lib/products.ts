@@ -1,3 +1,4 @@
+import { formatMoney } from "@fe-platform/contract/views/money";
 import "server-only";
 
 import { toApiError } from "@fe-platform/contract";
@@ -10,7 +11,6 @@ import { mapListing } from "@fe-platform/contract/views/listings";
 import { notFound } from "next/navigation";
 import { createGatewayClients } from "./clients";
 
-import { formatPrice } from "../domain/money";
 import { getToken } from "./session";
 
 const MEDIA_BASE_URL =
@@ -44,14 +44,14 @@ export function toProductView(l: Listing): ProductView {
     id: l.id,
     title: l.title,
     description: l.description,
-    price: formatPrice(l.price, l.currency),
+    price: formatMoney(l.price),
     published: l.status === ListingStatus.PUBLISHED,
     stock: l.stock ?? 0,
     imageUrl: mapListing(l, imageUrlOf).imageUrl,
     variants: (l.variants ?? []).map((v) => ({
       id: v.id,
       name: v.name,
-      price: formatPrice(v.price || l.price, l.currency),
+      price: formatMoney(v.price || l.price),
       stock: v.stock,
     })),
   };

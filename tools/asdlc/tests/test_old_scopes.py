@@ -24,6 +24,14 @@ NOT_A_GATE = (
     ("contexts/identity/identity/internal/authz/scopes.go", r'RoleAdmin\s*=\s*"admin"'),
     ("contexts/shop/shop/internal/shop/rules.go", r'"admin":\s*true'),
     ("packages/web/session/src/", r'SessionApp\s*=.*|app:\s*"admin"|\.app === "admin"'),
+    (
+        "apps/admin/src/",
+        r'\b(refusalText\(err|errorText\(err|reasonText\((key|"[^"]+")), "admin"\)',
+    ),
+    (
+        "packages/web/contract/src/views/",
+        r'"buyer" \| "seller" \| "admin" \| "shipping"',
+    ),
     ("apps/", r'roles\.includes\("admin"\)|defineSession\("admin"\)'),
 )
 COMMENT = ("//", "#", "*", "/*")

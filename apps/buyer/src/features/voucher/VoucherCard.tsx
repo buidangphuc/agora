@@ -1,23 +1,24 @@
-import { formatPrice } from "@/components/ui/format";
 import { DiscountType, type ViewVoucher } from "@/lib/gateway/promotion";
 import {
   discountTypeText,
   voucherScopeText,
 } from "@fe-platform/contract/views/vouchers";
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Progress } from "@fe-platform/ui/adapters/Progress";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 import { SaveVoucherButton } from "./SaveVoucherButton";
+import { isShopVoucher } from "./domain/offers";
 
 function title(v: ViewVoucher): string {
   if (v.discountType === DiscountType.PERCENT) {
     const cap =
-      v.maxDiscount > 0 ? ` tối đa ${formatPrice(v.maxDiscount)}` : "";
+      v.maxDiscount > 0 ? ` tối đa ${formatMoney(v.maxDiscount)}` : "";
     return `Giảm ${v.discountValue}%${cap}`;
   }
-  return `Giảm ${formatPrice(v.discountValue)}`;
+  return `Giảm ${formatMoney(v.discountValue)}`;
 }
 
 /**
@@ -49,7 +50,7 @@ export function VoucherCard({
             </h3>
             <p className="mt-0.5 text-sm text-text-secondary">
               {v.minSpend > 0
-                ? `Cho đơn từ ${formatPrice(v.minSpend)}`
+                ? `Cho đơn từ ${formatMoney(v.minSpend)}`
                 : "Không yêu cầu đơn tối thiểu"}
             </p>
             {v.endsAt && (
@@ -89,9 +90,11 @@ export function VoucherCard({
                 ) : (
                   <SaveVoucherButton voucherId={v.id} saved={v.saved} />
                 ))}
-              <Link href="/search" variant="primary" size="sm">
-                Dùng ngay
-              </Link>
+              {isShopVoucher(v) && (
+                <Link href={`/shop/${v.sellerId}`} variant="primary" size="sm">
+                  Xem shop
+                </Link>
+              )}
             </span>
           </div>
         </div>

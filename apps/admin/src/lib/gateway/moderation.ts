@@ -3,14 +3,18 @@
  * server-only; never throws and never returns an error message (it could carry
  * upstream addresses). The gateway enforces the moderation permissions.
  */
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import {
+  type Listing,
+  type ListingStatus,
   ModerationDecision,
   type ModerationReason,
 } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { imageUrl } from "@fe-platform/contract/views/image-url";
 import { type ViewScreenFlag } from "@fe-platform/contract/views/moderation";
 
 import { makeClients } from "./client.js";
@@ -19,6 +23,8 @@ import { getToken } from "./session.js";
 export interface ModerationQueueItemView {
   id: string;
   title: string;
+  description?: string;
+  imageUrls?: string[];
   sellerId: string;
   price: number;
   /** ISO-8601 UTC. */
@@ -42,16 +48,67 @@ export type ModerateResult =
         | "failed_precondition"
         | "invalid"
         | "unavailable";
+      words?: string;
     };
 
 const PAGE_SIZE = 20;
 const TIMEOUT_MS = 5000;
+const DEFAULT_MEDIA_BASE_URL = "http://localhost:9000/listing-images";
 
 const DECISIONS: Record<ModerationDecisionName, ModerationDecision> = {
   approve: ModerationDecision.APPROVE,
   reject: ModerationDecision.REJECT,
   ban: ModerationDecision.BAN,
 };
+
+function mapListing(listing: Listing | undefined) {
+  const keys = listing?.imageKeys ?? [];
+  const base = process.env.NEXT_PUBLIC_MEDIA_BASE_URL || DEFAULT_MEDIA_BASE_URL;
+  return {
+    id: listing?.id ?? "",
+    title: listing?.title ?? "",
+    ...(listing?.description ? { description: listing.description } : {}),
+    ...(keys.length ? { imageUrls: keys.map((k) => imageUrl(base, k)) } : {}),
+    sellerId: listing?.sellerId ?? "",
+    price: Number(listing?.price ?? 0n),
+    screenFlags: (listing?.moderation?.flags ?? []).map(
+      ({ source, keyword, reason }) => ({ source, keyword, reason }),
+    ),
+  };
+}
+
+export type ListingDetailResult =
+  | {
+      status: "ok";
+      listing: ModerationQueueItemView & { state: ListingStatus };
+    }
+  | { status: "unauthenticated" | "forbidden" | "not_found" | "unavailable" };
+
+export async function getListingForStaff(
+  id: string,
+): Promise<ListingDetailResult> {
+  try {
+    const { listing } = makeClients(getToken());
+    const res = await listing.getListing({ id }, { timeoutMs: TIMEOUT_MS });
+    if (!res.listing) return { status: "not_found" };
+    return {
+      status: "ok",
+      listing: {
+        ...mapListing(res.listing),
+        submittedAt: "",
+        state: res.listing.status,
+      },
+    };
+  } catch (err) {
+    if (err instanceof ConnectError) {
+      if (err.code === Code.Unauthenticated)
+        return { status: "unauthenticated" };
+      if (err.code === Code.PermissionDenied) return { status: "forbidden" };
+      if (err.code === Code.NotFound) return { status: "not_found" };
+    }
+    return { status: "unavailable" };
+  }
+}
 
 export async function listModerationQueue(
   cursor: string,
@@ -66,14 +123,8 @@ export async function listModerationQueue(
       status: "ok",
       nextCursor: res.page?.nextCursor ?? "",
       items: res.items.map((i) => ({
-        id: i.listing?.id ?? "",
-        title: i.listing?.title ?? "",
-        sellerId: i.listing?.sellerId ?? "",
-        price: Number(i.listing?.price ?? 0n),
+        ...mapListing(i.listing),
         submittedAt: i.submittedAt?.toDate().toISOString() ?? "",
-        screenFlags: (i.listing?.moderation?.flags ?? []).map(
-          ({ source, keyword, reason }) => ({ source, keyword, reason }),
-        ),
       })),
     };
   } catch (err) {
@@ -103,17 +154,17 @@ export async function moderateListing(
     if (err instanceof ConnectError) {
       switch (err.code) {
         case Code.Unauthenticated:
-          return { status: "unauthenticated" };
+          return { status: "unauthenticated", words: wordsOf(err) };
         case Code.PermissionDenied:
-          return { status: "forbidden" };
+          return { status: "forbidden", words: wordsOf(err) };
         case Code.NotFound:
-          return { status: "not_found" };
+          return { status: "not_found", words: wordsOf(err) };
         case Code.FailedPrecondition:
-          return { status: "failed_precondition" };
+          return { status: "failed_precondition", words: wordsOf(err) };
         case Code.InvalidArgument:
-          return { status: "invalid" };
+          return { status: "invalid", words: wordsOf(err) };
       }
     }
-    return { status: "unavailable" };
+    return { status: "unavailable", words: wordsOf(err) };
   }
 }

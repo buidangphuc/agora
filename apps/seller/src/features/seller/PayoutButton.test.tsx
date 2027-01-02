@@ -111,7 +111,7 @@ describe("PayoutButton", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Từ chối"),
     );
-    expect(toastError).toHaveBeenCalledWith("Từ chối");
+    expect(toastError).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
@@ -176,7 +176,7 @@ describe("payout bank details", () => {
       await waitFor(() =>
         expect(screen.getAllByRole("alert").length).toBeGreaterThan(0),
       );
-      fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+      fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
       rerender(<PayoutButton sellerId="s1" withdrawable={0} />);
@@ -209,14 +209,18 @@ describe("payout bank details", () => {
     render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Chưa rõ"));
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent("Chưa rõ"),
+    );
     confirm();
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Từ chối"));
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent("Từ chối"),
+    );
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Từ chối")).toBeInTheDocument();
     expect(screen.getByLabelText(/Số tài khoản/)).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
     for (const label of [
@@ -356,5 +360,53 @@ describe("PayoutButton accessibility", () => {
     });
     expect(document.querySelectorAll("[aria-invalid=true]")).toHaveLength(2);
     expect(await violations(document.body)).toEqual([]);
+  });
+});
+
+describe("payout to the last account", () => {
+  const last = {
+    payoutId: "po-9",
+    bankCode: "VCB",
+    accountNumber: "******6789",
+    accountName: "NGUYEN VAN A",
+  };
+
+  function openDialog() {
+    render(
+      <PayoutButton sellerId="s1" withdrawable={500000} lastAccount={last} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
+  }
+
+  it("offers the account of the last payout and sends only its payout", async () => {
+    vi.mocked(requestPayoutAction).mockResolvedValue({ ok: true });
+    openDialog();
+    expect(screen.getByRole("radio", { name: /\*{6}6789/ })).toBeChecked();
+    expect(screen.queryByLabelText(/Số tài khoản/)).toBeNull();
+    expect(await violations(screen.getByRole("dialog"))).toEqual([]);
+    confirm();
+    await waitFor(() => expect(requestPayoutAction).toHaveBeenCalled());
+    expect(vi.mocked(requestPayoutAction).mock.calls[0][1]).toEqual({
+      amount: 500000,
+      fromPayoutId: "po-9",
+    });
+  });
+
+  it("takes another account when the seller asks for it", async () => {
+    vi.mocked(requestPayoutAction).mockResolvedValue({ ok: true });
+    openDialog();
+    fireEvent.click(screen.getByRole("radio", { name: "Tài khoản khác" }));
+    expect(
+      screen.getByRole("button", { name: "Xác nhận rút tiền" }),
+    ).toBeDisabled();
+    fillBankDetails();
+    confirm();
+    await waitFor(() => expect(requestPayoutAction).toHaveBeenCalled());
+    expect(vi.mocked(requestPayoutAction).mock.calls[0][1]).toEqual({
+      amount: 500000,
+      bankCode: "VCB",
+      accountNumber: "0123456789",
+      accountName: "NGUYEN VAN A",
+    });
   });
 });

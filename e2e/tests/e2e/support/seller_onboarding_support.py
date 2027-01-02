@@ -40,7 +40,7 @@ def create_listing(token: str) -> httpx.Response:
     body = {
         "listing": {
             "title": f"so e2e {time.time_ns()}",
-            "categoryId": "cat-laptop",
+            "categoryId": "cat-electronics",
             "price": 100000,
             "stock": 1,
             "status": "LISTING_STATUS_PUBLISHED",

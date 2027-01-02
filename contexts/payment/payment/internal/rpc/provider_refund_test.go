@@ -30,6 +30,7 @@ import (
 )
 
 const (
+	byHandOther = paymentv1.RefundByHandReason_REFUND_BY_HAND_REASON_OTHER
 	retryRefund = paymentv1.ProviderRefundResolution_PROVIDER_REFUND_RESOLUTION_RETRY
 	paidByHand  = paymentv1.ProviderRefundResolution_PROVIDER_REFUND_RESOLUTION_PAID_BY_HAND
 )
@@ -96,7 +97,7 @@ func TestARefundDecisionIsAuditedFirst(t *testing.T) {
 		t.Fatalf("refund became %s without an audit event", r.Status)
 	}
 	down = false
-	res, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{Id: longRefundID, Resolution: paidByHand, Note: "bank transfer", BankReference: "FT1"})
+	res, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{Id: longRefundID, Resolution: paidByHand, Reason: byHandOther, Note: "bank transfer", BankReference: "FT1"})
 	if err != nil || !res.GetRefund().GetPaidByHand() || res.GetRefund().GetStatus() != paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_SUCCEEDED {
 		t.Fatalf("%v, %v", res, err)
 	}
@@ -120,7 +121,7 @@ func TestAMalformedRefundDecisionChangesNothing(t *testing.T) {
 	}{
 		"no id":                  {&paymentv1.ResolveProviderRefundRequest{Resolution: retryRefund}, codes.InvalidArgument},
 		"no resolution":          {&paymentv1.ResolveProviderRefundRequest{Id: longRefundID}, codes.InvalidArgument},
-		"by hand without a note": {&paymentv1.ResolveProviderRefundRequest{Id: longRefundID, Resolution: paidByHand, Note: " "}, codes.InvalidArgument},
+		"by hand without a note": {&paymentv1.ResolveProviderRefundRequest{Id: longRefundID, Resolution: paidByHand, Reason: byHandOther, Note: " "}, codes.InvalidArgument},
 		"unknown refund":         {&paymentv1.ResolveProviderRefundRequest{Id: "nope", Resolution: retryRefund}, codes.NotFound},
 	} {
 		_, err := h.ResolveProviderRefund(admin, c.req)
@@ -225,16 +226,16 @@ func TestPayingByHandNeedsABankReference(t *testing.T) {
 	}))
 	for what, reference := range map[string]string{"none": "", "blank": "  ", "65 characters": strings.Repeat("a", 65)} {
 		_, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{
-			Id: longRefundID, Resolution: paidByHand, Note: "bank transfer", BankReference: reference,
+			Id: longRefundID, Resolution: paidByHand, Reason: byHandOther, Note: "bank transfer", BankReference: reference,
 		})
 		wantCode(t, what, err, codes.InvalidArgument)
 	}
 	if r, _ := st.attempts.GetProviderRefund(context.Background(), longRefundID); r.Status != store.ProviderRefundFailed || len(events) != 0 {
 		t.Fatalf("status %v after %d audit entries, want the refund untouched", r.Status, len(events))
 	}
-	reference := strings.Repeat("đ", 64)
+	reference := strings.Repeat("A", 64)
 	if _, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{
-		Id: longRefundID, Resolution: paidByHand, Note: "bank transfer", BankReference: " " + reference + " ",
+		Id: longRefundID, Resolution: paidByHand, Reason: byHandOther, Note: "bank transfer", BankReference: " " + reference + " ",
 	}); err != nil {
 		t.Fatal(err)
 	}

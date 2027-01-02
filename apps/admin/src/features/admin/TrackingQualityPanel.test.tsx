@@ -40,7 +40,7 @@ describe("TrackingQualityPanel", () => {
   it("renders status, reasons, last ingest time and per-type rows", () => {
     render(<TrackingQualityPanel quality={DEGRADED} />);
     const panel = screen.getByTestId("tracking-quality-panel");
-    expect(within(panel).getByText("Tracking data quality")).toBeTruthy();
+    expect(within(panel).getByText("Chất lượng dữ liệu theo dõi")).toBeTruthy();
     expect(screen.getByTestId("tracking-quality-status").textContent).toBe(
       "Suy giảm",
     );
@@ -54,7 +54,7 @@ describe("TrackingQualityPanel", () => {
     const search = screen.getByTestId("tracking-quality-row-search");
     expect(search.textContent).toContain("9");
     expect(search.textContent).not.toContain("0.0%");
-    expect(panel.textContent).not.toMatch(/unavailable/i);
+    expect(panel.textContent).not.toMatch(/Chưa xem được/);
   });
 
   it("shows OK without reasons", () => {
@@ -76,7 +76,7 @@ describe("TrackingQualityPanel", () => {
       />,
     );
     expect(screen.queryByTestId("tracking-quality-row-view")).toBeNull();
-    expect(screen.getByText(/No tracking events/)).toBeTruthy();
+    expect(screen.getByText(/Không có sự kiện theo dõi/)).toBeTruthy();
   });
 
   it.each([null, undefined])(
@@ -84,8 +84,10 @@ describe("TrackingQualityPanel", () => {
     (q) => {
       render(<TrackingQualityPanel quality={q} />);
       const panel = screen.getByTestId("tracking-quality-panel");
-      expect(within(panel).getByText("Tracking data quality")).toBeTruthy();
-      expect(panel.textContent).toContain("unavailable");
+      expect(
+        within(panel).getByText("Chất lượng dữ liệu theo dõi"),
+      ).toBeTruthy();
+      expect(panel.textContent).toContain("Chưa xem được");
       expect(panel.textContent).not.toMatch(/\d/);
       expect(screen.queryByTestId("tracking-quality-status")).toBeNull();
       expect(screen.queryByRole("table")).toBeNull();

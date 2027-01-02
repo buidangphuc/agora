@@ -46,6 +46,7 @@ type Dispute struct {
 	OrderID      string
 	ClaimantID   string
 	DefendantID  string
+	ReasonCode   string
 	Reason       string
 	EvidenceURLs []string
 	Status       DisputeStatus
@@ -99,7 +100,7 @@ func NewPostgresDisputeRepository(pool *pgxpool.Pool, ob *outbox.Store) *Postgre
 	return &PostgresDisputeRepository{pool: pool, outbox: ob}
 }
 
-const disputeColumns = `id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, return_id, ruling, awarded_value, award_limit, award_fixed, version, created_at, updated_at`
+const disputeColumns = `id, order_id, claimant_id, defendant_id, reason_code, reason, evidence_urls, status, resolution, return_id, ruling, awarded_value, award_limit, award_fixed, version, created_at, updated_at`
 
 type disputeScanner interface {
 	Scan(dest ...any) error
@@ -109,7 +110,7 @@ func scanDispute(s disputeScanner) (Dispute, error) {
 	var d Dispute
 	var statusStr string
 	var ruling int32
-	if err := s.Scan(&d.ID, &d.OrderID, &d.ClaimantID, &d.DefendantID, &d.Reason, &d.EvidenceURLs, &statusStr, &d.Resolution, &d.ReturnID, &ruling, &d.AwardedValue, &d.AwardLimit, &d.AwardFixed, &d.Version, &d.CreatedAt, &d.UpdatedAt); err != nil {
+	if err := s.Scan(&d.ID, &d.OrderID, &d.ClaimantID, &d.DefendantID, &d.ReasonCode, &d.Reason, &d.EvidenceURLs, &statusStr, &d.Resolution, &d.ReturnID, &ruling, &d.AwardedValue, &d.AwardLimit, &d.AwardFixed, &d.Version, &d.CreatedAt, &d.UpdatedAt); err != nil {
 		return Dispute{}, err
 	}
 	d.Status = DisputeStatus(statusStr)
@@ -144,10 +145,10 @@ func (r *PostgresDisputeRepository) CreateDispute(ctx context.Context, d Dispute
 	var saved Dispute
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		const query = `INSERT INTO disputes (` + disputeColumns + `)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 		RETURNING ` + disputeColumns
 		var err error
-		saved, err = scanDispute(tx.QueryRow(ctx, query, d.ID, d.OrderID, d.ClaimantID, d.DefendantID, d.Reason, d.EvidenceURLs, string(d.Status),
+		saved, err = scanDispute(tx.QueryRow(ctx, query, d.ID, d.OrderID, d.ClaimantID, d.DefendantID, d.ReasonCode, d.Reason, d.EvidenceURLs, string(d.Status),
 			d.Resolution, d.ReturnID, int32(d.Ruling), d.AwardedValue, d.AwardLimit, d.AwardFixed, d.Version, d.CreatedAt, d.UpdatedAt))
 		if err != nil {
 			return fmt.Errorf("insert dispute: %w", err)

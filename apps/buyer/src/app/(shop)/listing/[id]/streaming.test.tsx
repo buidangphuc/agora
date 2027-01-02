@@ -200,7 +200,7 @@ describe("ProductDetailPage composition", () => {
     expect(meter).toHaveAttribute("data-stock-cap", "50");
     const banner = meter.closest("[data-listing-id]");
     expect(banner).toHaveAttribute("data-listing-id", "L");
-    expect(banner).toHaveTextContent("₫499.000");
+    expect(banner).toHaveTextContent("499.000đ");
   });
 
   it("an ended campaign renders no stock meter", async () => {

@@ -201,7 +201,7 @@ func (r *PostgresUserRepository) setStaffGroupsOnce(ctx context.Context, userID 
 		return StaffMember{}, 0, ErrNotFound
 	}
 	if u.EmploymentEnded() {
-		return StaffMember{}, 0, fmt.Errorf("%w: the employment has ended", ErrStaffState)
+		return StaffMember{}, 0, ErrEmploymentEnded
 	}
 	var current []string
 	if err := tx.QueryRow(ctx, membershipsOfUserID, userID).Scan(&current); err != nil {

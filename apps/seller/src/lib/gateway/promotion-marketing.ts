@@ -1,3 +1,4 @@
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
@@ -30,7 +31,7 @@ export type MarketingErrorCode =
 export interface MarketingFailure {
   ok: false;
   code: MarketingErrorCode;
-  message: string;
+  words?: string;
 }
 
 function marketingFailure(err: unknown): MarketingFailure {
@@ -54,7 +55,12 @@ function marketingFailure(err: unknown): MarketingFailure {
       code = "already_exists";
       break;
   }
-  return { ok: false, code, message: e.rawMessage };
+  return {
+    ok: false,
+    code,
+
+    words: refusalText(err, "seller"),
+  };
 }
 
 const MARKETING_PAGE_SIZE = 20;

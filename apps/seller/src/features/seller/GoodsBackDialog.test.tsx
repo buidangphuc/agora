@@ -189,8 +189,10 @@ describe("GoodsBackDialog", () => {
     expect(red()).toHaveValue("");
     await user.click(screen.getByTestId("goods-back-none"));
     await user.click(submit());
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(refused));
-    expect(screen.getByRole("dialog")).toHaveTextContent(refused);
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent(refused),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("sends nothing while a number is deleted", async () => {
@@ -211,7 +213,11 @@ describe("GoodsBackDialog", () => {
     await user.type(red(), "2");
     await user.type(blue(), "1");
     await user.click(submit());
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Chưa nhận được kết quả. Vui lòng thử lại.",
+      ),
+    );
     view.rerender(
       <SellerReturns
         orderId="o1"

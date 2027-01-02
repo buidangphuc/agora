@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
 
+const path = vi.hoisted(() => ({ current: "/admin/cockpit" }));
+vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
+
 import { AdminShell } from "./AdminShell";
 
 const OWNER = [
@@ -99,5 +102,60 @@ describe("AdminShell", () => {
     );
     expect(screen.getByTestId("admin-user")).toHaveTextContent("root");
     expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
+  });
+
+  it("groups the menu under visible names", () => {
+    render(
+      <AdminShell userName="root" scopes={OWNER}>
+        x
+      </AdminShell>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Quản trị" });
+    const finance = within(nav).getByRole("list", { name: "Tài chính" });
+    expect(within(nav).getByText("Tài chính")).toBeVisible();
+    expect(
+      within(finance).getByRole("link", { name: "Ví người bán" }),
+    ).toHaveAttribute("href", "/admin/wallets");
+  });
+
+  it("marks only the longest matching page as current", () => {
+    path.current = "/admin/payouts/refunds";
+    render(
+      <AdminShell userName="root" scopes={OWNER}>
+        x
+      </AdminShell>,
+    );
+    const current = screen
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("aria-current") === "page");
+    expect(current.map((a) => a.textContent)).toEqual(["Hoàn tiền"]);
+    path.current = "/admin/cockpit";
+  });
+
+  it("draws the menu folded when the cookie says so", () => {
+    render(
+      <AdminShell userName="root" scopes={OWNER} menuFolded>
+        x
+      </AdminShell>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Mở rộng menu" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Thoát" })).toBeVisible();
+  });
+
+  it("offers no page without its permission", () => {
+    render(
+      <AdminShell userName="root" scopes={["voucher.view"]}>
+        x
+      </AdminShell>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Quản trị" });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((a) => a.textContent),
+    ).toEqual(["Voucher sàn"]);
+    expect(within(nav).queryByText("Tài chính")).toBeNull();
   });
 });

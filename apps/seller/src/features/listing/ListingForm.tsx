@@ -7,12 +7,18 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Result } from "@fe-platform/ui/adapters/Result";
 import { MagicListingAssist } from "./MagicListingAssist";
+import type { CountryOption } from "./domain/countries";
+import { AttributesSection } from "./form/AttributesSection";
 import { BasicsSection } from "./form/BasicsSection";
 import { ImagesSection } from "./form/ImagesSection";
 import { PriceStockSection } from "./form/PriceStockSection";
 import { StatusSection } from "./form/StatusSection";
 import { VariantsSection } from "./form/VariantsSection";
-import type { CategoryOption, ListingDefaults } from "./form/types";
+import type {
+  BrandOption,
+  CategoryOption,
+  ListingDefaults,
+} from "./form/types";
 import { useImageUpload } from "./form/useImageUpload";
 import { useListingForm } from "./form/useListingForm";
 
@@ -32,19 +38,29 @@ export function ListingForm({
   listingId,
   defaults = {},
   categories = [],
+  brands = [],
+  countries = [],
   submitLabel = "Lưu & Hiển Thị Bán",
   readOnly = false,
 }: {
   listingId?: string;
   defaults?: ListingDefaults;
   categories?: CategoryOption[];
+  brands?: BrandOption[];
+  countries?: CountryOption[];
   submitLabel?: string;
   /** Banned or held listings: fields disabled, no Save. */
   readOnly?: boolean;
 }) {
   const upload = useImageUpload(defaults);
   const { imageKeys, uploading } = upload;
-  const form = useListingForm(listingId, defaults, uploading);
+  const form = useListingForm(
+    listingId,
+    defaults,
+    uploading,
+    imageKeys,
+    readOnly,
+  );
   const { id, isEdit, title, categoryId, stock, state, pending } = form;
 
   const serverBanner = !state.ok && (state.error ?? state.message);
@@ -58,7 +74,7 @@ export function ListingForm({
         subTitle={state.message}
         extra={
           <>
-            <LinkButton href="/seller" variant="primary">
+            <LinkButton href="/seller/products" variant="primary">
               Xem danh sách
             </LinkButton>
             {state.id && (
@@ -73,7 +89,14 @@ export function ListingForm({
   }
 
   return (
-    <form onSubmit={form.onSubmit} noValidate className="space-y-6">
+    <form
+      ref={form.formRef}
+      onSubmit={form.onSubmit}
+      noValidate
+      className="space-y-6"
+    >
+      <input type="hidden" name="brandCode" value={form.sentBrandCode} />
+      <input type="hidden" name="brandOther" value={form.sentBrandOther} />
       <input type="hidden" name="id" value={id} />
       {isEdit && <input type="hidden" name="stock" value={stock} />}
       {isEdit && (
@@ -90,7 +113,11 @@ export function ListingForm({
         value={JSON.stringify(form.sentVariants)}
       />
 
-      {serverBanner && <Alert type="error" description={serverBanner} />}
+      {serverBanner && (
+        <div ref={form.alertRef} tabIndex={-1}>
+          <Alert type="error" description={serverBanner} />
+        </div>
+      )}
       {serverBanner && state.upgradeUrl && (
         <Link href={state.upgradeUrl}>Nâng cấp gói</Link>
       )}
@@ -102,7 +129,6 @@ export function ListingForm({
           Lưu bản nháp
         </Button>
       )}
-      {state.ok && id && <Alert type="success" description={state.message} />}
 
       <MagicListingAssist
         title={title}
@@ -119,6 +145,11 @@ export function ListingForm({
         >
           <BasicsSection form={form} categories={categories} />
           <ImagesSection upload={upload} />
+          <AttributesSection
+            form={form}
+            brands={brands}
+            countries={countries}
+          />
           <PriceStockSection form={form} />
           <VariantsSection form={form} />
         </fieldset>
@@ -130,10 +161,14 @@ export function ListingForm({
         </fieldset>
       </div>
 
+      {state.ok && state.inReview && (
+        <Alert type="info" description={state.message} />
+      )}
+
       {/* Sticky on mobile so Save stays reachable; inline from md up. */}
       <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-end gap-3 border-t border-border-subtle bg-surface-card px-4 py-3 shadow-card md:static md:mx-0 md:rounded-2xl md:border md:px-6 md:py-4">
-        <Link href="/seller" variant="outline">
-          Huỷ
+        <Link href="/seller/products" variant="outline">
+          Hủy
         </Link>
         {!readOnly && (
           <Button type="submit" isLoading={pending} disabled={uploading}>

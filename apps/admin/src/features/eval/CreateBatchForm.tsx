@@ -7,6 +7,7 @@ import type { AudienceName } from "@/lib/gateway/eval";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { Select } from "@fe-platform/ui/adapters/Select";
 
 import { createBatchAction } from "./batchActions";
 import { CRITERIA, FEATURES } from "./batchLists";
@@ -25,8 +26,8 @@ const RATIOS = [
 
 type RatioKey = (typeof RATIOS)[number][0];
 
-const fieldClass =
-  "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
+const toOptions = (list: readonly (readonly [string, string])[]) =>
+  list.map(([value, label]) => ({ value, label }));
 
 const toNumber = (v: string) => (v.trim() === "" ? Number.NaN : Number(v));
 
@@ -84,12 +85,9 @@ export function CreateBatchForm() {
     }
   }
 
-  const noteId = `${id}-audience-note`;
   const errId = (name: string) => `${id}-${name}-error`;
-  const describe = (name: string, extra?: string) =>
-    [fieldErrors[name] ? errId(name) : "", extra ?? ""]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const describe = (name: string) =>
+    fieldErrors[name] ? errId(name) : undefined;
   const fieldError = (name: string) =>
     fieldErrors[name] ? (
       <p id={errId(name)} className="text-sm text-danger">
@@ -109,50 +107,21 @@ export function CreateBatchForm() {
           error={fieldErrors.size}
           helperText={fieldErrors.size ? undefined : "Từ 1 đến 500"}
         />
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-criterion`} className="text-sm">
-            Tiêu chí
-          </label>
-          <select
-            id={`${id}-criterion`}
-            value={criterion}
-            onChange={(e) => setCriterion(e.target.value)}
-            aria-invalid={fieldErrors.criterion ? true : undefined}
-            aria-describedby={describe("criterion")}
-            className={fieldClass}
-          >
-            {CRITERIA.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          {fieldError("criterion")}
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-audience`} className="text-sm">
-            Đối tượng
-          </label>
-          <select
-            id={`${id}-audience`}
-            value={audience}
-            onChange={(e) => setAudience(e.target.value as AudienceName)}
-            aria-invalid={fieldErrors.audience ? true : undefined}
-            aria-describedby={describe("audience", noteId)}
-            className={fieldClass}
-          >
-            {AUDIENCES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <p id={noteId} className="text-xs text-text-secondary">
-            Lô giao cho người gán nhãn chỉ dùng dữ liệu tổng hợp, bất kể đối
-            tượng đã chọn.
-          </p>
-          {fieldError("audience")}
-        </div>
+        <Select
+          label="Tiêu chí"
+          options={toOptions(CRITERIA)}
+          value={criterion}
+          onChange={(e) => setCriterion(e.target.value)}
+          error={fieldErrors.criterion}
+        />
+        <Select
+          label="Đối tượng"
+          options={toOptions(AUDIENCES)}
+          value={audience}
+          onChange={(e) => setAudience(e.target.value as AudienceName)}
+          error={fieldErrors.audience}
+          helperText="Lô giao cho người gán nhãn chỉ dùng dữ liệu tổng hợp, bất kể đối tượng đã chọn."
+        />
         <fieldset
           className="flex flex-col gap-2"
           aria-describedby={describe("features")}

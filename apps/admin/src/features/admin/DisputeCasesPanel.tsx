@@ -2,12 +2,14 @@
 
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
-import NextLink from "next/link";
+import { ExpiringLink } from "@fe-platform/ui/adapters/ExpiringLink";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
+import type { Trail } from "@/domain/cursorTrail";
 import { customerHref } from "@/domain/customer";
 import { formatVnSeconds } from "@/domain/dateTime";
+import { disputeMeaning } from "@/domain/statusMeaning";
 import { resolveDisputeAction } from "@/features/dispute/actions";
 import {
   type DisputeAction,
@@ -20,9 +22,18 @@ import {
 } from "@/features/dispute/domain/award";
 import { ageText } from "@/features/undos/domain/queues";
 import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
+import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Select } from "@fe-platform/ui/adapters/Select";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 
 export type DisputeFilter = "open" | "investigating" | "resolved" | "rejected";
 
@@ -35,6 +46,12 @@ const WHOLE =
 
 const confirmText = (awarded: number, dispute: ViewDispute) =>
   `Xác nhận người mua thắng và được nhận ${formatMoney(awarded)}? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận.${isWholeAward(awarded, dispute) ? WHOLE : ""}`;
+
+const REFUSE_TEXT =
+  "Từ chối khiếu nại này? Khiếu nại sẽ đóng và người mua đọc được ghi chú xử lý.";
+
+const SELLER_WINS_TEXT =
+  "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận thêm tiền.";
 
 const LABEL: Record<DisputeAction, string> = {
   investigate: "Bắt đầu điều tra",
@@ -82,7 +99,9 @@ function DisputeCard({
   const [note, setNote] = useState(dispute.resolution);
   const [ruling, setRuling] = useState<DisputeRulingName>("");
   const [amount, setAmount] = useState(String(dispute.awardLimit));
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"resolve" | "reject" | null>(
+    null,
+  );
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const actions = canDecide ? allowedDisputeActions(dispute, settled) : [];
@@ -93,32 +112,38 @@ function DisputeCard({
     : parseAward(amount, dispute.awardLimit);
   const noteId = `note-${dispute.id}${detail ? "-detail" : ""}`;
   const rulingId = `ruling-${dispute.id}${detail ? "-detail" : ""}`;
-  const confirmId = `confirm-${dispute.id}${detail ? "-detail" : ""}`;
-  const noteHelpId = `${noteId}-help`;
   const amountId = `amount-${dispute.id}`;
-  const amountHelpId = `${amountId}-help`;
+
+  function question() {
+    if (confirming === "reject") return REFUSE_TEXT;
+    if (ruling === "SELLER_FAVOUR") return SELLER_WINS_TEXT;
+    return awarded === null ? "" : confirmText(awarded, dispute);
+  }
+
+  function resolve(action: DisputeAction) {
+    const sendRuling =
+      action === "resolve" && ruling !== "" ? ruling : undefined;
+    return resolveDisputeAction({
+      disputeId: dispute.id,
+      status: TARGET[action],
+      resolution: note,
+      ...(sendRuling ? { ruling: sendRuling } : {}),
+      awardedValue: sendRuling === "BUYER_FAVOUR" ? (awarded ?? 0) : 0,
+    });
+  }
+
+  function opened() {
+    router.push(`/admin/disputes?dispute=${dispute.id}`);
+  }
 
   async function send(action: DisputeAction) {
     const result = await run(() => {
       setError("");
-      const sendRuling =
-        action === "resolve" && ruling !== "" ? ruling : undefined;
-      return resolveDisputeAction({
-        disputeId: dispute.id,
-        status: TARGET[action],
-        resolution: note,
-        ...(sendRuling ? { ruling: sendRuling } : {}),
-        awardedValue: sendRuling === "BUYER_FAVOUR" ? (awarded ?? 0) : 0,
-      });
+      return resolve(action);
     });
     if (!result.ok) return;
-    const res = result.value;
-    if (res.ok) {
-      router.push(`/admin/disputes?dispute=${dispute.id}`);
-    } else {
-      setError(res.error);
-      setConfirming(false);
-    }
+    if (result.value.ok) opened();
+    else setError(result.value.error);
   }
 
   function onAction(action: DisputeAction) {
@@ -128,15 +153,14 @@ function DisputeCard({
         setError("Vui lòng chọn phán quyết.");
         return;
       }
-      if (ruling === "BUYER_FAVOUR") {
-        if (awarded === null) {
-          setConfirming(false);
-          setError(awardError(dispute.awardLimit));
-          return;
-        }
-        setConfirming(true);
+      if (ruling === "BUYER_FAVOUR" && awarded === null) {
+        setError(awardError(dispute.awardLimit));
         return;
       }
+    }
+    if (action === "resolve" || action === "reject") {
+      setConfirming(action);
+      return;
     }
     void send(action);
   }
@@ -155,11 +179,11 @@ function DisputeCard({
         {waiting ? (
           <span>{`Chờ ${ageText(dispute.createdAt, now)}`}</span>
         ) : null}
-        {detail ? (
-          <span>{`Trạng thái: ${labelOf("disputeStatus", dispute.status)}`}</span>
-        ) : (
-          <span>{labelOf("disputeStatus", dispute.status)}</span>
-        )}
+        <StatusTag meaning={disputeMeaning(dispute.status)}>
+          {detail
+            ? `Trạng thái: ${labelOf("disputeStatus", dispute.status)}`
+            : labelOf("disputeStatus", dispute.status)}
+        </StatusTag>
         {dispute.ruling ? (
           <span>{labelOf("disputeRuling", dispute.ruling)}</span>
         ) : null}
@@ -168,7 +192,21 @@ function DisputeCard({
       {dispute.resolution ? (
         <p className="mt-1 text-text-secondary">{dispute.resolution}</p>
       ) : null}
-      {dispute.evidenceUrls.length > 0 ? (
+      {dispute.evidenceLinks?.length ? (
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {dispute.evidenceLinks.map((u, i) => (
+            <li key={u}>
+              <ExpiringLink href={u}>
+                <img
+                  src={u}
+                  alt={`Ảnh bằng chứng ${i + 1}`}
+                  className="h-32 w-32 rounded-md object-cover"
+                />
+              </ExpiringLink>
+            </li>
+          ))}
+        </ul>
+      ) : dispute.evidenceUrls.length > 0 ? (
         <ul className="mt-2 space-y-1">
           {dispute.evidenceUrls.map((u) => (
             <li key={u}>
@@ -189,44 +227,28 @@ function DisputeCard({
           {settled ? (
             <p>Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại.</p>
           ) : null}
-          <div>
-            <label htmlFor={noteId} className="block text-xs">
-              Ghi chú xử lý
-            </label>
-            <textarea
-              id={noteId}
-              aria-describedby={noteHelpId}
-              className="w-full rounded border p-1"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-            <p id={noteHelpId} className="text-xs text-text-secondary">
-              Người mua đọc được ghi chú này.
-            </p>
-          </div>
+          <Textarea
+            id={noteId}
+            label="Ghi chú xử lý"
+            helperText="Người mua đọc được ghi chú này."
+            limit={FIELD_LIMITS["engagement.dispute_resolution"].max}
+            value={note}
+            onValueChange={setNote}
+          />
           {detail && actions.includes("resolve") ? (
-            <div>
-              <label htmlFor={rulingId} className="block text-xs">
-                Phán quyết
-              </label>
-              <select
-                id={rulingId}
-                className="rounded border p-1"
-                value={ruling}
-                onChange={(e) => {
-                  setRuling(e.target.value as DisputeRulingName);
-                  setConfirming(false);
-                }}
-              >
-                <option value="">Chọn phán quyết</option>
-                <option value="BUYER_FAVOUR">
-                  {labelOf("disputeRuling", "BUYER_FAVOUR")}
-                </option>
-                <option value="SELLER_FAVOUR">
-                  {labelOf("disputeRuling", "SELLER_FAVOUR")}
-                </option>
-              </select>
-            </div>
+            <Select
+              id={rulingId}
+              label="Phán quyết"
+              value={ruling}
+              onChange={(e) => setRuling(e.target.value as DisputeRulingName)}
+              options={[
+                { value: "", label: "Chọn phán quyết" },
+                ...(["BUYER_FAVOUR", "SELLER_FAVOUR"] as const).map((v) => ({
+                  value: v,
+                  label: labelOf("disputeRuling", v),
+                })),
+              ]}
+            />
           ) : null}
           {detail &&
           actions.includes("resolve") &&
@@ -234,52 +256,15 @@ function DisputeCard({
             dispute.awardFixed ? (
               <p>{`Số tiền người mua được nhận: ${formatMoney(dispute.awardLimit)}`}</p>
             ) : (
-              <div>
-                <label htmlFor={amountId} className="block text-xs">
-                  Số tiền người mua được nhận
-                </label>
-                <input
-                  id={amountId}
-                  inputMode="numeric"
-                  aria-describedby={amountHelpId}
-                  className="rounded border p-1"
-                  value={amount}
-                  onChange={(e) => {
-                    setAmount(e.target.value);
-                    setConfirming(false);
-                  }}
-                />
-                <p id={amountHelpId} className="text-xs text-text-secondary">
-                  {`Gồm tiền và xu, nhiều nhất ${formatMoney(dispute.awardLimit)}.`}
-                </p>
-              </div>
+              <Input
+                id={amountId}
+                label="Số tiền người mua được nhận"
+                inputMode="numeric"
+                helperText={`Gồm tiền và xu, nhiều nhất ${formatMoney(dispute.awardLimit)}.`}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
             )
-          ) : null}
-          {confirming && awarded !== null ? (
-            <div
-              role="alertdialog"
-              aria-labelledby={confirmId}
-              className="space-y-2"
-            >
-              <p id={confirmId}>{confirmText(awarded, dispute)}</p>
-              <div className="flex gap-2">
-                <Button
-                  size="xs"
-                  disabled={pending}
-                  onClick={() => void send("resolve")}
-                >
-                  Xác nhận
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={pending}
-                  onClick={() => setConfirming(false)}
-                >
-                  Hủy
-                </Button>
-              </div>
-            </div>
           ) : null}
           <div className="flex gap-2">
             {actions.map((a) =>
@@ -302,6 +287,20 @@ function DisputeCard({
           </div>
         </div>
       ) : null}
+      <ConfirmDialog
+        isOpen={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={confirming ? LABEL[confirming] : ""}
+        consequence={question()}
+        facts={[{ label: "Đơn", value: dispute.orderId }]}
+        confirmText="Xác nhận"
+        tone={confirming === "reject" ? "danger" : "normal"}
+        onConfirm={async () => {
+          const res = await resolve(confirming ?? "reject");
+          if (res.ok) opened();
+          return res;
+        }}
+      />
       {error ? (
         <p role="alert" className="mt-2 text-danger">
           {error}
@@ -314,6 +313,8 @@ function DisputeCard({
 export function DisputeCasesPanel({
   disputes,
   nextCursor,
+  cursor = "",
+  trail,
   status,
   detail,
   canDecide,
@@ -323,6 +324,8 @@ export function DisputeCasesPanel({
 }: {
   disputes: ViewDispute[];
   nextCursor: string;
+  cursor?: string;
+  trail?: Trail;
   status: DisputeFilter;
   detail?: ViewDispute;
   canDecide: boolean;
@@ -331,21 +334,16 @@ export function DisputeCasesPanel({
   settled?: boolean;
 }) {
   return (
-    <div className="mx-auto max-w-6xl p-6">
-      <h2 className="mb-3 text-lg font-semibold">Khiếu nại cần xử lý</h2>
-      <div className="flex gap-3 text-sm">
-        <span className="text-text-secondary">Trạng thái</span>
-        {FILTERS.map(([s, label]) => (
-          <NextLink
-            key={s}
-            href={`/admin/disputes?status=${s}`}
-            aria-current={s === status ? "true" : undefined}
-            className={s === status ? "font-semibold" : "text-text-secondary"}
-          >
-            {label}
-          </NextLink>
-        ))}
+    <div>
+      <div className="mb-3">
+        <PageHeader app="work" title="Khiếu nại cần xử lý" />
       </div>
+      <FilterBar
+        label="Trạng thái khiếu nại"
+        filters={FILTERS.map(([id, label]) => ({ id, label }))}
+        current={status}
+        hrefFor={(id) => `/admin/disputes?status=${id}`}
+      />
       {detail ? (
         <ul className="mt-4">
           <DisputeCard
@@ -378,16 +376,13 @@ export function DisputeCasesPanel({
           ))}
         </ul>
       )}
-      {nextCursor ? (
-        <span className="mt-4 inline-block text-sm text-text-secondary">
-          <Link
-            href={`/admin/disputes?status=${status}&cursor=${encodeURIComponent(nextCursor)}`}
-            variant="subtle"
-          >
-            Trang sau
-          </Link>
-        </span>
-      ) : null}
+      <div className="mt-4">
+        <Pagination
+          pathname="/admin/disputes"
+          params={{ status, cursor, ...trail }}
+          nextCursor={nextCursor}
+        />
+      </div>
     </div>
   );
 }

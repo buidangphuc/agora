@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -40,7 +41,7 @@ async function loadNext(): Promise<SubmitLabelActionResult> {
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
-      return fail("Không có quyền");
+      return fail(NO_PERMISSION);
     default:
       return fail("Không tải được nhiệm vụ tiếp theo. Vui lòng thử lại.");
   }
@@ -54,7 +55,7 @@ export async function submitLabelAction(input: {
 }): Promise<SubmitLabelActionResult> {
   const principal = getPrincipal();
   if (!principal) return redirectGuestToLogin(PATH);
-  if (!canLabel(principal)) return fail("Không có quyền");
+  if (!canLabel(principal)) return fail(NO_PERMISSION);
   if (!input.taskId || (input.verdict !== "pass" && input.verdict !== "fail")) {
     return fail("Vui lòng chọn kết quả");
   }
@@ -86,7 +87,7 @@ export async function submitLabelAction(input: {
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
-      return fail("Không có quyền");
+      return fail(NO_PERMISSION);
     case "not_found":
     case "failed_precondition": {
       const reloaded = await loadNext();
@@ -94,13 +95,13 @@ export async function submitLabelAction(input: {
       return {
         ok: false,
         code: "task_gone",
-        error: "Nhiệm vụ không còn khả dụng",
+        error: res.words ?? "Nhiệm vụ không còn khả dụng",
         ...(reloaded.ok ? { next: reloaded.data } : {}),
       };
     }
     case "invalid":
-      return fail("Dữ liệu không hợp lệ; nhãn chưa được gửi.");
+      return fail(res.words ?? "Dữ liệu không hợp lệ; nhãn chưa được gửi.");
     default:
-      return fail("Không gửi được nhãn. Vui lòng thử lại.");
+      return fail(res.words ?? "Không gửi được nhãn. Vui lòng thử lại.");
   }
 }

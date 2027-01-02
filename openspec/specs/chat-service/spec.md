@@ -95,7 +95,7 @@ The rpc layer SHALL resolve the page parameters of `ListThreads`, `GetThreadMess
 
 ### Requirement: Thread, message and quick-reply behaviour is unchanged
 
-The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuickReplies` SHALL return the codes (`QuickReply`) of the same built-in replies for every `seller_id`, an empty one included, because no seller can configure replies. `SendMessage` SHALL accept `message_type`, `listing_id` and `payload` (LISTING_CARD and QUICK_REPLY), SHALL return them on read, and a plain TEXT message without them SHALL still work. `MarkThreadRead` SHALL clear the caller's unread count; `ListThreads` SHALL report each thread's unread count, `last_message_text` and `last_message_at`. `GetOrCreateThread` SHALL return the same thread for the same buyer, seller and listing. `SendMessage` and `MarkThreadRead` on an unknown thread SHALL return `NotFound`. `sender_name` SHALL be the display name of the sender and empty without one, never a part of the sender id.
+The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuickReplies` SHALL return the codes (`QuickReply`) of the same built-in replies for every `seller_id`, an empty one included, because no seller can configure replies. `SendMessage` SHALL accept `message_type` and `listing_id` (LISTING_CARD and QUICK_REPLY), SHALL return them on read, and a plain TEXT message without them SHALL still work. `MarkThreadRead` SHALL clear the caller's unread count; `ListThreads` SHALL report each thread's unread count, `last_message_text` and `last_message_at`. `GetOrCreateThread` SHALL return the same thread for the same buyer, seller and listing. `SendMessage` and `MarkThreadRead` on an unknown thread SHALL return `NotFound`. `sender_name` SHALL be the display name of the sender and empty without one, never a part of the sender id.
 
 #### Scenario: Quick replies default to the caller and to seeded defaults
 - **WHEN** `ListQuickReplies` is called by a seller with an empty `seller_id`, by a buyer with another seller's id, and without a principal
@@ -103,8 +103,8 @@ The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuic
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_ListQuickReplies`
 
 #### Scenario: Listing card and quick reply messages round-trip
-- **WHEN** a message is sent with message type LISTING_CARD, a listing id and a payload, then one with QUICK_REPLY, and the thread is read
-- **THEN** both messages come back with the same type, listing id and payload
+- **WHEN** a message is sent with message type LISTING_CARD, a listing id, then one with QUICK_REPLY, and the thread is read
+- **THEN** both messages come back with the same type and listing id
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_SendListingCardRoundtrip`
 
 #### Scenario: A plain text message keeps working
@@ -403,7 +403,7 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 
 ### Requirement: A message is capped at 4000 characters
 
-`SendMessage` SHALL return `InvalidArgument` with message `content too long` when `content` has more than 4000 runes, and SHALL store nothing and write no outbox row. A content of exactly 4000 runes SHALL be accepted. `payload` has its own limit (see "A rich message is well formed"). Runes are counted, not bytes, so 4000 Vietnamese characters are accepted.
+`SendMessage` SHALL return `InvalidArgument` with message `content too long` when `content` has more than 4000 runes, and SHALL store nothing and write no outbox row. A content of exactly 4000 runes SHALL be accepted. Runes are counted, not bytes, so 4000 Vietnamese characters are accepted.
 
 #### Scenario: Content above the cap is refused
 - **WHEN** a participant calls `SendMessage` with 4001 runes of content
@@ -464,17 +464,17 @@ header, and the shop or buyer icon when there is no picture. Only the two partic
 ### Requirement: A rich message is well formed
 
 `SendMessage` SHALL accept only the message types TEXT, LISTING_CARD and QUICK_REPLY. A LISTING_CARD SHALL carry a
-`listing_id`. A non-empty `payload`, of any type, SHALL be valid JSON of at most 4096 bytes. Anything else SHALL return
+`listing_id`. A non-empty `payload`, of any type, SHALL be refused, because no client sends one. Anything else SHALL return
 `InvalidArgument` and store nothing. The checks SHALL run after the participant check. The buyer app SHALL NOT print the
 payload of a card.
 
 #### Scenario: A malformed rich message is refused
-- **WHEN** a participant sends a message of type 99, a listing card without `listing_id`, a payload that is not JSON, or a JSON payload of 4097 bytes
+- **WHEN** a participant sends a message of type 99, a listing card without `listing_id`, or any payload
 - **THEN** each call returns `InvalidArgument` and stores no message and no outbox row
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc/rpc_test.go` `TestSendMessageRefusesMalformedRichMessages`
 
 #### Scenario: A well-formed rich message is accepted
-- **WHEN** a participant sends a listing card with `listing_id` and a JSON payload of 4096 bytes, a card or a quick reply without a payload, or a plain text
+- **WHEN** a participant sends a listing card with `listing_id` or a quick reply, both without a payload, or a plain text
 - **THEN** each call stores one message and one outbox row
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc/rpc_test.go` `TestSendMessageRefusesMalformedRichMessages`
 
@@ -638,3 +638,33 @@ SHALL be removed.
 - **WHEN** the send fails
 - **THEN** the message is no longer shown
 - **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `removes a message that could not be sent`
+
+### Requirement: The chat claims no presence
+
+The buyer chat SHALL show no "Trực tuyến" label and no online dot, and the chat bubble SHALL NOT pulse.
+
+#### Scenario: The chat claims no one is online
+- **WHEN** a buyer opens a conversation
+- **THEN** no online label or dot is shown
+- **VERIFIED BY**: `apps/buyer/src/features/chat/ChatView.test.tsx` `claims no one is online`
+
+#### Scenario: The chat bubble does not pulse
+- **WHEN** the bubble is drawn
+- **THEN** it does not pulse
+- **VERIFIED BY**: `apps/buyer/src/components/ui/FloatingChatBubble.test.tsx` `shows no pulse, because no presence data stands behind it`
+
+### Requirement: A refused chat call names its reason
+
+The rules that a user can hit (own shop, empty or too long message, a seller that does not own the listing, a payload) SHALL carry an ErrorInfo reason of the domain `chat`. The database SHALL hold the message types and the length.
+
+#### Scenario: Chat refusals: A refused call names its reason
+
+- **WHEN** a participant breaks one of these rules
+- **THEN** the call is `INVALID_ARGUMENT` with the reason of that rule
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc/refusal_test.go` `TestARefusedChatCallNamesItsReason`
+
+#### Scenario: Chat refusals: The database holds the message rules
+
+- **WHEN** an unknown type or a content of 4001 characters is written
+- **THEN** the database refuses it
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store/checks_pg_test.go` `TestTheChecksOfAMessageMatchTheGoRules`

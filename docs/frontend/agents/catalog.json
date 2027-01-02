@@ -572,9 +572,20 @@
       ]
     },
     {
-      "name": "formatPrice",
+      "name": "formatMoney",
       "kind": "function",
-      "purpose": "Formats a price in Vietnamese dong with a leading ₫ symbol, for example ₫29.990.000.",
+      "purpose": "Money in dong in its one written form, for example 100.000đ.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "formatXu",
+      "kind": "function",
+      "purpose": "An amount of xu in its one written form, for example 100.000 xu.",
       "client": false,
       "platforms": [
         "web",
@@ -857,11 +868,6 @@
           "name": "size",
           "required": false,
           "type": "\"sm\" | \"md\" | \"lg\" | \"xl\""
-        },
-        {
-          "name": "showCurrencySymbol",
-          "required": false,
-          "type": "boolean"
         }
       ]
     },
@@ -1199,6 +1205,11 @@
           "name": "retryLabel",
           "required": false,
           "type": "string"
+        },
+        {
+          "name": "stack",
+          "required": false,
+          "type": "boolean"
         }
       ]
     },
@@ -1287,7 +1298,7 @@
     {
       "name": "ToastProvider",
       "kind": "component",
-      "purpose": "Wrap the app once; call `useToast().toast(...)` from any client component; `danger` toasts are role=alert, the others role=status; `duration: 0` keeps a toast until dismissed.",
+      "purpose": "Wrap the app once; call `useToast().toast(...)` from any client component; `danger` toasts are role=alert, the others role=status; a toast stays at least 5 s, stops on hover and focus, and `duration: 0` keeps it until dismissed.",
       "client": true,
       "platforms": [
         "web",
@@ -1377,12 +1388,2565 @@
       "props": []
     }
   ],
+  "adapters": [
+    {
+      "name": "AddressUnitFields",
+      "from": "@fe-platform/ui/adapters/AddressUnitFields",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "value",
+          "type": "AddressUnits",
+          "required": true
+        },
+        {
+          "name": "onChange",
+          "type": "(value: AddressUnits) => void",
+          "required": true
+        },
+        {
+          "name": "errors",
+          "type": "AddressUnitErrors",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Alert",
+      "from": "@fe-platform/ui/adapters/Alert",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "type",
+          "type": "AlertType",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "action",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "closable",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "AuthSubmitButton",
+      "from": "@fe-platform/ui/adapters/AuthSubmitButton",
+      "kind": "component",
+      "purpose": "Submit button of the auth forms. `useFormStatus` makes it pending (spinner, aria-busy, inert, width kept) for the whole server-action round trip, so a second click cannot send a second request.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "children",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Avatar",
+      "from": "@fe-platform/ui/adapters/Avatar",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\" | \"xl\"",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"circle\" | \"square\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "initials",
+      "from": "@fe-platform/ui/adapters/Avatar",
+      "kind": "function",
+      "purpose": "Up to two initials of a name, for example \"Nguyễn Văn A\" gives \"NA\"; \"?\" when empty.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "Badge",
+      "from": "@fe-platform/ui/adapters/Badge",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "variant",
+          "type": "BadgeVariant",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "BadgeSize",
+          "required": false
+        },
+        {
+          "name": "pill",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "BottomBar",
+      "from": "@fe-platform/ui/adapters/BottomBar",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "summary",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "action",
+          "type": "ReactNode",
+          "required": true
+        },
+        {
+          "name": "testId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "spacer",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "BoxLink",
+      "from": "@fe-platform/ui/adapters/BoxLink",
+      "kind": "component",
+      "purpose": "A link that the screen lays out itself: a card, a row, a tile or a menu entry. Use Link for a link in a sentence or one drawn as a button.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "Breadcrumb",
+      "from": "@fe-platform/ui/adapters/Breadcrumb",
+      "kind": "component",
+      "purpose": "Trail of ancestor pages; ancestors with an `href` are links and the last item is the current page (`aria-current=\"page\"`, never a link).",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "items",
+          "type": "BreadcrumbItem[]",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Button",
+      "from": "@fe-platform/ui/adapters/Button",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "variant",
+          "type": "ButtonVariant",
+          "required": false
+        },
+        {
+          "name": "isLoading",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\" | \"xs\"",
+          "required": false
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean | \"mobile\"",
+          "required": false
+        },
+        {
+          "name": "leftIcon",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "rightIcon",
+          "type": "ReactNode",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Card",
+      "from": "@fe-platform/ui/adapters/Card",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "padded",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "hoverable",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "CardContent",
+      "from": "@fe-platform/ui/adapters/Card",
+      "kind": "component",
+      "purpose": "Padded body of a flush Card.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "CardDescription",
+      "from": "@fe-platform/ui/adapters/Card",
+      "kind": "component",
+      "purpose": "Supporting line under a CardTitle.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "CardFooter",
+      "from": "@fe-platform/ui/adapters/Card",
+      "kind": "component",
+      "purpose": "Muted bottom row of a flush Card for meta text or links.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "CardHeader",
+      "from": "@fe-platform/ui/adapters/Card",
+      "kind": "component",
+      "purpose": "Top row of a flush Card: title on the left, optional actions on the right.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "CardTitle",
+      "from": "@fe-platform/ui/adapters/Card",
+      "kind": "component",
+      "purpose": "Heading of a Card, rendered as an h3.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "Checkbox",
+      "from": "@fe-platform/ui/adapters/Checkbox",
+      "kind": "component",
+      "purpose": "Boolean choice with a label (visible unless `labelHidden`), optional mixed state and error text.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "labelHidden",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "checked",
+          "type": "boolean | \"indeterminate\"",
+          "required": false
+        },
+        {
+          "name": "defaultChecked",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "onCheckedChange",
+          "type": "(checked: boolean) => void",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "errorText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ConfirmDialog",
+      "from": "@fe-platform/ui/adapters/ConfirmDialog",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "isOpen",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "consequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "facts",
+          "type": "{ label: string; value: ReactNode; }[]",
+          "required": false
+        },
+        {
+          "name": "confirmText",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cancelText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "tone",
+          "type": "\"danger\" | \"normal\"",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "onConfirm",
+          "type": "() => Promise<ConfirmResult>",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "ErrorState",
+      "from": "@fe-platform/ui/adapters/DataState",
+      "kind": "component",
+      "purpose": "Shared error state of the data components (Table, Timeline, Descriptions, Statistic): an inline error Alert with the request id and a retry action.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "error",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "retrying",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "requestId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Descriptions",
+      "from": "@fe-platform/ui/adapters/Descriptions",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "error",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "emptyText",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "items",
+          "type": "DescriptionItem[]",
+          "required": true
+        },
+        {
+          "name": "extra",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "column",
+          "type": "1 | 2 | 3",
+          "required": false
+        },
+        {
+          "name": "bordered",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "from": "@fe-platform/ui/adapters/Drawer",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "isOpen",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "footer",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "placement",
+          "type": "\"left\" | \"right\"",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Empty",
+      "from": "@fe-platform/ui/adapters/Empty",
+      "kind": "component",
+      "purpose": "Ant Design `Empty`: illustration, description and optional action. Server-compatible.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "description",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "image",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "action",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ErrorState",
+      "from": "@fe-platform/ui/adapters/ErrorState",
+      "kind": "component",
+      "purpose": "Shared error state of the data components (Table, Timeline, Descriptions, Statistic): an inline error Alert with the request id and a retry action.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "error",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "retrying",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "requestId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ExpiringLink",
+      "from": "@fe-platform/ui/adapters/ExpiringLink",
+      "kind": "component",
+      "purpose": "A link to a signed object in a new tab. When the signature ends, or the store no longer answers, the link and its picture are replaced by a button that reads the page again. A link without a signature stays.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "href",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "FileUpload",
+      "from": "@fe-platform/ui/adapters/FileUpload",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "upload",
+          "type": "(file: File, onProgress: (percent: number) => void) => Promise<string>",
+          "required": true
+        },
+        {
+          "name": "maxBytes",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "maxFiles",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "accept",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "defaultFiles",
+          "type": "UploadedFile[]",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(keys: string[]) => void",
+          "required": false
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "FilterBar",
+      "from": "@fe-platform/ui/adapters/FilterBar",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "filters",
+          "type": "{ id: string; label: string; count?: number; testId?: string; }[]",
+          "required": true
+        },
+        {
+          "name": "current",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "hrefFor",
+          "type": "(id: string) => string",
+          "required": false
+        },
+        {
+          "name": "onSelect",
+          "type": "(id: string) => void",
+          "required": false
+        },
+        {
+          "name": "clearHref",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onClear",
+          "type": "() => void",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "FormItem",
+      "from": "@fe-platform/ui/adapters/FormItem",
+      "kind": "component",
+      "purpose": "Ant Design `Form.Item`: label, required mark, help text and validation status, wired to the control with htmlFor / aria-describedby / aria-invalid. Server-compatible. For Input, which carries its own label, use its props.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "help",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "status",
+          "type": "FormItemStatus",
+          "required": false
+        },
+        {
+          "name": "group",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Icon",
+      "from": "@fe-platform/ui/adapters/Icon",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "name",
+          "type": "\"warning\" | \"info\" | \"image\" | \"menu\" | \"search\" | \"filter\" | \"alert\" | \"bell\" | \"cart\" | \"chart\" | \"chat\" | \"check\" | \"chevron-down\" | \"chevron-left\" | \"chevron-right\" | \"close\" | \"edit\" | \"external-link\" | \"flag\" | \"home\" | \"list\" | \"megaphone\" | \"minus\" | \"package\" | \"panel-close\" | \"panel-open\" | \"plus\" | \"refresh\" | \"settings\" | \"shield\" | \"star\" | \"store\" | \"ticket\" | \"trash\" | \"truck\" | \"upload\" | \"user\" | \"users\" | \"wallet\"",
+          "required": true
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "iconNames",
+      "from": "@fe-platform/ui/adapters/Icon",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "Image",
+      "from": "@fe-platform/ui/adapters/Image",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "loading",
+          "type": "\"lazy\" | \"eager\"",
+          "required": false
+        },
+        {
+          "name": "fallback",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "alt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "aspect",
+          "type": "\"square\" | \"video\" | \"4/3\" | \"3/4\" | \"2/1\"",
+          "required": true
+        },
+        {
+          "name": "fit",
+          "type": "\"cover\" | \"contain\"",
+          "required": false
+        },
+        {
+          "name": "radius",
+          "type": "\"lg\" | \"xl\" | \"none\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Input",
+      "from": "@fe-platform/ui/adapters/Input",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "LineQuantityList",
+      "from": "@fe-platform/ui/adapters/LineQuantityList",
+      "kind": "component",
+      "purpose": "One quantity per line of an order; a line with `max` 0 and no number has no picker.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lines",
+          "type": "QuantityLine[]",
+          "required": true
+        },
+        {
+          "name": "limitText",
+          "type": "(max: number) => string",
+          "required": true
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(id: string, value: number) => void",
+          "required": true
+        },
+        {
+          "name": "onClear",
+          "type": "(id: string) => void",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Link",
+      "from": "@fe-platform/ui/adapters/Link",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "variant",
+          "type": "LinkVariant",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\" | \"xs\"",
+          "required": false
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "replace",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "scroll",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "prefetch",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean | \"mobile\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "LinkButton",
+      "from": "@fe-platform/ui/adapters/LinkButton",
+      "kind": "component",
+      "purpose": "A link styled as a Button.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "href",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true
+        },
+        {
+          "name": "variant",
+          "type": "Variant",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Modal",
+      "from": "@fe-platform/ui/adapters/Modal",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "isOpen",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true
+        },
+        {
+          "name": "footer",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\" | \"xl\" | undefined",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "MoneyField",
+      "from": "@fe-platform/ui/adapters/MoneyField",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "number | null",
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(value: number | null) => void",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "PageHeader",
+      "from": "@fe-platform/ui/adapters/PageHeader",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "app",
+          "type": "\"work\" | \"buyer\"",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "ReactNode",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "actions",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "back",
+          "type": "{ href: string; label: string; }",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "PageSkeleton",
+      "from": "@fe-platform/ui/adapters/PageSkeleton",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "Pagination",
+      "from": "@fe-platform/ui/adapters/Pagination",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "current",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "pageSize",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "hrefFor",
+          "type": "(page: number) => string",
+          "required": false
+        },
+        {
+          "name": "pathname",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "params",
+          "type": "CursorParams",
+          "required": false
+        },
+        {
+          "name": "nextCursor",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "prefix",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "PriceTag",
+      "from": "@fe-platform/ui/adapters/PriceTag",
+      "kind": "component",
+      "purpose": "Price in dong with an optional struck-through original price and discount badge.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "price",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "originalPrice",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\" | \"xl\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Progress",
+      "from": "@fe-platform/ui/adapters/Progress",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\"",
+          "required": false
+        },
+        {
+          "name": "percent",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "status",
+          "type": "\"success\" | \"danger\" | \"normal\"",
+          "required": false
+        },
+        {
+          "name": "showInfo",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "QuantityPicker",
+      "from": "@fe-platform/ui/adapters/QuantityPicker",
+      "kind": "component",
+      "purpose": "Ant Design `InputNumber` with steppers (cart / variant quantity). Buttons disable at the bounds, typing clamps to [min, max], ArrowUp/ArrowDown step.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "value",
+          "type": "number | null",
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: number) => void",
+          "required": false
+        },
+        {
+          "name": "onClear",
+          "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "itemName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "describedBy",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "keepAboveMax",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\"",
+          "required": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Radio",
+      "from": "@fe-platform/ui/adapters/Radio",
+      "kind": "component",
+      "purpose": "Ant Design `Radio` on a native radio input. Server-compatible.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "RadioGroup",
+      "from": "@fe-platform/ui/adapters/Radio",
+      "kind": "component",
+      "purpose": "Ant Design `Radio.Group`: a `<fieldset>` of native radios sharing one name (native arrow-key navigation). Server-compatible; no context needed.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "options",
+          "type": "RadioOption[]",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "direction",
+          "type": "\"horizontal\" | \"vertical\"",
+          "required": false
+        },
+        {
+          "name": "legend",
+          "type": "React.ReactNode",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ReasonField",
+      "from": "@fe-platform/ui/adapters/ReasonField",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "codes",
+          "type": "NativeSelectOption[]",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "noteLabel",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "noteName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "otherValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "noteLimit",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "Reason",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(reason: Reason) => void",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "noteError",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "RefundQuote",
+      "from": "@fe-platform/ui/adapters/RefundQuote",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "quote",
+          "type": "RefundQuoteView",
+          "required": true
+        },
+        {
+          "name": "reader",
+          "type": "\"seller\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Result",
+      "from": "@fe-platform/ui/adapters/Result",
+      "kind": "component",
+      "purpose": "Ant Design-style Result pattern. Used for post-action status: Order Placed, Payment Failed, KYC Submission, 404.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "ReactNode",
+          "required": true
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "extra",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "status",
+          "type": "ResultStatus",
+          "required": true
+        },
+        {
+          "name": "subTitle",
+          "type": "ReactNode",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Select",
+      "from": "@fe-platform/ui/adapters/Select",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "labelHidden",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "options",
+          "type": "NativeSelectOption[]",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Skeleton",
+      "from": "@fe-platform/ui/adapters/Skeleton",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "variant",
+          "type": "SkeletonVariant",
+          "required": false
+        },
+        {
+          "name": "lines",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "aspect",
+          "type": "\"square\" | \"video\" | \"4/3\" | \"3/4\" | \"2/1\"",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Spin",
+      "from": "@fe-platform/ui/adapters/Spin",
+      "kind": "component",
+      "purpose": "Ant Design `Spin`. Standalone it is a centred spinner; with children it overlays them while `spinning`, keeping their footprint (no layout shift).",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "size",
+          "type": "SpinSize",
+          "required": false
+        },
+        {
+          "name": "spinning",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "tip",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Spinner",
+      "from": "@fe-platform/ui/adapters/Spin",
+      "kind": "component",
+      "purpose": "Bare spinner glyph; inherits the text colour (used inside Button).",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "size",
+          "type": "SpinSize",
+          "required": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Statistic",
+      "from": "@fe-platform/ui/adapters/Statistic",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "error",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "tone",
+          "type": "\"danger\" | \"default\"",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "prefix",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "suffix",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "trend",
+          "type": "StatisticTrend",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "StatusTag",
+      "from": "@fe-platform/ui/adapters/StatusTag",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "meaning",
+          "type": "StatusMeaning",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Stepper",
+      "from": "@fe-platform/ui/adapters/Stepper",
+      "kind": "component",
+      "purpose": "Progress through ordered steps; the current step carries `aria-current=\"step\"`. Horizontal shows numbered markers (titles from sm up, optional links back to earlier steps); vertical shows a dotted list with descriptions.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "steps",
+          "type": "StepItem[]",
+          "required": true
+        },
+        {
+          "name": "orientation",
+          "type": "\"horizontal\" | \"vertical\"",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Table",
+      "from": "@fe-platform/ui/adapters/Table",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "caption",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "columns",
+          "type": "TableColumn<T>[]",
+          "required": true
+        },
+        {
+          "name": "dataSource",
+          "type": "T[]",
+          "required": true
+        },
+        {
+          "name": "rowKey",
+          "type": "(keyof T & string) | ((row: T, index: number) => string)",
+          "required": true
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "loadingRows",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "emptyText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "rowProps",
+          "type": "(row: T, index: number) => { \"data-testid\": string; }",
+          "required": false
+        },
+        {
+          "name": "stack",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Tabs",
+      "from": "@fe-platform/ui/adapters/Tabs",
+      "kind": "component",
+      "purpose": "Switches between views. With `hrefFor` every tab is a server-rendered link and the URL holds the state; without it a client tablist with arrow keys and panels.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "items",
+          "type": "TabItem[]",
+          "required": true
+        },
+        {
+          "name": "activeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "defaultActiveId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(id: string) => void",
+          "required": false
+        },
+        {
+          "name": "variant",
+          "type": "\"underline\" | \"pills\"",
+          "required": false
+        },
+        {
+          "name": "hrefFor",
+          "type": "(id: string) => string",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Tag",
+      "from": "@fe-platform/ui/adapters/Tag",
+      "kind": "component",
+      "purpose": "Ant Design `Tag`: a label chip with colour presets from the status tones. Server-compatible unless `closable`.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "color",
+          "type": "\"neutral\" | \"primary\" | \"success\" | \"warning\" | \"danger\" | \"info\"",
+          "required": false
+        },
+        {
+          "name": "closable",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "TagClient",
+      "from": "@fe-platform/ui/adapters/TagClient",
+      "kind": "component",
+      "purpose": "Closable Tag: the only client part of the Tag component.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "color",
+          "type": "\"neutral\" | \"primary\" | \"success\" | \"warning\" | \"danger\" | \"info\"",
+          "required": false
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Textarea",
+      "from": "@fe-platform/ui/adapters/Textarea",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(value: string) => void",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Timeline",
+      "from": "@fe-platform/ui/adapters/Timeline",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "items",
+          "type": "TimelineItem[]",
+          "required": true
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "emptyText",
+          "type": "React.ReactNode",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "toast",
+      "from": "@fe-platform/ui/adapters/ToastProvider",
+      "kind": "function",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "ToastProvider",
+      "from": "@fe-platform/ui/adapters/ToastProvider",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "useToast",
+      "from": "@fe-platform/ui/adapters/ToastProvider",
+      "kind": "hook",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "toneOf",
+      "from": "@fe-platform/ui/adapters/UndoCard",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "UndoCard",
+      "from": "@fe-platform/ui/adapters/UndoCard",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "undo",
+          "type": "ViewUndo",
+          "required": true
+        },
+        {
+          "name": "reader",
+          "type": "UndoReader",
+          "required": true
+        },
+        {
+          "name": "method",
+          "type": "PaymentMethod",
+          "required": true
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "UnitCombobox",
+      "from": "@fe-platform/ui/adapters/UnitCombobox",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "options",
+          "type": "UnitOption[]",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": true
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "WorkNav",
+      "from": "@fe-platform/ui/adapters/WorkNav",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "groups",
+          "type": "WorkNavGroup[]",
+          "required": true
+        },
+        {
+          "name": "defaultFolded",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "footer",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "foldedFooter",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "pathname",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "CURSOR_STACK_LIMIT",
+      "from": "@fe-platform/ui/adapters/cursorStack",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "cursorHref",
+      "from": "@fe-platform/ui/adapters/cursorStack",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "firstPage",
+      "from": "@fe-platform/ui/adapters/cursorStack",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "nextPage",
+      "from": "@fe-platform/ui/adapters/cursorStack",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "previousPage",
+      "from": "@fe-platform/ui/adapters/cursorStack",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "readCursorPage",
+      "from": "@fe-platform/ui/adapters/cursorStack",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "focusRing",
+      "from": "@fe-platform/ui/adapters/focus",
+      "kind": "function",
+      "purpose": "Shared focus-visible ring (UI_SYSTEM_DESIGN.md section 4): keyboard focus only, never bare `focus:`.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "focusFirstError",
+      "from": "@fe-platform/ui/adapters/focusFirstError",
+      "kind": "function",
+      "purpose": "Puts the focus on the first invalid field of `form`; answers false when every field is right.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "useFormReset",
+      "from": "@fe-platform/ui/adapters/useFormReset",
+      "kind": "hook",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "useLeaveGuard",
+      "from": "@fe-platform/ui/adapters/useLeaveGuard",
+      "kind": "hook",
+      "purpose": "While `active`, closing the tab and following a link ask first. The back button does not.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "currentHref",
+      "from": "@fe-platform/ui/adapters/workNavState",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "isWorkNavFolded",
+      "from": "@fe-platform/ui/adapters/workNavState",
+      "kind": "function",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "WORK_NAV_COOKIE",
+      "from": "@fe-platform/ui/adapters/workNavState",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    }
+  ],
   "tokens": {
     "colors": [
+      "accent-brand",
       "action-danger",
       "action-danger-hover",
       "action-primary",
       "action-primary-hover",
+      "border-brand",
       "border-danger",
       "border-danger-subtle",
       "border-strong",
@@ -1390,16 +3954,22 @@
       "border-success-subtle",
       "border-warning-subtle",
       "focus-ring",
+      "surface-brand",
+      "surface-brand-strong",
       "surface-card",
       "surface-danger",
       "surface-muted",
       "surface-overlay",
       "surface-page",
+      "surface-skeleton",
       "surface-success",
       "surface-warning",
+      "text-brand-deep",
+      "text-brand-light",
       "text-danger",
       "text-disabled",
       "text-inverse",
+      "text-inverse-brand",
       "text-link",
       "text-link-hover",
       "text-primary",

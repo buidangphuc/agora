@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { listCategories } from "@/lib/gateway/listings";
+import { listBrands, listCategories } from "@/lib/gateway/listings";
 import {
   type FacetedSearchResult,
   SortBy,
@@ -33,6 +33,7 @@ export const loadSearch = cache(async (key: string): Promise<SearchLoad> => {
     const result = await searchListings(s.q, {
       categoryId: s.category,
       sellerId: s.seller,
+      brandCode: s.brand,
       minPrice: s.minPrice,
       maxPrice: s.maxPrice,
       minRating: s.minRating,
@@ -51,6 +52,8 @@ export const loadSearch = cache(async (key: string): Promise<SearchLoad> => {
 export function searchKey(state: SearchState): string {
   return JSON.stringify(state);
 }
+
+export const loadBrands = cache(async () => listBrands());
 
 export const loadCategories = cache(async () =>
   listCategories().catch(() => []),

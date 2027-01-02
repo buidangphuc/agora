@@ -18,7 +18,7 @@ from tests.e2e.step_definitions.plp_steps import _seller
 from tests.e2e.support.apps import app_url
 from tests.e2e.support.world import World
 
-INSUFFICIENT = "Số dư ví không đủ để trả gói này."
+INSUFFICIENT = "Số dư ví không đủ để trả phí gói"
 _DATE = re.compile(r"Hết hạn ngày (\d{2})/(\d{2})/(\d{4})")
 
 
@@ -62,7 +62,7 @@ def open_plans(world: World) -> None:
 def upgrade_to_pro(world: World) -> None:
     _card(world, "PRO").get_by_role("button", name="Nâng cấp").click()
     dialog = world.page.get_by_role("dialog")
-    expect(dialog).to_contain_text("₫199.000", timeout=timeouts.DEFAULT)
+    expect(dialog).to_contain_text("199.000đ", timeout=timeouts.DEFAULT)
     _confirm(world).click()
     expect(
         world.page.get_by_role("status")

@@ -1,10 +1,9 @@
 import { PlanTier } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { formatMoney } from "@fe-platform/ui";
 
-import { formatPrice } from "@/components/ui/format";
 import { CancelSubscriptionButton } from "@/features/seller/CancelSubscriptionButton";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SubscribeButton } from "@/features/seller/SubscribeButton";
 import { formatPeriodEnd } from "@/features/seller/domain/periodEnd";
 import {
@@ -17,6 +16,7 @@ import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +43,8 @@ export default async function SellerPlansPage() {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Gói đăng ký"
         description={`Gói hiện tại: ${labelOf("planTier", PlanTier[entitlements.tier])}`}
       />
@@ -81,7 +82,7 @@ export default async function SellerPlansPage() {
                         {current && <Tag color="primary">Gói hiện tại</Tag>}
                       </div>
                       <p className="text-2xl font-bold text-action-primary">
-                        {formatPrice(plan.price)} / {plan.termDays} ngày
+                        {formatMoney(plan.price)} / {plan.termDays} ngày
                       </p>
                       {current && entitlements.maxListings && (
                         <p className="text-sm text-text-secondary">

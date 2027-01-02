@@ -10,7 +10,7 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { deleteListingAction } from "./actions";
 
 /**
- * "Xoá" row action: opens a confirm Modal naming the listing. While the Server
+ * "Xóa" row action: opens a confirm Modal naming the listing. While the Server
  * Action is pending the confirm button spins and the dismiss controls are
  * disabled; on failure the Modal stays open with an Alert and a toast. The
  * action revalidates /seller, so the row disappears on success.
@@ -40,10 +40,9 @@ export function DeleteListingModal({
     const res = ran.value;
     if (res.ok) {
       setOpen(false);
-      toast.success("Đã xoá sản phẩm");
+      toast.success("Đã xóa sản phẩm");
     } else {
       setError(res.error);
-      toast.error(res.error);
     }
   }
 
@@ -53,15 +52,15 @@ export function DeleteListingModal({
         size="xs"
         variant="danger"
         onClick={() => setOpen(true)}
-        aria-label={`Xoá ${title}`}
+        aria-label={`Xóa ${title}`}
       >
-        Xoá
+        Xóa
       </Button>
       <Modal
         isOpen={open}
         onClose={close}
         size="sm"
-        title={`Xoá "${title}"?`}
+        title={`Xóa "${title}"?`}
         description="Hành động này không thể hoàn tác."
         footer={
           <>
@@ -72,10 +71,10 @@ export function DeleteListingModal({
               disabled={pending}
               ref={focusCancel}
             >
-              Huỷ
+              Hủy
             </Button>
             <Button variant="danger" onClick={onConfirm} isLoading={pending}>
-              Xoá sản phẩm
+              Xóa sản phẩm
             </Button>
           </>
         }

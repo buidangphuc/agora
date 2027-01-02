@@ -147,6 +147,7 @@ func TestAccountEmailErrorCodes(t *testing.T) {
 	}
 	_, err := e.auth.ResendEmailVerification(ctx, &identityv1.ResendEmailVerificationRequest{})
 	wantMailCode(t, "resend without a pending address", err, codes.FailedPrecondition)
+	wantCause(t, err, codes.FailedPrecondition, "NO_PENDING_EMAIL", nil)
 	wantMailCode(t, "wrong password", set("an@example.com", "wrong"), codes.PermissionDenied)
 	wantMailCode(t, "empty password", set("an@example.com", ""), codes.InvalidArgument)
 	err = set("not an address", emailPassword)
@@ -160,6 +161,17 @@ func TestAccountEmailErrorCodes(t *testing.T) {
 	wantMailCode(t, "second address at once", set("binh@example.com", emailPassword), codes.ResourceExhausted)
 	_, err = e.auth.ResendEmailVerification(ctx, &identityv1.ResendEmailVerificationRequest{})
 	wantMailCode(t, "resend at once", err, codes.ResourceExhausted)
+	limit := map[string]string{"limit": "3", "window_seconds": "3600", "interval_seconds": "60", "retry_at": "2026-12-24T09:01:00Z"}
+	wantCause(t, err, codes.ResourceExhausted, "MAIL_LIMIT", limit)
+	for range 2 {
+		e.advance(time.Minute)
+		_, err = e.auth.ResendEmailVerification(ctx, &identityv1.ResendEmailVerificationRequest{})
+		wantMailCode(t, "resend a minute later", err, codes.OK)
+	}
+	e.advance(time.Minute)
+	_, err = e.auth.ResendEmailVerification(ctx, &identityv1.ResendEmailVerificationRequest{})
+	limit["retry_at"] = "2026-12-24T10:00:00Z"
+	wantCause(t, err, codes.ResourceExhausted, "MAIL_LIMIT", limit)
 }
 
 // Scenario: Account email: The confirmed address stays until the new one is confirmed
@@ -250,6 +262,7 @@ func TestIssueAccountMailReturnsAddressAndToken(t *testing.T) {
 	}
 	_, err = e.mail.IssueAccountMail(notificationCtx("identity.mail"), &identityv1.IssueAccountMailRequest{MailId: "m-unknown"})
 	wantMailCode(t, "unknown mail", err, codes.FailedPrecondition)
+	wantCause(t, err, codes.FailedPrecondition, "MAIL_NOT_DELIVERABLE", nil)
 	_, err = e.mail.IssueAccountMail(notificationCtx("identity.mail"), &identityv1.IssueAccountMailRequest{})
 	wantMailCode(t, "empty mail id", err, codes.InvalidArgument)
 }

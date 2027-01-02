@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import { attempt, canEdit, enter } from "@/lib/session";
@@ -63,10 +64,12 @@ async function send(
     return { ok: false, problem: "invalid" };
   }
   let timedOut = false;
+  let words: string | undefined;
   const answer = await attempt("/parcels", async (clients) => {
     try {
       return await call(clients);
     } catch (err) {
+      words = refusalText(err, "shipping");
       timedOut =
         err instanceof ConnectError && err.code === Code.DeadlineExceeded;
       throw err;
@@ -80,7 +83,7 @@ async function send(
     (answer.code === "unavailable" && !timedOut)
       ? answer.code
       : failure;
-  return { ok: false, problem };
+  return { ok: false, problem, words };
 }
 
 export async function moveParcelAction(move: MoveInput): Promise<MoveOutcome> {

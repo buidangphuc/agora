@@ -26,7 +26,7 @@ var (
 	ErrOwnerErased = errors.New("account was erased")
 )
 
-const columns = `shop_id, owner_id, name, slug, closed_by_owner, suspended, suspend_reason,
+const columns = `shop_id, owner_id, name, slug, closed_by_owner, suspended, suspend_reason, suspend_reason_code,
 	province_code, ward_code, tagline, banner_key, theme, version, created_at, updated_at`
 
 type Postgres struct {
@@ -46,7 +46,7 @@ func now() time.Time { return time.Now().UTC().Truncate(time.Microsecond) }
 
 func scan(row pgx.Row) (shop.Shop, error) {
 	var s shop.Shop
-	err := row.Scan(&s.ID, &s.OwnerID, &s.Name, &s.Slug, &s.ClosedByOwner, &s.Suspended, &s.SuspendReason,
+	err := row.Scan(&s.ID, &s.OwnerID, &s.Name, &s.Slug, &s.ClosedByOwner, &s.Suspended, &s.SuspendReason, &s.SuspendCode,
 		&s.Province, &s.WardCode, &s.Tagline, &s.BannerKey, &s.Theme, &s.Version, &s.CreatedAt, &s.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return shop.Shop{}, ErrNotFound
@@ -101,8 +101,8 @@ func (p *Postgres) Create(ctx context.Context, s shop.Shop) (stored shop.Shop, c
 		s.CreatedAt = now()
 		s.UpdatedAt = s.CreatedAt
 		if _, err := tx.Exec(ctx, `INSERT INTO shops (`+columns+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
-			s.ID, s.OwnerID, s.Name, s.Slug, s.ClosedByOwner, s.Suspended, s.SuspendReason,
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+			s.ID, s.OwnerID, s.Name, s.Slug, s.ClosedByOwner, s.Suspended, s.SuspendReason, s.SuspendCode,
 			s.Province, s.WardCode, s.Tagline, s.BannerKey, s.Theme, s.Version, s.CreatedAt, s.UpdatedAt); err != nil {
 			return slugError(err)
 		}
@@ -153,9 +153,9 @@ func (p *Postgres) change(ctx context.Context, shopID string, expectedVersion *i
 		after.UpdatedAt = now()
 		if _, err := tx.Exec(ctx, `UPDATE shops SET name = $2, slug = $3, closed_by_owner = $4, suspended = $5,
 			suspend_reason = $6, province_code = $7, ward_code = $8, tagline = $9, banner_key = $10, theme = $11,
-			version = $12, updated_at = $13 WHERE shop_id = $1`,
+			version = $12, updated_at = $13, suspend_reason_code = $14 WHERE shop_id = $1`,
 			shopID, after.Name, after.Slug, after.ClosedByOwner, after.Suspended, after.SuspendReason,
-			after.Province, after.WardCode, after.Tagline, after.BannerKey, after.Theme, after.Version, after.UpdatedAt); err != nil {
+			after.Province, after.WardCode, after.Tagline, after.BannerKey, after.Theme, after.Version, after.UpdatedAt, after.SuspendCode); err != nil {
 			return slugError(err)
 		}
 		result = after

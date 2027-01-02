@@ -15,9 +15,8 @@ import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/pa
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useCheckoutPending } from "./CheckoutPending";
 import { checkoutAction } from "./actions";
 import { PAYMENT_TYPES } from "./domain/paymentOptions";
@@ -29,13 +28,14 @@ export const PLACE_ORDER_FORM_ID = "place-order-form";
  * so it goes through the same guard; disabled while an order is in flight.
  */
 export function MobilePlaceOrderButton() {
-  const { pending } = useCheckoutPending();
+  const { pending, placed } = useCheckoutPending();
   return (
     <Button
       type="submit"
       form={PLACE_ORDER_FORM_ID}
       size="lg"
-      disabled={pending}
+      isLoading={pending && !placed}
+      disabled={placed}
     >
       Đặt hàng
     </Button>
@@ -82,8 +82,7 @@ export function PlaceOrderForm({
   backHref,
 }: PlaceOrderFormProps) {
   const router = useRouter();
-  const toast = useToast();
-  const { pending, setPending } = useCheckoutPending();
+  const { pending, setPending, setPlaced } = useCheckoutPending();
   const inFlight = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   // One Idempotency-Key per checkout attempt: reused on a retry of the same
@@ -93,6 +92,7 @@ export function PlaceOrderForm({
   const [phase, setPhase] = useState<"idle" | "pending" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [addressMissing, setAddressMissing] = useState(false);
+  const [goneItemId, setGoneItemId] = useState("");
 
   const valid = vouchers.filter((v) => v.valid);
   const shopVouchers = valid
@@ -100,6 +100,15 @@ export function PlaceOrderForm({
     .map((v) => ({ sellerId: v.sellerId, code: v.code }));
   const platformVoucherCode =
     valid.find((v) => v.scope === CheckoutVoucherScope.PLATFORM)?.code ?? "";
+
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      setPending(false);
+    };
+  }, [setPending]);
 
   function release() {
     inFlight.current = false;
@@ -149,8 +158,8 @@ export function PlaceOrderForm({
         if (res.priceChanged || res.addressChanged || res.quoteChanged)
           router.refresh();
         setAddressMissing(res.addressNotFound === true);
+        setGoneItemId(res.goneItemId ?? "");
         setError(res.error || "Đặt hàng thất bại.");
-        toast.error(res.error || "Đặt hàng thất bại.");
         return;
       }
       trackEcommerce("purchase", {
@@ -164,13 +173,23 @@ export function PlaceOrderForm({
       });
       attempt.current = null; // the next checkout is a new attempt
       setPhase("done");
+      if (mounted.current) setPlaced();
       router.push(res.data?.nextUrl || "/account/orders?success=1");
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       const message = GENERIC_ERROR_MESSAGE;
       release();
       setError(message);
-      toast.error(message);
     }
+  }
+
+  function focusSubmit() {
+    const inPage = buttonRef.current;
+    const inBar = document.querySelector<HTMLButtonElement>(
+      `button[form="${PLACE_ORDER_FORM_ID}"]`,
+    );
+    (inPage?.offsetParent ? inPage : (inBar ?? inPage))?.focus();
   }
 
   const locked = pending || phase !== "idle";
@@ -185,7 +204,7 @@ export function PlaceOrderForm({
       }}
     >
       {/* Fixed slot above the actions: the Alert never moves the CTA. */}
-      <div data-testid="saga-alert-slot" className="min-h-24">
+      <div data-testid="saga-alert-slot" className="min-h-28">
         {error && (
           <Alert
             type="error"
@@ -198,7 +217,7 @@ export function PlaceOrderForm({
                   variant="outline"
                   onClick={() => {
                     setError(null);
-                    buttonRef.current?.focus();
+                    focusSubmit();
                   }}
                 >
                   Thử lại
@@ -212,7 +231,15 @@ export function PlaceOrderForm({
                     Chọn địa chỉ giao hàng
                   </Link>
                 )}
-                <Link href="/cart" variant="outline" size="xs">
+                <Link
+                  href={
+                    goneItemId
+                      ? `/cart?gone=${encodeURIComponent(goneItemId)}`
+                      : "/cart"
+                  }
+                  variant="outline"
+                  size="xs"
+                >
                   Quay lại giỏ hàng
                 </Link>
               </span>
@@ -236,15 +263,17 @@ export function PlaceOrderForm({
             </Link>
           </span>
         )}
-        <Button
-          ref={buttonRef}
-          type="submit"
-          size="lg"
-          isLoading={phase === "pending"}
-          disabled={phase === "done"}
-        >
-          Đặt hàng
-        </Button>
+        <span className="hidden lg:block">
+          <Button
+            ref={buttonRef}
+            type="submit"
+            size="lg"
+            isLoading={phase === "pending"}
+            disabled={phase === "done"}
+          >
+            Đặt hàng
+          </Button>
+        </span>
       </div>
     </form>
   );

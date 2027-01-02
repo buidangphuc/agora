@@ -112,6 +112,7 @@ var groupQuoteF = []wf{
 var voucherQuoteF = []wf{
 	str("code", 1), enm("scope", 2, scopeT), str("seller_id", 3), boolean("valid", 4),
 	str("reason", 5), i64("discount_amount", 6), enm("refusal", 7, promoPkg+"VoucherRefusal"),
+	i64("min_spend", 8),
 }
 
 var previewRespF = []wf{
@@ -131,6 +132,7 @@ var createOrderF = []wf{
 var shippingRespF = []wf{
 	i64("shipping_fee", 1), boolean("is_free_shipping", 2), str("message", 3),
 	i32("estimated_delivery_days", 4), ts("estimated_delivery_at", 5),
+	enm("zone", 6, ".platform.order.v1.ShippingZone"), i64("min_fee", 7), i64("max_fee", 8), i64("free_shipping_from", 9),
 }
 
 var orderQ11F = []wf{str("checkout_id", 25), str("platform_voucher_code", 26), i64("platform_discount_amount", 27), i64("xu_amount", 28)}
@@ -479,7 +481,8 @@ func TestCheckoutContract_OrderFieldsAreFixedAnd18To24StayFree(t *testing.T) {
 	m, _ := f.message(t, "Order")
 	want := append(append(append([]wf{}, orderExisting...), orderLifecycle...), orderQ11F...)
 	want = append(want, i64("direct_refunded_amount", 29), str("shop_id", 30),
-		enm("ship_from_province", 31, ".platform.identity.v1.Province"), str("ship_from_name", 32), ts("estimated_delivery_at", 33), ts("delivered_at", 34))
+		enm("ship_from_province", 31, ".platform.identity.v1.Province"), str("ship_from_name", 32), ts("estimated_delivery_at", 33), ts("delivered_at", 34),
+		i64("return_window_seconds", 35), boolean("buyer_erased", 36))
 	requireFields(t, m, want, 0)
 	var nums []int
 	for _, fd := range m.Field {
@@ -544,7 +547,7 @@ func TestCheckoutContract_VoucherResponseReportsScopeAndShop(t *testing.T) {
 	requireFields(t, m, []wf{
 		boolean("valid", 1), str("reason", 2), i64("discount_amount", 3), str("voucher_id", 4),
 		enm("scope", 5, promoPkg+"VoucherScope"), str("seller_id", 6),
-		enm("refusal", 7, promoPkg+"VoucherRefusal"),
+		enm("refusal", 7, promoPkg+"VoucherRefusal"), i64("min_spend", 8),
 	}, 0)
 	in := map[string]any{"valid": true, "discount_amount": 10000, "voucher_id": "v-1", "scope": 1, "seller_id": "s-a"}
 	assertEqual(t, roundTrip(t, s, m, in), in)

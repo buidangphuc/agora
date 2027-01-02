@@ -1,16 +1,22 @@
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import {
   PayoutFailure,
   PayoutRejectReason,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { isPayoutBank } from "@fe-platform/contract/views/payout-banks";
+import type { StatusMeaning } from "@fe-platform/ui/adapters/StatusTag";
 
-export interface PayoutDetails {
-  amount: number;
+export interface BankDetails {
   bankCode: string;
   accountNumber: string;
   accountName: string;
 }
+
+export type PayoutDetails = { amount: number } & (
+  | BankDetails
+  | { fromPayoutId: string }
+);
 
 export type PayoutResult =
   | { ok: true }
@@ -24,16 +30,13 @@ export type PayoutStatusName =
   | "FAILED"
   | "UNKNOWN";
 
-export const PAYOUT_STATUS_COLORS: Record<
-  PayoutStatusName,
-  "warning" | "info" | "success" | "danger" | "neutral"
-> = {
-  PENDING: "warning",
-  PROCESSING: "info",
-  COMPLETED: "success",
-  REJECTED: "danger",
-  FAILED: "danger",
-  UNKNOWN: "neutral",
+export const PAYOUT_STATUS_MEANINGS: Record<PayoutStatusName, StatusMeaning> = {
+  PENDING: "waiting",
+  PROCESSING: "running",
+  COMPLETED: "done",
+  REJECTED: "refused",
+  FAILED: "refused",
+  UNKNOWN: "stopped",
 };
 
 export function payoutReason(
@@ -50,29 +53,29 @@ export function payoutReason(
   return null;
 }
 
-const ACCOUNT_NAME_MAX = 128;
+const NUMBER = FIELD_LIMITS["payment.account_number"];
+const NUMBER_FORM = new RegExp(`^\\d{${NUMBER.min},${NUMBER.max}}$`);
+const NAME_MAX = FIELD_LIMITS["payment.account_name"].max;
 
 export function bankError(bankCode: string): string | null {
   return isPayoutBank(bankCode) ? null : "Chọn ngân hàng nhận tiền.";
 }
 
 export function accountNumberError(accountNumber: string): string | null {
-  return /^\d{6,19}$/.test(accountNumber)
+  return NUMBER_FORM.test(accountNumber)
     ? null
-    : "Số tài khoản gồm 6 đến 19 chữ số.";
+    : `Số tài khoản gồm ${NUMBER.min} đến ${NUMBER.max} chữ số.`;
 }
 
 export function accountNameError(accountName: string): string | null {
   const length = accountName.trim().length;
   if (length === 0) return "Nhập tên chủ tài khoản.";
-  return length > ACCOUNT_NAME_MAX
-    ? `Tên chủ tài khoản tối đa ${ACCOUNT_NAME_MAX} ký tự.`
+  return length > NAME_MAX
+    ? `Tên chủ tài khoản tối đa ${NAME_MAX} ký tự.`
     : null;
 }
 
-export function bankDetailsError(
-  details: Omit<PayoutDetails, "amount">,
-): string | null {
+export function bankDetailsError(details: BankDetails): string | null {
   return (
     bankError(details.bankCode) ??
     accountNumberError(details.accountNumber) ??

@@ -1,6 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
 import type { CampaignView } from "@/lib/gateway/campaigns";
 
 import { CampaignListView } from "./CampaignListView";
@@ -125,11 +129,16 @@ describe("CampaignListView", () => {
         campaigns={[campaign("a", "ended")]}
       />,
     );
-    const next = hrefOf("campaigns-next");
+    const linkTo = (name: string) =>
+      new URL(
+        screen.getByRole("link", { name }).getAttribute("href") ?? "",
+        "http://x",
+      );
+    const next = linkTo("Trang sau");
     expect(next.pathname).toBe("/admin/campaigns");
     expect(next.searchParams.get("cursor")).toBe("c2");
     expect(next.searchParams.get("status")).toBe("ended");
-    const first = hrefOf("campaigns-first");
+    const first = linkTo("Trang đầu");
     expect(first.searchParams.get("cursor")).toBeNull();
     expect(first.searchParams.get("status")).toBe("ended");
   });
@@ -142,8 +151,7 @@ describe("CampaignListView", () => {
         campaigns={[campaign("a", "active")]}
       />,
     );
-    expect(screen.queryByTestId("campaigns-next")).toBeNull();
-    expect(screen.queryByTestId("campaigns-first")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Phân trang" })).toBeNull();
   });
 
   it("links to the create form", () => {

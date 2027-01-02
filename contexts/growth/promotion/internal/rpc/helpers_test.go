@@ -73,7 +73,7 @@ func (o ownedListings) GetListing(_ context.Context, req *listingv1.GetListingRe
 	if !ok {
 		return nil, status.Error(codes.NotFound, "not_found")
 	}
-	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), SellerId: seller, Price: listingPrice}}, nil
+	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), SellerId: seller, Price: listingPrice, Variants: []*listingv1.Variant{{Id: "v-" + req.GetId()}}}}, nil
 }
 
 func owned() ownedListings { return ownedListings{"l1": "seller-1", "l2": "seller-2"} }

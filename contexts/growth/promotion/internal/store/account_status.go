@@ -92,3 +92,5 @@ func (t *pgSubscriptionTx) AccountStatus(ctx context.Context) (AccountStatus, er
 	}
 	return a, nil
 }
+
+var AccountStatuses = []string{AccountStatusActive, AccountStatusRestricted, AccountStatusSuspended, AccountStatusBanned}

@@ -1,5 +1,8 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useState, useTransition } from "react";
 
 import type { ViewCollection } from "@/lib/gateway/engagement";
@@ -27,14 +30,17 @@ export function AddToCollectionButton({
   const [pending, start] = useTransition();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   function add(collectionId: string, label: string) {
+    setFailure("");
     start(async () => {
       const res = await addToCollectionAction(collectionId, listingId);
       if (res.ok) {
         toast.success(`✓ Đã thêm vào "${label}"`);
         setOpen(false);
       } else {
-        toast.error(res.message || "Thêm vào bộ sưu tập thất bại.");
+        setFailure(res.message || "Thêm vào bộ sưu tập thất bại.");
       }
     });
   }
@@ -43,6 +49,7 @@ export function AddToCollectionButton({
     e.preventDefault();
     const trimmed = newName.trim();
     if (!trimmed) return;
+    setFailure("");
     start(async () => {
       const res = await createCollectionAction(trimmed);
       if (res.ok && res.collection) {
@@ -50,7 +57,7 @@ export function AddToCollectionButton({
         setNewName("");
         add(res.collection.id, res.collection.name);
       } else {
-        toast.error(res.message || "Tạo bộ sưu tập thất bại.");
+        setFailure(res.message || "Tạo bộ sưu tập thất bại.");
       }
     });
   }
@@ -75,11 +82,11 @@ export function AddToCollectionButton({
 
       {open && (
         <div className="absolute z-20 mt-2 w-60 rounded-lg border border-border-subtle bg-surface-card p-3 shadow-lg">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-disabled">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">
             Chọn bộ sưu tập
           </p>
           {collections.length === 0 ? (
-            <p className="mb-2 text-xs text-text-disabled">
+            <p className="mb-2 text-xs text-text-secondary">
               Chưa có bộ sưu tập nào.
             </p>
           ) : (
@@ -90,13 +97,13 @@ export function AddToCollectionButton({
                     type="button"
                     disabled={pending}
                     onClick={() => add(c.id, c.name)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs text-text-primary transition hover:bg-primary-50 disabled:opacity-60"
+                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs text-text-primary transition hover:bg-surface-brand disabled:opacity-60"
                   >
                     <span className="flex items-center gap-1.5">
                       <span>📂</span>
                       <span>{c.name}</span>
                     </span>
-                    <span className="text-xs text-text-disabled">
+                    <span className="text-xs text-text-secondary">
                       {c.itemCount}
                     </span>
                   </button>
@@ -108,6 +115,7 @@ export function AddToCollectionButton({
             <input
               type="text"
               value={newName}
+              maxLength={FIELD_LIMITS["engagement.collection_name"].max}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Bộ sưu tập mới…"
               aria-label="Tên bộ sưu tập mới"
@@ -121,6 +129,7 @@ export function AddToCollectionButton({
               +
             </button>
           </form>
+          <ActionError message={failure} />
         </div>
       )}
     </div>

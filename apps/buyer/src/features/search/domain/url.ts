@@ -30,6 +30,7 @@ export interface SearchState {
   q: string;
   category: string;
   seller: string;
+  brand: string;
   minPrice?: number;
   maxPrice?: number;
   minRating?: 3 | 4;
@@ -92,6 +93,7 @@ export function parseSearchParams(raw: RawSearchParams): SearchState {
     q: first(raw.q),
     category: first(raw.category),
     seller: first(raw.seller),
+    brand: first(raw.brand),
     minPrice: positiveInt(first(raw.minPrice)),
     maxPrice: positiveInt(first(raw.maxPrice)),
     minRating: parseMinRating(raw.minRating),
@@ -126,6 +128,7 @@ export function buildSearchHref(
   if (next.q) params.set("q", next.q);
   if (next.category) params.set("category", next.category);
   if (next.seller) params.set("seller", next.seller);
+  if (next.brand) params.set("brand", next.brand);
   if (next.minPrice) params.set("minPrice", String(next.minPrice));
   if (next.maxPrice) params.set("maxPrice", String(next.maxPrice));
   if (next.minRating === 3 || next.minRating === 4)
@@ -145,6 +148,7 @@ export function activeFilterCount(state: SearchState): number {
   return (
     (state.category ? 1 : 0) +
     (state.seller ? 1 : 0) +
+    (state.brand ? 1 : 0) +
     (state.minPrice || state.maxPrice ? 1 : 0) +
     (state.minRating ? 1 : 0) +
     Object.values(state.attrs ?? {}).filter((v) => v.length > 0).length
@@ -156,11 +160,56 @@ export function clearFiltersHref(state: SearchState): string {
   return buildSearchHref(state, {
     category: "",
     seller: "",
+    brand: "",
     minPrice: undefined,
     maxPrice: undefined,
     minRating: undefined,
     attrs: {},
   });
+}
+
+/** The filters of `state` under the keys of the search service; "" when none. */
+export function savedFiltersJson(state: SearchState): string {
+  const filters: Record<string, string> = {};
+  if (state.category) filters.category_id = state.category;
+  if (state.seller) filters.seller_id = state.seller;
+  if (state.brand) filters.brand_code = state.brand;
+  if (state.minPrice) filters.min_price = String(state.minPrice);
+  if (state.maxPrice) filters.max_price = String(state.maxPrice);
+  if (state.minRating) filters.min_rating = String(state.minRating);
+  for (const key of Object.keys(state.attrs).sort()) {
+    filters[key] = state.attrs[key].join(",");
+  }
+  return Object.keys(filters).length > 0 ? JSON.stringify(filters) : "";
+}
+
+const PARAM_OF_FILTER: Record<string, string> = {
+  category_id: "category",
+  seller_id: "seller",
+  brand_code: "brand",
+  min_price: "minPrice",
+  max_price: "maxPrice",
+  min_rating: "minRating",
+};
+
+export function savedSearchState(
+  query: string,
+  filtersJson: string,
+): SearchState {
+  const raw: RawSearchParams = { q: query };
+  try {
+    const filters: unknown = JSON.parse(filtersJson || "{}");
+    for (const [key, value] of Object.entries(Object(filters))) {
+      if (typeof value === "string") raw[PARAM_OF_FILTER[key] ?? key] = value;
+    }
+  } catch {
+    return parseSearchParams({ q: query });
+  }
+  return parseSearchParams(raw);
+}
+
+export function savedSearchHref(query: string, filtersJson: string): string {
+  return buildSearchHref(savedSearchState(query, filtersJson));
 }
 
 /** `attrs` with `slug` toggled in `key` (added when absent, removed when present). */

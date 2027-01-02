@@ -1,13 +1,10 @@
 "use server";
 
+import { errorText } from "@fe-platform/contract/views/refusals";
+import { validatePhone } from "@fe-platform/session/credentials";
 import { revalidatePath } from "next/cache";
 
-import {
-  type ActionResult,
-  GENERIC_ERROR_MESSAGE,
-  fail,
-  ok,
-} from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   type AddressInput,
   type ViewAddress,
@@ -16,6 +13,7 @@ import {
   setDefaultAddress,
   updateAddress,
 } from "@/lib/gateway/addresses";
+import { validateAddress } from "./domain/validation";
 
 function readAddressInput(formData: FormData): AddressInput {
   return {
@@ -52,12 +50,14 @@ export async function createAddressAction(
   if (!isComplete(input)) {
     return fail("Vui lòng điền đầy đủ các trường bắt buộc.");
   }
+  const invalid = Object.values(validateAddress(formData, validatePhone))[0];
+  if (invalid) return fail(invalid);
   try {
     const address = await createAddress(input);
     revalidateAddresses();
     return ok(address);
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -69,12 +69,14 @@ export async function updateAddressAction(
   if (!isComplete(input)) {
     return fail("Vui lòng điền đầy đủ các trường bắt buộc.");
   }
+  const invalid = Object.values(validateAddress(formData, validatePhone))[0];
+  if (invalid) return fail(invalid);
   try {
     const address = await updateAddress(id, input);
     revalidateAddresses();
     return ok(address);
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -83,8 +85,8 @@ export async function deleteAddressAction(id: string): Promise<ActionResult> {
     await deleteAddress(id);
     revalidateAddresses();
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -95,7 +97,7 @@ export async function setDefaultAddressAction(
     await setDefaultAddress(id);
     revalidateAddresses();
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }

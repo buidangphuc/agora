@@ -1,19 +1,14 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import {
-  SHOP_REFUSAL_TEXT,
   type ShopRefusal,
   shopRefusalOf,
 } from "@/features/seller/domain/shopRefusal";
-import {
-  type ActionResult,
-  GENERIC_ERROR_MESSAGE,
-  fail,
-  ok,
-} from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { type ViewMagicListing, magicListing } from "@/lib/gateway/ai";
 import {
   type ViewVariant,
@@ -22,9 +17,13 @@ import {
   getImageUploadUrl,
   updateListing,
 } from "@/lib/gateway/listings";
-import { errorReasons } from "@fe-platform/contract/errors";
+import { ErrorInfo, errorReasons } from "@fe-platform/contract/errors";
 import { imageSizeError } from "./domain/image";
-import { type FieldErrors, validateListingFields } from "./domain/validation";
+import {
+  type FieldErrors,
+  type SellField,
+  validateListingFields,
+} from "./domain/validation";
 
 export interface SellState {
   ok: boolean;
@@ -38,10 +37,22 @@ export interface SellState {
   variants?: ViewVariant[];
   upgradeUrl?: string;
   refusal?: ShopRefusal;
+  inReview?: boolean;
+  sku?: string;
 }
 
 const STOCK_CONFLICT_MESSAGE =
   "Tồn kho đã thay đổi hoặc đang được giữ cho đơn hàng. Hãy tải lại trang rồi điều chỉnh lại.";
+
+const REFUSED_FIELDS: Record<string, SellField> = {
+  BRAND_UNKNOWN: "brandCode",
+  BRAND_OTHER_TOO_LONG: "brandOther",
+  ORIGIN_COUNTRY_INVALID: "originCountry",
+  WEIGHT_OUT_OF_RANGE: "weightGrams",
+  PRICE_OUT_OF_RANGE: "price",
+  SKU_INVALID: "variantSku",
+  SKU_TAKEN: "variantSku",
+};
 
 const PENDING_MESSAGE = "Tin đăng đã được gửi và đang chờ kiểm duyệt.";
 
@@ -88,6 +99,12 @@ function readInput(formData: FormData) {
     imageKeys,
     categoryId: String(formData.get("categoryId") ?? "").trim(),
     stock: Number(formData.get("stock") ?? 0),
+    brandCode: String(formData.get("brandCode") ?? "").trim(),
+    brandOther: String(formData.get("brandOther") ?? "").trim(),
+    originCountry: String(formData.get("originCountry") ?? "").trim(),
+    weightGrams: formData.get("weightGrams")
+      ? Number(formData.get("weightGrams"))
+      : undefined,
     stockDelta: Number(formData.get("stockDelta") || 0),
     variantStockDeltas,
     variants,
@@ -129,8 +146,8 @@ export async function getUploadUrlAction(
   try {
     const res = await getImageUploadUrl(contentType, sizeBytes, filename);
     return { ok: true, message: "", ...res };
-  } catch {
-    return { ...refused, message: GENERIC_ERROR_MESSAGE };
+  } catch (err) {
+    return { ...refused, message: errorText(err, "seller") };
   }
 }
 
@@ -160,6 +177,7 @@ export async function saveListingAction(
             : `✓ Đã cập nhật thành công "${listing.title}"!`,
         id: listing.id,
         variants: listing.variants,
+        inReview: listing.status === "pending_review" || undefined,
       };
     }
 
@@ -184,13 +202,29 @@ export async function saveListingAction(
       errorReasons(err).includes("PLAN_LISTING_LIMIT")
     ) {
       return {
-        ...failState("Bạn đã đạt giới hạn số tin đăng của gói hiện tại."),
+        ...failState(
+          refusalText(err, "seller") ??
+            "Bạn đã đạt giới hạn số tin đăng của gói hiện tại.",
+        ),
         upgradeUrl: "/seller/plans",
       };
     }
     const refusal = shopRefusalOf(err);
     if (refusal) {
-      return { ...failState(SHOP_REFUSAL_TEXT[refusal]), refusal };
+      return { ...failState(errorText(err, "seller")), refusal };
+    }
+    const words = refusalText(err, "seller");
+    if (words) {
+      const reason = errorReasons(err).find((r) =>
+        Object.hasOwn(REFUSED_FIELDS, r),
+      );
+      if (!reason) return failState(words);
+      return {
+        ...failState(words, { [REFUSED_FIELDS[reason]]: words }),
+        sku: (err as ConnectError)
+          .findDetails(ErrorInfo)
+          .find((info) => info.reason === reason)?.metadata.sku,
+      };
     }
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       if (input.stockDelta !== 0 || input.variantStockDeltas.length > 0) {
@@ -200,7 +234,7 @@ export async function saveListingAction(
         "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể chỉnh sửa.",
       );
     }
-    return failState(GENERIC_ERROR_MESSAGE);
+    return failState(errorText(err, "seller"));
   }
 }
 
@@ -209,10 +243,12 @@ export async function deleteListingAction(id: string): Promise<ActionResult> {
   try {
     await deleteListing(id);
   } catch (err) {
+    const words = refusalText(err, "seller");
+    if (words) return fail(words);
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-      return fail("Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xoá.");
+      return fail("Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xóa.");
     }
-    return fail("Xoá sản phẩm thất bại.");
+    return fail("Xóa sản phẩm thất bại.");
   }
   revalidatePath("/");
   revalidatePath("/seller");

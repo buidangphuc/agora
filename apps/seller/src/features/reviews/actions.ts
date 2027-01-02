@@ -1,7 +1,9 @@
 "use server";
 
 import { Code } from "@connectrpc/connect";
-import { codeOf, errorReason } from "@fe-platform/contract/errors";
+import { codeOf } from "@fe-platform/contract/errors";
+import { SESSION_EXPIRED } from "@fe-platform/contract/views/access";
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import { type ActionResult, fail, ok } from "@/lib/action-result";
@@ -10,9 +12,8 @@ import { replyToReview } from "@/lib/gateway/reviews";
 import { REPLY_MAX } from "./domain";
 
 function refusal(err: unknown): string {
-  if (errorReason(err, "engagement") === "REVIEW_TEXT_REFUSED") {
-    return "Phản hồi không được chứa số điện thoại, đường link, email hoặc từ ngữ thô tục.";
-  }
+  const words = refusalText(err, "seller");
+  if (words) return words;
   switch (codeOf(err)) {
     case Code.AlreadyExists:
       return "Đánh giá này đã có phản hồi của shop.";
@@ -21,7 +22,7 @@ function refusal(err: unknown): string {
     case Code.NotFound:
       return "Đánh giá không còn hiển thị.";
     case Code.Unauthenticated:
-      return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+      return SESSION_EXPIRED;
     default:
       return "Chưa gửi được phản hồi. Vui lòng thử lại sau.";
   }

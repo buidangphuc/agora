@@ -467,7 +467,8 @@ func toConnectErr(err error) error {
 	for _, d := range st.Details() {
 		if info, ok := d.(*errdetails.ErrorInfo); ok {
 			var public map[string]string
-			if st.Code() == codes.FailedPrecondition {
+			switch st.Code() {
+			case codes.FailedPrecondition, codes.InvalidArgument, codes.ResourceExhausted, codes.AlreadyExists:
 				public = publicMetadata(info)
 			}
 			addErrorDetail(ce, &errdetails.ErrorInfo{Domain: info.GetDomain(), Reason: info.GetReason(), Metadata: public})
@@ -476,24 +477,130 @@ func toConnectErr(err error) error {
 	return ce
 }
 
-type metadataKey struct{ domain, reason, key string }
-
-// publicMetadataKeys is all upstream metadata a client may see; the rest is dropped.
-var publicMetadataKeys = []metadataKey{
-	{"order", "FLASH_BUYER_LIMIT", "allowed"},
+// publicMetadataKeys is all upstream metadata a client may see, by domain/reason;
+// the rest is dropped.
+var publicMetadataKeys = map[string][]string{
+	"ai/ASSISTANT_MESSAGE_LENGTH":                           {"max"},
+	"chat/CHAT_MESSAGE_LENGTH":                              {"max"},
+	"engagement/ANSWER_TOO_LONG":                            {"limit"},
+	"engagement/AWARD_INVALID":                              {"award_fixed", "award_limit"},
+	"engagement/COLLECTION_NAME_TOO_LONG":                   {"limit"},
+	"engagement/DISPUTE_NOTE_TOO_LONG":                      {"limit"},
+	"engagement/EVIDENCE_TOO_MANY":                          {"limit"},
+	"engagement/MODERATION_NOTE_TOO_LONG":                   {"limit"},
+	"engagement/PICTURE_SIZE":                               {"max_bytes"},
+	"engagement/PICTURE_UPLOAD_LIMIT":                       {"limit"},
+	"engagement/QUESTION_TOO_LONG":                          {"limit"},
+	"engagement/REPLY_TOO_LONG":                             {"limit"},
+	"engagement/REPORT_CAP_REACHED":                         {"limit"},
+	"engagement/REPORT_NOTE_TOO_LONG":                       {"limit"},
+	"engagement/REPORT_RESOLUTION_TOO_LONG":                 {"limit"},
+	"engagement/RESOLUTION_TOO_LONG":                        {"limit"},
+	"engagement/REVIEW_COMMENT_TOO_LONG":                    {"limit"},
+	"engagement/REVIEW_PICTURES_TOO_MANY":                   {"limit"},
+	"eval/AUDIENCE_REQUIRED":                                {"field"},
+	"eval/BATCH_RATIO_RANGE":                                {"field", "max"},
+	"eval/BATCH_SIZE_RANGE":                                 {"field", "max", "min"},
+	"eval/CRITERION_UNKNOWN":                                {"field"},
+	"eval/CRITIQUE_LENGTH":                                  {"field", "max"},
+	"eval/CRITIQUE_REQUIRED":                                {"field"},
+	"eval/DAY_FORM":                                         {"field"},
+	"eval/DAY_ORDER":                                        {"field"},
+	"eval/EDITED_ANSWER_LENGTH":                             {"field", "max"},
+	"eval/FEATURE_UNKNOWN":                                  {"field"},
+	"eval/JUDGE_UNKNOWN":                                    {"field"},
+	"eval/REJECT_NOTE_LENGTH":                               {"field", "max"},
+	"eval/REJECT_NOTE_REQUIRED":                             {"field"},
+	"eval/REJECT_REASON_NOT_ALLOWED":                        {"field"},
+	"eval/REJECT_REASON_REQUIRED":                           {"field"},
+	"eval/VERDICT_REQUIRED":                                 {"field"},
+	"identity/DISPLAY_NAME_INVALID":                         {"limit"},
+	"identity/GROUP_DESCRIPTION_TOO_LONG":                   {"limit"},
+	"identity/GROUP_LIMIT":                                  {"limit"},
+	"identity/GROUP_NAME_INVALID":                           {"limit"},
+	"identity/HANDOFF_LIMIT":                                {"limit"},
+	"identity/LOGIN_BACKOFF":                                {"retry_at"},
+	"identity/MAIL_LIMIT":                                   {"interval_seconds", "limit", "retry_at", "window_seconds"},
+	"identity/PASSWORD_LENGTH_INVALID":                      {"max", "min"},
+	"identity/RECIPIENT_NAME_INVALID":                       {"limit"},
+	"identity/STAFF_NAME_INVALID":                           {"limit"},
+	"identity/STATUS_NOTE_TOO_LONG":                         {"limit"},
+	"identity/STREET_INVALID":                               {"limit"},
+	"listing/BRAND_OTHER_TOO_LONG":                          {"max"},
+	"listing/BUNDLE_LISTING_COUNT":                          {"max", "min"},
+	"listing/BUNDLE_PRICE_OUT_OF_RANGE":                     {"below"},
+	"listing/BUNDLE_TITLE_LENGTH":                           {"max", "min"},
+	"listing/CURRENCY_NOT_SUPPORTED":                        {"currency"},
+	"listing/DESCRIPTION_TOO_LONG":                          {"max"},
+	"listing/FEATURED_TOO_MANY":                             {"max"},
+	"listing/IMAGE_SIZE_OUT_OF_RANGE":                       {"max"},
+	"listing/PLAN_FEATURED_LIMIT":                           {"limit"},
+	"listing/PLAN_LISTING_LIMIT":                            {"limit"},
+	"listing/PRICE_OUT_OF_RANGE":                            {"max", "min"},
+	"listing/SKU_INVALID":                                   {"max"},
+	"listing/SKU_TAKEN":                                     {"sku"},
+	"listing/TITLE_LENGTH":                                  {"max", "min"},
+	"listing/VARIANT_PRICE_OUT_OF_RANGE":                    {"max", "min"},
+	"listing/VARIANT_TEXT_INVALID":                          {"max"},
+	"listing/WEIGHT_OUT_OF_RANGE":                           {"max", "min"},
+	"logistics/PARCEL_MOVES_COUNT":                          {"max", "min"},
+	"logistics/PARCEL_NOTE_LENGTH":                          {"max"},
+	"order/BUNDLE_OUT_OF_STOCK":                             {"quantity_left"},
+	"order/BUNDLE_QUANTITY_INVALID":                         {"max", "min"},
+	"order/FLASH_BUYER_LIMIT":                               {"allowed"},
+	"order/NOTE_TOO_LONG":                                   {"max"},
+	"order/QUERY_TOO_LONG":                                  {"max"},
+	"order/REFUND_ABOVE_REST":                               {"goods_left", "shipping_left"},
+	"order/REFUND_AMOUNT_INVALID":                           {"amount_left"},
+	"order/RETURN_UNITS_TAKEN":                              {"order_item_id", "quantity_left"},
+	"order/RETURN_WINDOW_CLOSED":                            {"ends_at", "window_seconds"},
+	"order/TOO_MANY_LINES":                                  {"max"},
+	"order/VARIANT_REQUIRED":                                {"cart_item_id", "listing_id"},
+	"order/VARIANT_UNKNOWN":                                 {"cart_item_id", "listing_id"},
+	"order/VOUCHER_REJECTED":                                {"voucher_refusal"},
+	"payment/ADJUSTMENT_ABOVE_DEBT":                         {"debt"},
+	"payment/ADJUSTMENT_BALANCE_CHANGED":                    {"balance"},
+	"payment/FUNDS_ON_HOLD":                                 {"withdrawable"},
+	"payment/INSUFFICIENT_BALANCE":                          {"balance"},
+	"payment/PAYMENT_DEADLINE_PASSED":                       {"payment_due_at"},
+	"payment/PAYOUT_ACCOUNT_NAME_INVALID":                   {"max_length"},
+	"payment/PAYOUT_ACCOUNT_NUMBER_INVALID":                 {"max_digits", "min_digits"},
+	"payment/SELLER_BALANCE_SHORT":                          {"balance"},
+	"promotion.platform/AD_BID_TOO_HIGH":                    {"max_bid"},
+	"promotion.platform/AD_BID_TOO_LOW":                     {"min_bid"},
+	"promotion.platform/AD_BUDGET_BELOW_BID":                {"bid"},
+	"promotion.platform/AD_BUDGET_SPENT":                    {"bid", "budget", "spent"},
+	"promotion.platform/AD_BUDGET_TOO_HIGH":                 {"max_budget"},
+	"promotion.platform/FLASH_SALE_PRICE_NOT_BELOW_LISTING": {"listing_price"},
+	"promotion.platform/SUBSCRIPTION_BALANCE_SHORT":         {"price"},
+	"promotion.platform/VOUCHER_CODE_INVALID":               {"max_length", "min_length"},
+	"promotion.platform/VOUCHER_PERCENT_ABOVE_MAX":          {"max"},
+	"promotion.platform/VOUCHER_PER_USER_LIMIT_INVALID":     {"max"},
+	"promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT":        {"quota", "used"},
+	"promotion.platform/VOUCHER_SAVE_LIMIT":                 {"limit"},
+	"referral/NOT_ELIGIBLE":                                 {"max_account_age_seconds"},
+	"search/SAVED_SEARCH_TOO_LONG":                          {"max"},
+	"shop/BANNER_SIZE":                                      {"max_bytes"},
+	"shop/SHOP_NAME_LENGTH":                                 {"max", "min"},
+	"shop/SHOP_TAGLINE_LENGTH":                              {"max"},
+	"shop/SLUG_INVALID":                                     {"max", "min"},
+	"shop/SUSPEND_NOTE_LENGTH":                              {"max"},
+	"verification/DOCUMENT_LIMIT":                           {"limit"},
+	"verification/UPLOAD_GRANT_LIMIT":                       {"limit"},
+	"verification/UPLOAD_SIZE_INVALID":                      {"limit"},
 }
 
 func publicMetadata(info *errdetails.ErrorInfo) map[string]string {
 	var out map[string]string
-	for _, k := range publicMetadataKeys {
-		value, ok := info.GetMetadata()[k.key]
-		if !ok || k.domain != info.GetDomain() || k.reason != info.GetReason() {
+	for _, key := range publicMetadataKeys[info.GetDomain()+"/"+info.GetReason()] {
+		value, ok := info.GetMetadata()[key]
+		if !ok {
 			continue
 		}
 		if out == nil {
 			out = map[string]string{}
 		}
-		out[k.key] = value
+		out[key] = value
 	}
 	return out
 }

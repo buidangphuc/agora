@@ -42,6 +42,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 const ESCALATE = { name: "Khiếu nại lên Agora" };
 const MISSING = { name: "Chưa nhận được tiền" };
 const RECEIVED = { name: "Đã nhận tiền" };
+const CONFIRM = "Xác nhận đã nhận";
 const REQUEST = { name: "Yêu cầu trả hàng" };
 const METHOD = PaymentMethod.MOCK_MOMO;
 
@@ -397,9 +398,7 @@ describe("UndoSection", () => {
       "Chỉ xác nhận khi bạn đã nhận đủ 30.000đ.",
     );
     expect(await violations(document.body)).toEqual([]);
-    await user.click(
-      within(dialog).getByTestId("undo-action-confirm-cash-confirm"),
-    );
+    await user.click(within(dialog).getByRole("button", { name: CONFIRM }));
     await waitFor(() =>
       expect(confirmCashReceivedAction).toHaveBeenCalledWith("o1", "r1"),
     );
@@ -424,8 +423,10 @@ describe("UndoSection", () => {
     );
     const user = setupUser();
     await user.click(screen.getByRole("button", RECEIVED));
-    await user.click(screen.getByTestId("undo-action-confirm-cash-confirm"));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("refused"));
+    await user.click(screen.getByRole("button", { name: CONFIRM }));
+    expect(
+      await within(screen.getByRole("dialog")).findByRole("alert"),
+    ).toHaveTextContent("refused");
   });
 
   it("says that there is nothing when the list was read and is empty", () => {
@@ -501,11 +502,15 @@ describe("UndoSection", () => {
       const { rerender } = render(section([rejected()]));
       const user = setupUser();
       await user.click(screen.getByRole("button", ESCALATE));
-      await user.type(screen.getByTestId("dispute-reason"), "Lý do");
+      await user.selectOptions(
+        screen.getByLabelText(/^Lý do khiếu nại/),
+        "OTHER",
+      );
+      await user.type(screen.getByLabelText(/^Mô tả/), "Lý do");
       await user.click(screen.getByTestId("dispute-submit"));
       expect(await screen.findByText("refused")).toBeInTheDocument();
       rerender(section([rejected({ actions: [] })]));
-      expect(screen.getByTestId("dispute-reason")).toHaveValue("Lý do");
+      expect(screen.getByLabelText(/^Mô tả/)).toHaveValue("Lý do");
       await user.click(screen.getByTestId("dispute-submit"));
       await waitFor(() => expect(createDisputeAction).toHaveBeenCalledTimes(2));
       expect(screen.getByText("refused")).toBeInTheDocument();
@@ -576,8 +581,29 @@ describe("UndoSection", () => {
       expect(
         screen.getByText("Không tải được danh sách khiếu nại."),
       ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Thử lại" })).toBeEnabled();
       expect(screen.getByTestId("undo-badge")).toHaveTextContent("Đã từ chối");
       expect(screen.getAllByRole("button", ESCALATE)).toHaveLength(1);
+    });
+  });
+
+  describe("a dispute and its refund", () => {
+    it("stands inside the card of its refund", () => {
+      render(
+        section([rejected()], {
+          disputes: [dispute(), dispute({ id: "d2", returnId: "other" })],
+        }),
+      );
+      const card = screen.getByTestId("undo-card");
+      expect(within(card).getAllByTestId("dispute-item")).toHaveLength(1);
+      const list = screen.getByRole("region", { name: "Khiếu nại" });
+      expect(within(list).getAllByTestId("dispute-item")).toHaveLength(1);
+      expect(card).not.toContainElement(list);
+    });
+
+    it("leaves no separate list when every dispute has its card", () => {
+      render(section([rejected()], { disputes: [dispute()] }));
+      expect(screen.queryByRole("region", { name: "Khiếu nại" })).toBeNull();
     });
   });
 });

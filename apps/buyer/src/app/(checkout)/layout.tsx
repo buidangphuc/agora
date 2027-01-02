@@ -1,5 +1,5 @@
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 import type { Metadata } from "next";
-import NextLink from "next/link";
 import type { ReactNode } from "react";
 
 import { CheckoutPendingProvider } from "@/features/order/CheckoutPending";

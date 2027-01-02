@@ -87,3 +87,59 @@ describe("Pagination", () => {
     );
   });
 });
+
+describe("Pagination with cursors", () => {
+  const list = (params: Record<string, string | string[]>, next?: string) => (
+    <Pagination pathname="/admin/payouts" params={params} nextCursor={next} />
+  );
+  const href = (name: string) =>
+    screen.getByRole("link", { name }).getAttribute("href");
+
+  it("offers the first, the previous and the next page with the page number", () => {
+    render(list({ cursor: "c2", back: "c1", page: "3" }, "c3"));
+    expect(screen.getByText("Trang 3")).toHaveAttribute("aria-current", "page");
+    expect(href("Trang đầu")).toBe("/admin/payouts");
+    expect(href("Trang trước")).toBe("/admin/payouts?cursor=c1&page=2");
+    expect(href("Trang sau")).toBe(
+      "/admin/payouts?cursor=c3&back=c1&back=c2&page=4",
+    );
+  });
+
+  it("disables what has no page", () => {
+    const { rerender, container } = render(list({}, "c1"));
+    for (const name of ["Trang đầu", "Trang trước"]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+      expect(screen.getByText(name)).toHaveAttribute("aria-disabled", "true");
+    }
+    rerender(list({ cursor: "c1", page: "2" }));
+    expect(screen.getByText("Trang sau")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    rerender(list({}));
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("two cursor lists on one page", () => {
+  it("pages by its own keys and keeps the other list", () => {
+    render(
+      <Pagination
+        pathname="/admin/adjustments"
+        prefix="items"
+        label="Phân trang sai lệch"
+        params={{ cursor: "a1", page: "2", items: "i2", items_page: "2" }}
+        nextCursor="i3"
+      />,
+    );
+    const href = (name: string) =>
+      screen.getByRole("link", { name }).getAttribute("href");
+    expect(
+      screen.getByRole("navigation", { name: "Phân trang sai lệch" }),
+    ).toBeInTheDocument();
+    expect(href("Trang đầu")).toBe("/admin/adjustments?cursor=a1&page=2");
+    expect(href("Trang sau")).toBe(
+      "/admin/adjustments?cursor=a1&page=2&items=i3&items_back=i2&items_page=3",
+    );
+  });
+});

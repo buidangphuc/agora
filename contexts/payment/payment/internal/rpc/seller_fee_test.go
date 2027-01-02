@@ -533,3 +533,17 @@ func TestChargeSellerFeeReferenceBookedForAnotherSellerIsAConflict(t *testing.T)
 		})
 	}
 }
+
+func TestAFeeAboveTheBalanceSaysTheBalance(t *testing.T) {
+	for _, backend := range feeBackends() {
+		t.Run(backend, func(t *testing.T) {
+			e := newFeeEnv(t.Context(), t, backend)
+			e.seed(t.Context(), t, 500)
+			_, err := e.h.ChargeSellerFee(svcCtx(t.Context()), feeReq(501, "sub:facts:1"))
+			wantRefusal(t, "above the balance", err, codes.FailedPrecondition, "INSUFFICIENT_BALANCE")
+			if got := factsOf(err)["balance"]; got != "500" {
+				t.Errorf("balance = %q", got)
+			}
+		})
+	}
+}

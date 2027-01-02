@@ -85,7 +85,8 @@ describe("options of a variant", () => {
     expect(sent()).toEqual([{ options: [red, large] }]);
 
     pickCategory("cat-electronics");
-    expect(choices("Kích cỡ")).toEqual(["Không có", "Khác"]);
+    expect(choices("Kích cỡ")).toContain("Dung lượng lưu trữ: 256GB");
+    expect(choices("Kích cỡ")).not.toContain("Cỡ áo quần: L");
     expect(choices("Màu sắc")).toContain("Titan tự nhiên");
   });
 

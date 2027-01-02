@@ -98,7 +98,7 @@ func (h *OrderHandler) GetOrder(ctx context.Context, req *orderv1.GetOrderReques
 	}, func(context.Context) error { return nil }); err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &orderv1.GetOrderResponse{Order: toWireOrder(o)}, nil
+	return &orderv1.GetOrderResponse{Order: toWireOrder(o, h.svc.ReturnWindow())}, nil
 }
 
 func (h *OrderHandler) ListBuyerOrders(ctx context.Context, req *orderv1.ListBuyerOrdersRequest) (*orderv1.ListBuyerOrdersResponse, error) {
@@ -112,7 +112,7 @@ func (h *OrderHandler) ListBuyerOrders(ctx context.Context, req *orderv1.ListBuy
 	}
 	wireOrders := make([]*orderv1.Order, 0, len(orders))
 	for _, o := range orders {
-		wireOrders = append(wireOrders, toWireOrder(o))
+		wireOrders = append(wireOrders, toWireOrder(o, h.svc.ReturnWindow()))
 	}
 	return &orderv1.ListBuyerOrdersResponse{Orders: wireOrders}, nil
 }
@@ -201,7 +201,7 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 		}
 		return nil, h.fail(ctx, err, statusRefusal("invalid order status transition"))
 	}
-	return &orderv1.UpdateOrderStatusResponse{Order: toWireOrder(updated)}, nil
+	return &orderv1.UpdateOrderStatusResponse{Order: toWireOrder(updated, h.svc.ReturnWindow())}, nil
 }
 
 func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrderRequest) (*orderv1.CancelOrderResponse, error) {
@@ -231,7 +231,8 @@ func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrder
 		orderv1.CancelReason_CANCEL_REASON_WRONG_ITEM,
 		orderv1.CancelReason_CANCEL_REASON_DAMAGED,
 		orderv1.CancelReason_CANCEL_REASON_DELIVERY_DELAY,
-		orderv1.CancelReason_CANCEL_REASON_OTHER:
+		orderv1.CancelReason_CANCEL_REASON_OTHER,
+		orderv1.CancelReason_CANCEL_REASON_WRONG_ADDRESS:
 	default:
 		return nil, status.Error(codes.PermissionDenied, "reason code is reserved for system use")
 	}
@@ -240,10 +241,10 @@ func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrder
 	if err != nil {
 		return nil, h.fail(ctx, err, statusRefusal("order cannot be cancelled in its current status"))
 	}
-	return &orderv1.CancelOrderResponse{Order: toWireOrder(cancelled.Order)}, nil
+	return &orderv1.CancelOrderResponse{Order: toWireOrder(cancelled.Order, h.svc.ReturnWindow())}, nil
 }
 
-func toWireOrder(o store.Order) *orderv1.Order {
+func toWireOrder(o store.Order, returnWindow time.Duration) *orderv1.Order {
 	items := make([]*orderv1.OrderItem, 0, len(o.Items))
 	for _, it := range o.Items {
 		items = append(items, &orderv1.OrderItem{
@@ -279,6 +280,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 	}
 
 	return &orderv1.Order{
+		ReturnWindowSeconds: int64(returnWindow / time.Second),
 		ShipBy:              ts(o.ShipBy),
 		ShippedAt:           ts(o.ShippedAt),
 		CompletedAt:         ts(o.CompletedAt),
@@ -317,6 +319,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 		TrackingNumber:         o.TrackingNumber,
 		CreatedAt:              timestamppb.New(o.CreatedAt),
 		UpdatedAt:              timestamppb.New(o.UpdatedAt),
+		BuyerErased:            o.BuyerErased,
 		VoucherCode:            o.VoucherCode,
 		DiscountAmount:         o.DiscountAmount,
 		CheckoutId:             o.CheckoutID,

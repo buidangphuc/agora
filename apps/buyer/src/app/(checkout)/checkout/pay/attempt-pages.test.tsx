@@ -69,7 +69,7 @@ beforeEach(() => {
 describe("/checkout/pay/mock/[attemptId]", () => {
   it("shows the whole amount and the two outcomes", async () => {
     expect(await open(mockPage)).toBeNull();
-    expect(screen.getByText("420.000")).toBeInTheDocument();
+    expect(screen.getByText("420.000đ")).toBeInTheDocument();
     expect(screen.getByText("Ví điện tử (Demo)")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Thanh toán thành công" }),

@@ -43,7 +43,9 @@ describe("shipOrderAction", () => {
   });
 
   it("returns { ok: false, error } on failure and revalidates nothing", async () => {
-    vi.mocked(shipOrder).mockRejectedValue(new Error("bad state"));
+    vi.mocked(shipOrder).mockRejectedValue(
+      new ConnectError("bad state", Code.FailedPrecondition),
+    );
     const res = await shipOrderAction("o1");
     expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -55,7 +57,7 @@ describe("shipOrderAction refusals by reason", () => {
     [
       "ORDER_STATUS_NOT_ALLOWED",
       Code.FailedPrecondition,
-      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này. Hãy tải lại trang.",
     ],
     ["SOMETHING_NEW", Code.FailedPrecondition, GENERIC],
   ])("%s", async (reason, code, error) => {
@@ -63,6 +65,20 @@ describe("shipOrderAction refusals by reason", () => {
     expect(await shipOrderAction("o1")).toEqual({
       ok: false,
       error,
+    });
+  });
+});
+
+describe("shipOrderAction without an answer", () => {
+  it.each([
+    new ConnectError("down", Code.Unavailable),
+    new ConnectError("boom", Code.Internal),
+    new Error("socket"),
+  ])("says that no result came: %s", async (err) => {
+    vi.mocked(shipOrder).mockRejectedValue(err);
+    expect(await shipOrderAction("o1")).toEqual({
+      ok: false,
+      error: "Chưa nhận được kết quả. Vui lòng thử lại.",
     });
   });
 });
@@ -114,7 +130,7 @@ describe("bulkShipOrdersAction", () => {
     });
     const res = await bulkShipOrdersAction(items(2));
     expect(results(res).map((r) => r.error)).toEqual([
-      "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)",
+      "Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)",
       "Dịch vụ đơn hàng đang bận",
     ]);
   });
@@ -132,7 +148,7 @@ describe("bulkShipOrdersAction", () => {
     expect(r[1]).toMatchObject({
       orderId: "o2",
       ok: false,
-      error: "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)",
+      error: "Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)",
     });
     expect(r[2]).toMatchObject({ orderId: "o3", ok: true });
   });

@@ -107,7 +107,7 @@ func orderMoneyToProto(orders []store.OrderMoney) []*orderv1.OrderMoney {
 				UndoId: u.ID, Seq: u.Seq, Kind: u.Kind, Channel: u.Channel, BorneBy: u.BorneBy, BeforeValue: u.Before,
 				GoodsValue: u.Goods, ShippingValue: u.Shipping, Money: u.Money, Xu: u.Xu, PlatformVoucher: u.Voucher,
 				PlatformVoucherGoods: u.VoucherGoods, AllGoodsUndone: u.AllGoodsUndone, BookingState: u.BookingState,
-				AnswerVersion: u.AnswerVersion, MoneyState: u.MoneyState, DecidedAt: timestamppb.New(u.DecidedAt),
+				AnswerVersion: u.AnswerVersion, MoneyState: u.MoneyState, DecidedAt: timestamppb.New(u.DecidedAt), CashRuled: u.CashRuled,
 			})
 		}
 	}

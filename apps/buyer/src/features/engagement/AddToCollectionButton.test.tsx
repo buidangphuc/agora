@@ -54,7 +54,7 @@ it("keeps the popover open when the add fails", async () => {
   await choose(/Mua sau/);
   expect(vi.mocked(addToCollectionAction).mock.calls).toEqual([["c1", "l1"]]);
   await waitFor(() =>
-    expect(toast.error).toHaveBeenCalledWith("Có lỗi xảy ra."),
+    expect(screen.getByText("Có lỗi xảy ra.")).toBeInTheDocument(),
   );
   expect(screen.getByText("Chọn bộ sưu tập")).toBeInTheDocument();
 });

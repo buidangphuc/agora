@@ -1,7 +1,8 @@
+import { shipOrderAction } from "@/features/order/actions";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BulkShipSelectionProvider } from "./BulkShipSelection";
 import { SellerOrdersTable } from "./SellerOrdersTable";
@@ -74,6 +75,36 @@ describe("SellerOrdersTable selection", () => {
   });
 });
 
+describe("SellerOrdersTable hand-over", () => {
+  it("offers the hand-over only for an order to ship, and asks first", () => {
+    render(
+      <BulkShipSelectionProvider>
+        <SellerOrdersTable
+          orders={[
+            order("paid0001", OrderStatus.PAID, PaymentMethod.MOCK_MOMO),
+            order("cod00001", OrderStatus.PENDING, PaymentMethod.COD),
+            order("onl00001", OrderStatus.PENDING, PaymentMethod.MOCK_MOMO),
+            order("shp00001", OrderStatus.SHIPPED, PaymentMethod.COD),
+          ]}
+        />
+      </BulkShipSelectionProvider>,
+    );
+    const offered = screen
+      .getAllByRole("row")
+      .filter((row) =>
+        within(row).queryByRole("button", { name: "Giao cho Chuồn Chuồn" }),
+      )
+      .map((row) => within(row).getByRole("link", { name: /^#/ }).textContent);
+    expect(offered).toEqual(["#paid0001", "#cod00001"]);
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Giao cho Chuồn Chuồn" })[1],
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("Đơn #cod00001");
+    expect(shipOrderAction).not.toHaveBeenCalled();
+  });
+});
+
 describe("SellerOrdersTable status", () => {
   it("a delivered order reads Đã giao", () => {
     render(
@@ -92,6 +123,21 @@ describe("SellerOrdersTable status", () => {
   });
 });
 
+describe("SellerOrdersTable columns", () => {
+  it("puts the total and the status before the product", () => {
+    render(
+      <BulkShipSelectionProvider>
+        <SellerOrdersTable orders={[]} />
+      </BulkShipSelectionProvider>,
+    );
+    const heads = screen
+      .getAllByRole("columnheader")
+      .map((head) => head.textContent);
+    expect(heads.indexOf("Tổng tiền")).toBeLessThan(heads.indexOf("Sản phẩm"));
+    expect(heads.indexOf("Trạng thái")).toBeLessThan(heads.indexOf("Sản phẩm"));
+  });
+});
+
 describe("SellerOrdersTable amounts", () => {
   it("shows the value of an order that was bought with xu", () => {
     const free = {
@@ -106,5 +152,25 @@ describe("SellerOrdersTable amounts", () => {
       </BulkShipSelectionProvider>,
     );
     expect(screen.getAllByText(/100\.000/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("SellerOrdersTable on a phone", () => {
+  it("stacks the order rows on a phone", () => {
+    render(
+      <BulkShipSelectionProvider>
+        <SellerOrdersTable
+          orders={[
+            order("paid0001", OrderStatus.PAID, PaymentMethod.MOCK_MOMO),
+          ]}
+        />
+      </BulkShipSelectionProvider>,
+    );
+    expect(screen.getByRole("table")).toHaveClass("max-md:block");
+    const row = screen.getAllByRole("row")[1];
+    expect(within(row).getByText("Người nhận")).toHaveClass("md:hidden");
+    expect(
+      within(row).getByRole("link", { name: "Chi tiết" }).closest("td"),
+    ).toHaveClass("max-md:w-full");
   });
 });

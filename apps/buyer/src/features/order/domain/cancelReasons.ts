@@ -10,8 +10,13 @@ export interface CancelReasonOption {
 export const CANCEL_REASONS: readonly CancelReasonOption[] = [
   {
     value: "changed_mind",
-    label: "Tôi muốn thay đổi địa chỉ hoặc đổi ý",
+    label: "Tôi đổi ý, không muốn mua nữa",
     code: CancelReason.CHANGED_MIND,
+  },
+  {
+    value: "wrong_address",
+    label: "Tôi nhập sai địa chỉ nhận hàng",
+    code: CancelReason.WRONG_ADDRESS,
   },
   {
     value: "wrong_item",

@@ -1,8 +1,10 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { AdjustmentDesk } from "@/features/finance/AdjustmentDesk";
 import { AdjustmentsView } from "@/features/finance/AdjustmentsView";
@@ -50,12 +52,12 @@ export default async function AdjustmentsPage({
 
   return (
     <AdjustmentDesk>
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
-        <h1 className="text-2xl font-bold text-text-primary">Điều chỉnh ví</h1>
-        <p className="text-sm text-text-secondary">
-          Sai lệch được đối soát mỗi đêm. Để sửa một dòng khác, hãy mở ví của
-          người bán.
-        </p>
+      <div className="space-y-4">
+        <PageHeader
+          app="work"
+          title="Điều chỉnh ví"
+          description="Sai lệch được đối soát mỗi đêm. Để sửa một dòng khác, hãy mở ví của người bán."
+        />
         <form
           key={params.seller}
           method="get"
@@ -71,6 +73,7 @@ export default async function AdjustmentsPage({
         </form>
         <AdjustmentsView
           params={params}
+          trail={trailOf(sp)}
           items={items}
           list={list}
           linkOrders={principal.scopes.includes("order.view")}

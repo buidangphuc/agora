@@ -227,3 +227,15 @@ describe("reportListingAction", () => {
     }
   });
 });
+
+describe("reportListingAction note length", () => {
+  it("counts characters as the service does, not UTF-16 units", async () => {
+    const note = "a".repeat(480) + "😀".repeat(20);
+    const res = await reportListingAction("l1", ModerationReason.SCAM, note);
+    expect(res).toEqual({ ok: true, message: SUCCESS });
+    expect(
+      await reportListingAction("l1", ModerationReason.SCAM, `${note}a`),
+    ).toEqual({ ok: false, error: "Ghi chú tối đa 500 ký tự." });
+    expect(createReport).toHaveBeenCalledTimes(1);
+  });
+});

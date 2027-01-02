@@ -70,7 +70,7 @@ func TestReplyFollowsTheVisibilityOfTheReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"r1", "r2"} {
-		changed, err := repo.HideReview(ctx, id, "admin-1", "spam")
+		changed, err := repo.HideReview(ctx, id, "admin-1", "SPAM", "spam")
 		mustModerate(t, changed, err)
 	}
 	if got := replies(t, repo); len(got) != 0 {

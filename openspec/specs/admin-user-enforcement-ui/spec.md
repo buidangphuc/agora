@@ -105,7 +105,7 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 
 ### Requirement: Admin changes a user's status
 
-The row action form SHALL be drawn only with `user.set_status` and SHALL send `AccountAdminService.SetUserStatus` with `user_id`, the chosen `status`, a `reason` of the seven that a caller may name, the optional `note` (at most 500 characters) and, only for SUSPENDED, `until` read as UTC+07:00. The server action SHALL re-check the session and `user.set_status` before any gateway call, SHALL refuse locally (no gateway call) when the reason is empty, when SUSPENDED has no end time or an end time not in the future, or when the note is over 500 characters, and SHALL NOT send `until` for another status. On success it SHALL show "Đã cập nhật trạng thái; đã đăng xuất N phiên." with N = `sessions_revoked` and refresh the row. The page SHALL render no action form on the signed-in admin's own row or on a row whose roles include `admin`.
+The row action form SHALL be drawn only with `user.set_status` and SHALL send `AccountAdminService.SetUserStatus` with `user_id`, the chosen `status`, a `reason` of the seven that a caller may name, the optional `note` (at most 500 characters) and, only for SUSPENDED, `until` read as UTC+07:00. The form SHALL send only after a dialog that names the account and the new status was confirmed, and SHALL keep what was typed when the call fails. The server action SHALL re-check the session and `user.set_status` before any gateway call, SHALL refuse locally (no gateway call) when the reason is empty, when SUSPENDED has no end time or an end time not in the future, or when the note is over 500 characters, and SHALL NOT send `until` for another status. On success it SHALL show "Đã cập nhật trạng thái; đã đăng xuất N phiên." with N = `sessions_revoked` and refresh the row. The page SHALL render no action form on the signed-in admin's own row or on a row whose roles include `admin`.
 
 #### Scenario: Users UI: Suspend with an end time
 - **WHEN** an admin submits SUSPENDED, reason `fraud`, note "bán hàng giả", end time 2026-10-20 17:00 for a buyer
@@ -134,7 +134,7 @@ The row action form SHALL be drawn only with `user.set_status` and SHALL send `A
 
 #### Scenario: Users UI: Missing reason is refused locally
 - **WHEN** an admin submits a status change with no reason code
-- **THEN** the form shows "Vui lòng chọn mã lý do." and `SetUserStatus` is called zero times
+- **THEN** the confirmation is disabled, and the action refuses an empty reason with "Vui lòng chọn mã lý do." without calling `SetUserStatus`
 - **VERIFIED BY**: `apps/admin/src/features/admin/userActions.test.ts` `refuses an empty reason`
 
 #### Scenario: Users UI: Suspension without a future end time is refused locally
@@ -235,3 +235,12 @@ The users page SHALL show the status "Đã xóa" for an account that `ListUsers`
 - **WHEN** an admin submits the status form of a row that was loaded before the account was erased
 - **THEN** `SetUserStatus` fails `FAILED_PRECONDITION` with the reason `USER_ERASED`, the page shows "Tài khoản này đã bị xóa; không thể thay đổi trạng thái." and the account stays deleted
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/set_status_erased_test.go` `TestSetUserStatusOnAnErasedUserIsRefusedWithoutAudit`, `contexts/identity/identity/internal/rpc/accountadmin_erased_reason_test.go` `TestSetUserStatusNamesTheErasedAccountAsTheReason`, `apps/admin/src/features/admin/userActionsErased.test.ts` `a refusal with the reason %s of %s has its text`
+
+### Requirement: The status form of a row opens on demand
+
+Each row of the users page that may change a status SHALL show the button "Đổi trạng thái" and SHALL keep its status form folded until that button is used. The button SHALL tell assistive technology whether the form is open.
+
+#### Scenario: Users UI: The status form of a row starts folded
+- **WHEN** an admin opens the users page, then uses "Đổi trạng thái" on one row twice
+- **THEN** no form is visible at first, the first use shows the form of that row only, and the second use folds it
+- **VERIFIED BY**: `apps/admin/src/features/admin/Users.test.tsx` `folds the status form of each row until it is opened (Users UI: The status form of a row starts folded)`

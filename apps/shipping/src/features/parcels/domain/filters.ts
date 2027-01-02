@@ -1,4 +1,8 @@
 import { Timestamp } from "@bufbuild/protobuf";
+import {
+  cursorHref,
+  readCursorPage,
+} from "@fe-platform/ui/adapters/cursorStack";
 
 import { STATES } from "./moves";
 
@@ -38,7 +42,7 @@ export function parseFilters(params: SearchParams): ParcelFilters {
     late: text("late") === "on",
     stuck: text("stuck") === "on",
     search: text("search"),
-    pageToken: text("page_token"),
+    pageToken: text("cursor"),
   };
 }
 
@@ -56,7 +60,7 @@ export function listHref(
     ["late", next.late ? "on" : ""],
     ["stuck", next.stuck ? "on" : ""],
     ["search", next.search],
-    ["page_token", next.pageToken],
+    ["cursor", next.pageToken],
   ];
   const query = new URLSearchParams(
     entries.filter(([, value]) => value !== ""),
@@ -84,6 +88,36 @@ export function listRequest(filters: ParcelFilters) {
     pageSize: PAGE_SIZE,
     pageToken: filters.pageToken,
   };
+}
+
+export function pageParams(filters: ParcelFilters, params: SearchParams) {
+  const query = listHref(filters, { pageToken: "" }).split("?")[1] ?? "";
+  const { cursor, back, page } = params;
+  return {
+    ...Object.fromEntries(new URLSearchParams(query)),
+    cursor,
+    back,
+    page,
+  };
+}
+
+export function listAddress(
+  filters: ParcelFilters,
+  params: SearchParams,
+): string {
+  if (filters.search) {
+    return listHref(filters, { search: "", pageToken: "" });
+  }
+  const query = pageParams(filters, params);
+  return cursorHref("/parcels", query, readCursorPage(query));
+}
+
+export function listPathFrom(from: string | string[] | undefined): string {
+  if (typeof from !== "string") return "/parcels";
+  if (from === "/incidents") return from;
+  return from === "/parcels" || from.startsWith("/parcels?")
+    ? withoutSearch(from)
+    : "/parcels";
 }
 
 export function withoutSearch(path: string): string {

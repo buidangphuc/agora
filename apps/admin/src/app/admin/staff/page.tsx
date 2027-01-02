@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { CreateStaffForm } from "@/features/staff/CreateStaffForm";
@@ -7,6 +8,7 @@ import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { listStaff, listStaffGroups } from "@/lib/gateway/staff";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Nhân viên",
@@ -31,7 +33,7 @@ export default async function StaffPage({
     redirectGuestToLogin("/admin/staff", sp);
     return null;
   }
-  if (!allowed) return <StaffRefusal forbidden />;
+  if (!allowed) return <StaffRefusal title="Nhân viên" forbidden />;
 
   const raw = Array.isArray(sp.cursor) ? sp.cursor[0] : sp.cursor;
   const cursor = raw && raw.length <= MAX_CURSOR ? raw : "";
@@ -49,6 +51,7 @@ export default async function StaffPage({
   if (staff.status !== "ok" || groups.status !== "ok") {
     return (
       <StaffRefusal
+        title="Nhân viên"
         forbidden={
           staff.status === "forbidden" || groups.status === "forbidden"
         }
@@ -57,12 +60,14 @@ export default async function StaffPage({
   }
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Nhân viên</h1>
+      <PageHeader app="work" title="Nhân viên" />
       <CreateStaffForm groups={groups.groups} />
       <StaffListView
         members={staff.members}
         groups={groups.groups}
         nextCursor={staff.nextCursor}
+        cursor={cursor}
+        trail={trailOf(sp)}
       />
     </section>
   );

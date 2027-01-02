@@ -4,6 +4,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("./actions", () => ({
   moveParcelAction: vi.fn(),
   moveParcelsAction: vi.fn(),
@@ -23,6 +26,7 @@ const row = (code: string, state: number, moves: number[]): ParcelRow => ({
   direction: 1,
   orderId: `order-${code}`,
   shopId: "shop-1",
+  shopName: "shop-1",
   state,
   version: 2,
   attempts: 1,
@@ -48,6 +52,7 @@ const list = (props: Partial<Parameters<typeof ParcelsView>[0]> = {}) => (
   <ParcelsView
     rows={[failed, picked]}
     filters={parseFilters({})}
+    params={{}}
     nextPageToken=""
     canEdit
     provinces={[{ code: 1, name: "Hà Nội" }]}
@@ -75,6 +80,28 @@ describe("overview", () => {
     expect(link(/Đứng yên/).getAttribute("href")).toBe("/parcels?stuck=on");
     expect(link(/Giao hôm nay/).getAttribute("href")).toBe("/parcels?state=5");
     expect(await violations(view.container)).toEqual([]);
+  });
+
+  it("names a failed delivery in words that fit a phone card", () => {
+    render(
+      <OverviewView
+        stats={{ byState: {}, late: 0, stuck: 0, deliveredToday: 0 }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Giao thất bại/ })).toBeDefined();
+  });
+
+  it("draws one card for each number", () => {
+    const { container } = render(
+      <OverviewView
+        stats={{ byState: {}, late: 0, stuck: 0, deliveredToday: 0 }}
+      />,
+    );
+    const items = [...container.querySelectorAll("li")];
+    expect(items.length).toBeGreaterThan(5);
+    for (const item of items) {
+      expect(item.querySelectorAll(".shadow-card")).toHaveLength(1);
+    }
   });
 
   it.each([
@@ -117,7 +144,7 @@ describe("parcel list", () => {
     render(list({ nextPageToken: "abc" }));
     expect(
       screen.getByRole("link", { name: "Trang sau" }).getAttribute("href"),
-    ).toBe("/parcels?page_token=abc");
+    ).toBe("/parcels?cursor=abc&page=2");
   });
 
   it("says when nothing matches", async () => {

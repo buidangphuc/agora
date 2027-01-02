@@ -37,7 +37,7 @@ func (h *Handler) CreateReview(
 	}
 
 	return &engagementv1.CreateReviewResponse{
-		Review: toWireReview(rev),
+		Review: h.reviewMessage(rev),
 	}, nil
 }
 
@@ -60,7 +60,7 @@ func (h *Handler) ListReviews(
 
 	wireRevs := make([]*engagementv1.Review, 0, len(revs))
 	for _, r := range revs {
-		wireRevs = append(wireRevs, toWireReview(r))
+		wireRevs = append(wireRevs, h.reviewMessage(r))
 	}
 
 	return &engagementv1.ListReviewsResponse{Reviews: wireRevs, Page: reviewPageResponse(offset, len(revs), total)}, nil
@@ -197,7 +197,7 @@ func (h *Handler) HideReview(
 	if err := requireStaff(ctx, staffperm.ReviewHide); err != nil {
 		return nil, err
 	}
-	err := h.reviewSvc.HideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReason())
+	err := h.reviewSvc.HideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReasonCode(), req.GetReason())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -210,7 +210,7 @@ func (h *Handler) UnhideReview(
 	if err := requireStaff(ctx, staffperm.ReviewHide); err != nil {
 		return nil, err
 	}
-	if err := h.reviewSvc.UnhideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReason()); err != nil {
+	if err := h.reviewSvc.UnhideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReasonCode(), req.GetReason()); err != nil {
 		return nil, h.fail(ctx, err)
 	}
 	return &engagementv1.UnhideReviewResponse{}, nil
@@ -235,8 +235,13 @@ func (h *Handler) ListHiddenReviews(
 	}
 	hidden := make([]*engagementv1.HiddenReview, 0, len(revs))
 	for _, r := range revs {
+		wire, err := h.hiddenReviewMessage(ctx, r)
+		if err != nil {
+			return nil, err
+		}
 		hidden = append(hidden, &engagementv1.HiddenReview{
-			Review: toWireReview(r), HiddenAt: timestamppb.New(*r.HiddenAt), Reason: r.HideReason,
+			Review: wire, HiddenAt: timestamppb.New(*r.HiddenAt), Reason: r.HideReason,
+			ReasonCode: wireStatus[engagementv1.HideReviewReason](r.HideReasonCode),
 		})
 	}
 	return &engagementv1.ListHiddenReviewsResponse{Reviews: hidden, Page: reviewPageResponse(offset, len(revs), total)}, nil

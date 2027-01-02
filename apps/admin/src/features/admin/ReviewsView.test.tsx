@@ -1,4 +1,9 @@
 import {
+  HideReviewReason,
+  UnhideReviewReason,
+} from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
+import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -13,6 +18,9 @@ import type { ReviewRow } from "@/lib/gateway/reviews";
 import { ReviewsView } from "./ReviewsView";
 import { hideReviewAction, unhideReviewAction } from "./reviewActions";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("./reviewActions", () => ({
   hideReviewAction: vi.fn(),
   unhideReviewAction: vi.fn(),
@@ -51,14 +59,17 @@ const show = (rows: ReviewRow[], extra = {}) =>
 
 const hideButton = () => screen.getByRole("button", { name: "Ẩn" });
 const dialog = () => screen.getByRole("dialog", { name: "Ẩn đánh giá" });
-const reason = () => within(dialog()).getByLabelText("Lý do ẩn");
+const reason = () => within(dialog()).getByLabelText(/Lý do ẩn/);
 const confirm = () =>
   within(dialog()).getByRole("button", { name: "Ẩn đánh giá" });
 
-function openWith(text: string) {
+const note = () => within(dialog()).getByLabelText(/Ghi chú/);
+
+function openWith(text: string, code = HideReviewReason.OTHER) {
   show([row()]);
   fireEvent.click(hideButton());
-  fireEvent.change(reason(), { target: { value: text } });
+  fireEvent.change(reason(), { target: { value: String(code) } });
+  fireEvent.change(note(), { target: { value: text } });
 }
 
 describe("ReviewsView list", () => {
@@ -141,22 +152,27 @@ describe("ReviewsView hide dialog", () => {
 
   it("does not hide without a reason", () => {
     openWith("   ");
+    expect(confirm()).toBeDisabled();
     fireEvent.click(confirm());
-    expect(dialog()).toHaveTextContent("Vui lòng nhập lý do ẩn.");
-    expect(reason()).toHaveAttribute("aria-invalid", "true");
     expect(hideReviewAction).not.toHaveBeenCalled();
   });
 
-  it("sends 500 characters and refuses 501", async () => {
+  it("does not hide without a reason code", () => {
+    show([row()]);
+    fireEvent.click(hideButton());
+    expect(confirm()).toBeDisabled();
+  });
+
+  it("cuts the note at 500 characters", async () => {
     vi.mocked(hideReviewAction).mockResolvedValue({ ok: true, message: "ok" });
     openWith("a".repeat(501));
     fireEvent.click(confirm());
-    expect(dialog()).toHaveTextContent("Lý do ẩn tối đa 500 ký tự.");
-    expect(hideReviewAction).not.toHaveBeenCalled();
-    fireEvent.change(reason(), { target: { value: "a".repeat(500) } });
-    fireEvent.click(confirm());
     await waitFor(() =>
-      expect(hideReviewAction).toHaveBeenCalledWith("r1", "a".repeat(500)),
+      expect(hideReviewAction).toHaveBeenCalledWith(
+        "r1",
+        HideReviewReason.OTHER,
+        "a".repeat(500),
+      ),
     );
   });
 
@@ -168,7 +184,11 @@ describe("ReviewsView hide dialog", () => {
     openWith("Spam quảng cáo");
     fireEvent.click(confirm());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(hideReviewAction).toHaveBeenCalledWith("r1", "Spam quảng cáo");
+    expect(hideReviewAction).toHaveBeenCalledWith(
+      "r1",
+      HideReviewReason.OTHER,
+      "Spam quảng cáo",
+    );
     expect(toast.success).toHaveBeenCalledWith("Đã ẩn đánh giá.");
   });
 
@@ -183,7 +203,7 @@ describe("ReviewsView hide dialog", () => {
     fireEvent.click(confirm());
     fireEvent.click(confirm());
     await waitFor(() => expect(confirm()).toBeDisabled());
-    const cancel = within(dialog()).getByRole("button", { name: "Huỷ" });
+    const cancel = within(dialog()).getByRole("button", { name: "Hủy" });
     expect(cancel).toBeDisabled();
     fireEvent.keyDown(dialog(), { key: "Escape" });
     expect(dialog()).toBeInTheDocument();
@@ -198,7 +218,7 @@ describe("ReviewsView hide dialog", () => {
     openWith("Spam");
     fireEvent.click(confirm());
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent(error);
-    expect(reason()).toHaveValue("Spam");
+    expect(note()).toHaveValue("Spam");
     expect(toast.success).not.toHaveBeenCalled();
   });
 });
@@ -217,7 +237,10 @@ describe("ReviewsView hidden view", () => {
   function unhideWith(text: string) {
     showHidden();
     fireEvent.click(unhideButton());
-    fireEvent.change(within(unhideDialog()).getByLabelText("Lý do hiện lại"), {
+    fireEvent.change(within(unhideDialog()).getByLabelText(/Lý do hiện lại/), {
+      target: { value: String(UnhideReviewReason.OTHER) },
+    });
+    fireEvent.change(within(unhideDialog()).getByLabelText(/Ghi chú/), {
       target: { value: text },
     });
     fireEvent.click(
@@ -241,7 +264,7 @@ describe("ReviewsView hidden view", () => {
     showHidden();
     expect(screen.getByRole("link", { name: "Đã ẩn" })).toHaveAttribute(
       "aria-current",
-      "page",
+      "true",
     );
     expect(screen.getByRole("link", { name: "Đang hiện" })).toHaveAttribute(
       "href",
@@ -254,7 +277,9 @@ describe("ReviewsView hidden view", () => {
 
   it("does not show a review again without a reason", () => {
     unhideWith("   ");
-    expect(unhideDialog()).toHaveTextContent("Vui lòng nhập lý do hiện lại.");
+    expect(
+      within(unhideDialog()).getByRole("button", { name: "Hiện lại đánh giá" }),
+    ).toBeDisabled();
     expect(unhideReviewAction).not.toHaveBeenCalled();
   });
 
@@ -265,7 +290,11 @@ describe("ReviewsView hidden view", () => {
     });
     unhideWith("Ẩn nhầm");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(unhideReviewAction).toHaveBeenCalledWith("r1", "Ẩn nhầm");
+    expect(unhideReviewAction).toHaveBeenCalledWith(
+      "r1",
+      UnhideReviewReason.OTHER,
+      "Ẩn nhầm",
+    );
     expect(hideReviewAction).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("Đã hiện lại đánh giá.");
   });
@@ -278,4 +307,16 @@ describe("ReviewsView hidden view", () => {
       error,
     );
   });
+});
+
+it("removes the link of a hidden picture when it has ended", () => {
+  vi.useFakeTimers();
+  show([row({ photos: ["https://s.test/e?X-Amz-Expires=300"] })]);
+  expect(screen.getByRole("link", { name: "Ảnh 1" })).toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(300_000));
+  expect(screen.queryByRole("link", { name: "Ảnh 1" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Ảnh đã hết hạn xem. Tải lại" }),
+  ).toBeInTheDocument();
+  vi.useRealTimers();
 });

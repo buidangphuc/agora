@@ -8,10 +8,10 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 import { closeShopAction, reopenShopAction } from "./actions";
-import { ConfirmDialog } from "./marketing/ConfirmDialog";
 
 export function ShopStatusCard({
   shopId,
@@ -29,12 +29,14 @@ export function ShopStatusCard({
 
   async function change(action: typeof closeShopAction) {
     setError("");
-    const ran = await run(() => action(shopId));
-    setConfirming(false);
-    if (!ran.ok) return;
-    const res = ran.value;
-    if (!res.ok) setError(res.error);
-    else if (res.data) setShown(res.data);
+    const res = await action(shopId);
+    if (res.ok && res.data) setShown(res.data);
+    return res;
+  }
+
+  async function reopen() {
+    const ran = await run(() => change(reopenShopAction));
+    if (ran.ok && !ran.value.ok) setError(ran.value.error);
   }
 
   return (
@@ -65,10 +67,7 @@ export function ShopStatusCard({
                 </Button>
               )}
               {shown.status === "closed" && (
-                <Button
-                  onClick={() => change(reopenShopAction)}
-                  isLoading={pending}
-                >
+                <Button onClick={reopen} isLoading={pending}>
                   Mở lại cửa hàng
                 </Button>
               )}
@@ -77,12 +76,13 @@ export function ShopStatusCard({
           {error && <Alert type="error" description={error} />}
         </div>
         <ConfirmDialog
-          open={confirming}
+          isOpen={confirming}
+          onClose={() => setConfirming(false)}
           title="Tạm đóng cửa hàng?"
-          description="Sản phẩm sẽ rời khỏi trang bán, các đơn đang mở vẫn phải xử lý và bạn vẫn mua hàng được."
-          pending={pending}
+          consequence="Sản phẩm sẽ rời khỏi trang bán, các đơn đang mở vẫn phải xử lý và bạn vẫn mua hàng được."
+          confirmText="Xác nhận đóng"
+          tone="danger"
           onConfirm={() => change(closeShopAction)}
-          onCancel={() => setConfirming(false)}
         />
       </CardContent>
     </Card>

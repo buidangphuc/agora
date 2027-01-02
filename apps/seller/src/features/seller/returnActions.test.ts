@@ -116,7 +116,7 @@ describe("seller return actions", () => {
     [
       "RETURN_STATUS_NOT_ALLOWED",
       Code.FailedPrecondition,
-      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
     ],
     ["", Code.PermissionDenied, "Bạn không có quyền thực hiện thao tác này."],
   ])("maps a refused cash report: %s %s", async (reason, code, error) => {
@@ -130,7 +130,7 @@ describe("seller return actions", () => {
 
   it("returns the gateway error and still revalidates, so the page shows the real status", async () => {
     vi.mocked(decideReturn).mockRejectedValue(
-      new Error("return is not approved"),
+      new ConnectError("return is not approved", Code.FailedPrecondition),
     );
     const res = await refundReturnAction("r1", "o1");
     expect(res).toEqual({ ok: false, error: GENERIC });
@@ -140,11 +140,11 @@ describe("seller return actions", () => {
   it.each([
     [
       "RETURN_STATUS_NOT_ALLOWED",
-      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
     ],
     [
       "ORDER_STATUS_NOT_ALLOWED",
-      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này. Hãy tải lại trang.",
     ],
   ])("a return refused with %s shows its own text", async (reason, error) => {
     vi.mocked(decideReturn).mockRejectedValue(
@@ -183,7 +183,8 @@ describe("quote of a claim", () => {
       );
       expect(await quoteUndoAction(ask)).toEqual({
         status: "refused",
-        error: "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+        error:
+          "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
       });
     },
   );
@@ -238,5 +239,42 @@ describe("goods back", () => {
       error,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
+  });
+});
+
+describe("a return action without an answer", () => {
+  const NO_ANSWER = "Chưa nhận được kết quả. Vui lòng thử lại.";
+  const failures = [
+    new ConnectError("down", Code.Unavailable),
+    new ConnectError("boom", Code.Internal),
+    new Error("socket"),
+  ];
+
+  describe.each([
+    ["approve", decideReturn, () => approveReturnAction("r1", "o1")],
+    ["refund", decideReturn, () => refundReturnAction("r1", "o1")],
+    [
+      "reject",
+      decideReturn,
+      () => rejectReturnAction("r1", "o1", ReturnRejectReason.GOODS_USED),
+    ],
+    ["cash", reportCashPaid, () => reportCashPaidAction("r1", "o1")],
+  ] as const)("%s", (_n, call, act) => {
+    it.each(failures)("says that no result came: %s", async (err) => {
+      vi.mocked(call).mockRejectedValue(err);
+      expect(await act()).toEqual({ ok: false, error: NO_ANSWER });
+      expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
+    });
+  });
+
+  it("reads a known reason first", async () => {
+    vi.mocked(decideReturn).mockRejectedValue(
+      refusal("RETURN_STATUS_NOT_ALLOWED", Code.Unavailable),
+    );
+    expect(await refundReturnAction("r1", "o1")).toEqual({
+      ok: false,
+      error:
+        "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
+    });
   });
 });

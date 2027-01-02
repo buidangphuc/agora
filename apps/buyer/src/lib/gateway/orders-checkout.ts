@@ -18,8 +18,10 @@ export async function calculateShippingFee(
 ): Promise<{
   shippingFee: number;
   isFreeShipping: boolean;
-  message: string;
   estimatedDeliveryAt: string | null;
+  minFee?: number;
+  maxFee?: number;
+  freeShippingFrom?: number;
 } | null> {
   try {
     const res = await gateway().order.calculateShippingFee(
@@ -29,10 +31,12 @@ export async function calculateShippingFee(
     return {
       shippingFee: Number(res.shippingFee),
       isFreeShipping: res.isFreeShipping,
-      message: res.message,
       estimatedDeliveryAt: res.estimatedDeliveryAt
         ? isoTs(res.estimatedDeliveryAt)
         : null,
+      minFee: Number(res.minFee),
+      maxFee: Number(res.maxFee),
+      freeShippingFrom: Number(res.freeShippingFrom),
     };
   } catch {
     return null;
@@ -113,6 +117,7 @@ export interface ViewVoucherQuote {
   valid: boolean;
   refusal: VoucherRefusal;
   discountAmount: number;
+  minSpend?: number;
 }
 
 export interface ViewCheckoutXu {
@@ -183,6 +188,7 @@ function mapVoucherQuote(v: VoucherQuote): ViewVoucherQuote {
     valid: v.valid,
     refusal: v.refusal,
     discountAmount: Number(v.discountAmount),
+    minSpend: Number(v.minSpend) || undefined,
   };
 }
 

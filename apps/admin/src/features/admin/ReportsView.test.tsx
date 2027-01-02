@@ -118,7 +118,7 @@ describe("ReportsView", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/reports?status=ACTIONED&cursor=20",
+      "/admin/reports?status=ACTIONED&cursor=20&page=2",
     );
     rerender(<ReportsView {...base} status="ACTIONED" nextCursor="" />);
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
@@ -151,7 +151,7 @@ describe("ReportsView", () => {
     fireEvent.change(within(dialog).getByLabelText("Quyết định"), {
       target: { value: "ban" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Lý do"), {
+    fireEvent.change(within(dialog).getByLabelText(/Lý do/), {
       target: { value: String(ModerationReason.PROHIBITED_ITEM) },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận" }));

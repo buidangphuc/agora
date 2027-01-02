@@ -1,0 +1,8 @@
+ALTER TABLE vouchers DROP CONSTRAINT vouchers_code_format_check;
+ALTER TABLE voucher_reservations DROP CONSTRAINT voucher_reservations_status_check;
+ALTER TABLE flash_sale_holds DROP CONSTRAINT flash_sale_holds_status_check;
+ALTER TABLE seller_subscriptions DROP CONSTRAINT seller_subscriptions_status_check;
+ALTER TABLE promotion_account_status DROP CONSTRAINT promotion_account_status_status_check;
+ALTER TABLE promotion_shop_status DROP CONSTRAINT promotion_shop_status_status_check;
+ALTER TABLE new_user_voucher_state DROP CONSTRAINT new_user_voucher_state_verdict_check;
+ALTER TABLE ad_campaigns DROP CONSTRAINT ad_campaigns_status_check;

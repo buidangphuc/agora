@@ -52,6 +52,10 @@ export interface CreateListingInput {
   status: string; // "draft" | "published" | "rejected"
   imageKeys?: string[];
   categoryId?: string;
+  brandCode?: string;
+  brandOther?: string;
+  originCountry?: string;
+  weightGrams?: number;
   stock?: number;
   variants?: VariantInput[];
 }
@@ -107,6 +111,15 @@ function variantFields(v: VariantInput) {
     sku: v.sku ?? "",
     price: BigInt(Math.trunc(v.price ?? 0)),
     imageUrl: v.imageUrl ?? "",
+  };
+}
+
+function attributeFields(input: CreateListingInput) {
+  return {
+    brandCode: input.brandCode ?? "",
+    brandOther: input.brandOther ?? "",
+    originCountry: input.originCountry ?? "",
+    weightGrams: input.weightGrams ?? 0,
   };
 }
 
@@ -186,6 +199,15 @@ export async function listCategories(parentId = ""): Promise<ViewCategory[]> {
   }
 }
 
+export async function listBrands(): Promise<{ code: string; name: string }[]> {
+  try {
+    const res = await publicGateway().listing.listBrands({});
+    return res.brands.map((b) => ({ code: b.code, name: b.name }));
+  } catch {
+    return [];
+  }
+}
+
 /** Seller posts a listing; the service persists it and emits an event. */
 export async function createListing(
   input: CreateListingInput,
@@ -199,6 +221,7 @@ export async function createListing(
       status: statusFromLabel(input.status),
       imageKeys: input.imageKeys ?? [],
       categoryId: input.categoryId ?? "",
+      ...attributeFields(input),
       stock: input.stock ?? 0,
       variants: (input.variants ?? []).map((v) => ({
         ...variantFields(v),
@@ -229,6 +252,7 @@ export async function updateListing(
       status: statusFromLabel(input.status),
       imageKeys: input.imageKeys ?? [],
       categoryId: input.categoryId ?? "",
+      ...attributeFields(input),
       stock: 0,
       variants: (input.variants ?? []).map((v) => ({
         ...variantFields(v),

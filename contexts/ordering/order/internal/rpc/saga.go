@@ -47,18 +47,16 @@ func (h *OrderHandler) sagaStateOf(ctx context.Context, ord store.Order) (*order
 	}
 	steps := make([]*orderv1.SagaStep, 0, len(view.Steps))
 	for _, st := range view.Steps {
-		step := &orderv1.SagaStep{Kind: st.Kind, StepStatus: st.Status, Detail: st.Detail}
+		step := &orderv1.SagaStep{Kind: st.Kind, StepStatus: st.Status, DetailCode: st.Detail}
 		if st.At != nil {
 			step.Timestamp = timestamppb.New(*st.At)
 		}
 		steps = append(steps, step)
 	}
 	return &orderv1.GetSagaStateResponse{
-		OrderId:            ord.ID,
-		CurrentStep:        view.CurrentStep,
-		Steps:              steps,
-		IsCompensated:      view.IsCompensated,
-		CompensationReason: view.CompensationReason,
+		OrderId:       ord.ID,
+		Steps:         steps,
+		IsCompensated: view.IsCompensated,
 	}, nil
 }
 

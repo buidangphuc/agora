@@ -159,7 +159,9 @@ describe("createCampaign", () => {
         },
       });
       const res = await createCampaign(input, "retry-key-0001");
-      expect(res).toEqual({ status });
+      const { words, ...rest } = res as { status: string; words?: string };
+      expect(rest).toEqual({ status });
+      expect(String(words)).not.toContain("upstream");
       expect(JSON.stringify(res)).not.toContain("10.0.0.7");
     },
   );
@@ -212,6 +214,7 @@ describe("cancelCampaign", () => {
     });
     expect(await cancelCampaign("fs-1")).toEqual({
       status: "audit_unavailable",
+      words: expect.any(String),
     });
   });
 });

@@ -1,3 +1,5 @@
+import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { CaseCloseReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   cleanup,
   fireEvent,
@@ -50,7 +52,10 @@ vi.mock("@/features/orders/actions", () => ({
   decideReturnAction: vi.fn(),
   closeCashClaimAction: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 const toastError = vi.fn();
 const toastSuccess = vi.fn();
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
@@ -288,8 +293,7 @@ describe("UndoWorkView", () => {
     const confirm = within(dialog).getByRole("button", {
       name: "Xác nhận từ chối",
     });
-    await user.click(confirm);
-    expect(dialog).toHaveTextContent("Vui lòng chọn lý do từ chối.");
+    expect(confirm).toBeDisabled();
     expect(decideReturnAction).not.toHaveBeenCalled();
     expect(await violations(document.body)).toEqual([]);
     await user.selectOptions(
@@ -349,7 +353,7 @@ describe("UndoWorkView", () => {
     vi.mocked(findDisputeOfHoldAction).mockResolvedValue({ status: "none" });
     vi.mocked(quoteUndoAction).mockResolvedValue({
       status: "ok",
-      quote: { money: 1000, xu: 0, cash: false } as never,
+      quote: { money: 1000, xu: 0, channel: UndoChannel.UNSPECIFIED } as never,
     });
     for (const act of acts) {
       toastError.mockClear();
@@ -375,9 +379,9 @@ describe("UndoWorkView", () => {
         act.action === UndoAction.CLOSE_CASH ||
         act.action === UndoAction.CLOSE_DISPUTE_HOLD
       ) {
-        await user.type(
-          await within(dialog).findByLabelText("Ghi chú"),
-          "gone",
+        await user.selectOptions(
+          await within(dialog).findByRole("combobox"),
+          String(CaseCloseReason.AGREED),
         );
       }
       const confirm = within(dialog).getByRole("button", {
@@ -410,7 +414,12 @@ describe("UndoWorkView", () => {
     async (cash, asked, sentence) => {
       vi.mocked(quoteUndoAction).mockResolvedValue({
         status: "ok",
-        quote: { asked, money: 0, xu: 0, cash } as never,
+        quote: {
+          asked,
+          money: 0,
+          xu: 0,
+          channel: cash ? UndoChannel.SELLER_CASH : UndoChannel.UNSPECIFIED,
+        } as never,
       });
       render(view({ items: [item({ actions: [UndoAction.REFUND_NOW] })] }));
       await userEvent
@@ -427,13 +436,18 @@ describe("UndoWorkView", () => {
   it("names only the xu when a cash order gives no money", async () => {
     vi.mocked(quoteUndoAction).mockResolvedValue({
       status: "ok",
-      quote: { asked: 5000, money: 0, xu: 5000, cash: true } as never,
+      quote: {
+        asked: 5000,
+        money: 0,
+        xu: 5000,
+        channel: UndoChannel.SELLER_CASH,
+      } as never,
     });
     render(view({ items: [item({ actions: [UndoAction.REFUND_NOW] })] }));
     await userEvent.setup().click(screen.getByTestId("undo-action-refund-now"));
     const dialog = screen.getByRole("dialog");
     await waitFor(() =>
-      expect(dialog).toHaveTextContent("Người mua nhận lại 5.000 xu."),
+      expect(dialog).toHaveTextContent("Người mua nhận lại5.000 xu"),
     );
     expect(dialog).not.toHaveTextContent("tiền mặt");
   });
@@ -755,13 +769,13 @@ describe("UndoWorkView", () => {
     const show = () => user.click(screen.getByTestId("undo-action-close-hold"));
     const confirm = () => screen.queryByRole("button", { name: "Xác nhận" });
     const cancel = () =>
-      user.click(screen.getByRole("button", { name: "Huỷ" }));
+      user.click(screen.getByRole("button", { name: "Hủy" }));
 
     await show();
     const dialog = screen.getByRole("dialog");
     expect(findDisputeOfHoldAction).toHaveBeenCalledWith("o-1", "r-1");
     expect(dialog).toHaveTextContent("Đang kiểm tra khiếu nại của đơn này.");
-    expect(confirm()).toBeNull();
+    expect(confirm()).toBeDisabled();
     expect(await violations(document.body)).toEqual([]);
     answer({ status: "open", disputeId: "d-9" });
     await waitFor(() =>
@@ -772,7 +786,7 @@ describe("UndoWorkView", () => {
     expect(
       within(dialog).getByRole("link", { name: "Xem khiếu nại" }),
     ).toHaveAttribute("href", "/admin/disputes?dispute=d-9");
-    expect(confirm()).toBeNull();
+    expect(confirm()).toBeDisabled();
     expect(await violations(document.body)).toEqual([]);
     await cancel();
 
@@ -780,9 +794,14 @@ describe("UndoWorkView", () => {
       status: "none",
     });
     await show();
-    expect(await screen.findByLabelText("Ghi chú")).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^Ghi chú/)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toHaveTextContent(
       "Chưa thấy khiếu nại nào đang mở cho yêu cầu này. Tiền của người bán không còn bị giữ vì khoản này, và người mua có lại thời gian khiếu nại còn dư.",
+    );
+    expect(confirm()).toBeDisabled();
+    await user.selectOptions(
+      screen.getByRole("combobox"),
+      String(CaseCloseReason.AGREED),
     );
     expect(confirm()).toBeEnabled();
     expect(await violations(document.body)).toEqual([]);
@@ -797,10 +816,10 @@ describe("UndoWorkView", () => {
         "Chưa kiểm tra được khiếu nại. Hãy thử lại.",
       ),
     );
-    expect(confirm()).toBeNull();
+    expect(confirm()).toBeDisabled();
     expect(await violations(document.body)).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Thử lại" }));
-    expect(await screen.findByLabelText("Ghi chú")).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^Ghi chú/)).toBeInTheDocument();
     expect(closeDisputeHoldAction).not.toHaveBeenCalled();
   });
 
@@ -822,11 +841,14 @@ describe("UndoWorkView", () => {
       const user = userEvent.setup();
       const { unmount } = render(view({ items: [held()] }));
       await user.click(screen.getByTestId("undo-action-close-hold"));
-      await user.type(await screen.findByLabelText("Ghi chú"), "lost event");
+      await user.selectOptions(
+        await screen.findByRole("combobox"),
+        String(CaseCloseReason.AGREED),
+      );
       await user.click(screen.getByRole("button", { name: "Xác nhận" }));
       const dialog = screen.getByRole("dialog");
       await waitFor(() =>
-        expect(screen.queryByRole("button", { name: "Xác nhận" })).toBeNull(),
+        expect(screen.getByRole("button", { name: "Xác nhận" })).toBeDisabled(),
       );
       await waitFor(() => expect(dialog).toHaveTextContent(error));
       expect(within(dialog).getAllByText(error)).toHaveLength(1);
@@ -852,14 +874,14 @@ describe("UndoWorkView", () => {
     const user = userEvent.setup();
     render(view({ items: [held()] }));
     await user.click(screen.getByTestId("undo-action-close-hold"));
-    const note = await screen.findByLabelText("Ghi chú");
+    const note = await screen.findByLabelText(/^Ghi chú/);
     const confirm = screen.getByRole("button", { name: "Xác nhận" });
+    await user.selectOptions(
+      screen.getByRole("combobox"),
+      String(CaseCloseReason.OTHER),
+    );
     await user.type(note, "  ");
-    await user.click(confirm);
-    expect(screen.getByText("Vui lòng nhập ghi chú.")).toBeInTheDocument();
-    fireEvent.change(note, { target: { value: "x".repeat(501) } });
-    await user.click(confirm);
-    expect(screen.getByText("Ghi chú tối đa 500 ký tự.")).toBeInTheDocument();
+    expect(confirm).toBeDisabled();
     expect(closeDisputeHoldAction).not.toHaveBeenCalled();
     fireEvent.change(note, { target: { value: " lost event " } });
     await user.dblClick(confirm);
@@ -867,6 +889,7 @@ describe("UndoWorkView", () => {
     expect(closeDisputeHoldAction).toHaveBeenCalledWith(
       "o-1",
       "r-1",
+      CaseCloseReason.OTHER,
       " lost event ",
     );
     answer({ ok: true, data: { message: "Đã đóng khoản giữ." } });

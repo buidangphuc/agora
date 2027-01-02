@@ -81,6 +81,7 @@ export function RecentOrders({
         columns={columns}
         dataSource={orders.slice(0, RECENT_ORDERS)}
         rowKey="id"
+        stack
       />
     );
   }

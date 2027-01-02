@@ -1,24 +1,29 @@
 "use client";
 
-import { formatPrice } from "@/components/ui/format";
 import type { ViewAdCampaign } from "@/lib/gateway/promotion";
 import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
+import { formatMoney } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  type StatusMeaning,
+  StatusTag,
+} from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
-import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { pauseAdCampaignAction, resumeAdCampaignAction } from "./actions";
 
 export type AdCampaignRow = ViewAdCampaign & { listingTitle?: string };
 
-const COLORS: Partial<Record<AdCampaignStatus, TagColor>> = {
-  [AdCampaignStatus.ACTIVE]: "success",
-  [AdCampaignStatus.PAUSED]: "warning",
-  [AdCampaignStatus.PAUSED_BUDGET]: "danger",
-  [AdCampaignStatus.ENDED]: "neutral",
+const MEANINGS: Partial<Record<AdCampaignStatus, StatusMeaning>> = {
+  [AdCampaignStatus.ACTIVE]: "running",
+  [AdCampaignStatus.PAUSED]: "waiting",
+  [AdCampaignStatus.PAUSED_BUDGET]: "refused",
+  [AdCampaignStatus.ENDED]: "stopped",
 };
 
 export function AdCampaignTable({
@@ -28,6 +33,7 @@ export function AdCampaignTable({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const [failure, setFailure] = useState("");
   const [overrides, setOverrides] = useState<Record<string, ViewAdCampaign>>(
     {},
   );
@@ -41,6 +47,7 @@ export function AdCampaignTable({
   ) {
     if (inFlight.current.has(id)) return;
     inFlight.current.add(id);
+    setFailure("");
     setBusy((b) => ({ ...b, [id]: true }));
     try {
       const res = await action(id);
@@ -50,7 +57,7 @@ export function AdCampaignTable({
         toast.success(success);
         router.refresh();
       } else {
-        toast.error(res.error);
+        setFailure(res.error);
       }
     } finally {
       inFlight.current.delete(id);
@@ -73,19 +80,19 @@ export function AdCampaignTable({
       key: "budget",
       title: "Ngân sách còn lại",
       align: "right",
-      render: (c) => formatPrice(Math.max(0, c.budget - c.spent)),
+      render: (c) => formatMoney(Math.max(0, c.budget - c.spent)),
     },
     {
       key: "bid",
       title: "Giá thầu",
       align: "right",
-      render: (c) => formatPrice(c.bid),
+      render: (c) => formatMoney(c.bid),
     },
     {
       key: "spent",
       title: "Đã chi",
       align: "right",
-      render: (c) => formatPrice(c.spent),
+      render: (c) => formatMoney(c.spent),
     },
     {
       key: "impressions",
@@ -109,14 +116,15 @@ export function AdCampaignTable({
       key: "status",
       title: "Trạng thái",
       render: (c) => (
-        <Tag color={COLORS[c.status] ?? "neutral"}>
+        <StatusTag meaning={MEANINGS[c.status] ?? "stopped"}>
           {labelOf("adCampaignStatus", AdCampaignStatus[c.status])}
-        </Tag>
+        </StatusTag>
       ),
     },
     {
       key: "actions",
       title: "Thao tác",
+      action: true,
       align: "right",
       render: (c) => {
         if (c.status === AdCampaignStatus.ACTIVE) {
@@ -158,12 +166,16 @@ export function AdCampaignTable({
   ];
 
   return (
-    <Table
-      caption="Chiến dịch quảng cáo"
-      columns={columns}
-      dataSource={rows}
-      rowKey="id"
-      emptyText="Chưa có chiến dịch nào"
-    />
+    <>
+      {failure && <Alert type="error" description={failure} />}
+      <Table
+        caption="Chiến dịch quảng cáo"
+        columns={columns}
+        dataSource={rows}
+        rowKey="id"
+        emptyText="Chưa có chiến dịch nào"
+        stack
+      />
+    </>
   );
 }

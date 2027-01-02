@@ -8,10 +8,14 @@ import {
 } from "../generated/platform/analytics/v1/analytics_pb";
 import { QuickReply } from "../generated/platform/chat/v1/chat_pb";
 import {
+  DisputeReason,
   DisputeRuling,
   DisputeStatus,
+  HideReviewReason,
   ReportStatus,
+  UnhideReviewReason,
 } from "../generated/platform/engagement/v1/engagement_pb";
+import { ReviewRejectReason } from "../generated/platform/eval/v1/eval_pb";
 import {
   ConsentPurpose,
   UserStatus,
@@ -28,15 +32,19 @@ import {
   NotificationParams,
 } from "../generated/platform/notification/v1/notification_pb";
 import {
+  CaseCloseReason,
+  GoodwillReason,
   OrderStatus,
   ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   ReturnStatus,
+  SagaStepDetail,
   SagaStepKind,
   SagaStepStatus,
   SellerCodFlagOutcome,
   SellerCodFlagStatus,
+  ShippingZone,
   UndoAction,
   UndoKind,
   UndoQueue,
@@ -53,6 +61,7 @@ import {
   ProviderRefundError,
   ProviderRefundStatus,
   ReconciliationRule,
+  RefundByHandReason,
   SellerDebtCause,
   UndoRefusal,
   UnmatchedMoneyReason,
@@ -75,7 +84,11 @@ import {
   ReferralRewardStatus,
 } from "../generated/platform/referral/v1/referral_pb";
 import { ShareTargetType } from "../generated/platform/sharing/v1/sharing_pb";
-import { ShopStatus, ShopTheme } from "../generated/platform/shop/v1/shop_pb";
+import {
+  ShopStatus,
+  ShopSuspensionReason,
+  ShopTheme,
+} from "../generated/platform/shop/v1/shop_pb";
 import {
   KycDocumentType,
   KycRejectReason,
@@ -158,12 +171,14 @@ const PHRASES: Record<keyof Labels["phrase"], true> = {
   LATEST: true,
   DISPUTE_BEFORE: true,
   DISPUTE_FROM: true,
+  SETTLES_AT: true,
   OBJECT_BEFORE: true,
   EXPECTED: true,
   OF_AMOUNT: true,
   XU_BACK: true,
   SHIP_BY: true,
   RETURN_UNTIL: true,
+  VOUCHER_MIN_SPEND: true,
   REFUND_BACK: true,
   PARTS_BOTH: true,
   CHARGE_MAYBE_PAID: true,
@@ -270,7 +285,10 @@ type UnionSet =
   | "returnReasonChoice"
   | "quoteLine"
   | "returnAmount"
-  | "noMoney";
+  | "noMoney"
+  | "listingAttribute";
+
+const LISTING_ATTRIBUTES = { BRAND: 0, ORIGIN: 0, WEIGHT: 0 };
 
 const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   kycDocumentType: proto3.getEnumType(KycDocumentType),
@@ -279,6 +297,7 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   screenFlagSource: proto3.getEnumType(ScreenFlagSource),
   disputeStatus: proto3.getEnumType(DisputeStatus),
   disputeRuling: proto3.getEnumType(DisputeRuling),
+  disputeRulingBuyer: proto3.getEnumType(DisputeRuling),
   voucherRefusal: proto3.getEnumType(VoucherRefusal),
   discountType: proto3.getEnumType(DiscountType),
   voucherScope: proto3.getEnumType(VoucherScope),
@@ -322,6 +341,16 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   undoAction: proto3.getEnumType(UndoAction),
   orderStatus: proto3.getEnumType(OrderStatus),
   returnStatus: proto3.getEnumType(ReturnStatus),
+  hideReviewReason: proto3.getEnumType(HideReviewReason),
+  unhideReviewReason: proto3.getEnumType(UnhideReviewReason),
+  disputeReason: proto3.getEnumType(DisputeReason),
+  shopSuspensionReason: proto3.getEnumType(ShopSuspensionReason),
+  goodwillReason: proto3.getEnumType(GoodwillReason),
+  caseCloseReason: proto3.getEnumType(CaseCloseReason),
+  refundByHandReason: proto3.getEnumType(RefundByHandReason),
+  reviewRejectReason: proto3.getEnumType(ReviewRejectReason),
+  sagaStepDetail: proto3.getEnumType(SagaStepDetail),
+  shippingZone: proto3.getEnumType(ShippingZone),
   sagaStepKind: proto3.getEnumType(SagaStepKind),
   sagaStepStatus: proto3.getEnumType(SagaStepStatus),
   sellerCodFlagStatus: proto3.getEnumType(SellerCodFlagStatus),
@@ -366,6 +395,7 @@ const SETS: Record<LabelSet, string[]> = {
   quoteLine: Object.keys(QUOTE_LINES),
   returnAmount: Object.keys(RETURN_AMOUNTS),
   noMoney: Object.keys(NO_MONEY),
+  listingAttribute: Object.keys(LISTING_ATTRIBUTES),
 };
 
 const TABLES: Record<Language, typeof vi> = { vi, en };

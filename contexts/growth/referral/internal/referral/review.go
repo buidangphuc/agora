@@ -82,7 +82,10 @@ func (s *Service) ResolveHeldReward(ctx context.Context, adminID, rewardID strin
 		Action:     auditx.ActionReferralRewardResolve,
 		TargetType: auditx.TargetReferralReward,
 		TargetID:   rewardID,
-		Metadata:   map[string]string{"resolution": enumtext.Of(resolution), "signals": strings.Join(signals, ","), "note": note},
+		Metadata: map[string]string{
+			"resolution": enumtext.Of(resolution), "signals": strings.Join(signals, ","), "note": note,
+			"about_user_ids": strings.Join([]string{held.ReferrerID, held.RefereeID, held.SellerID}, ","),
+		},
 	}, func(ctx context.Context) error {
 		return s.repo.ResolveHeldReward(ctx, store.ResolveInput{RewardID: rewardID, Resolution: name, AdminID: adminID, Note: note, At: s.now()})
 	})

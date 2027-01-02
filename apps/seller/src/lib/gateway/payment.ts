@@ -114,11 +114,31 @@ export async function requestPayout(
   await gateway().payment.requestPayout({
     sellerId,
     amount: BigInt(Math.max(0, Math.round(details.amount))),
-    bankCode: details.bankCode,
-    accountNumber: details.accountNumber,
-    accountName: details.accountName,
+    ...("fromPayoutId" in details
+      ? { accountOfPayoutId: details.fromPayoutId }
+      : {
+          bankCode: details.bankCode,
+          accountNumber: details.accountNumber,
+          accountName: details.accountName,
+        }),
     idempotencyKey,
   });
+}
+
+export interface ViewPayoutAccount {
+  payoutId: string;
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+}
+
+export async function getLastPayoutAccount(
+  sellerId: string,
+): Promise<ViewPayoutAccount | null> {
+  const { lastAccount } = await gateway().payment.getSellerWallet({ sellerId });
+  if (!lastAccount) return null;
+  const { payoutId, bankCode, accountNumber, accountName } = lastAccount;
+  return { payoutId, bankCode, accountNumber, accountName };
 }
 
 export interface ViewPayout {

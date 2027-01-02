@@ -112,7 +112,7 @@ total, and the time of the sale as paid_at; no buyer PII). The gateway cockpit h
 
 #### Scenario: A paid order shows up in the 24h figures
 
-- **WHEN** a buyer places and pays an order of 2 × 150,000 ₫ and the event is ingested
+- **WHEN** a buyer places and pays an order of 2 × 150.000đ and the event is ingested
 - **THEN** within 30 s `total_orders_24h` increases by 1, `total_revenue_24h` increases
   by 300,000 and `recent_orders` lists that order id first
 
@@ -158,3 +158,13 @@ the unit in `units.yaml`.
 - **WHEN** the RPC services the gateway serves are compared with the cockpit rows and with `units.yaml`
 - **THEN** every served service is in exactly one row, no row names a service that is not served, and each row has the name and port of its unit
 - **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_roster_test.go` `TestCockpitRosterCoversEveryServedService`
+
+### Requirement: The cockpit says in plain words what is missing
+
+When the metrics source does not answer, the notice to staff SHALL say that the measuring system does not answer, without a product name. The name SHALL stay under the heading for engineers.
+
+#### Scenario: The metrics source is down
+
+- **WHEN** the cockpit answer has `prometheus_available: false`
+- **THEN** the notice says "Hệ thống đo lường không trả lời" without a product name, and the engineer section names Prometheus
+- **VERIFIED BY**: `apps/admin/src/features/admin/Cockpit.test.tsx` `shows no numbers when every source is down (server-fetched payload)`

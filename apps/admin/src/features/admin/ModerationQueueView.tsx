@@ -1,23 +1,30 @@
 "use client";
 
+import type { Trail } from "@/domain/cursorTrail";
 import { type ViewScreenFlag, screenFlagText } from "@/domain/labels";
+import { ReadFailure } from "@/features/undos/ReadFailure";
+import { formatMoney } from "@fe-platform/ui";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { useState } from "react";
+import { joinQueueCursor } from "./domain/queueCursor";
 
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { ReviewItemView } from "@/lib/gateway/eval";
 
-import { formatPrice } from "@/components/ui/format";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
+import { ListingPictures } from "./ListingPictures";
 import { ModerationRowControls } from "./ModerationRowControls";
 import { ReviewItemControls } from "./ReviewItemControls";
 
 export interface QueueItem {
   id: string;
   title: string;
+  description?: string;
+  imageUrls?: string[];
   sellerId: string;
   price: number;
   submittedAt: string;
@@ -27,13 +34,6 @@ export interface QueueItem {
 type Row =
   | { kind: "listing"; id: string; item: QueueItem }
   | { kind: "review"; id: string; item: ReviewItemView };
-
-function nextHref(basePath: string, cursor: string, reviewToken: string) {
-  const q = new URLSearchParams();
-  if (cursor) q.set("cursor", cursor);
-  if (reviewToken) q.set("rt", reviewToken);
-  return `${basePath}?${q.toString()}`;
-}
 
 function ReviewTitle({ item }: { item: ReviewItemView }) {
   return (
@@ -47,7 +47,7 @@ function ReviewTitle({ item }: { item: ReviewItemView }) {
         >
           <img src={c.imageUrl} alt={c.title} className="h-10 w-10 rounded" />
           <span>{c.title}</span>
-          <span className="whitespace-nowrap">{formatPrice(c.price)}</span>
+          <span className="whitespace-nowrap">{formatMoney(c.price)}</span>
         </span>
       ))}
     </div>
@@ -62,8 +62,14 @@ const COLUMNS: TableColumn<Row>[] = [
       r.kind === "review" ? (
         <ReviewTitle item={r.item} />
       ) : (
-        <span className="block min-w-40 max-w-xs break-words font-semibold">
-          {r.item.title}
+        <span className="block min-w-40 max-w-sm space-y-2 break-words">
+          <Link href={`/admin/listings/${encodeURIComponent(r.item.id)}`}>
+            {r.item.title}
+          </Link>
+          <ListingPictures title={r.item.title} urls={r.item.imageUrls ?? []} />
+          <span className="line-clamp-4 block whitespace-pre-wrap text-sm">
+            {r.item.description}
+          </span>
         </span>
       ),
   },
@@ -82,7 +88,7 @@ const COLUMNS: TableColumn<Row>[] = [
     align: "right",
     render: (r) => (
       <span className="whitespace-nowrap font-semibold">
-        {r.kind === "listing" ? formatPrice(r.item.price) : ""}
+        {r.kind === "listing" ? formatMoney(r.item.price) : ""}
       </span>
     ),
   },
@@ -117,6 +123,9 @@ export function ModerationQueueView({
   canDecide,
   reviewItems = [],
   reviewNextToken = "",
+  reviewsFailed = false,
+  cursor = "",
+  trail,
 }: {
   items: QueueItem[];
   nextCursor: string;
@@ -124,6 +133,9 @@ export function ModerationQueueView({
   canDecide: boolean;
   reviewItems?: ReviewItemView[];
   reviewNextToken?: string;
+  reviewsFailed?: boolean;
+  cursor?: string;
+  trail?: Trail;
 }) {
   const [resolved, setResolved] = useState<string[]>([]);
   const rows: Row[] = [
@@ -155,30 +167,30 @@ export function ModerationQueueView({
     canDecide || reviewItems.length > 0 ? [...COLUMNS, actions] : COLUMNS;
   return (
     <div className="mt-6 space-y-4">
-      <Card>
-        {rows.length === 0 ? (
-          <Empty description="Hàng chờ trống" />
-        ) : (
-          <Table<Row>
-            caption="Hàng chờ kiểm duyệt"
-            columns={columns}
-            dataSource={rows}
-            rowKey="id"
-          />
-        )}
-      </Card>
-      {nextCursor || reviewNextToken ? (
-        <div className="flex justify-end">
-          <Link
-            href={nextHref(basePath, nextCursor, reviewNextToken)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
+      {reviewsFailed ? (
+        <Card padded>
+          <ReadFailure text="Chưa tải được câu trả lời của trợ lý. Vui lòng thử lại sau." />
+        </Card>
       ) : null}
+      {reviewsFailed && rows.length === 0 ? null : (
+        <Card>
+          {rows.length === 0 ? (
+            <Empty description="Hàng chờ trống" />
+          ) : (
+            <Table<Row>
+              caption="Hàng chờ kiểm duyệt"
+              columns={columns}
+              dataSource={rows}
+              rowKey="id"
+            />
+          )}
+        </Card>
+      )}
+      <Pagination
+        pathname={basePath}
+        params={{ cursor, ...trail }}
+        nextCursor={joinQueueCursor(nextCursor, reviewNextToken)}
+      />
     </div>
   );
 }

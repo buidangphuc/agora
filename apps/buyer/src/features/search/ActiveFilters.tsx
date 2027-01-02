@@ -1,4 +1,5 @@
-import NextLink from "next/link";
+import { formatMoney } from "@fe-platform/ui";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 
 import { EMPTY_FACETS, type ViewFacets } from "@/lib/gateway/search";
 
@@ -17,10 +18,6 @@ import {
   toggleAttr,
 } from "./domain/url";
 
-function formatVnd(n: number): string {
-  return `${n.toLocaleString("vi-VN")}₫`;
-}
-
 /**
  * Applied filters as removable Tags. Each "×" is a link to the URL without
  * that filter (no JavaScript); "Xóa tất cả bộ lọc" clears every filter and keeps
@@ -31,11 +28,13 @@ export function ActiveFilters({
   facets = EMPTY_FACETS,
   categoryName,
   sellerName,
+  brandName,
 }: {
   state: SearchState;
   facets?: ViewFacets;
   categoryName?: string;
   sellerName?: string;
+  brandName?: string;
 }) {
   const tags: { key: string; label: string; href: string }[] = [];
   if (state.q) {
@@ -59,11 +58,18 @@ export function ActiveFilters({
       href: buildSearchHref(state, { seller: "" }),
     });
   }
+  if (state.brand) {
+    tags.push({
+      key: "brand",
+      label: `Thương hiệu: ${brandName || state.brand}`,
+      href: buildSearchHref(state, { brand: "" }),
+    });
+  }
   if (state.minPrice || state.maxPrice) {
     tags.push({
       key: "price",
-      label: `Giá: ${state.minPrice ? formatVnd(state.minPrice) : "0₫"} - ${
-        state.maxPrice ? formatVnd(state.maxPrice) : "∞"
+      label: `Giá: ${state.minPrice ? formatMoney(state.minPrice) : formatMoney(0)} - ${
+        state.maxPrice ? formatMoney(state.maxPrice) : "∞"
       }`,
       href: buildSearchHref(state, {
         minPrice: undefined,

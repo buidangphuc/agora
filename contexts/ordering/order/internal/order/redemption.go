@@ -53,8 +53,17 @@ func (s *OrderService) releaseVoucher(ctx context.Context, reservationID string)
 	}
 }
 
+// VoucherRejectedError is ErrVoucherRejected with the refusal of promotion.
+type VoucherRejectedError struct{ Refusal promotionv1.VoucherRefusal }
+
+func (e *VoucherRejectedError) Error() string {
+	return ErrVoucherRejected.Error() + ": " + enumtext.Of(e.Refusal)
+}
+
+func (e *VoucherRejectedError) Unwrap() error { return ErrVoucherRejected }
+
 func voucherRejected(refusal promotionv1.VoucherRefusal) error {
-	return fmt.Errorf("%w: %s", ErrVoucherRejected, enumtext.Of(refusal))
+	return &VoucherRejectedError{Refusal: refusal}
 }
 
 type shopVoucherSlot struct {
@@ -81,6 +90,7 @@ type voucherOutcome struct {
 	valid         bool
 	refusal       promotionv1.VoucherRefusal
 	discount      int64
+	minSpend      int64
 	scope         orderv1.CheckoutVoucherScope
 	reservationID string
 }
@@ -160,7 +170,7 @@ func (s *OrderService) routeVoucher(ctx context.Context, buyerID, code, reservat
 		return o, fmt.Errorf("%w: validate voucher: %w", ErrPromotionUnavailable, err)
 	}
 	if !resp.GetValid() {
-		o.refusal = resp.GetRefusal()
+		o.refusal, o.minSpend = resp.GetRefusal(), resp.GetMinSpend()
 		return o, nil
 	}
 	var got orderv1.CheckoutVoucherScope

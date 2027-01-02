@@ -18,7 +18,7 @@ import { moderateListingAction } from "./moderationActions";
 //   "Quyết định" with options "Từ chối" (reject) and "Khóa" (ban).
 //   Select labelled "Lý do" (placeholder, no seller_enforcement): prohibited_item
 //   "Hàng cấm", counterfeit "Hàng giả", misleading, inappropriate, duplicate, other.
-//   Textarea labelled /Ghi chú/ (maxLength 500, counter "n/500").
+//   Textarea labelled /Ghi chú/ (cut at 500, counter "n/500").
 //   Confirm button "Xác nhận" calls moderateListingAction(listingId, decision, reason, note);
 //   success -> toast.success(message) and onClose(); failure -> Alert with the
 //   error, dialog stays open. A pending call disables the confirm button.
@@ -52,14 +52,14 @@ const confirm = () => screen.getByRole("button", { name: "Xác nhận" });
 describe("ModerateDialog", () => {
   it("blocks submit without a reason code (Moderation UI: Reject needs a reason code)", () => {
     open();
+    expect(confirm()).toBeDisabled();
     fireEvent.click(confirm());
-    expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
     expect(moderateListingAction).not.toHaveBeenCalled();
   });
 
   it("does not offer seller_enforcement (Moderation UI: Reject needs a reason code)", () => {
     open();
-    const select = screen.getByLabelText("Lý do") as HTMLSelectElement;
+    const select = screen.getByLabelText(/Lý do/) as HTMLSelectElement;
     const values = Array.from(select.options).map((o) => o.value);
     expect(values).not.toContain(String(ModerationReason.SELLER_ENFORCEMENT));
     expect(values).toEqual(["", ...DECISION_REASONS.map(String)]);
@@ -69,7 +69,6 @@ describe("ModerateDialog", () => {
   it("caps the note at 500 characters (Moderation UI: Moderation note length boundary)", () => {
     open();
     const note = screen.getByLabelText(/Ghi chú/) as HTMLTextAreaElement;
-    expect(note).toHaveAttribute("maxlength", "500");
     fireEvent.change(note, { target: { value: "a".repeat(501) } });
     expect(note.value).toHaveLength(500);
     expect(screen.getByText("500/500")).toBeInTheDocument();
@@ -81,7 +80,7 @@ describe("ModerateDialog", () => {
       message: "Đã từ chối tin đăng.",
     });
     const { onClose } = open();
-    fireEvent.change(screen.getByLabelText("Lý do"), {
+    fireEvent.change(screen.getByLabelText(/Lý do/), {
       target: { value: String(ModerationReason.COUNTERFEIT) },
     });
     fireEvent.change(screen.getByLabelText(/Ghi chú/), {
@@ -105,7 +104,7 @@ describe("ModerateDialog", () => {
       message: "Đã khóa tin đăng.",
     });
     open({ decision: "ban" });
-    fireEvent.change(screen.getByLabelText("Lý do"), {
+    fireEvent.change(screen.getByLabelText(/Lý do/), {
       target: { value: String(ModerationReason.PROHIBITED_ITEM) },
     });
     fireEvent.click(confirm());
@@ -126,7 +125,7 @@ describe("ModerateDialog", () => {
       }) as never,
     );
     open();
-    fireEvent.change(screen.getByLabelText("Lý do"), {
+    fireEvent.change(screen.getByLabelText(/Lý do/), {
       target: { value: String(ModerationReason.OTHER) },
     });
     fireEvent.click(confirm());
@@ -145,7 +144,7 @@ describe("ModerateDialog", () => {
       error: msg,
     });
     const { onClose } = open();
-    fireEvent.change(screen.getByLabelText("Lý do"), {
+    fireEvent.change(screen.getByLabelText(/Lý do/), {
       target: { value: String(ModerationReason.OTHER) },
     });
     fireEvent.click(confirm());
@@ -166,7 +165,7 @@ describe("ModerateDialog", () => {
     fireEvent.change(screen.getByLabelText("Quyết định"), {
       target: { value: "ban" },
     });
-    fireEvent.change(screen.getByLabelText("Lý do"), {
+    fireEvent.change(screen.getByLabelText(/Lý do/), {
       target: { value: String(ModerationReason.OTHER) },
     });
     fireEvent.click(confirm());

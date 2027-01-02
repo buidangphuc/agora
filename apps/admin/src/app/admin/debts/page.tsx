@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -12,6 +13,7 @@ import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { listSellerDebts } from "@/lib/gateway/debts";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Nợ của người bán",
@@ -42,12 +44,12 @@ export default async function DebtsPage({
 
   return (
     <AdjustmentDesk>
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
-        <h1 className="text-2xl font-bold text-text-primary">
-          Nợ của người bán
-        </h1>
+      <div className="space-y-4">
+        <PageHeader app="work" title="Nợ của người bán" />
         <DebtsView
           list={list}
+          cursor={parseDebtParams(sp).cursor}
+          trail={trailOf(sp)}
           linkOrders={principal.scopes.includes("order.view")}
           linkPayouts={principal.scopes.includes("payout.view")}
           canAdjust={principal.scopes.includes("wallet.adjust")}

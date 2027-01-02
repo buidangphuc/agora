@@ -60,8 +60,14 @@ export async function createAdCampaign(
 const AD_TIMEOUT_MS = 2000;
 
 export type ListAdCampaignsResult =
-  | { ok: true; campaigns: ViewAdCampaign[] }
+  | { ok: true; campaigns: ViewAdCampaign[]; limits: ViewAdLimits }
   | { ok: false };
+
+export interface ViewAdLimits {
+  minBid: number;
+  maxBid: number;
+  maxBudget: number;
+}
 
 export async function listMyAdCampaigns(): Promise<ListAdCampaignsResult> {
   try {
@@ -69,7 +75,15 @@ export async function listMyAdCampaigns(): Promise<ListAdCampaignsResult> {
       {},
       { timeoutMs: AD_TIMEOUT_MS },
     );
-    return { ok: true, campaigns: res.campaigns.map(mapAdCampaign) };
+    return {
+      ok: true,
+      campaigns: res.campaigns.map(mapAdCampaign),
+      limits: {
+        minBid: Number(res.minBid),
+        maxBid: Number(res.maxBid),
+        maxBudget: Number(res.maxBudget),
+      },
+    };
   } catch {
     return { ok: false };
   }

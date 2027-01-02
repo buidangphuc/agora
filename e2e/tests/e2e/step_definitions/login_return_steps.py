@@ -118,13 +118,17 @@ def lands_on_pdp(world: World) -> None:
 
 
 def _start_action_recorder(world: World) -> None:
-    """Record Next server-action POSTs issued from now on (after the landing)."""
+    """Record Next server-action POSTs issued from now on (after the landing) that name the
+    listing: the page also reads the saved listings of the buyer, with no argument."""
     actions: list[str] = []
+    listing_id = _listing_id(world) if "rr_pdp_path" in _x(world) else ""
     world.page.on(
         "request",
         lambda r: (
             actions.append(r.url)
-            if r.method == "POST" and "next-action" in {k.lower() for k in r.headers}
+            if r.method == "POST"
+            and "next-action" in {k.lower() for k in r.headers}
+            and listing_id in (r.post_data or "")
             else None
         ),
     )

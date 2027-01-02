@@ -1978,6 +1978,398 @@ features:
         - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestAnOrderThatCannotShipIsRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.causes-a-report-of-ruled-cash-ends-after-7-days
+    title: "A report of ruled cash ends after 7 days"
+    persona: buyer
+    priority: P1
+    summary: "A report of ruled cash ends after 7 days (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the seller reports ruled cash and the buyer does not answer for 8 days"
+      - "Then the state is CASH_DONE"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cash_claim_test.go::TestAReportOfARuledCashEndsAfterSevenDays"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-report-after-a-ruling
+    title: "A report after a ruling"
+    persona: buyer
+    priority: P1
+    summary: "A report after a ruling (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the seller reports the cash of an undo in SELLER_OWES_RULED as paid, and the buyer confirms"
+      - "Then the money effects are those of the same report before a ruling"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cash_claim_ruled_pg_test.go::TestACashReportAfterARulingMovesTheSameMoney"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-close-without-a-reason
+    title: "A close without a reason"
+    persona: buyer
+    priority: P1
+    summary: "A close without a reason (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When staff close a cash claim or a dispute hold without a reason, or with OTHER and no note"
+      - "Then the call is refused and nothing changes"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/close_reason_test.go::TestAStaffCloseNeedsAReason"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-goodwill-refund-without-a-reason
+    title: "A goodwill refund without a reason"
+    persona: buyer
+    priority: P1
+    summary: "A goodwill refund without a reason (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When staff refund without a reason, or with OTHER and no note"
+      - "Then the call is refused and nothing is refunded"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_reason_test.go::TestAGoodwillRefundNeedsAReason"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-report-after-a-resolved-ruling
+    title: "A report after a resolved ruling"
+    persona: buyer
+    priority: P1
+    summary: "A report after a resolved ruling (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the seller reports ruled cash after staff resolved the flag"
+      - "Then no new flag exists"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestAReportAfterAResolvedRulingRaisesNoNewFlag"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-report-after-a-ruling-keeps-the-listed-time
+    title: "A report after a ruling keeps the listed time"
+    persona: buyer
+    priority: P1
+    summary: "A report after a ruling keeps the listed time (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the seller reports ruled cash while the flag is open"
+      - "Then the returns are listed with the times of the rulings"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestAReportAfterARulingKeepsTheTimeOfTheRuling"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-cart-line-without-its-variant
+    title: "A cart line without its variant"
+    persona: buyer
+    priority: P1
+    summary: "A cart line without its variant (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When checkout takes a line without a variant of a listing with variants"
+      - "Then it is refused with the line and nothing is reserved"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/checkout_variant_test.go::TestACartLineWithoutItsVariantIsNotSold"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-dropped-bundle-is-told-before-a-missing-variant
+    title: "A dropped bundle is told before a missing variant"
+    persona: buyer
+    priority: P1
+    summary: "A dropped bundle is told before a missing variant (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a listing of a bundle in the cart gained variants and the buyer checks out"
+      - "Then the bundle tag is dropped and the answer is the price change"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bundle_checkout_unit_test.go::TestADroppedBundleIsToldBeforeAMissingVariant"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-reorder-with-a-refused-line
+    title: "A reorder with a refused line"
+    persona: buyer
+    priority: P1
+    summary: "A reorder with a refused line (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a line of a past order can no longer be added"
+      - "Then the cart does not change"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cart_test.go::TestAReorderWithARefusedLineAddsNothing"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-an-order-erased-before-the-change
+    title: "An order erased before the change"
+    persona: buyer
+    priority: P1
+    summary: "An order erased before the change (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the migration runs over masked rows"
+      - "Then they hold empty values and the order is marked erased"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/codes_migration_test.go::TestOlderRowsAreCleanedForCodesAndReasons"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-a-code-typed-in-lower-case
+    title: "A code typed in lower case"
+    persona: buyer
+    priority: P1
+    summary: "A code typed in lower case (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a buyer orders with ` save10 `"
+      - "Then the order and its events carry `SAVE10`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/voucher_code_test.go::TestAVoucherCodeIsStoredUpperCaseAndTrimmed"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-one-code-in-two-spellings
+    title: "One code in two spellings"
+    persona: buyer
+    priority: P1
+    summary: "One code in two spellings (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a checkout names `save10` and `SAVE10`"
+      - "Then it is refused with `VOUCHER_CODE_REPEATED`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/voucher_code_test.go::TestACodeInTwoSpellingsIsARepeat"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-no-variant-named
+    title: "No variant named"
+    persona: buyer
+    priority: P1
+    summary: "No variant named (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a buyer adds a listing with variants without a variant"
+      - "Then the call is refused with a reason and the cart is unchanged"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cart_input_test.go::TestAListingWithVariantsNeedsAVariant"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-the-check-lists-equal-the-go-lists
+    title: "The CHECK lists equal the Go lists"
+    persona: buyer
+    priority: P1
+    summary: "The CHECK lists equal the Go lists (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the constraints of `order_db` are read"
+      - "Then each list is the list of the Go code, and a write of another code is rejected"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/code_checks_test.go::TestTheCheckListsAreTheGoLists"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-saga-view-holds-codes
+    title: "The saga view holds codes and no sentence"
+    persona: buyer
+    priority: P1
+    summary: "The saga view holds codes and no sentence (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the buyer reads the saga view of a pending order and again after cancelling it"
+      - "Then every step has its detail code and an empty `detail`, and `current_step` and `compensation_reason` are empty"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestTheSagaViewIsCodes"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-fee-answer-of-each-zone
+    title: "The fee answer of each zone"
+    persona: buyer
+    priority: P1
+    summary: "The fee answer of each zone (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the fee is asked for two provinces of one province, one region and two regions, above the threshold and without a province"
+      - "Then the answer has the fee, the zone, 20000, 35000 and 500000, and an empty `message`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestTheShippingFeeAnswerIsCodesAndNumbers"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-order-names-the-window
+    title: "An order answer names the window"
+    persona: buyer
+    priority: P1
+    summary: "An order answer names the window (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the buyer reads an order"
+      - "Then `return_window_seconds` is the window of the service"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestAnOrderCarriesTheReturnWindow"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-late-claim-names-the-window
+    title: "A late claim names the window and its end"
+    persona: buyer
+    priority: P1
+    summary: "A late claim names the window and its end (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the buyer claims after the window of a completed order ended"
+      - "Then the claim fails with `RETURN_WINDOW_CLOSED` with `window_seconds` and `ends_at`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestOrderRefusalsOfALimitCarryTheNumbers"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-limit-sent-with-its-number
+    title: "A limit is sent with its number"
+    persona: buyer
+    priority: P1
+    summary: "A limit is sent with its number (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a claim asks too much, has a note of 501 characters or 201 lines, or a seller searches with 101 characters"
+      - "Then the refusals are `REFUND_AMOUNT_INVALID` with `amount_left`, `NOTE_TOO_LONG`, `TOO_MANY_LINES` and `QUERY_TOO_LONG` with `max`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestOrderRefusalsOfALimitCarryTheNumbers"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-staff-note-too-long
+    title: "A note of staff that is too long"
+    persona: buyer
+    priority: P1
+    summary: "A note of staff that is too long (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When staff send a note above the limit with a cash claim, a COD flag, a dispute hold or a goodwill refund"
+      - "Then each is refused with `NOTE_TOO_LONG` and `max`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestNotesOfStaffThatAreTooLongCarryTheLimit"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-bundle-without-stock
+    title: "A bundle without stock or in a wrong number"
+    persona: buyer
+    priority: P1
+    summary: "A bundle without stock or in a wrong number (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a buyer adds more bundles than there is stock for, or 100 of them"
+      - "Then the refusals are `BUNDLE_OUT_OF_STOCK` with `quantity_left` and `BUNDLE_QUANTITY_INVALID` with `min` and `max`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestBundleRefusalsCarryTheNumbers"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-taken-tracking-code
+    title: "A taken tracking code"
+    persona: buyer
+    priority: P1
+    summary: "A taken tracking code (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a seller ships with a tracking code that is in use"
+      - "Then the refusal is `AlreadyExists` with `TRACKING_CODE_IN_USE`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/errors_test.go::TestATakenTrackingCodeHasAReason"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-two-causes-two-reasons
+    title: "Two causes do not share a reason"
+    persona: buyer
+    priority: P1
+    summary: "Two causes do not share a reason (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a return of a cancelled order is decided, and a checkout names a code twice or two shop vouchers for one shop"
+      - "Then the reasons are `RETURN_ORDER_CANCELLED`, `VOUCHER_CODE_REPEATED` and `SHOP_VOUCHER_PER_SELLER`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/errors_test.go::TestAReturnOfACancelledOrderHasItsOwnReason"
+        - "contexts/ordering/order/internal/rpc/reasons_test.go::TestCheckoutRefusalsCarryAReason"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
   # ---- port-order-inventory-correctness / order-read-access (written from the spec; planned until the code lands).
 
   - id: order.oic-saga-a-pending-order-s-saga-view-shows-payment-pendin
@@ -1994,7 +2386,7 @@ features:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
       - "When the buyer reads the saga view of their `Pending` order"
-      - "Then the created and reserved steps are `SUCCESS`, the payment and confirmation steps are `PENDING`, and `is_compensated` is false"
+      - "Then the created and reserved steps are `SUCCESS`, the payment and confirmation steps are `PENDING`, and"
     tags: [order]
     status: not-testable
     tests:
@@ -2260,7 +2652,7 @@ features:
     services: [order]
     acceptance:
       - "When the saga view of a cancelled order with a written-off reservation is read"
-      - "Then compensation is `COMPENSATED` and its detail says that no stock was returned"
+      - "Then compensation is `COMPENSATED` and its detail code is GOODS_WRITTEN_OFF"
     tags: [order]
     status: not-testable
     tests:
@@ -4217,6 +4609,57 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderStoresChosenReason"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cancel-a-buyer-cancels-for-a-wrong-address
+    title: "A buyer cancels for a wrong address"
+    persona: buyer
+    priority: P1
+    summary: "A buyer cancels for a wrong address (change ruled-cash-and-cancel-words)"
+    entry_route: /orders
+    services: [order]
+    acceptance:
+      - "When the buyer cancels a pending order with `CANCEL_REASON_WRONG_ADDRESS`"
+      - "Then the order and its `OrderCancelled` fact carry that reason"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderStoresAWrongAddress"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: order.cancel-a-wrong-address-from-somebody-else-is-not-stored
+    title: "A wrong address from somebody else is not stored"
+    persona: buyer
+    priority: P1
+    summary: "A wrong address from somebody else is not stored (change ruled-cash-and-cancel-words)"
+    entry_route: /orders
+    services: [order]
+    acceptance:
+      - "When a user who is not the buyer of the order cancels it with a reason of the buyer"
+      - "Then the call is refused with `PERMISSION_DENIED` and the order is unchanged"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderOtherUserWithReasonDenied"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: order.voucher-a-quote-below-the-minimum-of-a-voucher
+    title: "A quote below the minimum of a voucher"
+    persona: buyer
+    priority: P1
+    summary: "A quote below the minimum of a voucher (change ruled-cash-and-cancel-words)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a checkout preview names vouchers whose minimum spend the selection does not reach"
+      - "Then each voucher quote carries its own `min_spend`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutPassesTheMinimumSpendOn"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: order.expiry-cancel-without-a-reason-code-still-succeeds
     title: "Order expiry: Cancel without a reason code still succeeds"
@@ -7884,7 +8327,7 @@ features:
     services: [order]
     acceptance:
       - "When an order has a goodwill refund with a note, and its buyer or its seller is erased"
-      - "Then the note reads \"Đã xóa\", the amounts of the undo are unchanged, and the note of an order without that user is not touched"
+      - "Then the note reads empty, the amounts of the undo are unchanged, and the note of an order without that user is not touched"
     tags: [goodwill-refund]
     status: not-testable
     tests:
@@ -11160,7 +11603,7 @@ features:
     acceptance:
       - "Given buyer U has 3 orders with recipient \"Nguyễn Văn A\", phone \"0901234567\" and a street address, one return with reason \"Hàng bị vỡ\", and 2 cart items"
       - "When a `UserErased` event for U is consumed"
-      - "Then all 3 orders read recipient name, phone, street, ward name and province name \"Đã xóa\" and have no unit code, the return reason reads \"Đã xóa\", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount` and items are byte-identical to before, and the 3 orders are marked with an erased buyer and not with an erased seller"
+      - "Then all 3 orders have an empty recipient name, phone, street, ward name and province name and no unit code, are answered with `buyer_erased`, the return reason is empty, U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount` and items are byte-identical to before, and the 3 orders are marked with an erased buyer and not with an erased seller"
     tags: [order, user-erasure]
     status: not-testable
     tests:
@@ -11291,7 +11734,7 @@ features:
     acceptance:
       - "Given U's data was erased and a seller S owns one of U's orders"
       - "When S reads that order through `GetOrder`"
-      - "Then the order returns with recipient name \"Đã xóa\", its original total and items, and the call succeeds"
+      - "Then the order returns with recipient name empty, its original total and items, and the call succeeds"
     tags: [order, user-erasure]
     status: not-testable
     tests:
@@ -13573,7 +14016,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller of a decided cash return reports the cash as paid and the buyer confirms it"
-      - "Then the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `UndoProgressed` with the xu of the undo exists, written with the report"
+      - "Then the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `UndoProgressed` for each of the two moves exists, with the cash and the xu of the undo"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13606,8 +14049,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller reports the cash of an undo in SELLER_OWES_RULED as paid and the sweep runs a year later"
-      - "Then the report fails with `RETURN_STATUS_NOT_ALLOWED` and the state stays SELLER_OWES_RULED until the buyer confirms or staff close it"
+      - "When the sweep runs a year later over an undo in SELLER_OWES_RULED that the seller did not report"
+      - "Then the state stays SELLER_OWES_RULED until the seller reports, the buyer confirms or staff close it"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13624,7 +14067,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller reports twice and the buyer confirms twice, each at the same time"
-      - "Then every call succeeds, and one `UndoProgressed` exists"
+      - "Then every call succeeds, and one `UndoProgressed` per state exists"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13657,7 +14100,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When staff close an owed cash with a note, then another while `audit` is down, then one without a note"
+      - "When staff close an owed cash with a note, then another while `audit` is down, then one with a note of 501 characters"
       - "Then the first is CASH_CLOSED after one audit entry without the note, the second fails with `UNAVAILABLE`, the third with `INVALID_ARGUMENT`, and both keep their state"
     tags: [undo-record]
     status: not-testable
@@ -14021,7 +14464,7 @@ features:
     services: [order]
     acceptance:
       - "When staff closed the cash of a return with a note, and the buyer or the seller of that return is erased"
-      - "Then the note reads \"Đã xóa\", the amounts and states of the undo are unchanged, and the note of an order without that user is not touched"
+      - "Then the note reads empty, the amounts and states of the undo are unchanged, and the note of an order without that user is not touched"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -15783,7 +16226,7 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a call has no order id, a refund id of 0 or 65 characters or with a space, a negative amount, a sum of 0, an empty note, or one of 201 characters"
+      - "When a call has no order id, a refund id of 0 or 65 characters or with a space, a negative amount, a sum of 0, no reason code, or a note of 501 characters"
       - "Then each fails with `INVALID_ARGUMENT`, and no audit entry and no undo exist"
     tags: [goodwill-refund]
     status: not-testable
@@ -15936,7 +16379,7 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a member with `payment.refund` calls it with an empty order id, an invalid refund id, a sum of 0, an empty note, or an unknown order, and a visitor calls it"
+      - "When a member with `payment.refund` calls it with an empty order id, an invalid refund id, a sum of 0, no reason code, or an unknown order, and a visitor calls it"
       - "Then the calls return `InvalidArgument` (first four), `NotFound` and `Unauthenticated`, and no audit event is written"
     tags: [goodwill-refund]
     status: not-testable
@@ -17863,7 +18306,7 @@ features:
     services: [order]
     acceptance:
       - "When staff closed a hold with a note, and the buyer or the seller of the order is erased"
-      - "Then the note reads \"Đã xóa\", the times and the reason of the hold are unchanged, and the note of an order without that user is not touched"
+      - "Then the note reads empty, the times and the reason of the hold are unchanged, and the note of an order without that user is not touched"
     tags: [order, dispute]
     status: not-testable
     tests:

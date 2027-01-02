@@ -1,5 +1,6 @@
 import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -53,6 +54,7 @@ function line(id: string, listingId: string, variantId: string) {
     imageUrl: "",
     sellerId: "s",
     sellerDisplayName: "",
+    bundleId: "",
   };
 }
 
@@ -69,6 +71,17 @@ describe("addToCartAction", () => {
     expect(addToCart).toHaveBeenCalledWith("l1", "v1", 3);
     expect(revalidatePath).toHaveBeenCalledWith("/cart");
     expect(res.ok).toBe(true);
+  });
+
+  it("returns the plain line, not a combo line of the same listing", async () => {
+    vi.mocked(addToCart).mockResolvedValue(
+      cartOf(
+        { ...line("ci-combo", "L", ""), bundleId: "b1" },
+        line("ci-plain", "L", ""),
+      ) as never,
+    );
+    const res = await addToCartAction("L");
+    expect(res).toEqual({ ok: true, data: { itemId: "ci-plain" } });
   });
 
   it("Cart selection: the action returns the matching line id - returns the id of the added line", async () => {
@@ -160,7 +173,7 @@ describe("other cart actions", () => {
     );
     expect(await addToCartAction("l1")).toEqual({
       ok: false,
-      error: "Sản phẩm không còn được bán.",
+      error: reasonText("order/LISTING_NOT_FOUND", "buyer"),
     });
   });
 

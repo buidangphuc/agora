@@ -45,7 +45,7 @@ func stateRows(t *testing.T, e *env, user string) int {
 func TestErasureConsumerParksMalformed(t *testing.T) {
 	// PRO-5: handler level, then through a real consumer onto identity.events.promotion.dlq
 	e := newEnv(t)
-	seedOwnedVoucher(t, e, "v-u", "NU-U", "U")
+	seedOwnedVoucher(t, e, "v-u", "NUU", "U")
 	if err := e.identity(context.Background(), registeredRecord(t, "reg-u", "U", "")); err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestErasureConsumerParksMalformed(t *testing.T) {
 func TestErasureConsumerErasesAndRetries(t *testing.T) {
 	// PRO-1, PRO-3, PRO-6 at consumer level
 	e := newEnv(t)
-	seedOwnedVoucher(t, e, "v-u", "NU-U", "U")
+	seedOwnedVoucher(t, e, "v-u", "NUU", "U")
 	e.mustRegister(t, "U", "")
 	h := consumer.NewErasureHandler(e.pool, e.cfg)
 
@@ -128,7 +128,7 @@ CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW
 func TestIdentityConsumerUnchangedByErasure(t *testing.T) {
 	// PRO-7: the erasure consumer ignores UserRegistered, the identity consumer still issues state
 	e := newEnv(t)
-	seedOwnedVoucher(t, e, "v-w", "NU-W", "W")
+	seedOwnedVoucher(t, e, "v-w", "NUW", "W")
 	h := consumer.NewErasureHandler(e.pool, e.cfg)
 
 	rec := registeredRecord(t, "reg-new", "newbie", "")
@@ -155,8 +155,8 @@ func TestIdentityConsumerUnchangedByErasure(t *testing.T) {
 func TestErasureOnlyFromIdentityEvents(t *testing.T) {
 	// PRO-9: a UserErased envelope produced to listing.events drives nothing
 	e := newEnv(t)
-	seedOwnedVoucher(t, e, "v-a", "NU-A", "A")
-	seedOwnedVoucher(t, e, "v-b", "NU-B", "B")
+	seedOwnedVoucher(t, e, "v-a", "NUA", "A")
+	seedOwnedVoucher(t, e, "v-b", "NUB", "B")
 	brokers := testkit.Redpanda(t)
 	runConsumer(t, brokers, "promotion.erasure.only-identity", identityTopic, identityDLQ, consumer.NewErasureHandler(e.pool, e.cfg))
 

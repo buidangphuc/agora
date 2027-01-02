@@ -1,5 +1,5 @@
 import { useAsyncAction } from "@fe-platform/ui";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider, toast, useToast } from "./ToastProvider";
@@ -123,5 +123,34 @@ describe("ToastProvider and thrown actions", () => {
     );
     await act(async () => screen.getByText("save").click());
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("ToastProvider time", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  it("stays at least 5 s and stops on hover and focus", () => {
+    vi.useFakeTimers();
+    render(
+      <ToastProvider>
+        <p>app</p>
+      </ToastProvider>,
+    );
+    act(() => toast.success("saved", 1000));
+    wait(4900);
+    expect(screen.getByText("saved")).toBeInTheDocument();
+    const list = screen.getByRole("list");
+    fireEvent.pointerMove(list);
+    wait(60000);
+    expect(screen.getByText("saved")).toBeInTheDocument();
+    fireEvent.pointerLeave(list);
+    fireEvent.focusIn(list);
+    wait(60000);
+    expect(screen.getByText("saved")).toBeInTheDocument();
+    fireEvent.focusOut(list);
+    wait(200);
+    expect(screen.queryByText("saved")).toBeNull();
   });
 });

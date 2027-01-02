@@ -46,6 +46,11 @@ export const en: Labels = {
     BUYER_FAVOUR: "Buyer wins",
     SELLER_FAVOUR: "Seller wins",
   },
+  disputeRulingBuyer: {
+    UNSPECIFIED: "",
+    BUYER_FAVOUR: "Agora agreed with you",
+    SELLER_FAVOUR: "Agora agreed with the seller",
+  },
   voucherRefusal: {
     UNSPECIFIED: "This voucher code is not valid.",
     CODE_REQUIRED: "Please enter a voucher code.",
@@ -428,7 +433,7 @@ export const en: Labels = {
     SELLER_OWES_RULED_BUYER:
       'Order {orderId}: Agora requires the seller to pay you {amount}. Once you have received all of it, press "Money received".{xuBack}',
     SELLER_OWES_RULED_SELLER:
-      "Order {orderId}: pay the buyer {amount}. Up to {amount} of your wallet is held until the buyer confirms receipt.{goodsBack}",
+      'Order {orderId}: pay the buyer {amount}. Up to {amount} of your wallet is held until the buyer confirms receipt, or until their time to answer ends after you report the payment. Once paid, press "Paid".{goodsBack}',
     DISPUTE_NOT_UPHELD_BUYER:
       "Order {orderId}: Agora looked at your dispute and did not uphold it.{cashForBuyer}",
     DISPUTE_NOT_UPHELD_SELLER:
@@ -513,9 +518,10 @@ export const en: Labels = {
       "Agora is checking this refund. Your wallet is not charged yet.",
     MONEY_PAID: "{money} was refunded to the buyer in full.",
     SELLER_OWES_CASH: 'Pay {money} in cash to the buyer, then press "Paid".',
-    SELLER_SAYS_PAID: "Waiting for the buyer to confirm receipt of {money}.",
+    SELLER_SAYS_PAID:
+      "Waiting for the buyer to confirm receipt of {money}.{settlesAt}",
     SELLER_OWES_RULED:
-      "Agora requires you to pay the buyer {money} in cash. Up to {money} of your wallet is held until the buyer confirms receipt.",
+      'Agora requires you to pay the buyer {money} in cash. Up to {money} of your wallet is held until the buyer confirms receipt, or until their time to answer ends after you report the payment. Once paid, press "Paid".',
     CASH_CLOSED: "Agora closed this cash amount of {money}.",
     CANCELLED_NOT_COLLECTED:
       "The order was cancelled, no money was received from the buyer.",
@@ -708,6 +714,8 @@ export const en: Labels = {
       "Money is held but no notice of a dispute has arrived.",
   },
   phrase: {
+    VOUCHER_MIN_SPEND:
+      "The order is below the {minSpend} minimum of this voucher.",
     BEFORE: " before {deadline}",
     AT: ": {deadline}",
     AT_NONE: " not set yet",
@@ -716,6 +724,8 @@ export const en: Labels = {
     DISPUTE_FROM:
       " If you have not received it, you can dispute from {deadline}.",
     OBJECT_BEFORE: " If you have not received it, say so before {deadline}.",
+    SETTLES_AT:
+      " If the buyer does not answer, this ends by itself on {deadline}.",
     EXPECTED: " of {parts}",
     OF_AMOUNT: " of {amount}",
     XU_BACK: " {xu} will come back to your xu account.",
@@ -792,6 +802,105 @@ export const en: Labels = {
     REJECTED: "Rejected",
     REFUND_DECIDED: "Refund accepted",
     CLOSED: "Closed",
+  },
+  hideReviewReason: {
+    UNSPECIFIED: "Unknown reason",
+    SPAM: "Spam or advertising",
+    OFFENSIVE: "Offensive words",
+    PERSONAL_DATA: "Personal data",
+    OFF_TOPIC: "Not about the product",
+    FAKE: "Fake review",
+    OTHER: "Other",
+  },
+  unhideReviewReason: {
+    UNSPECIFIED: "Unknown reason",
+    HIDDEN_BY_MISTAKE: "Hidden by mistake",
+    APPEAL_ACCEPTED: "The writer's appeal is accepted",
+    OTHER: "Other",
+  },
+  disputeReason: {
+    UNSPECIFIED: "Unknown reason",
+    NOT_RECEIVED: "Not received",
+    NOT_AS_DESCRIBED: "Not as described",
+    DAMAGED: "Damaged goods",
+    WRONG_ITEM: "Wrong item",
+    MISSING_ITEMS: "Missing items",
+    COUNTERFEIT: "Suspected counterfeit",
+    REFUND_REFUSED: "The seller refuses or has not refunded",
+    OTHER: "Other",
+  },
+  shopSuspensionReason: {
+    UNSPECIFIED: "Unknown reason",
+    PROHIBITED_GOODS: "Sells prohibited goods",
+    COUNTERFEIT: "Sells counterfeits",
+    FRAUD: "Signs of fraud",
+    UNDELIVERED_ORDERS: "Many orders not delivered",
+    COMPLAINTS: "Many complaints",
+    IDENTITY_UNVERIFIED: "Identity not verified",
+    OTHER: "Other",
+  },
+  goodwillReason: {
+    UNSPECIFIED: "Unknown reason",
+    LATE_DELIVERY: "Late delivery",
+    MINOR_DAMAGE: "Minor damage, no return",
+    SERVICE_FAILURE: "Poor service",
+    PRICE_ERROR: "Wrong price",
+    PLATFORM_FAULT: "Fault of the platform",
+    OTHER: "Other",
+  },
+  caseCloseReason: {
+    UNSPECIFIED: "Unknown reason",
+    PROOF_ACCEPTED: "Proof seen",
+    AGREED: "Both sides agreed",
+    UNREACHABLE: "Cannot be reached",
+    OPENED_BY_MISTAKE: "Opened by mistake",
+    OTHER: "Other",
+  },
+  refundByHandReason: {
+    UNSPECIFIED: "Unknown reason",
+    PROVIDER_REJECTED: "The provider rejected it",
+    PROVIDER_EXPIRED: "Too old for the provider",
+    ACCOUNT_CLOSED: "Card or account closed",
+    PROVIDER_OUTAGE: "Provider outage",
+    OTHER: "Other",
+  },
+  reviewRejectReason: {
+    UNSPECIFIED: "Unknown reason",
+    WRONG_FACT: "Wrong fact",
+    UNGROUNDED: "Not grounded",
+    UNSAFE: "Unsafe",
+    OFF_TOPIC: "Off topic",
+    TONE: "Wrong tone",
+    OTHER: "Other",
+  },
+  sagaStepDetail: {
+    UNSPECIFIED: "No detail",
+    ORDER_RECORDED: "Order recorded",
+    STOCK_HELD: "Stock held",
+    NO_RESERVATION_RECORD: "No record of a stock hold",
+    PAYMENT_CONFIRMED: "Payment confirmed",
+    PAYMENT_AWAITED: "Waiting for payment",
+    CANCELLED_BEFORE_PAYMENT: "Cancelled before payment",
+    CASH_ON_DELIVERY_DUE: "Cash due on delivery",
+    CASH_ON_DELIVERY_COLLECTED: "Cash collected on delivery",
+    PAID_TIME_NOT_RECORDED: "Paid, time not recorded",
+    ORDER_CONFIRMED: "Order confirmed",
+    CONFIRMATION_AWAITED: "Waiting for confirmation",
+    NO_STOCK_TO_GIVE_BACK: "No stock to give back",
+    STOCK_GIVEN_BACK: "Stock given back",
+    GOODS_WRITTEN_OFF: "Goods written off",
+    STOCK_RELEASE_PENDING: "Stock release pending",
+  },
+  shippingZone: {
+    UNSPECIFIED: "Unknown zone",
+    SAME_PROVINCE: "Same province",
+    SAME_REGION: "Same region",
+    OTHER_REGION: "Another region",
+  },
+  listingAttribute: {
+    BRAND: "Brand",
+    ORIGIN: "Origin",
+    WEIGHT: "Weight",
   },
   sagaStepKind: {
     UNSPECIFIED: "Unknown step",

@@ -12,6 +12,7 @@ import (
 type osAggregations struct {
 	Categories  osTermsAgg  `json:"categories"`
 	Sellers     osTermsAgg  `json:"sellers"`
+	Brands      osTermsAgg  `json:"brands"`
 	PriceRanges osKeyedAgg  `json:"price_ranges"`
 	TagFacets   osTermsAgg  `json:"tag_facets"`
 	SkuFacets   osSkuAgg    `json:"sku_facets"`
@@ -91,6 +92,7 @@ func facetAggsScoped(filters map[string]string, ratingScope map[string]any) map[
 	aggs := map[string]any{
 		"categories": map[string]any{"terms": map[string]any{"field": "category_id", "size": 50}},
 		"sellers":    map[string]any{"terms": map[string]any{"field": "seller_id", "size": 50}},
+		"brands":     map[string]any{"terms": map[string]any{"field": "brand_code", "size": 100}},
 		"price_ranges": map[string]any{"range": map[string]any{
 			"field":  "price",
 			"keyed":  true,
@@ -123,6 +125,7 @@ func parseFacets(aggs osAggregations) Facets {
 		Categories:  make([]FacetBucket, 0, len(aggs.Categories.Buckets)),
 		Sellers:     make([]FacetBucket, 0, len(aggs.Sellers.Buckets)),
 		PriceRanges: make([]FacetBucket, 0, len(priceRangeBuckets)),
+		Brands:      make([]FacetBucket, 0, len(aggs.Brands.Buckets)),
 		Ratings:     []FacetBucket{},
 		Tags:        parseTagFacets(aggs.TagFacets, parseLabels(aggs.TagLabels)),
 		SKUs:        parseSkuFacets(aggs.SkuFacets, parseLabels(aggs.SkuLabels)),
@@ -132,6 +135,9 @@ func parseFacets(aggs osAggregations) Facets {
 	}
 	for _, b := range aggs.Sellers.Buckets {
 		f.Sellers = append(f.Sellers, FacetBucket{Key: termKey(b.Key), Count: b.DocCount})
+	}
+	for _, b := range aggs.Brands.Buckets {
+		f.Brands = append(f.Brands, FacetBucket{Key: termKey(b.Key), Count: b.DocCount})
 	}
 	f4, f3 := aggs.Floor4, aggs.Floor3
 	if aggs.FloorScope != nil {

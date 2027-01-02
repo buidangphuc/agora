@@ -1,3 +1,4 @@
+import { ReviewRejectReason } from "@fe-platform/contract/platform/eval/v1/eval_pb";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,11 +24,11 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 
 // Contract under test (implementer creates src/features/admin/reviewItemActions.ts):
 //   "use server"
-//   resolveReviewItemAction(itemId, verdict: "pass"|"fail", reason)
+//   resolveReviewItemAction(itemId, verdict: "pass"|"fail", code, note)
 //     => { ok: true; message } | { ok: false; error }
-//   Calls gateway resolveReviewItem({ itemId, verdict, reason }) at most once.
-//   "pass" always sends reason "". "fail" trims the reason, requires it
-//   non-blank ("Cần nhập lý do") and at most 2000 code points.
+//   Calls gateway resolveReviewItem({ itemId, verdict, reasonCode, reason }) at most once.
+//   "pass" sends no code and no note. "fail" needs a code of the list, trims the
+//   note, requires it for OTHER and keeps it at most 500 code points.
 //   FailedPrecondition / not_found => { ok: true, message: "Mục đã được xử lý" }.
 
 beforeEach(() => {
@@ -43,22 +44,24 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("resolveReviewItemAction", () => {
   it("approves a reply as a pass (Moderation UI: Approve resolves the reply as a pass)", async () => {
-    const res = await resolveReviewItemAction("r-1", "pass", "");
+    const res = await resolveReviewItemAction("r-1", "pass", 0, "");
     expect(res.ok).toBe(true);
     expect(resolveReviewItem).toHaveBeenCalledTimes(1);
     expect(resolveReviewItem).toHaveBeenCalledWith({
       itemId: "r-1",
       verdict: "pass",
+      reasonCode: 0,
       reason: "",
     });
     expect(revalidatePath).toHaveBeenCalledWith("/admin/listings");
   });
 
   it("approve never sends a reason (Moderation UI: Approve resolves the reply as a pass)", async () => {
-    await resolveReviewItemAction("r-1", "pass", "bỏ qua");
+    await resolveReviewItemAction("r-1", "pass", 3, "bỏ qua");
     expect(resolveReviewItem).toHaveBeenCalledWith({
       itemId: "r-1",
       verdict: "pass",
+      reasonCode: 0,
       reason: "",
     });
   });
@@ -67,48 +70,62 @@ describe("resolveReviewItemAction", () => {
     const res = await resolveReviewItemAction(
       "r-2",
       "fail",
-      "Sai thông tin sản phẩm",
+      ReviewRejectReason.WRONG_FACT,
+      " Sai giá ",
     );
     expect(res.ok).toBe(true);
     expect(resolveReviewItem).toHaveBeenCalledTimes(1);
     expect(resolveReviewItem).toHaveBeenCalledWith({
       itemId: "r-2",
       verdict: "fail",
-      reason: "Sai thông tin sản phẩm",
+      reasonCode: ReviewRejectReason.WRONG_FACT,
+      reason: "Sai giá",
     });
   });
 
-  it.each(["", "   ", "\n\t "])(
-    "refuses a reject without a reason %j (Moderation UI: Reject without a reason is refused)",
-    async (reason) => {
-      const res = await resolveReviewItemAction("r-2", "fail", reason);
-      expect(res).toEqual({ ok: false, error: "Cần nhập lý do" });
+  it.each([0, 99])(
+    "refuses a reject with the code %j (Moderation UI: Reject without a reason is refused)",
+    async (code) => {
+      const res = await resolveReviewItemAction("r-2", "fail", code, "x");
+      expect(res.ok).toBe(false);
       expect(resolveReviewItem).not.toHaveBeenCalled();
     },
   );
 
-  it("caps the reason at 2000 code points (Moderation UI: The reason is capped at 2000 code points)", async () => {
-    const tooLong = "😀".repeat(2001);
-    const over = await resolveReviewItemAction("r-2", "fail", tooLong);
-    expect(over.ok).toBe(false);
+  it.each(["", "   ", "\n\t "])(
+    "refuses Khác without a note %j (Moderation UI: Reject without a reason is refused)",
+    async (note) => {
+      const res = await resolveReviewItemAction(
+        "r-2",
+        "fail",
+        ReviewRejectReason.OTHER,
+        note,
+      );
+      expect(res).toEqual({ ok: false, error: "Vui lòng nhập ghi chú." });
+      expect(resolveReviewItem).not.toHaveBeenCalled();
+    },
+  );
+
+  it("caps the note at 500 code points (Moderation UI: The reason is capped)", async () => {
+    const other = ReviewRejectReason.OTHER;
+    const over = "😀".repeat(501);
+    expect((await resolveReviewItemAction("r-2", "fail", other, over)).ok).toBe(
+      false,
+    );
     expect(resolveReviewItem).not.toHaveBeenCalled();
 
-    const exact = "😀".repeat(2000);
-    const ok = await resolveReviewItemAction("r-2", "fail", exact);
-    expect(ok.ok).toBe(true);
+    const exact = "😀".repeat(500);
+    expect(
+      (await resolveReviewItemAction("r-2", "fail", other, exact)).ok,
+    ).toBe(true);
     expect(resolveReviewItem).toHaveBeenCalledTimes(1);
-    expect(resolveReviewItem).toHaveBeenCalledWith({
-      itemId: "r-2",
-      verdict: "fail",
-      reason: exact,
-    });
   });
 
   it.each(["failed_precondition", "not_found"] as const)(
     "drops an already resolved reply on %s (Moderation UI: A reply already resolved elsewhere is dropped)",
     async (status) => {
       vi.mocked(resolveReviewItem).mockResolvedValue({ status });
-      const res = await resolveReviewItemAction("r-3", "pass", "");
+      const res = await resolveReviewItemAction("r-3", "pass", 0, "");
       expect(res).toEqual({ ok: true, message: "Mục đã được xử lý" });
     },
   );
@@ -119,7 +136,7 @@ describe("resolveReviewItemAction", () => {
       name: "lab",
       scopes: ["eval.label"],
     });
-    const res = await resolveReviewItemAction("r-1", "pass", "");
+    const res = await resolveReviewItemAction("r-1", "pass", 0, "");
     expect(res.ok).toBe(false);
     expect(resolveReviewItem).not.toHaveBeenCalled();
   });
@@ -132,7 +149,9 @@ describe("the permission of an assistant answer", () => {
       name: "s",
       scopes: ["admin", "moderation.decide"],
     });
-    expect((await resolveReviewItemAction("r-1", "pass", "")).ok).toBe(false);
+    expect((await resolveReviewItemAction("r-1", "pass", 0, "")).ok).toBe(
+      false,
+    );
     expect(resolveReviewItem).not.toHaveBeenCalled();
   });
 });

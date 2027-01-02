@@ -13,4 +13,22 @@ describe("money and xu", () => {
     expect(formatXu("7106")).toBe("7.106 xu");
     expect(formatParts(75290, 7106, "en")).toBe("75,290đ and 7,106 xu");
   });
+
+  it("draws no amount in place of a zero", () => {
+    for (const value of [
+      undefined,
+      null,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ]) {
+      expect(formatMoney(value as unknown as number)).toBe("");
+      expect(formatXu(value as unknown as number)).toBe("");
+    }
+  });
+
+  it("rounds a number that is not whole and keeps the sign", () => {
+    expect(formatMoney(1500.7)).toBe("1.501đ");
+    expect(formatXu(1500.7)).toBe("1.501 xu");
+    expect(formatMoney(-5000)).toBe("-5.000đ");
+  });
 });

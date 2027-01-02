@@ -1,7 +1,20 @@
 import type { ExperimentResult } from "@/lib/gateway/insights";
 import type { GetExperimentReadoutResponse } from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { Note, UNAVAILABLE_TEXT, num, pct } from "./format";
+import {
+  Note,
+  RangeSelect,
+  Report,
+  type ReportChoices,
+  ReportForm,
+  UNAVAILABLE_TEXT,
+  num,
+  pct,
+} from "./format";
+
+type Variant = GetExperimentReadoutResponse["variants"][number];
 
 function Body({
   result,
@@ -12,39 +25,39 @@ function Body({
     case "ok":
       return (
         <>
-          <p>Cửa sổ chuyển đổi: {result.data.windowDays} ngày</p>
-          <table>
-            <thead>
-              <tr>
-                <th>Variant</th>
-                <th>Exposed</th>
-                <th>Converted</th>
-                <th>Rate</th>
-                <th>Interval</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.data.variants.map((v) => (
-                <tr key={v.variant}>
-                  <td>{v.variant}</td>
-                  <td>{num(v.exposed)}</td>
-                  <td>{num(v.converted)}</td>
-                  <td>{pct(v.rate)}</td>
-                  <td>
-                    {pct(v.ciLow)} – {pct(v.ciHigh)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Note>Cửa sổ chuyển đổi: {result.data.windowDays} ngày</Note>
+          <Table<Variant>
+            caption="Kết quả thử nghiệm theo nhóm"
+            dataSource={result.data.variants}
+            rowKey="variant"
+            columns={[
+              { key: "variant", title: "Nhóm", dataIndex: "variant" },
+              {
+                key: "exposed",
+                title: "Đã thấy",
+                render: (v) => num(v.exposed),
+              },
+              {
+                key: "converted",
+                title: "Chuyển đổi",
+                render: (v) => num(v.converted),
+              },
+              { key: "rate", title: "Tỷ lệ", render: (v) => pct(v.rate) },
+              {
+                key: "interval",
+                title: "Khoảng tin cậy",
+                render: (v) => `${pct(v.ciLow)} – ${pct(v.ciHigh)}`,
+              },
+            ]}
+          />
         </>
       );
     case "no_flag":
-      return <Note>Nhập flag key để xem kết quả</Note>;
+      return <Note>Nhập mã thử nghiệm để xem kết quả</Note>;
     case "bad_flag":
-      return <Note>Flag key không hợp lệ</Note>;
+      return <Note>Mã thử nghiệm không hợp lệ</Note>;
     case "empty":
-      return <Note>Chưa có lượt hiển thị cho flag này</Note>;
+      return <Note>Chưa có lượt hiển thị cho mã này</Note>;
     case "invalid":
       return <Note>Tham số không hợp lệ</Note>;
     default:
@@ -56,30 +69,25 @@ export function ExperimentsPanel({
   result,
   flag,
   rangeDays,
+  keep,
 }: {
   result: ExperimentResult<GetExperimentReadoutResponse>;
   flag: string;
   rangeDays: 7 | 14 | 30;
+  keep?: ReportChoices;
 }) {
   return (
-    <section data-testid="insights_experiments">
-      <h2>Experiments</h2>
-      <form method="get">
-        <label>
-          Flag key
-          <input type="text" name="flag" defaultValue={flag} />
-        </label>
-        <label>
-          Khoảng
-          <select name="range" defaultValue={String(rangeDays)}>
-            <option value="7">7 ngày</option>
-            <option value="14">14 ngày</option>
-            <option value="30">30 ngày</option>
-          </select>
-        </label>
-        <button type="submit">Xem</button>
-      </form>
+    <Report testId="insights_experiments" title="Thử nghiệm">
+      <ReportForm keep={keep} own={["flag", "range"]}>
+        <Input
+          key={flag}
+          label="Mã thử nghiệm"
+          name="flag"
+          defaultValue={flag}
+        />
+        <RangeSelect rangeDays={rangeDays} />
+      </ReportForm>
       <Body result={result} />
-    </section>
+    </Report>
   );
 }

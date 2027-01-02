@@ -8,9 +8,12 @@ import {
   type ReactNode,
   isValidElement,
 } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { BottomBar } from "@fe-platform/ui/adapters/BottomBar";
 import { ConsumerShell } from "./ConsumerShell";
+import { ACCOUNT_LINKS } from "./shellLinks";
 
 vi.mock("@/lib/gateway/cart", () => ({
   getCart: async () => ({ totalItems: 0 }),
@@ -47,13 +50,42 @@ describe("buy-bar space", () => {
 
   it("is reserved on body below lg, not inside the footer", () => {
     expect(css).toMatch(
-      /@media \(max-width: 1023\.98px\)\s*\{\s*body:has\(\[data-testid="buy-bar"\]\)\s*\{\s*padding-bottom: theme\("spacing\.24"\);/,
+      /body\s*\{\s*padding-bottom: var\(--bottom-bar-height, 0px\);/,
     );
     const footer = shell.slice(
       shell.indexOf("<footer"),
       shell.indexOf(">", shell.indexOf("<footer")),
     );
     expect(footer).not.toContain("buy-bar");
+  });
+});
+
+describe("cart bar with a notice", () => {
+  const css = readFileSync(
+    createRequire(__filename).resolve("@fe-platform/config/shop.css"),
+    "utf8",
+  );
+
+  it("keeps the end of the page clear of the taller bar below lg", () => {
+    expect(css).toMatch(
+      /body\s*\{\s*padding-bottom: var\(--bottom-bar-height, 0px\);/,
+    );
+    expect(css).not.toContain("mobile-summary-notice");
+  });
+});
+
+describe("room for the bottom bar before its height is measured", () => {
+  const css = readFileSync(
+    createRequire(__filename).resolve("@fe-platform/config/shop.css"),
+    "utf8",
+  );
+
+  it("is held below lg by the style sheet alone, on a page with a bar", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 1023px\)\s*\{\s*:root:has\(\[data-bottom-bar\]\)\s*\{\s*--bottom-bar-height: 8rem;/,
+    );
+    const markup = renderToStaticMarkup(<BottomBar action={null} />);
+    expect(markup).toContain("data-bottom-bar");
   });
 });
 
@@ -121,7 +153,8 @@ describe("account links", () => {
   const shell = readFileSync(join(__dirname, "ConsumerShell.tsx"), "utf8");
 
   it("PV1 the signed-in account links include /account/privacy", () => {
-    expect(shell).toContain('href="/account/privacy"');
+    expect(shell).toContain("ACCOUNT_LINKS");
+    expect(ACCOUNT_LINKS.map((l) => l.href)).toContain("/account/privacy");
   });
 });
 
@@ -162,5 +195,58 @@ describe("rendered shell", () => {
         "Đăng ký với Bộ Công Thương",
       ].map((label) => `${label}: [DO BỘ PHẬN PHÁP CHẾ CUNG CẤP]`),
     );
+  });
+});
+
+describe("phone header", () => {
+  const shell = readFileSync(join(__dirname, "ConsumerShell.tsx"), "utf8");
+  const header = shell.slice(
+    shell.indexOf("<header"),
+    shell.indexOf("</header>"),
+  );
+
+  it("is one row below lg: the utility row gives way to the menu, and the logo shows from md", () => {
+    expect(header).toMatch(/hidden [^"]*lg:block/);
+    expect(header).not.toContain("md:block");
+    expect(header).toMatch(/<MobileMenu\b/);
+    expect(header).toMatch(/hidden [^"]*md:flex[^"]*"\s*>\s*<div[^>]*>\s*🛍️/);
+    expect(header).not.toContain("order-last");
+    expect(header).toContain("z-sticky");
+  });
+
+  it("has no control that does nothing and no link that leads elsewhere than its label", () => {
+    for (const dead of [
+      "Hỗ Trợ",
+      "Tiếng Việt",
+      "Kết nối",
+      "facebook.com",
+      "instagram.com",
+      "Trung Tâm Trợ Giúp",
+      "Hướng Dẫn Mua Hàng",
+      "Chăm Sóc Khách Hàng 24/7",
+      "cursor-pointer hidden",
+    ]) {
+      expect(shell).not.toContain(dead);
+    }
+  });
+
+  it("keeps the utility row on one line at lg: two links are icons below xl", () => {
+    expect(header).toContain("lg:block");
+    expect(header).not.toContain("flex-wrap");
+    for (const label of ["Thông Báo", "Kho Voucher"]) {
+      expect(header).toContain(
+        `<span className="hidden xl:inline">${label}</span>`,
+      );
+    }
+    expect(shell).toContain("max-w-24 truncate xl:max-w-32");
+  });
+
+  it("gives every header and footer control 44 px", () => {
+    expect(shell).toMatch(/const TOP_LINK =\s*"[^"]*min-h-touch/);
+    expect(header.match(/TOP_LINK/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(header).toContain("min-h-touch min-w-touch");
+    const footer = shell.slice(shell.indexOf("<footer"));
+    expect(footer).toContain("[&_a]:min-h-touch");
+    expect(footer).toContain("[&_button]:min-h-touch");
   });
 });

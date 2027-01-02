@@ -321,6 +321,116 @@ features:
         - "contexts/catalog/search/internal/rpc/visibility_handler_test.go::TestSearchListings_VisibilityPolicy"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: search.brand-filter-and-counts
+    title: "Search filters and counts by brand"
+    persona: buyer
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "When listings of several brands and origins are searched with brand_code and origin_country"
+      - "Then only the matching listings are found and the brand facet counts the listings of each brand"
+    tags: [search, buyer]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/facets_integration_test.go::TestIT_BrandAndOriginFilterAndBrandCounts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.no-brand-is-not-counted
+    title: "A listing without a brand is not counted"
+    persona: buyer
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "When the matching listings include one with no brand"
+      - "Then it is not counted in any brand and a brand filter does not find it"
+    tags: [search, buyer]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/facets_integration_test.go::TestIT_BrandAndOriginFilterAndBrandCounts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.saved-words-are-limited
+    title: "Saved words are trimmed and limited"
+    persona: buyer
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SaveSearch]
+    acceptance:
+      - "When a user saves words with spaces around them, or more than 200 characters"
+      - "Then the words are stored trimmed, and too long words are refused with SAVED_SEARCH_TOO_LONG"
+    tags: [search, buyer]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/rpc/saved_search_test.go::TestSaveSearchTrimsAndLimitsTheWords"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.same-search-is-saved-once
+    title: "The same search is saved once"
+    persona: buyer
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SaveSearch]
+    acceptance:
+      - "When a user saves the same words, in another case, with the same filters again"
+      - "Then the stored row is returned and no row is added"
+    tags: [search, buyer]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/store/savedsearch_test.go::TestTheSameSearchIsSavedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.another-user-gets-own-search
+    title: "Another user does not get the stored search"
+    persona: buyer
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SaveSearch]
+    acceptance:
+      - "When a second user saves the same words and filters as the owner"
+      - "Then the second user does not receive the row of the owner but a new one"
+    tags: [search, buyer]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/store/savedsearch_test.go::TestTheSameSearchIsSavedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.saved-search-requires-auth
     title: Saved searches require a signed-in user
     persona: guest

@@ -133,6 +133,45 @@ class StoresChart(unittest.TestCase):
                 self.assertEqual([(s["Effect"], s["Action"], s["Resource"]) for s in policy["Statement"]],
                                  [("Allow", ["s3:GetObject"], ["arn:aws:s3:::shop-images/*"])])
 
+    def test_review_pictures_are_read_by_object_and_evidence_is_private(self):
+        services = {name: yq_json((WORKSPACE / f"infra/compose/{file}.yaml").read_text())["services"][name]["entrypoint"]
+                    for file, name in (("infra", "minio-init"), ("services", "kyc-minio-init"))}
+        (job,) = of_kind(raw(MINIO), "Job")
+        cluster = [line.strip() for line in job["spec"]["template"]["spec"]["containers"][0]["command"][-1].splitlines()]
+        scripts = {"compose": [line.strip() for name in services for part in shlex.split(services[name])[-1].split(";")
+                               for line in part.split("&&")],
+                   "cluster": cluster}
+        for place, lines in scripts.items():
+            with self.subTest(place=place):
+                self.assertIn("mc mb --ignore-existing local/review-pictures", lines)
+                self.assertEqual([line for line in lines if line.startswith("mc anonymous") and "review-pictures" in line],
+                                 ["mc anonymous set-json /tmp/read-review-pictures.json local/review-pictures"])
+                printed = next(line for line in lines if line.startswith("printf") and "/tmp/read-review-pictures.json" in line)
+                policy = json.loads(shlex.split(printed)[2])
+                self.assertEqual([(s["Effect"], s["Action"], s["Resource"]) for s in policy["Statement"]],
+                                 [("Allow", ["s3:GetObject"], ["arn:aws:s3:::review-pictures/*"])])
+                self.assertIn("mc mb --ignore-existing local/dispute-evidence", lines)
+                self.assertEqual([line for line in lines if "dispute-evidence" in line and not line.startswith("mc mb")],
+                                 ["mc anonymous set none local/dispute-evidence", "mc encrypt set sse-s3 local/dispute-evidence"])
+                self.assertIn("mc mb --ignore-existing local/hidden-pictures", lines)
+                self.assertEqual([line for line in lines if "hidden-pictures" in line and not line.startswith("mc mb")],
+                                 ["mc anonymous set none local/hidden-pictures",
+                                  "mc encrypt set sse-s3 local/hidden-pictures"])
+
+    def test_browsers_upload_to_the_store_that_the_buyer_app_allows(self):
+        compose = yq_json((WORKSPACE / "infra/compose/services.yaml").read_text())["services"]
+        self.assertEqual(compose["engagement"]["environment"]["STORAGE_PUBLIC_ENDPOINT"], "http://localhost:9000")
+        self.assertNotIn("NEXT_PUBLIC_MEDIA_BASE_URL", compose["buyer"]["build"]["args"])
+        for env in ("dev", "staging"):
+            with self.subTest(env=env):
+                services = ROOT / "envs" / env / "services"
+                store = yq_json((services / "engagement.yaml").read_text())["env"]["STORAGE_PUBLIC_ENDPOINT"]
+                media = yq_json((services / "buyer.yaml").read_text())["build"]["NEXT_PUBLIC_MEDIA_BASE_URL"]
+                self.assertTrue(media.startswith(store + "/"))
+        for path in (WORKSPACE / "infra/compose/infra.yaml", PLATFORM / MINIO):
+            with self.subTest(cors=path.name):
+                self.assertNotIn("MINIO_API_CORS_ALLOW_ORIGIN", path.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

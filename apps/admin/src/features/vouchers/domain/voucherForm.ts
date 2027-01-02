@@ -34,7 +34,7 @@ export const EMPTY_VOUCHER_FORM: VoucherFormValues = {
   endsAt: "",
 };
 
-export const CODE_PATTERN = /^[A-Z0-9_-]{3,32}$/;
+export const CODE_PATTERN = /^[A-Z0-9]{3,32}$/;
 
 export function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase();
@@ -56,8 +56,7 @@ export function validateVoucherForm(
 
   const code = normalizeCode(values.code);
   if (!CODE_PATTERN.test(code)) {
-    errors.code =
-      "Mã gồm 3 đến 32 ký tự: chữ cái không dấu, số, gạch ngang hoặc gạch dưới.";
+    errors.code = "Mã gồm 3 đến 32 ký tự: chữ cái không dấu hoặc số.";
   }
 
   const type = values.discountType;

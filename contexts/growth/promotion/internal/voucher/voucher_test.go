@@ -245,9 +245,9 @@ func TestQuotaExhaustedRejected(t *testing.T) {
 func TestCommitIdempotentAndRelease(t *testing.T) {
 	svc, _ := newVoucherSvc(t)
 	ctx := t.Context()
-	mustCreatePercentVoucher(t.Context(), t, svc, CreateVoucherParams{Code: "C", DiscountType: discountTypeFixed, DiscountValue: 100, Quota: 10})
+	mustCreatePercentVoucher(t.Context(), t, svc, CreateVoucherParams{Code: "CCC", DiscountType: discountTypeFixed, DiscountValue: 100, Quota: 10})
 
-	if _, err := svc.ValidateAndReserve(ctx, "r", "C", "b", 5000, ""); err != nil {
+	if _, err := svc.ValidateAndReserve(ctx, "r", "CCC", "b", 5000, ""); err != nil {
 		t.Fatalf("reserve: %v", err)
 	}
 	for i := 0; i < 2; i++ {
@@ -256,7 +256,7 @@ func TestCommitIdempotentAndRelease(t *testing.T) {
 			t.Fatalf("commit %d: ok=%v err=%v", i, ok, err)
 		}
 	}
-	v, _ := svc.GetVoucher(ctx, "C")
+	v, _ := svc.GetVoucher(ctx, "CCC")
 	if v.Used != 1 {
 		t.Fatalf("expected used=1 after double commit, got %d", v.Used)
 	}
@@ -267,7 +267,7 @@ func TestCommitIdempotentAndRelease(t *testing.T) {
 	if !released {
 		t.Fatal("a committed hold must be releasable")
 	}
-	v, _ = svc.GetVoucher(ctx, "C")
+	v, _ = svc.GetVoucher(ctx, "CCC")
 	if v.Used != 0 {
 		t.Fatalf("expected used=0 after the release of the committed hold, got %d", v.Used)
 	}
@@ -373,15 +373,15 @@ func TestAReturnedVoucherKeepsItsEndDate(t *testing.T) {
 func TestReleaseFreesHold(t *testing.T) {
 	svc, _ := newVoucherSvc(t)
 	ctx := t.Context()
-	mustCreatePercentVoucher(t.Context(), t, svc, CreateVoucherParams{Code: "R", DiscountType: discountTypeFixed, DiscountValue: 100, Quota: 10})
-	if _, err := svc.ValidateAndReserve(ctx, "r", "R", "b", 5000, ""); err != nil {
+	mustCreatePercentVoucher(t.Context(), t, svc, CreateVoucherParams{Code: "RRR", DiscountType: discountTypeFixed, DiscountValue: 100, Quota: 10})
+	if _, err := svc.ValidateAndReserve(ctx, "r", "RRR", "b", 5000, ""); err != nil {
 		t.Fatalf("reserve: %v", err)
 	}
 	released, err := svc.ReleaseReservation(ctx, "r")
 	if err != nil || !released {
 		t.Fatalf("release: released=%v err=%v", released, err)
 	}
-	res, err := svc.ValidateAndReserve(ctx, "r", "R", "b", 5000, "")
+	res, err := svc.ValidateAndReserve(ctx, "r", "RRR", "b", 5000, "")
 	if err != nil {
 		t.Fatalf("re-reserve: %v", err)
 	}
@@ -491,9 +491,9 @@ func TestCreateVoucherAuditTargetIsTrimmedCodeAndFixedType(t *testing.T) {
 
 func TestCreateVoucherAuditDownUnavailable(t *testing.T) {
 	cases := map[string]CreateVoucherParams{
-		"platform":    platformParams("DOWN-PLAT"),
-		"unspecified": func() CreateVoucherParams { p := platformParams("DOWN-UNSPEC"); p.Scope = 0; return p }(),
-		"shop admin":  shopAdminParams("DOWN-SHOP"),
+		"platform":    platformParams("DOWNPLAT"),
+		"unspecified": func() CreateVoucherParams { p := platformParams("DOWNUNSPEC"); p.Scope = 0; return p }(),
+		"shop admin":  shopAdminParams("DOWNSHOP"),
 	}
 	for name, p := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -515,12 +515,12 @@ func TestCreateVoucherAuditErrorFailsClosed(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			log := &callLog{}
 			svc, mem := newAuditedVoucherSvc(t, &recordingAuditWriter{log: log, err: cause}, log)
-			_, err := svc.CreateVoucher(t.Context(), platformParams("PLAT-DOWN"))
+			_, err := svc.CreateVoucher(t.Context(), platformParams("PLATDOWN"))
 			assertAuditUnavailable(t, err)
 			if got := log.get(); len(got) != 1 || got[0] != "audit" {
 				t.Fatalf("call order = %v, want [audit] (no insert)", got)
 			}
-			assertVoucherAbsent(t, mem, "PLAT-DOWN")
+			assertVoucherAbsent(t, mem, "PLATDOWN")
 		})
 	}
 }
@@ -587,7 +587,7 @@ func TestCreateVoucherShopAdminAuditBeforeInsert(t *testing.T) {
 	log := &callLog{}
 	w := &recordingAuditWriter{log: log}
 	svc, mem := newAuditedVoucherSvc(t, w, log)
-	if _, err := svc.CreateVoucher(t.Context(), shopAdminParams("SHOP-ADM10")); err != nil {
+	if _, err := svc.CreateVoucher(t.Context(), shopAdminParams("SHOPADM10")); err != nil {
 		t.Fatalf("CreateVoucher: %v", err)
 	}
 	if got := log.get(); len(got) != 2 || got[0] != "audit" || got[1] != "insert" {
@@ -598,14 +598,14 @@ func TestCreateVoucherShopAdminAuditBeforeInsert(t *testing.T) {
 		t.Fatalf("want exactly 1 audit event, got %d", len(evs))
 	}
 	ev := evs[0]
-	if ev.Action != "voucher.admin_create" || ev.TargetType != "voucher" || ev.TargetID != "SHOP-ADM10" || ev.ActorID != "admin-1" {
+	if ev.Action != "voucher.admin_create" || ev.TargetType != "voucher" || ev.TargetID != "SHOPADM10" || ev.ActorID != "admin-1" {
 		t.Errorf("event = %+v", ev)
 	}
 	if len(ev.Metadata) != 3 || ev.Metadata["discount_type"] != "DISCOUNT_TYPE_PERCENT" ||
 		ev.Metadata["value"] != "10" || ev.Metadata["seller_id"] != "admin-1" {
 		t.Errorf("metadata = %v, want discount_type, value, seller_id", ev.Metadata)
 	}
-	if _, err := mem.GetByCode(t.Context(), "SHOP-ADM10"); err != nil {
+	if _, err := mem.GetByCode(t.Context(), "SHOPADM10"); err != nil {
 		t.Errorf("voucher not stored: %v", err)
 	}
 }
@@ -615,12 +615,12 @@ func TestCreateVoucherShopAdminAuditErrorFailsClosed(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			log := &callLog{}
 			svc, mem := newAuditedVoucherSvc(t, &recordingAuditWriter{log: log, err: cause}, log)
-			_, err := svc.CreateVoucher(t.Context(), shopAdminParams("SHOP-DOWN"))
+			_, err := svc.CreateVoucher(t.Context(), shopAdminParams("SHOPDOWN"))
 			assertAuditUnavailable(t, err)
 			if got := log.get(); len(got) != 1 || got[0] != "audit" {
 				t.Fatalf("call order = %v, want [audit] (no insert)", got)
 			}
-			assertVoucherAbsent(t, mem, "SHOP-DOWN")
+			assertVoucherAbsent(t, mem, "SHOPDOWN")
 		})
 	}
 }
@@ -628,7 +628,7 @@ func TestCreateVoucherShopAdminAuditErrorFailsClosed(t *testing.T) {
 func TestCreateVoucherPlatformStillPlatformAction(t *testing.T) {
 	w := &recordingAuditWriter{}
 	svc, _ := newAuditedVoucherSvc(t, w, &callLog{})
-	p := platformParams("PLAT-KEEP")
+	p := platformParams("PLATKEEP")
 	p.AuditAdmin = true
 	if _, err := svc.CreateVoucher(t.Context(), p); err != nil {
 		t.Fatal(err)

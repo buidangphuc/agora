@@ -114,7 +114,7 @@ The consumers always start with the service. Brokers are shared by all eight; to
 ## Data
 
 Database `notification_db` on the shared Postgres (role `notification_app`, which reads and writes rows only). The
-migrations are in `contexts/messaging/migrations/notification` (golang-migrate format): `0001_init` creates the schema, `0002_erased_senders` adds the sender of a chat notice (chat notices older than it get a neutral text), `0003_notice_codes` adds `code` and `params`, `0004_notice_audience` empties `notifications` and adds `audience`, and `0005_drop_sentences` drops `title` and `body`. The service holds no migration and never migrates at boot; the
+migrations are in `contexts/messaging/migrations/notification` (golang-migrate format): `0001_init` creates the schema, `0002_erased_senders` adds the sender of a chat notice (chat notices older than it get a neutral text), `0003_notice_codes` adds `code` and `params`, `0004_notice_audience` empties `notifications` and adds `audience`, `0005_drop_sentences` drops `title` and `body`, and `0006_code_checks` limits the stored type, code and alert type to the values of the contract. The service holds no migration and never migrates at boot; the
 image `agora-messaging-migrations` (`infra/docker/migrations.Dockerfile`) applies it as the role `notification_owner`, and exits non-zero on failure or a dirty state.
 The `notification-migrate` job in `infra/compose/services.yaml` runs before the service starts.
 

@@ -19,7 +19,7 @@ import (
 
 const (
 	defaultHandoffTTL = 60 * time.Second
-	maxLiveHandoffs   = 10
+	MaxLiveHandoffs   = 10
 )
 
 type HandoffRepository interface {
@@ -115,7 +115,7 @@ func (s *AuthService) Mint(ctx context.Context, sourceSID string, target identit
 		TargetID:   u.ID,
 		Metadata:   map[string]string{"target_app": target.String()},
 	}
-	err = s.handoff.InsertHandoffCode(ctx, row, maxLiveHandoffs, now, func(txCtx context.Context) error {
+	err = s.handoff.InsertHandoffCode(ctx, row, MaxLiveHandoffs, now, func(txCtx context.Context) error {
 		return s.gate.Do(txCtx, ev, func(context.Context) error { return nil })
 	})
 	if err != nil {

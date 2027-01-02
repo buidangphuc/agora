@@ -56,7 +56,7 @@ func TestValuesDependOnTheCategory(t *testing.T) {
 		{"size", "l", "", false},
 		{"color", "do", "cat-fashion", true},
 		{"color", "do", "cat-electronics", true},
-		{"color", "do", "cat-food", false},
+		{"color", "do", "cat-food", true},
 		{"color", "titan-tu-nhien", "cat-electronics", true},
 		{"color", "titan-tu-nhien", "cat-fashion", false},
 		{"color", "khong-co", "cat-fashion", false},
@@ -85,5 +85,20 @@ func TestParseRefusesABrokenList(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), change[2]) {
 			t.Errorf("%s: err = %v, want one that names %q", name, err, change[2])
 		}
+	}
+}
+
+func TestEveryCategoryHasASizeList(t *testing.T) {
+	list := variantoptions.List()
+	for category, slug := range map[string]string{
+		"cat-electronics": "256gb", "cat-fashion": "l", "cat-home": "160x200cm", "cat-beauty": "100ml",
+		"cat-sports": "39", "cat-books": "a5", "cat-appliances": "5l", "cat-food": "500g",
+	} {
+		if !list.Allows("size", slug, category) {
+			t.Errorf("size %s is not listed for %s", slug, category)
+		}
+	}
+	if !list.Allows("color", "do", "cat-food") {
+		t.Error("food has no colour list")
 	}
 }

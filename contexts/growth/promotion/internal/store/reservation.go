@@ -422,3 +422,5 @@ func (r *PostgresReservationRepository) PurgeReleasedAndExpired(ctx context.Cont
 func (r *PostgresReservationRepository) Ping(ctx context.Context) error {
 	return r.pool.Ping(ctx)
 }
+
+var ReservationStatuses = []string{ReservationReserved, ReservationCommitted, ReservationReleased}

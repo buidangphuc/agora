@@ -7,7 +7,7 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 ### Requirement: Seller orders page is fetched one page at a time
 
-`/seller/orders` SHALL fetch only the displayed page through `OrderService.ListSellerOrders` with `page_size` 20, `statuses` taken from the status tab and `query` taken from the URL `q`, and SHALL render the tab badges from `status_counts` of that same response. The page SHALL NOT call `ListSellerOrders` without `page`. Tab "Chờ xử lý" SHALL map to PENDING and PAID, "Đang giao hàng" to SHIPPED, "Đã hoàn thành" to COMPLETED and "Tất cả" to no status filter. The page SHALL be reachable only by a principal holding the `listing.write` scope.
+`/seller/orders` SHALL fetch only the displayed page through `OrderService.ListSellerOrders` with `page_size` 20, `statuses` taken from the status tab and `query` taken from the URL `q`, and SHALL render the tab badges from `status_counts` of that same response. The page SHALL NOT call `ListSellerOrders` without `page`. Tab "Chờ xử lý" SHALL map to PENDING and PAID, "Đang giao hàng" to SHIPPED, "Đã hoàn thành" to COMPLETED, "Đã hủy" to CANCELLED and "Tất cả" to no status filter. The page SHALL be reachable only by a principal holding the `listing.write` scope.
 
 #### Scenario: First page of a large shop
 
@@ -36,7 +36,7 @@ Defines how the seller app pages, searches and counts orders and listings throug
 #### Scenario: Last page has no next link
 
 - **WHEN** the seller opens the last page of the list
-- **THEN** the "Trang sau" control is not rendered and the table shows between 1 and 20 rows
+- **THEN** "Trang sau" is shown disabled and is not a link, and the table shows between 1 and 20 rows
 - **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Last page has no next link: empty next_cursor hides Trang sau and shows 1 to 20 rows`
 
 #### Scenario: Query is trimmed to 100 characters
@@ -60,8 +60,8 @@ Defines how the seller app pages, searches and counts orders and listings throug
 #### Scenario: No match shows the empty result
 
 - **WHEN** the seller searches a text that matches no order
-- **THEN** the page shows "Không có kết quả" with a "Xoá bộ lọc" link to `/seller/orders`
-- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list`
+- **THEN** the page shows "Không có kết quả" with a "Xóa bộ lọc" link to `/seller/orders`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `No match shows the empty result: Không có kết quả with Xóa bộ lọc to the bare list`
 
 #### Scenario: A non-seller principal is denied
 
@@ -71,55 +71,63 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 ### Requirement: Seller dashboard reads bounded data
 
-`/seller` SHALL render the product Table List from `ListingService.ListMyListings` with `page_size` 20, `statuses` from the URL status filter and `query` from the URL `q`, and SHALL NOT filter or slice the listings in the seller app. The KPI "Tổng sản phẩm" SHALL equal `page.total` of an unfiltered `ListMyListings` call and "Đang bán" SHALL equal `page.total` of a `PUBLISHED`-filtered call. The KPI "Cần gửi" SHALL equal the `status_counts` of PENDING plus PAID. The recent-orders block SHALL show the 5 newest orders from one `ListSellerOrders` call with `page_size` 5. The dashboard SHALL make no call that walks cursors.
+`/seller` SHALL NOT render a product list. The KPI "Tổng sản phẩm" SHALL equal `page.total` of an unfiltered `ListMyListings` call and "Đang bán" SHALL equal `page.total` of a `PUBLISHED`-filtered call. The KPI "Cần gửi" SHALL equal the `status_counts` of PENDING plus PAID. The recent-orders block SHALL show the 5 newest orders from one `ListSellerOrders` call with `page_size` 5. The dashboard SHALL make no call that walks cursors.
+
+`/seller/products` SHALL render the product Table List from `ListingService.ListMyListings` with `page_size` 20, `statuses` from the URL status filter and `query` from the URL `q`, and SHALL NOT filter or slice the listings in the seller app.
 
 #### Scenario: KPIs of a large catalogue
 
 - **WHEN** a seller with 2,000 listings (1,200 published) opens `/seller`
-- **THEN** "Tổng sản phẩm" shows 2000, "Đang bán" shows 1200 and the product table shows 20 rows
+- **THEN** "Tổng sản phẩm" shows 2000 and "Đang bán" shows 1200
 - **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[KPIs of a large catalogue] shows counted totals and the to-ship count from status_counts`
-
-#### Scenario: Status filter runs in listing
-
-- **WHEN** the seller opens `/seller?status=draft`
-- **THEN** every row is a draft listing and the request carried `statuses = [DRAFT]`
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows`
-
-#### Scenario: Title search runs in listing
-
-- **WHEN** the seller opens `/seller?q=áo thun`
-- **THEN** every row title contains "áo thun" ignoring case and the request carried `query = "áo thun"`
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Title search runs in listing] q is sent as query and rows are not filtered again in the app`
-
-#### Scenario: Next product page uses the cursor
-
-- **WHEN** the seller clicks "Trang sau" under the product table
-- **THEN** the URL holds `cursor` and `page=2` and the table shows listings not shown on page 1
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows`
 
 #### Scenario: Orders source down degrades only its blocks
 
 - **WHEN** `ListSellerOrders` fails while `/seller` renders
-- **THEN** the page answers HTTP 200, the "Cần gửi" KPI is omitted, the recent-orders block shows its error state with a retry link, and the product table still renders
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs`
+- **THEN** the page answers HTTP 200, the "Cần gửi" KPI is omitted, the recent-orders block shows its error state with a retry link, and the listing KPIs still render
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the listing KPIs`
 
-#### Scenario: Listings source down shows the retry state
+#### Scenario: Listings source down keeps the order blocks
 
 - **WHEN** `ListMyListings` fails while `/seller` renders
-- **THEN** the product block shows the error Alert "Không tải được danh sách sản phẩm" with a "Thử lại" link and the order blocks still render
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks`
-
-#### Scenario: An unknown product cursor shows the retry state
-
-- **WHEN** the seller opens `/seller?cursor=not-a-cursor`
-- **THEN** the product block shows the error Alert with a "Thử lại" link to `/seller` without `cursor`
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[An unknown product cursor shows the retry state] retry link goes to /seller without cursor`
+- **THEN** the recent-orders block and the "Cần gửi" KPI still render
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Listings source down shows the retry state] a listing failure keeps the order blocks`
 
 #### Scenario: A principal without the seller scope is denied
 
 - **WHEN** a buyer principal without the `listing.write` scope opens `/seller`
 - **THEN** the page renders no listing or order row and makes no `ListMyListings` or `ListSellerOrders` call
 - **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[A principal without the seller scope is denied] no rows and no listing or order call`
+
+#### Scenario: Status filter runs in listing
+
+- **WHEN** the seller opens `/seller/products?status=draft`
+- **THEN** every row is a draft listing and the request carried `statuses = [DRAFT]`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows`
+
+#### Scenario: Title search runs in listing
+
+- **WHEN** the seller opens `/seller/products?q=áo thun`
+- **THEN** every row title contains "áo thun" ignoring case and the request carried `query = "áo thun"`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Title search runs in listing] q is sent as query and rows are not filtered again in the app`
+
+#### Scenario: Next product page uses the cursor
+
+- **WHEN** the seller clicks "Trang sau" under the product table
+- **THEN** the URL holds `cursor` and `page=2` and the table shows listings not shown on page 1
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows`
+
+#### Scenario: Listings source down shows the retry state
+
+- **WHEN** `ListMyListings` fails while `/seller/products` renders
+- **THEN** the product block shows the error Alert "Không tải được danh sách sản phẩm" with a "Thử lại" link
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `an Alert with retry replaces the table when the list read fails`
+
+#### Scenario: An unknown product cursor shows the retry state
+
+- **WHEN** the seller opens `/seller/products?cursor=not-a-cursor`
+- **THEN** the product block shows the error Alert with a "Thử lại" link to `/seller/products` without `cursor`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[An unknown product cursor shows the retry state] retry link goes to /seller without cursor`
 
 ### Requirement: Listing pickers search on the server
 
@@ -169,3 +177,13 @@ The seller app SHALL NOT write the search `q` value, a cursor or an order row fi
 
 - **WHEN** a seller searches `/seller/orders?q=0901234567`
 - **THEN** the seller app server output captured during the request does not contain "0901234567"
+
+### Requirement: Earlier cursors are never logged
+
+The access log of the seller app SHALL redact the `back` cursors of the address as it redacts `q` and `cursor`.
+
+#### Scenario: Earlier cursors stay out of the server logs
+
+- **WHEN** a seller opens page 3 of `/seller/orders`
+- **THEN** the request line shows `back=REDACTED` and does not contain an earlier cursor
+- **VERIFIED BY**: `apps/seller/src/access-log.test.ts` `[Search text stays out of the server logs] q and cursor on seller pages are redacted`

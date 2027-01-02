@@ -1,22 +1,21 @@
 "use client";
 
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import {
+  HideReviewReason,
+  UnhideReviewReason,
+} from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
+import { type Reason, ReasonField } from "@fe-platform/ui/adapters/ReasonField";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useState } from "react";
 
-import { useAsyncAction } from "@fe-platform/ui";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
-import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
-import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { reasonOptions } from "@/domain/reasonCodes";
 
-import {
-  MODERATION_REASON_MAX,
-  hideReasonError,
-  unhideReasonError,
-} from "./domain/reviewParams";
 import { hideReviewAction, unhideReviewAction } from "./reviewActions";
 
-const fieldClass =
-  "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
+const NONE: Reason = { code: "", note: "" };
 
 const HIDE = {
   button: "Ẩn",
@@ -24,8 +23,9 @@ const HIDE = {
   description:
     "Đánh giá biến mất khỏi trang sản phẩm và không còn tính vào điểm. Có thể hiện lại ở mục Đã ẩn.",
   reasonLabel: "Lý do ẩn",
-  variant: "danger",
-  reasonError: hideReasonError,
+  tone: "danger",
+  codes: reasonOptions(HideReviewReason, "hideReviewReason"),
+  other: HideReviewReason.OTHER,
   action: hideReviewAction,
 } as const;
 
@@ -35,8 +35,9 @@ const UNHIDE = {
   description:
     "Đánh giá trở lại trang sản phẩm và lại được tính vào điểm của sản phẩm và của shop.",
   reasonLabel: "Lý do hiện lại",
-  variant: "primary",
-  reasonError: unhideReasonError,
+  tone: "normal",
+  codes: reasonOptions(UnhideReviewReason, "unhideReviewReason"),
+  other: UnhideReviewReason.OTHER,
   action: unhideReviewAction,
 } as const;
 
@@ -46,93 +47,52 @@ export function ReviewVisibilityControl({
 }: { reviewId: string; hidden: boolean }) {
   const text = hidden ? UNHIDE : HIDE;
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const [fieldError, setFieldError] = useState("");
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
+  const [reason, setReason] = useState(NONE);
   const toast = useToast();
-  const id = `review-visibility-${reviewId}`;
-
-  function show() {
-    setReason("");
-    setFieldError("");
-    setError("");
-    setOpen(true);
-  }
-
-  function close() {
-    if (!pending) setOpen(false);
-  }
-
-  async function confirm() {
-    if (pending) return;
-    const invalid = text.reasonError(reason);
-    setFieldError(invalid ?? "");
-    setError("");
-    if (invalid) return;
-    const result = await run(() => text.action(reviewId, reason));
-    if (!result.ok) return;
-    if (result.value.ok) {
-      setOpen(false);
-      toast.success(result.value.message);
-    } else {
-      setError(result.value.error);
-    }
-  }
+  const complete =
+    reason.code !== "" &&
+    (Number(reason.code) !== text.other || reason.note.trim() !== "");
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={show}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          setReason(NONE);
+          setOpen(true);
+        }}
+      >
         {text.button}
       </Button>
-      <Modal
+      <ConfirmDialog
         isOpen={open}
-        onClose={close}
-        size="sm"
+        onClose={() => setOpen(false)}
         title={text.title}
-        description={text.description}
-        footer={
-          <>
-            <Button variant="outline" onClick={close} disabled={pending}>
-              Huỷ
-            </Button>
-            <Button
-              variant={text.variant}
-              onClick={confirm}
-              isLoading={pending}
-              disabled={pending}
-            >
-              {text.title}
-            </Button>
-          </>
-        }
+        consequence={text.description}
+        confirmText={text.title}
+        tone={text.tone}
+        disabled={!complete}
+        onConfirm={async () => {
+          const action: (
+            id: string,
+            code: number,
+            note: string,
+          ) => ReturnType<typeof hideReviewAction> = text.action;
+          const res = await action(reviewId, Number(reason.code), reason.note);
+          if (res.ok) toast.success(res.message);
+          return res;
+        }}
       >
-        <div className="space-y-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-reason`} className="text-xs">
-              {text.reasonLabel}
-            </label>
-            <textarea
-              id={`${id}-reason`}
-              value={reason}
-              rows={4}
-              maxLength={MODERATION_REASON_MAX}
-              required
-              disabled={pending}
-              aria-invalid={fieldError ? true : undefined}
-              aria-describedby={fieldError ? `${id}-error` : undefined}
-              onChange={(e) => setReason(e.target.value)}
-              className={fieldClass}
-            />
-          </div>
-          {fieldError ? (
-            <p id={`${id}-error`} className="text-sm text-danger">
-              {fieldError}
-            </p>
-          ) : null}
-          {error ? <Alert type="error" description={error} /> : null}
-        </div>
-      </Modal>
+        <ReasonField
+          label={text.reasonLabel}
+          codes={text.codes}
+          otherValue={String(text.other)}
+          noteLimit={FIELD_LIMITS["engagement.moderation_note"].max}
+          value={reason}
+          onValueChange={setReason}
+        />
+      </ConfirmDialog>
     </>
   );
 }

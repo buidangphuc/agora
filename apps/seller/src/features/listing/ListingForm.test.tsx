@@ -95,9 +95,18 @@ describe("ListingForm validation", () => {
 
 describe("ListingForm whole dong prices", () => {
   it("names a fraction in the price and sends no request", () => {
-    render(<ListingForm categories={categories} submitLabel="Đăng bán ngay" />);
-    fillValid();
-    fill("Giá bán", "29990.9");
+    render(
+      <ListingForm
+        categories={categories}
+        submitLabel="Đăng bán ngay"
+        defaults={{
+          title: "Phone",
+          categoryId: "cat1",
+          price: 29990.9,
+          stock: 3,
+        }}
+      />,
+    );
     submit();
     expect(screen.getByLabelText(/Giá bán/)).toHaveAccessibleDescription(
       "Giá không hợp lệ.",
@@ -120,7 +129,7 @@ describe("ListingForm whole dong prices", () => {
     );
     fillValid();
     submit();
-    const [red, blue] = screen.getAllByLabelText("Giá (₫)");
+    const [red, blue] = screen.getAllByLabelText("Giá (đ)");
     expect(red).not.toHaveAttribute("aria-invalid");
     expect(blue).toHaveAccessibleDescription("Giá phân loại không hợp lệ.");
     expect(saveListingAction).not.toHaveBeenCalled();
@@ -159,7 +168,7 @@ describe("ListingForm submit", () => {
     expect(screen.getByText("✓ Đã đăng bán thành công")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Xem danh sách" })).toHaveAttribute(
       "href",
-      "/seller",
+      "/seller/products",
     );
   });
 
@@ -189,7 +198,7 @@ describe("ListingForm submit", () => {
         .closest("form") as HTMLFormElement,
     );
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Đã lưu"));
-    expect(screen.getByText("✓ Đã cập nhật thành công")).toBeInTheDocument();
+    expect(screen.queryByText("✓ Đã cập nhật thành công")).toBeNull();
     expect(screen.getByLabelText(/Tên sản phẩm/)).toHaveValue("Phone");
   });
 
@@ -205,7 +214,7 @@ describe("ListingForm submit", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Lỗi: máy chủ"),
     );
-    expect(toastError).toHaveBeenCalledWith("Lỗi: máy chủ");
+    expect(toastError).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Tên sản phẩm/)).toHaveValue("Phone");
     expect(screen.getByRole("button", { name: "Đăng bán ngay" })).toBeEnabled();
   });
@@ -231,9 +240,9 @@ describe("ListingForm submit", () => {
     const bar = screen.getByRole("button", { name: "Đăng bán ngay" })
       .parentElement as HTMLElement;
     expect(bar).toHaveClass("sticky", "bottom-0");
-    expect(within(bar).getByRole("link", { name: "Huỷ" })).toHaveAttribute(
+    expect(within(bar).getByRole("link", { name: "Hủy" })).toHaveAttribute(
       "href",
-      "/seller",
+      "/seller/products",
     );
   });
 });
@@ -296,7 +305,7 @@ describe("Magic Listing", () => {
       "Phone Pro - Chính hãng",
     );
     expect(screen.getByLabelText(/Mô tả chi tiết/)).toHaveValue("Mô tả AI");
-    expect(screen.getByLabelText(/Giá bán/)).toHaveValue(4000000);
+    expect(screen.getByLabelText(/Giá bán/)).toHaveValue("4.000.000");
   });
 
   it("submits the applied suggestion values", async () => {
@@ -333,7 +342,7 @@ describe("Magic Listing", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("AI tạm thời không phản hồi.");
-    expect(toastError).toHaveBeenCalledWith("AI tạm thời không phản hồi.");
+    expect(toastError).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Tên sản phẩm/)).toBeEnabled();
 
     fireEvent.click(within(alert).getByRole("button", { name: "Thử lại" }));

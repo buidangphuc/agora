@@ -113,6 +113,20 @@ func TestCancelOrderStoresChosenReason(t *testing.T) {
 	}
 }
 
+func TestCancelOrderStoresAWrongAddress(t *testing.T) {
+	r := newReasonRig(t.Context(), t)
+	reason := orderv1.CancelReason_CANCEL_REASON_WRONG_ADDRESS
+	if _, err := r.h.CancelOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.CancelOrderRequest{Id: r.order.ID, ReasonCode: reason}); err != nil {
+		t.Fatal(err)
+	}
+	if o := r.wireOrder(t.Context(), t); o.GetStatus() != orderv1.OrderStatus_ORDER_STATUS_CANCELLED || o.GetCancelReason() != reason {
+		t.Fatalf("GetOrder: %v / %v", o.GetStatus(), o.GetCancelReason())
+	}
+	if f := r.facts(t.Context(), t); len(f) != 1 || f[0].GetReasonCode() != reason {
+		t.Fatalf("facts: %+v", f)
+	}
+}
+
 // Scenario "Order expiry: Cancel without a reason code still succeeds".
 func TestCancelOrderWithoutReasonCode(t *testing.T) {
 	r := newReasonRig(t.Context(), t)

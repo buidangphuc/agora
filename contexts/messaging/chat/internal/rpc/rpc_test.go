@@ -697,8 +697,8 @@ func TestSendMessageRefusesMalformedRichMessages(t *testing.T) {
 		{"quick reply with bad json", quick, "", "not json", codes.InvalidArgument},
 		{"text with bad json", text, "", "not json", codes.InvalidArgument},
 		{"payload of 4097 bytes", card, "l-1", jsonOf(4097), codes.InvalidArgument},
-		{"payload of 4096 bytes", card, "l-1", jsonOf(4096), codes.OK},
-		{"valid card", card, "l-1", `{"title":"x"}`, codes.OK},
+		{"payload of 4096 bytes", card, "l-1", jsonOf(4096), codes.InvalidArgument},
+		{"card with valid json", card, "l-1", `{"title":"x"}`, codes.InvalidArgument},
 		{"card without payload", card, "l-1", "", codes.OK},
 		{"quick reply without payload", quick, "", "", codes.OK},
 		{"plain text", text, "", "", codes.OK},
@@ -727,15 +727,14 @@ func TestChatHandler_SendListingCardRoundtrip(t *testing.T) {
 	h, repo := setup(t)
 	threadID := newThread(t, h, "buyer-1", "seller-1", "l-1")
 	ctx := userCtx("buyer-1")
-	payload := `{"title":"Căn hộ 2PN Quận 7","price":3200000000}`
-	res, err := h.SendMessage(ctx, &chatv1.SendMessageRequest{ThreadId: threadID, Content: "xem tin", MessageType: chatv1.MessageType_MESSAGE_TYPE_LISTING_CARD, ListingId: "listing-42", Payload: payload})
+	res, err := h.SendMessage(ctx, &chatv1.SendMessageRequest{ThreadId: threadID, Content: "xem tin", MessageType: chatv1.MessageType_MESSAGE_TYPE_LISTING_CARD, ListingId: "listing-42"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.GetMessage().GetMessageType() != chatv1.MessageType_MESSAGE_TYPE_LISTING_CARD || res.GetMessage().GetListingId() != "listing-42" || res.GetMessage().GetPayload() != payload {
+	if res.GetMessage().GetMessageType() != chatv1.MessageType_MESSAGE_TYPE_LISTING_CARD || res.GetMessage().GetListingId() != "listing-42" || res.GetMessage().GetPayload() != "" {
 		t.Fatalf("send response = %+v", res.GetMessage())
 	}
-	if _, err := h.SendMessage(ctx, &chatv1.SendMessageRequest{ThreadId: threadID, Content: "ok", MessageType: chatv1.MessageType_MESSAGE_TYPE_QUICK_REPLY, Payload: `{"k":1}`}); err != nil {
+	if _, err := h.SendMessage(ctx, &chatv1.SendMessageRequest{ThreadId: threadID, Content: "ok", MessageType: chatv1.MessageType_MESSAGE_TYPE_QUICK_REPLY}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := h.GetThreadMessages(ctx, &chatv1.GetThreadMessagesRequest{ThreadId: threadID})
@@ -746,10 +745,10 @@ func TestChatHandler_SendListingCardRoundtrip(t *testing.T) {
 		t.Fatalf("messages = %d", len(got.GetMessages()))
 	}
 	a, b := got.GetMessages()[0], got.GetMessages()[1]
-	if a.GetMessageType() != chatv1.MessageType_MESSAGE_TYPE_LISTING_CARD || a.GetListingId() != "listing-42" || a.GetPayload() != payload {
+	if a.GetMessageType() != chatv1.MessageType_MESSAGE_TYPE_LISTING_CARD || a.GetListingId() != "listing-42" || a.GetPayload() != "" {
 		t.Fatalf("card did not round-trip: %+v", a)
 	}
-	if b.GetMessageType() != chatv1.MessageType_MESSAGE_TYPE_QUICK_REPLY || b.GetPayload() != `{"k":1}` {
+	if b.GetMessageType() != chatv1.MessageType_MESSAGE_TYPE_QUICK_REPLY || b.GetPayload() != "" {
 		t.Fatalf("quick reply did not round-trip: %+v", b)
 	}
 	if len(repo.outboxRows()) != 2 {

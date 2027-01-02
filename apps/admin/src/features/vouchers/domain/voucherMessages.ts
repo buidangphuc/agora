@@ -1,3 +1,5 @@
+import { reasonText } from "@fe-platform/contract/views/refusals";
+
 export const VOUCHER_MESSAGES = {
   forbidden: "Bạn không có quyền thực hiện thao tác này trên voucher sàn.",
   fields: "Thông tin voucher chưa hợp lệ; kiểm tra các trường được đánh dấu.",
@@ -17,9 +19,8 @@ export const VOUCHER_MESSAGES = {
     "Hệ thống không phản hồi kịp nên chưa rõ thao tác đã được thực hiện hay chưa. Kiểm tra voucher trong danh sách trước khi thử lại.",
   duplicate: "Mã này đã được dùng cho voucher khác. Hãy đổi mã khác.",
   failed: "Không tạo được voucher. Kiểm tra danh sách hoặc đổi mã rồi thử lại.",
-  notDeletable:
-    "Chưa xoá được voucher: chỉ xoá được voucher sàn đã ngừng hoặc đã kết thúc. Tải lại trang để xem trạng thái hiện tại.",
-  gone: "Voucher này đã bị xoá trước đó. Tải lại danh sách để cập nhật.",
+  notDeletable: reasonText("promotion.platform/VOUCHER_STILL_RUNNING", "admin"),
+  gone: "Voucher này đã bị xóa trước đó. Tải lại danh sách để cập nhật.",
   failedChange:
     "Không thay đổi được voucher. Tải lại trang để xem trạng thái hiện tại rồi thử lại.",
 } as const;

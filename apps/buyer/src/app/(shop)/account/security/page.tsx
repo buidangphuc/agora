@@ -1,9 +1,9 @@
+import { ReadFailure } from "@/components/ReadFailure";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { AccountShell } from "@/features/account/AccountShell";
 import { EmailBlock } from "@/features/account/EmailBlock";
 import { ProfileBlock } from "@/features/account/ProfileBlock";
-import { RetryButton } from "@/features/account/RetryButton";
 import { RevokeSessionButton } from "@/features/account/RevokeSessionButton";
 import {
   PAGE_SIZE,
@@ -19,7 +19,6 @@ import {
   listLoginHistory,
   listSessions,
 } from "@/lib/gateway/sessions";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Badge } from "@fe-platform/ui/adapters/Badge";
 import { Card, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
@@ -66,6 +65,7 @@ const sessionColumns: TableColumn<ViewSession>[] = [
   {
     key: "action",
     title: "Thao tác",
+    action: true,
     align: "right",
     render: (s) =>
       s.revoked ? (
@@ -121,11 +121,7 @@ function SectionHeader({ title, count }: { title: string; count?: number }) {
 function ReadError({ what }: { what: string }) {
   return (
     <div className="p-5">
-      <Alert
-        type="error"
-        description={`Không thể tải ${what}.`}
-        action={<RetryButton />}
-      />
+      <ReadFailure message={`Không thể tải ${what}.`} />
     </div>
   );
 }

@@ -135,3 +135,29 @@ describe("ChatView erased messages", () => {
     expect(screen.queryByText("Xem chi tiết →")).toBeNull();
   });
 });
+
+describe("ChatView presence", () => {
+  it("claims no one is online", () => {
+    const { container } = view({});
+    expect(screen.queryByText("Trực tuyến")).toBeNull();
+    expect(container.querySelector(".bg-success")).toBeNull();
+  });
+});
+
+describe("ChatView sizes", () => {
+  it("reads at body size and gives each control 44 px", () => {
+    view({}, [], thread, [message]);
+    for (const box of screen.getAllByRole("textbox")) {
+      expect(box).toHaveClass("text-base", "min-h-touch");
+    }
+    expect(screen.getByText("Dạ còn ạ").closest("div")).toHaveClass(
+      "text-base",
+    );
+    expect(
+      screen.getByRole("button", { name: "Quay lại danh sách trò chuyện" }),
+    ).toHaveClass("min-h-touch", "min-w-touch");
+    expect(screen.getByRole("button", { name: /Gửi/ })).toHaveClass(
+      "min-h-touch",
+    );
+  });
+});

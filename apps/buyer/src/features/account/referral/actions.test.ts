@@ -106,7 +106,7 @@ describe("createReferralInviteLinkAction", () => {
 
 describe("redeemReferralAction refusal and success", () => {
   const FALLBACK =
-    "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
+    "Không thể nhập mã: tài khoản không còn mới, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
 
   it("S23 never shows the server's text on FAILED_PRECONDITION", async () => {
     vi.mocked(redeemReferral).mockRejectedValue(

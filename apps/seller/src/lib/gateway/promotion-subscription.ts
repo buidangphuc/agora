@@ -42,6 +42,7 @@ export interface ViewAllowance {
 export interface ViewEntitlements {
   tier: PlanTier;
   maxListings: ViewAllowance | null;
+  featuredListings?: ViewAllowance;
 }
 
 function mapPlan(p: Plan): ViewPlan {
@@ -115,8 +116,15 @@ export async function getEntitlements(
   try {
     const res = await promotion().subscription.getEntitlements({ sellerId });
     const maxListings = res.planLimits?.maxListings;
+    const featured = res.planLimits?.featuredListings;
     return {
       tier: res.plan,
+      ...(featured && {
+        featuredListings: {
+          unlimited: featured.unlimited,
+          count: Number(featured.count),
+        },
+      }),
       maxListings: maxListings
         ? {
             unlimited: maxListings.unlimited,

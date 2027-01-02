@@ -52,6 +52,7 @@ describe("patch-next", () => {
         "patch-react-dom-boundary: already patched",
       );
       expect(again.stdout).toContain("patch-client-manifest: already patched");
+      expect(again.stdout).toContain("patch-react-dom-replay: already patched");
       expect(again.stdout).not.toMatch(/: (patched|unknown) /);
     },
   );
@@ -81,6 +82,7 @@ describe("patch-next", () => {
     "patch-react-dom-ping.mjs",
     "patch-react-dom-boundary.mjs",
     "patch-client-manifest.mjs",
+    "patch-react-dom-replay.mjs",
   ])("%s fails when it finds nothing to patch", (script) => {
     const out = run(script, appWithEmptyNext());
     expect(out.status).toBe(1);

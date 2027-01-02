@@ -317,6 +317,115 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestOnlyStaffWithThePermissionSuspend`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.suspension-needs-a-code
+  title: "Status: A suspension needs a code"
+  persona: admin
+  priority: P2
+  summary: Unit-verified scenario of change comms-causes-and-codes.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Status: A suspension needs a code"
+  tags:
+  - comms-causes-and-codes
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestASuspensionNeedsACodeAndOtherNeedsANote`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-refused-field-names-its-reason
+  title: "Refusals: A shop field names its reason"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change comms-causes-and-codes.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Refusals: A shop field names its reason"
+  tags:
+  - comms-causes-and-codes
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestARefusedShopFieldNamesItsReason`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-taken-slug-and-a-stale-version
+  title: "Refusals: A taken slug and a stale version"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change comms-causes-and-codes.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Refusals: A taken slug and a stale version"
+  tags:
+  - comms-causes-and-codes
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestATakenSlugAndAStaleVersionNameTheirReasons`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-refused-banner
+  title: "Refusals: A refused banner upload"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change comms-causes-and-codes.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Refusals: A refused banner upload"
+  tags:
+  - comms-causes-and-codes
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestABannerUploadNamesWhatIsWrong`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.the-name-is-screened
+  title: "Screening: A new shop is screened"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change comms-causes-and-codes.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Screening: A new shop is screened"
+  tags:
+  - comms-causes-and-codes
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestACreatedShopIsScreened`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.public-texts-are-checked-as-reviews-are
+  title: "Public texts: A shop text is checked as a review is"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change refusal-facts-and-limits.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Public texts: A shop text is checked as a review is"
+  tags:
+  - refusal-contract
+  - unit
+  status: not-testable
+  tests:
+    unit:
+    - "contexts/shop/shop/internal/shop/text_test.go::TestTheShopTextsUseTheSharedCheck"
+    - "packages/go/pkg/textcheck/textcheck_test.go::TestRefusedTexts"
+  notes: VERIFIED BY `contexts/shop/shop/internal/shop` `TestTheShopTextsUseTheSharedCheck` and `packages/go/pkg/textcheck` `TestRefusedTexts`. A list of sizes is accepted and a contact detail is refused; no e2e scenario.
+- id: shop-core.the-checks-of-a-shop
+  title: "Screening: The database holds the codes"
+  persona: admin
+  priority: P2
+  summary: Unit-verified scenario of change comms-causes-and-codes.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Screening: The database holds the codes"
+  tags:
+  - comms-causes-and-codes
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/store` `TestTheChecksOfAShopMatchTheGoRules`. Not producible end to end through the gateway (unit or database level).
 - id: shop-core.the-owner-and-staff
   title: "Read a shop: The owner and staff"
   persona: seller

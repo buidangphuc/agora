@@ -1,7 +1,11 @@
+import {
+  NO_PAGE_PERMISSION,
+  NO_PERMISSION_TITLE,
+} from "@fe-platform/contract/views/access";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
-export const FORBIDDEN_TITLE = "Không có quyền";
+export const FORBIDDEN_TITLE = NO_PERMISSION_TITLE;
 
 export function ForbiddenView({
   onLogout,
@@ -13,7 +17,7 @@ export function ForbiddenView({
       <Result
         status="403"
         title={FORBIDDEN_TITLE}
-        subTitle="Tài khoản của bạn không có quyền xem trang này."
+        subTitle={NO_PAGE_PERMISSION}
         extra={
           <form action={onLogout}>
             <Button type="submit">Đăng xuất</Button>

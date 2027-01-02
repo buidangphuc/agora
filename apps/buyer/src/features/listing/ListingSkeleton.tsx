@@ -16,7 +16,7 @@ export function ListingCardSkeleton() {
       <div className="flex flex-1 flex-col gap-2 p-3">
         <Skeleton variant="text" lines={2} />
         <div className="min-h-5" />
-        <div className="h-5 w-1/2 animate-pulse rounded-xs bg-neutral-200" />
+        <div className="h-5 w-1/2 animate-pulse rounded-xs bg-surface-skeleton" />
       </div>
     </div>
   );

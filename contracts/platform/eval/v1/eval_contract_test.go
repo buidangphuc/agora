@@ -620,6 +620,7 @@ func TestReviewItemShapes(t *testing.T) {
 	})
 	shape(t, fd, "ResolveReviewItemRequest", map[string]string{
 		"item_id": "string", "verdict": "enum:platform.eval.v1.Verdict", "reason": "string",
+		"reason_code": "enum:platform.eval.v1.ReviewRejectReason",
 	})
 	shape(t, fd, "ResolveReviewItemResponse", map[string]string{})
 }
@@ -632,7 +633,7 @@ func TestReviewItemIsBlind(t *testing.T) {
 // Scenario: Resolve rules are documented
 func TestResolveRulesDocumented(t *testing.T) {
 	s := src(t)
-	needAll(t, "ResolveReviewItemRequest.reason", fieldDoc(t, s, "ResolveReviewItemRequest", "reason"), "required", "FAIL", "2000", "code point")
+	needAll(t, "ResolveReviewItemRequest.reason", fieldDoc(t, s, "ResolveReviewItemRequest", "reason"), "required", "FAIL", "500", "code point")
 	needAll(t, "ResolveReviewItem", declDoc(t, s, "rpc", "ResolveReviewItem"), "FAILED_PRECONDITION")
 }
 

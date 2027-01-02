@@ -18,7 +18,7 @@ STATE = "d2_cart"
 
 
 def digits(text: str) -> int:
-    """All digits of a price string ("350.000 ₫" -> 350000); -1 when there are none."""
+    """All digits of a price string ("350.000đ" -> 350000); -1 when there are none."""
     got = re.sub(r"\D", "", text or "")
     return int(got) if got else -1
 

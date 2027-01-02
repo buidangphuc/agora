@@ -378,6 +378,14 @@ func (s *InMemoryAttemptStore) DecideProviderRefund(_ context.Context, id string
 	if p.Status != store.ProviderRefundFailed {
 		return store.ProviderRefund{}, store.ErrRefundNotFailed
 	}
+	if d.BankReference != "" {
+		for _, other := range s.refunds {
+			if other.BankReference == d.BankReference {
+				return store.ProviderRefund{}, store.ErrBankReferenceTaken
+			}
+		}
+	}
+	p.ByHandReason = d.ByHandReason
 	p.Status, p.PaidByHand, p.Note, p.NextTryAt, p.Tries = d.Status, d.PaidByHand, d.Note, d.NextTryAt, 0
 	p.BankReference = d.BankReference
 	s.payments.movedTransfer(id, p.Status, p.PaidByHand)

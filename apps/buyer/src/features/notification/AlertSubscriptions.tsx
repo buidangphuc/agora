@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
@@ -48,15 +50,18 @@ export function AlertSubscriptions({
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   function remove(id: string, listingId: string) {
     setRemoving(id);
+    setFailure("");
     void run(async () => {
       const res = await removeAlertSubscriptionAction(id, listingId);
       if (res.ok) {
         setRows((prev) => prev.filter((r) => r.id !== id));
         toast.info("Đã hủy theo dõi thông báo.");
       } else {
-        toast.error(res.error);
+        setFailure(res.error);
       }
     }).finally(() => setRemoving(null));
   }
@@ -73,6 +78,7 @@ export function AlertSubscriptions({
           </p>
         </div>
       </CardHeader>
+      <ActionError message={failure} />
       {rows.length === 0 ? (
         <Empty description='Bạn chưa theo dõi thông báo cho sản phẩm nào. Mở một sản phẩm và bật "Báo tôi khi giảm giá / có hàng lại".' />
       ) : (

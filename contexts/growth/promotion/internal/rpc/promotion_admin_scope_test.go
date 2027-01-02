@@ -23,7 +23,7 @@ func adminMarkerOnlyCtx(t *testing.T) context.Context {
 func TestShopVoucherBareAdminTakesSellerPath(t *testing.T) {
 	rec := &recordingAudit{}
 	r := startRig(t, rigOpts{audit: rec})
-	resp, err := r.vc.CreateVoucher(bareAdminCtx(t), platformVoucher("PAS-SHOP", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP))
+	resp, err := r.vc.CreateVoucher(bareAdminCtx(t), platformVoucher("PASSHOP", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP))
 	if err != nil {
 		t.Fatalf("bare admin shop voucher: %v", err)
 	}
@@ -36,7 +36,7 @@ func TestShopVoucherBareAdminTakesSellerPath(t *testing.T) {
 func TestShopVoucherBareAdminIgnoresAuditOutage(t *testing.T) {
 	rec := &recordingAudit{err: errors.New("audit down")}
 	r := startRig(t, rigOpts{audit: rec})
-	if _, err := r.vc.CreateVoucher(bareAdminCtx(t), platformVoucher("PAS-SHOP-DOWN", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
+	if _, err := r.vc.CreateVoucher(bareAdminCtx(t), platformVoucher("PASSHOPDOWN", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
 		t.Fatalf("bare admin shop voucher with audit down: %v", err)
 	}
 	rec.requireNone(t, "bare admin shop voucher with audit down")
@@ -45,12 +45,12 @@ func TestShopVoucherBareAdminIgnoresAuditOutage(t *testing.T) {
 func TestShopVoucherAdminMarkerOnlyDenied(t *testing.T) {
 	rec := &recordingAudit{}
 	r := startRig(t, rigOpts{audit: rec})
-	_, err := r.vc.CreateVoucher(adminMarkerOnlyCtx(t), platformVoucher("PAS-SHOP-X", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP))
+	_, err := r.vc.CreateVoucher(adminMarkerOnlyCtx(t), platformVoucher("PASSHOPX", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP))
 	if code(err) != codes.PermissionDenied {
 		t.Fatalf("got %v, want PermissionDenied (err=%v)", code(err), err)
 	}
 	rec.requireNone(t, "admin marker only shop voucher")
-	if _, err := r.vc.GetVoucher(t.Context(), &promotionv1.GetVoucherRequest{Code: "PAS-SHOP-X"}); code(err) != codes.NotFound {
+	if _, err := r.vc.GetVoucher(t.Context(), &promotionv1.GetVoucherRequest{Code: "PASSHOPX"}); code(err) != codes.NotFound {
 		t.Fatalf("voucher must not exist: %v", err)
 	}
 }
@@ -59,7 +59,7 @@ func TestShopVoucherOfAVoucherEditorIsAudited(t *testing.T) {
 	rec := &recordingAudit{}
 	r := startRig(t, rigOpts{audit: rec})
 	ctx := authCtx(t, "ops-1", "listing.write", "voucher.edit")
-	if _, err := r.vc.CreateVoucher(ctx, platformVoucher("PAS-SHOP-PA", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
+	if _, err := r.vc.CreateVoucher(ctx, platformVoucher("PASSHOPPA", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
 		t.Fatalf("voucher.edit shop voucher: %v", err)
 	}
 	evs := rec.got()

@@ -1,10 +1,10 @@
-import { formatPrice } from "@/components/ui/format";
 import type {
   ViewDayRevenue,
   ViewRevenueBreakdown,
   ViewSellerFunnel,
   ViewTopSku,
 } from "@/lib/gateway/analytics";
+import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,
@@ -103,7 +103,7 @@ export function AnalyticsView({
           {
             key: "revenue",
             title: "Doanh thu",
-            value: formatPrice(totalRevenue),
+            value: formatMoney(totalRevenue),
           },
           { key: "orders", title: "Đơn hàng", value: num(totalOrders) },
         ]
@@ -191,6 +191,7 @@ export function AnalyticsView({
               dataSource={days}
               rowKey="day"
               emptyText="Chưa có doanh thu trong khoảng này"
+              stack
             />
           )}
         </CardContent>
@@ -207,6 +208,7 @@ export function AnalyticsView({
               columns={skuColumns}
               dataSource={revenue.topSkus.slice(0, 5)}
               rowKey={(t) => t.listingId || t.sku}
+              stack
             />
           </CardContent>
         </Card>

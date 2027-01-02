@@ -59,7 +59,7 @@ func (h *OrderHandler) QuoteUndo(ctx context.Context, req *orderv1.QuoteUndoRequ
 	case *orderv1.QuoteUndoRequest_Cancel:
 		q, err = h.svc.QuoteCancel(in)
 	}
-	if errors.Is(err, store.ErrInvalidClaim) {
+	if errors.Is(err, store.ErrInvalidClaim) && !overClaimLimit(err) {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	if err != nil {

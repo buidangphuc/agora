@@ -186,7 +186,11 @@ func (h *Handler) handleUndoRepeated(ctx context.Context, env *eventsv1.EventEnv
 	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 		return permanent("unmarshal UndoMoneyRepeated: %v", err)
 	}
-	return h.book(ctx, ev.GetUndo(), store.UndoAsked{Repeated: true, CashState: ev.GetMoneyState()})
+	state := ev.GetMoneyState()
+	if ev.GetCashRuled() && state == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID {
+		state = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED
+	}
+	return h.book(ctx, ev.GetUndo(), store.UndoAsked{Repeated: true, CashState: state})
 }
 
 func (h *Handler) handleUndoProgressed(ctx context.Context, env *eventsv1.EventEnvelope) error {

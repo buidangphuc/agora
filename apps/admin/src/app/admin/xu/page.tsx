@@ -24,7 +24,7 @@ export default async function XuPage() {
   if (!allowed) return <OrderForbidden />;
   const xu = await getXuLiability();
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <XuLiabilityCard xu={xu} />
     </div>
   );

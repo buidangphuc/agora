@@ -282,7 +282,7 @@ func TestStaffReadWhyACashClaimWasClosed(t *testing.T) {
 		t.Fatalf("goodwill = %v", gift)
 	}
 	if _, err := e.h.CloseCashClaim(scopedUser("ops", staffperm.ReturnDecide),
-		&orderv1.CloseCashClaimRequest{ReturnId: gift[0].GetReturnId(), Note: "the seller left"}); err != nil {
+		&orderv1.CloseCashClaimRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: gift[0].GetReturnId(), Note: "the seller left"}); err != nil {
 		t.Fatal(err)
 	}
 	gift = rowsOfKind(e.list(staff, t, o.ID), orderv1.UndoKind_UNDO_KIND_GOODWILL)

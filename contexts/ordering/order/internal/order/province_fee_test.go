@@ -8,6 +8,7 @@ import (
 
 	adminunits "github.com/buidangphuc/agora/contracts/admin-units"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func specRegion(code string) int {
@@ -36,20 +37,20 @@ func TestShippingFeeOfEveryProvince(t *testing.T) {
 			if specRegion(from.Code) == 0 || specRegion(to.Code) == 0 {
 				t.Fatalf("no region in the spec for %s or %s", from.Code, to.Code)
 			}
-			wantFee, wantDays, wantMessage := int64(35000), int32(4), "Phí vận chuyển khác miền (35.000 VND)"
+			wantFee, wantDays, wantZone := int64(35000), int32(4), orderv1.ShippingZone_SHIPPING_ZONE_OTHER_REGION
 			switch {
 			case from.Code == to.Code:
-				wantFee, wantDays, wantMessage = 20000, 2, "Phí vận chuyển cùng tỉnh (20.000 VND)"
+				wantFee, wantDays, wantZone = 20000, 2, orderv1.ShippingZone_SHIPPING_ZONE_SAME_PROVINCE
 			case specRegion(from.Code) == specRegion(to.Code):
-				wantFee, wantDays, wantMessage = 30000, 3, "Phí vận chuyển cùng miền (30.000 VND)"
+				wantFee, wantDays, wantZone = 30000, 3, orderv1.ShippingZone_SHIPPING_ZONE_SAME_REGION
 			}
-			fee, free, message, days, eta := s.CalculateShippingFee(from.Province, to.Province, 499999)
-			if fee != wantFee || free || message != wantMessage || days != wantDays || !eta.Equal(now.AddDate(0, 0, int(wantDays))) {
-				t.Errorf("%s to %s: %d VND, free %v, %q, %d days, eta %v; want %d in %d days", from.Name, to.Name, fee, free, message, days, eta, wantFee, wantDays)
+			fee, free, zone, days, eta := s.CalculateShippingFee(from.Province, to.Province, 499999)
+			if fee != wantFee || free || zone != wantZone || days != wantDays || !eta.Equal(now.AddDate(0, 0, int(wantDays))) {
+				t.Errorf("%s to %s: %d VND, free %v, %v, %d days, eta %v; want %d in %d days", from.Name, to.Name, fee, free, zone, days, eta, wantFee, wantDays)
 			}
-			fee, free, message, days, _ = s.CalculateShippingFee(from.Province, to.Province, 500000)
-			if fee != 0 || !free || days != wantDays || message != "Miễn phí vận chuyển cho đơn hàng từ 500.000 VND" {
-				t.Errorf("%s to %s at the free limit: %d VND, free %v, %q, %d days", from.Name, to.Name, fee, free, message, days)
+			fee, free, zone, days, _ = s.CalculateShippingFee(from.Province, to.Province, 500000)
+			if fee != 0 || !free || days != wantDays || zone != wantZone {
+				t.Errorf("%s to %s at the free limit: %d VND, free %v, %v, %d days", from.Name, to.Name, fee, free, zone, days)
 			}
 			pairs[wantFee]++
 		}

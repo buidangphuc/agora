@@ -1,5 +1,7 @@
 "use server";
 
+import { wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -28,7 +30,7 @@ export type AdjustmentActionResult =
   | { ok: true; message: string; settledItems: ReconciliationItemRef[] }
   | { ok: false; error: string; unanswered?: true; balanceChanged?: true };
 
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ; ví không thay đổi.";
 const NO_ANSWER =
   "Chưa nhận được kết quả. Hãy bấm Gửi lại ngay trên biểu mẫu này để không ghi hai lần. Nếu đã đóng, hãy xem Điều chỉnh ví của người bán này trước khi ghi lại.";
@@ -41,21 +43,15 @@ type Failure = Exclude<
 >;
 
 const FAILED: Record<Failure, string> = {
-  key_taken: "Lần gửi này trùng với một điều chỉnh khác. Hãy mở lại biểu mẫu.",
-  target_unknown:
-    "Không tìm thấy người bán hoặc bút toán này, hoặc sai lệch chưa được hai lần đối soát xác nhận.",
-  already_made:
-    "Bút toán hoặc sai lệch này đã được điều chỉnh, hoặc đơn đã được điều chỉnh sau lần đối soát gần nhất. Hãy xem Điều chỉnh ví của người bán này.",
-  other_item_open:
-    "Đơn này còn sai lệch khác chưa sửa. Hãy sửa sai lệch đó trước, rồi chạy lại đối soát.",
-  booking_missing:
-    "Khoản này chưa được ghi vào ví. Hãy gửi lại sự kiện, không điều chỉnh ví.",
-  payout_open:
-    "Người bán còn yêu cầu rút tiền chưa xong. Hãy xử lý yêu cầu đó trước.",
-  balance_changed:
-    "Số dư ví đã đổi sau khi mở biểu mẫu. Hãy xem số dư mới và các điều chỉnh gần đây trước khi xác nhận lại.",
-  above_debt: "Không thể xóa nhiều hơn khoản nợ hiện tại.",
-  seller_erased: "Người bán đã xóa tài khoản, không thể cộng tiền.",
+  key_taken: wordsFor("payment/ADJUSTMENT_KEY_TAKEN"),
+  target_unknown: wordsFor("payment/ADJUSTMENT_TARGET_UNKNOWN"),
+  already_made: wordsFor("payment/ADJUSTMENT_ALREADY_MADE"),
+  other_item_open: wordsFor("payment/ADJUSTMENT_OTHER_ITEM_OPEN"),
+  booking_missing: wordsFor("payment/ADJUSTMENT_BOOKING_MISSING"),
+  payout_open: wordsFor("payment/ADJUSTMENT_PAYOUT_OPEN"),
+  balance_changed: wordsFor("payment/ADJUSTMENT_BALANCE_CHANGED"),
+  above_debt: wordsFor("payment/ADJUSTMENT_ABOVE_DEBT"),
+  seller_erased: wordsFor("payment/ADJUSTMENT_SELLER_ERASED"),
   forbidden:
     "Bạn không có quyền điều chỉnh ví này. Không ai được tự điều chỉnh ví của mình.",
   invalid: INVALID,
@@ -113,8 +109,12 @@ export async function createAdjustmentAction(
   }
   if (REREAD.includes(res.status)) reread();
   return res.status === "balance_changed"
-    ? { ok: false, balanceChanged: true, error: FAILED[res.status] }
-    : { ok: false, error: FAILED[res.status] };
+    ? {
+        ok: false,
+        balanceChanged: true,
+        error: res.words ?? FAILED[res.status],
+      }
+    : { ok: false, error: res.words ?? FAILED[res.status] };
 }
 
 export async function walletNowAction(

@@ -29,8 +29,8 @@ export {
 } from "./Descriptions";
 export { Dialog, type DialogProps } from "./Dialog";
 export { Drawer, type DrawerProps } from "./Drawer";
+export { formatMoney, formatXu } from "@fe-platform/contract/views/money";
 export { Empty, type EmptyProps } from "./Empty";
-export { formatPrice } from "./format";
 export { type Aspect, Image, type ImageProps } from "./Image";
 export { Input, type InputProps } from "./Input";
 export { Link, type LinkProps } from "./Link";

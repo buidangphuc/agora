@@ -106,7 +106,9 @@ describe("ShopBannerField", () => {
     const onValue = vi.fn();
     render(<Harness initial="http://pub/B.png" onValue={onValue} />);
     pick(fileOf(1024, "image/png", "a.png"));
-    expect(await screen.findByText(/^Upload thất bại/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("Tải tệp thất bại, vui lòng thử lại."),
+    ).toBeInTheDocument();
     expect(preview()).toHaveAttribute("src", "http://pub/B.png");
     expect(onValue).not.toHaveBeenCalled();
   });

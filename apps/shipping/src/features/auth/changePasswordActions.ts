@@ -2,6 +2,8 @@
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorReason } from "@fe-platform/contract/errors";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import { clientContextFrom, refreshSession } from "@fe-platform/gateway-server";
 import {
   cookieNames,
@@ -30,7 +32,7 @@ export interface ChangePasswordInput {
   confirmPassword: string;
 }
 
-const FORBIDDEN = "Không có quyền";
+const FORBIDDEN = NO_PERMISSION;
 const GENERAL_ERROR = "Không đổi được mật khẩu";
 
 const fieldFail = (
@@ -78,8 +80,11 @@ async function signInAgain(): Promise<never> {
 }
 
 async function changeFailure(err: unknown): Promise<ChangePasswordResult> {
-  if (errorReason(err, "identity") === "CURRENT_PASSWORD_WRONG") {
-    return fieldFail({ oldPassword: "Mật khẩu hiện tại không đúng" });
+  const words = refusalText(err, "shipping");
+  if (words) {
+    return errorReason(err, "identity") === "CURRENT_PASSWORD_WRONG"
+      ? fieldFail({ oldPassword: words })
+      : fieldFail({ newPassword: words });
   }
   if (err instanceof ConnectError) {
     if (err.code === Code.PermissionDenied) {

@@ -89,7 +89,9 @@ describe("UndoCard", () => {
       for (const stage of stages) {
         const { unmount } = render(card(undo({ stage }), reader));
         const want =
-          stage === UndoStage.MONEY_STUCK && reader === "staff"
+          reader === "staff" &&
+          (stage === UndoStage.MONEY_STUCK ||
+            stage === UndoStage.REFUND_REFUSED)
             ? "danger"
             : (tone[stage] ?? "neutral");
         expect(
@@ -214,5 +216,28 @@ describe("UndoCard", () => {
         unmount();
       }
     }
+  });
+
+  it("the badge follows the reader and the state has its time", () => {
+    for (const [stage, buyer, staff] of [
+      [UndoStage.REFUND_BOOKING, "Đã chấp nhận hoàn", "Chờ ghi sổ"],
+      [UndoStage.MONEY_STUCK, "Chuyển tiền chậm", "Chuyển tiền thất bại"],
+      [UndoStage.REFUND_REFUSED, "Đang kiểm tra", "Bị từ chối ghi sổ"],
+      [UndoStage.MONEY_PAID, "Tiền đã về", "Tiền đã về"],
+    ] as const) {
+      for (const [reader, badge] of [
+        ["buyer", buyer],
+        ["staff", staff],
+      ] as const) {
+        const { unmount } = render(
+          card(undo({ stage, stageAt: "2026-11-03T17:00:00.000Z" }), reader),
+        );
+        expect(screen.getByTestId("undo-badge")).toHaveTextContent(badge);
+        expect(row("Trạng thái từ")).toBe("00:00:00 4/11/2026");
+        unmount();
+      }
+    }
+    render(card(undo({ stageAt: "" })));
+    expect(screen.queryByText("Trạng thái từ", { selector: "dt" })).toBeNull();
   });
 });

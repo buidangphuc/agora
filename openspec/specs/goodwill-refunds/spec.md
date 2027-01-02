@@ -151,7 +151,7 @@ For an order that was never paid online `order` SHALL write, in the transaction 
 
 ### Requirement: A staff refund is audited before it is decided
 
-When `OrderService.CreateGoodwillRefund` is called by a principal of type user holding `payment.refund`, the system SHALL write one `audit` event with `action=order.goodwill_refund`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's id and `metadata` holding exactly `refund_id`, `goods_amount`, `shipping_amount` and `borne_by`, and only then decide the refund. The refund id SHALL be recorded as it was sent. The note SHALL NOT be copied. Calls that are refused before the audit write (a wrong request, an unknown order, a missing right) SHALL write no event.
+When `OrderService.CreateGoodwillRefund` is called by a principal of type user holding `payment.refund`, the system SHALL write one `audit` event with `action=order.goodwill_refund`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's id and `metadata` holding exactly `refund_id`, `goods_amount`, `shipping_amount`, `borne_by` and `reason`, and only then decide the refund. The refund id SHALL be recorded as it was sent. The note SHALL NOT be copied. Calls that are refused before the audit write (a wrong request, an unknown order, a missing right) SHALL write no event.
 
 #### Scenario: Admin refund writes one audit event and refunds
 - **WHEN** a member with `payment.refund` and user id "adm-1" gives back 200000 of the goods of the shipped order "O-1" with the refund id "rf-1"
@@ -184,7 +184,7 @@ When `OrderService.CreateGoodwillRefund` is called by a principal of type user h
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/goodwill_audit_test.go` `TestTheAuditOfARefundHoldsNoNote`
 
 #### Scenario: Refusal before the audit write writes no event
-- **WHEN** a member with `payment.refund` calls it with an empty order id, an invalid refund id, a sum of 0, an empty note, or an unknown order, and a visitor calls it
+- **WHEN** a member with `payment.refund` calls it with an empty order id, an invalid refund id, a sum of 0, no reason code, or an unknown order, and a visitor calls it
 - **THEN** the calls return `InvalidArgument` (first four), `NotFound` and `Unauthenticated`, and no audit event is written
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/goodwill_audit_test.go` `TestARefusedRequestIsNotAudited`
 
@@ -237,7 +237,7 @@ A refund by the order's seller (no `payment.refund`) SHALL make no audit call an
 
 ### Requirement: The seller and staff give money back, and staff say who bears it
 
-`CreateGoodwillRefund` SHALL be open to the seller of the order and to a principal of type user with `payment.refund`, who acts as staff on an own order too. Everybody else, a service included, SHALL get `PERMISSION_DENIED`, and a visitor `UNAUTHENTICATED`. Goods and shipping SHALL NOT be negative and their sum SHALL be above 0; the note SHALL have 1 to 200 characters after trimming. The note SHALL be kept with the undo and SHALL NOT be answered, logged, audited or sent in an event. The answer SHALL name the undo, its parts, its channel and its claim, and not the order. Staff SHALL be able to name the seller or AGORA as the bearer, and a refund without a named bearer SHALL be borne by the seller; a seller who names AGORA SHALL get `PERMISSION_DENIED`. The bearer SHALL be in the audit entry, in the undo and in its event, and SHALL NOT change what the buyer gets.
+`CreateGoodwillRefund` SHALL be open to the seller of the order and to a principal of type user with `payment.refund`, who acts as staff on an own order too. Everybody else, a service included, SHALL get `PERMISSION_DENIED`, and a visitor `UNAUTHENTICATED`. Goods and shipping SHALL NOT be negative and their sum SHALL be above 0; the request SHALL name a reason code, and the note SHALL have at most 500 characters after trimming and at least 1 for OTHER. The note SHALL be kept with the undo and SHALL NOT be answered, logged, audited or sent in an event. The answer SHALL name the undo, its parts, its channel and its claim, and not the order. Staff SHALL be able to name the seller or AGORA as the bearer, and a refund without a named bearer SHALL be borne by the seller; a seller who names AGORA SHALL get `PERMISSION_DENIED`. The bearer SHALL be in the audit entry, in the undo and in its event, and SHALL NOT change what the buyer gets.
 
 #### Scenario: Goodwill: Nobody else gives money back
 
@@ -247,7 +247,7 @@ A refund by the order's seller (no `payment.refund`) SHALL make no audit call an
 
 #### Scenario: Goodwill: A wrong request is refused before anything is read
 
-- **WHEN** a call has no order id, a refund id of 0 or 65 characters or with a space, a negative amount, a sum of 0, an empty note, or one of 201 characters
+- **WHEN** a call has no order id, a refund id of 0 or 65 characters or with a space, a negative amount, a sum of 0, no reason code, or a note of 501 characters
 - **THEN** each fails with `INVALID_ARGUMENT`, and no audit entry and no undo exist
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/goodwill_test.go` `TestAWrongGoodwillRequestIsRefused`
 
@@ -268,3 +268,12 @@ A refund by the order's seller (no `payment.refund`) SHALL make no audit call an
 - **WHEN** an applied refund id of a refund borne by the seller is sent again with AGORA
 - **THEN** the call fails with `REFUND_ID_TAKEN` and nothing is written
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestARepeatWithAnotherBearerIsRefused`
+
+### Requirement: A goodwill refund names why it is paid
+
+`CreateGoodwillRefund` SHALL take a `GoodwillReason` other than UNSPECIFIED, keep it with the undo and answer it to staff; the note is optional, required for OTHER, and at most 500 characters.
+
+#### Scenario: A goodwill refund without a reason
+- **WHEN** staff refund without a reason, or with OTHER and no note
+- **THEN** the call is refused and nothing is refunded
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/goodwill_reason_test.go` `TestAGoodwillRefundNeedsAReason`

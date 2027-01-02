@@ -122,7 +122,7 @@ func TestCloseDisputeHold(t *testing.T) {
 	r := newHoldRig(t)
 	decider := scopedUser("adm-1", staffperm.DisputeDecide)
 	closing := func(ctx context.Context, returnID, note string) error {
-		_, err := r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReturnId: returnID, Note: note})
+		_, err := r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: returnID, Note: note})
 		return err
 	}
 	open := func(at time.Time) {
@@ -133,9 +133,7 @@ func TestCloseDisputeHold(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, note := range []string{"  ", strings.Repeat("a", 501)} {
-		wantCode(t, closing(decider, "ret_no", note), codes.InvalidArgument)
-	}
+	wantCode(t, closing(decider, "ret_no", strings.Repeat("a", 501)), codes.InvalidArgument)
 	wantCode(t, closing(decider, "", "n"), codes.InvalidArgument)
 	wantCode(t, closing(decider, "gone", "n"), codes.NotFound)
 	wantReason(t, closing(decider, "ret_no", "n"), codes.FailedPrecondition, "DISPUTE_HOLD_NOT_CLOSABLE")
@@ -153,7 +151,7 @@ func TestCloseDisputeHold(t *testing.T) {
 	if err := closing(decider, "ret_no", "n"); err != nil {
 		t.Fatal(err)
 	}
-	wantAudit(t, r.audit, auditCall{"adm-1", "return.dispute_hold_close", "return_request", "ret_no", map[string]string{"order_id": "ord_1", "dispute_id": "d1"}})
+	wantAudit(t, r.audit, auditCall{"adm-1", "return.dispute_hold_close", "return_request", "ret_no", map[string]string{"order_id": "ord_1", "dispute_id": "d1", "reason": "agreed"}})
 	wantReason(t, closing(decider, "ret_no", "n"), codes.FailedPrecondition, "DISPUTE_HOLD_NOT_CLOSABLE")
 }
 
@@ -164,7 +162,7 @@ func TestNobodyElseClosesAHold(t *testing.T) {
 	}, time.Now().Add(-25*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	req := &orderv1.CloseDisputeHoldRequest{ReturnId: "ret_no", Note: "n"}
+	req := &orderv1.CloseDisputeHoldRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: "ret_no", Note: "n"}
 	_, err := r.h.CloseDisputeHold(context.Background(), req)
 	wantCode(t, err, codes.Unauthenticated)
 	for name, ctx := range map[string]context.Context{

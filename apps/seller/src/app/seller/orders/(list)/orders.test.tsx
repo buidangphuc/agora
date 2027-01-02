@@ -203,6 +203,27 @@ describe("/seller/orders", () => {
     expect(screen.getAllByRole("link", { name: "Chi tiết" })).toHaveLength(4);
   });
 
+  it("offers a tab for cancelled orders", async () => {
+    await renderList({ status: "cancelled" });
+    expect(lastRequest().statuses).toEqual([OrderStatus.CANCELLED]);
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    const active = within(tabs)
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("aria-current") === "page");
+    expect(active).toHaveLength(1);
+    expect(active[0]).toHaveTextContent("Đã hủy");
+  });
+
+  it("rejects an unknown status tab", async () => {
+    await renderList({ status: "bogus" });
+    expect(lastRequest().statuses ?? []).toEqual([]);
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    expect(within(tabs).getByRole("link", { name: /Tất cả/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   it("Status tab filters on the server: Chờ xử lý sends PENDING and PAID", async () => {
     await renderList({ status: "pending" });
     expect(lastRequest().statuses).toEqual([
@@ -324,7 +345,7 @@ describe("/seller/orders", () => {
     const hrefs = within(tabs)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href") ?? "");
-    expect(hrefs).toHaveLength(4);
+    expect(hrefs).toHaveLength(5);
     for (const h of hrefs) {
       expect(h).not.toContain("cursor");
       expect(h).not.toContain("page");
@@ -337,13 +358,13 @@ describe("/seller/orders", () => {
     ).toHaveAttribute("href", "/seller/orders?q=abc&status=shipped");
   });
 
-  it("No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list", async () => {
+  it("No match shows the empty result: Không có kết quả with Xóa bộ lọc to the bare list", async () => {
     vi.mocked(listSellerOrdersPage).mockResolvedValue(
       pageOf([], { total: 0, statusCounts: ZERO_COUNTS }) as never,
     );
     await renderList({ q: "khong-co" });
     expect(screen.getByText("Không có kết quả")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xoá bộ lọc" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute(
       "href",
       "/seller/orders",
     );
@@ -537,14 +558,14 @@ describe("/seller/orders/[id]", () => {
     expect(notFound).toHaveBeenCalled();
   });
 
-  it("includes a print stylesheet that hides the site chrome", async () => {
+  it("includes a print stylesheet that shows only the slip", async () => {
     vi.mocked(getOrder).mockResolvedValue(
       order("o1", OrderStatus.PAID) as never,
     );
     await renderDetail();
     const css = document.querySelector("style")?.textContent ?? "";
     expect(css).toContain("@media print");
-    expect(css).toContain("header");
+    expect(css).toContain(":not([data-testid=packing-slip])");
     expect(
       screen
         .getByTestId("packing-slip")

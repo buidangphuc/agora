@@ -16,7 +16,8 @@ service ReferralService {
   // Redeem someone else's referral code (called by the invited user). Refused
   // with FAILED_PRECONDITION for an account older than
   // REFERRAL_REDEEM_MAX_ACCOUNT_AGE (default 168h, configured in referral),
-  // an account with a completed order, a second redeem or a self-referral; it
+  // an account with a completed order, a second redeem or a self-referral, each
+  // with its own ErrorInfo reason (domain referral); it
   // credits nothing immediately. Principal-only: there is no user id field.
   // "No completed order" is decided from the order.events/OrderCompleted facts
   // referral consumes itself; it does not call HasCompletedOrder.
@@ -136,6 +137,8 @@ message GetMyReferralResponse {
   int64 rewards_total = 3; // xu
   int64 pending_xu = 4;
   int64 released_xu = 5;
+  // An account older than this cannot redeem a code.
+  int64 redeem_max_account_age_seconds = 6;
 }
 
 message RedeemReferralRequest {

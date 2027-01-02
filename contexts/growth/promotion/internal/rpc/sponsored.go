@@ -100,7 +100,13 @@ func (h *SponsoredHandler) ListMyAdCampaigns(ctx context.Context, req *promotion
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
 	}
-	out := &promotionv1.ListMyAdCampaignsResponse{Page: pageResponse(res.NextCursor)}
+	limits := h.svc.Limits()
+	out := &promotionv1.ListMyAdCampaignsResponse{
+		Page:      pageResponse(res.NextCursor),
+		MinBid:    limits.MinBid,
+		MaxBid:    limits.MaxBid,
+		MaxBudget: limits.MaxBudget,
+	}
 	for _, c := range res.Campaigns {
 		out.Campaigns = append(out.Campaigns, adCampaignToProto(c))
 	}

@@ -36,7 +36,6 @@ export function ProductTable({ items }: { items: ViewListing[] }) {
             </span>
             <p className="text-xs text-text-secondary">
               Mã: {l.id.slice(0, 8)}
-              <span className="sm:hidden"> · Kho: {l.stock}</span>
             </p>
           </div>
         </div>
@@ -50,7 +49,6 @@ export function ProductTable({ items }: { items: ViewListing[] }) {
     {
       key: "stock",
       title: "Kho",
-      hideBelow: "sm",
       render: (l) => (
         <span className="tabular-nums text-text-secondary">{l.stock}</span>
       ),
@@ -65,6 +63,7 @@ export function ProductTable({ items }: { items: ViewListing[] }) {
     {
       key: "actions",
       title: "Thao tác",
+      action: true,
       align: "right",
       render: (l) => (
         <div className="flex items-center justify-end gap-2">
@@ -93,6 +92,7 @@ export function ProductTable({ items }: { items: ViewListing[] }) {
       columns={columns}
       dataSource={items}
       rowKey="id"
+      stack
     />
   );
 }

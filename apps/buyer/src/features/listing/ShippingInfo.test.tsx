@@ -30,6 +30,15 @@ function addr(
   };
 }
 
+const RULE = {
+  shippingFee: 20000,
+  isFreeShipping: false,
+  estimatedDeliveryAt: null,
+  minFee: 20000,
+  maxFee: 35000,
+  freeShippingFrom: 500000,
+};
+
 async function row(signedIn: boolean, shipFromProvince = 0) {
   const shipFromName = await provinceName(shipFromProvince);
   const { container } = render(
@@ -41,7 +50,7 @@ async function row(signedIn: boolean, shipFromProvince = 0) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(listAddresses).mockResolvedValue([]);
-  vi.mocked(calculateShippingFee).mockResolvedValue(null);
+  vi.mocked(calculateShippingFee).mockResolvedValue(RULE);
 });
 
 describe("ShippingInfo (PDP shipping row)", () => {
@@ -51,9 +60,9 @@ describe("ShippingInfo (PDP shipping row)", () => {
       addr("a2", "Hà Nội", true),
     ]);
     vi.mocked(calculateShippingFee).mockResolvedValue({
+      ...RULE,
       shippingFee: 20000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: null,
     });
     const c = await row(true, 1);
@@ -74,9 +83,9 @@ describe("ShippingInfo (PDP shipping row)", () => {
 
     vi.mocked(listAddresses).mockResolvedValue([addr("a2", "Hà Nội", true)]);
     vi.mocked(calculateShippingFee).mockResolvedValue({
+      ...RULE,
       shippingFee: 35000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: null,
     });
     const signedIn = await row(true, 48);
@@ -84,7 +93,7 @@ describe("ShippingInfo (PDP shipping row)", () => {
     expect(calculateShippingFee).toHaveBeenCalledWith(48, 1, 0);
 
     const fallback = render(
-      <ShippingInfoFallback shipFromName="Đà Nẵng" />,
+      <ShippingInfoFallback shipFromName="Đà Nẵng" quote={RULE} />,
     ).container;
     expect(fallback).toHaveTextContent("Gửi từ Đà Nẵng.");
 
@@ -95,13 +104,13 @@ describe("ShippingInfo (PDP shipping row)", () => {
     }
   });
 
-  it("anonymous gets the range without a server call", async () => {
+  it("anonymous gets the range without reading addresses", async () => {
     const c = await row(false);
     expect(c).toHaveTextContent("500.000");
     expect(c).toHaveTextContent("20.000");
     expect(c).toHaveTextContent("35.000");
     expect(listAddresses).not.toHaveBeenCalled();
-    expect(calculateShippingFee).not.toHaveBeenCalled();
+    expect(calculateShippingFee).toHaveBeenCalledWith(0, 0, 0);
   });
 
   it("no default address shows the range", async () => {
@@ -110,31 +119,30 @@ describe("ShippingInfo (PDP shipping row)", () => {
     expect(c).toHaveTextContent("500.000");
     expect(c).toHaveTextContent("20.000");
     expect(c).toHaveTextContent("35.000");
-    expect(calculateShippingFee).not.toHaveBeenCalled();
+    expect(calculateShippingFee).toHaveBeenCalledWith(0, 0, 0);
   });
 
   it("no saved address at all shows the range", async () => {
     const c = await row(true);
     expect(c).toHaveTextContent("35.000");
-    expect(calculateShippingFee).not.toHaveBeenCalled();
+    expect(calculateShippingFee).toHaveBeenCalledWith(0, 0, 0);
   });
 
-  it("server failure shows the range", async () => {
+  it("server failure names no amount", async () => {
     vi.mocked(listAddresses).mockResolvedValue([addr("a2", "Hà Nội", true)]);
     vi.mocked(calculateShippingFee).mockResolvedValue(null);
     const c = await row(true);
     expect(calculateShippingFee).toHaveBeenCalledTimes(1);
-    expect(c).toHaveTextContent("500.000");
-    expect(c).toHaveTextContent("20.000");
-    expect(c).toHaveTextContent("35.000");
+    expect(c).toHaveTextContent("Phí vận chuyển tính theo địa chỉ");
+    expect(c).not.toHaveTextContent("500.000");
     expect(c).not.toHaveTextContent("Hà Nội");
   });
   it("shows the server delivery date (Checkout coherence: the PDP shows the server delivery date)", async () => {
     vi.mocked(listAddresses).mockResolvedValue([addr("a2", "Hà Nội", true)]);
     vi.mocked(calculateShippingFee).mockResolvedValue({
+      ...RULE,
       shippingFee: 20000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: "2026-10-18T10:00:00+07:00",
     });
     const c = await row(true);
@@ -144,9 +152,9 @@ describe("ShippingInfo (PDP shipping row)", () => {
   it("formats the date in Ho Chi Minh time (Checkout coherence: the PDP shows the server delivery date)", async () => {
     vi.mocked(listAddresses).mockResolvedValue([addr("a2", "Hà Nội", true)]);
     vi.mocked(calculateShippingFee).mockResolvedValue({
+      ...RULE,
       shippingFee: 20000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: "2026-10-17T18:30:00Z",
     });
     const c = await row(true);
@@ -156,12 +164,12 @@ describe("ShippingInfo (PDP shipping row)", () => {
   it("no delivery date without an address (Checkout coherence: the PDP shows no date without an address)", async () => {
     const anon = await row(false);
     expect(anon).not.toHaveTextContent("Nhận hàng dự kiến");
-    expect(calculateShippingFee).not.toHaveBeenCalled();
+    expect(calculateShippingFee).toHaveBeenLastCalledWith(0, 0, 0);
 
     vi.mocked(listAddresses).mockResolvedValue([addr("a1", "Đà Nẵng", false)]);
     const noDefault = await row(true);
     expect(noDefault).not.toHaveTextContent("Nhận hàng dự kiến");
-    expect(calculateShippingFee).not.toHaveBeenCalled();
+    expect(calculateShippingFee).toHaveBeenLastCalledWith(0, 0, 0);
   });
 
   it("failed or unset delivery date shows nothing (Checkout coherence: a failed or unset delivery date is not invented)", async () => {
@@ -171,9 +179,9 @@ describe("ShippingInfo (PDP shipping row)", () => {
     expect(failed).not.toHaveTextContent("Nhận hàng dự kiến");
 
     vi.mocked(calculateShippingFee).mockResolvedValue({
+      ...RULE,
       shippingFee: 20000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: null,
     });
     const unset = await row(true);

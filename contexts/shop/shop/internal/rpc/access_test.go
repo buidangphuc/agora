@@ -90,7 +90,7 @@ func TestWhoMayCallWhat(t *testing.T) {
 			}},
 		{"SetShopSuspension", []codes.Code{unau, deny, deny, deny, deny, deny, deny, ok, deny, deny, deny, deny, deny},
 			func(ctx context.Context, id string) error {
-				_, err := e.h.SetShopSuspension(ctx, &shopv1.SetShopSuspensionRequest{ShopId: id, Suspended: true, Reason: "r"})
+				_, err := e.h.SetShopSuspension(ctx, &shopv1.SetShopSuspensionRequest{ShopId: id, Suspended: true, ReasonCode: shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_OTHER, Reason: "r"})
 				return err
 			}},
 	}
@@ -137,7 +137,7 @@ func TestOnlyStaffWithThePermissionSuspend(t *testing.T) {
 		as(auth.TypeUser, "admin-1", "admin", "shop.read", "shop.write"),
 		as(auth.TypeService, "service-x", "shop.suspend"),
 	} {
-		_, err := e.h.SetShopSuspension(ctx, &shopv1.SetShopSuspensionRequest{ShopId: id, Suspended: true, Reason: "r"})
+		_, err := e.h.SetShopSuspension(ctx, &shopv1.SetShopSuspensionRequest{ShopId: id, Suspended: true, ReasonCode: shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_OTHER, Reason: "r"})
 		wantCode(t, err, deny)
 	}
 	if n := e.count("shops WHERE suspended"); n != 0 || len(e.audit.events) != 0 {

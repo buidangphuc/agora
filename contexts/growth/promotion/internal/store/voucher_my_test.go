@@ -24,7 +24,7 @@ func TestListByOwnerLimit(t *testing.T) {
 	ctx := t.Context()
 	vrepo := store.NewPostgresVoucherRepository(pool)
 	for i := 0; i < 60; i++ {
-		v := newUserVoucher(fmt.Sprintf("OWN-%02d", i), "owner-1", myNow.Add(time.Duration(60-i)*time.Hour))
+		v := newUserVoucher(fmt.Sprintf("OWN%02d", i), "owner-1", myNow.Add(time.Duration(60-i)*time.Hour))
 		v.Kind = store.VoucherKindStandard
 		if _, err := vrepo.Create(ctx, v); err != nil {
 			t.Fatalf("create %d: %v", i, err)
@@ -40,8 +40,8 @@ func TestListByOwnerLimit(t *testing.T) {
 	if !sort.SliceIsSorted(got, func(i, j int) bool { return got[i].EndsAt.Before(got[j].EndsAt) }) {
 		t.Fatal("result is not ordered by ends_at ascending")
 	}
-	if got[0].Code != "OWN-59" || got[49].Code != "OWN-10" {
-		t.Fatalf("soonest-expiry-first window = %s .. %s, want OWN-59 .. OWN-10", got[0].Code, got[49].Code)
+	if got[0].Code != "OWN59" || got[49].Code != "OWN10" {
+		t.Fatalf("soonest-expiry-first window = %s .. %s, want OWN59 .. OWN10", got[0].Code, got[49].Code)
 	}
 	for _, v := range got {
 		if v.OwnerUserID != "owner-1" {
@@ -58,7 +58,7 @@ func TestListByOwnerOrdersByEndsAtThenCode(t *testing.T) {
 	for _, c := range []struct {
 		code string
 		end  time.Time
-	}{{"B-CODE", same}, {"A-CODE", same}, {"Z-FIRST", myNow.Add(time.Hour)}} {
+	}{{"BCODE", same}, {"ACODE", same}, {"ZFIRST", myNow.Add(time.Hour)}} {
 		v := newUserVoucher(c.code, "owner-1", c.end)
 		v.Kind = store.VoucherKindStandard
 		if _, err := vrepo.Create(ctx, v); err != nil {
@@ -73,8 +73,8 @@ func TestListByOwnerOrdersByEndsAtThenCode(t *testing.T) {
 	for _, v := range got {
 		codes = append(codes, v.Code)
 	}
-	if fmt.Sprint(codes) != "[Z-FIRST A-CODE B-CODE]" {
-		t.Fatalf("order = %v, want [Z-FIRST A-CODE B-CODE]", codes)
+	if fmt.Sprint(codes) != "[ZFIRST ACODE BCODE]" {
+		t.Fatalf("order = %v, want [ZFIRST ACODE BCODE]", codes)
 	}
 }
 
@@ -131,12 +131,12 @@ func TestListExcludesOwned(t *testing.T) {
 	ctx := t.Context()
 	vrepo := store.NewPostgresVoucherRepository(pool)
 	for i := 0; i < 3; i++ {
-		if _, err := vrepo.Create(ctx, newUserVoucher(fmt.Sprintf("NEWU-%d", i), fmt.Sprintf("user-%d", i), myNow.Add(time.Hour))); err != nil {
+		if _, err := vrepo.Create(ctx, newUserVoucher(fmt.Sprintf("NEWU%d", i), fmt.Sprintf("user-%d", i), myNow.Add(time.Hour))); err != nil {
 			t.Fatalf("create new-user %d: %v", i, err)
 		}
 	}
 	for i := 0; i < 2; i++ {
-		v := store.Voucher{Code: fmt.Sprintf("PUB-%d", i), Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 5, Active: true}
+		v := store.Voucher{Code: fmt.Sprintf("PUB%d", i), Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 5, Active: true}
 		if _, err := vrepo.Create(ctx, v); err != nil {
 			t.Fatalf("create public %d: %v", i, err)
 		}
@@ -153,7 +153,7 @@ func TestListExcludesOwned(t *testing.T) {
 			t.Fatalf("public list leaked owner %q on %s", v.OwnerUserID, v.Code)
 		}
 	}
-	byCode, err := vrepo.GetByCode(ctx, "NEWU-0")
+	byCode, err := vrepo.GetByCode(ctx, "NEWU0")
 	if err != nil || byCode.OwnerUserID != "user-0" || byCode.Kind != store.VoucherKindNewUser {
 		t.Fatalf("GetByCode owner view = %+v err=%v, want owner user-0 kind NEW_USER", byCode, err)
 	}

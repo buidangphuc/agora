@@ -97,7 +97,7 @@ func newFixture(ctx context.Context, t *testing.T) (*fixture, string) {
 }
 
 func createDispute(ctx context.Context, f *fixture, orderID string) (*engagementv1.CreateDisputeResponse, error) {
-	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: orderID, Reason: "broken", ReturnId: "r-1"})
+	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderId: orderID, Reason: "broken", ReturnId: "r-1"})
 }
 
 func TestCreateDisputeVerifiesTheOrder(t *testing.T) {

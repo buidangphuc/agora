@@ -8,7 +8,7 @@ from src.core.base_page import BasePage
 
 FIELD = "Phản hồi của shop"
 SEND = "Gửi phản hồi"
-REFUSED = "Phản hồi không được chứa số điện thoại"
+REFUSED = "Nội dung có số điện thoại, email, đường dẫn hoặc từ ngữ không được phép."
 
 
 class SellerReviewsPage(BasePage):

@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from playwright.sync_api import Locator
+from playwright.sync_api import Locator, expect
 
+from src.constants import timeouts
 from src.core.base_page import BasePage
 
 NEXT_LINK = "Trang sau"
@@ -56,6 +57,21 @@ class AdminKycQueuePage(BasePage):
 
     def approve_button(self, row: Locator) -> Locator:
         return row.get_by_role("button", name=APPROVE, exact=True)
+
+    def approve(self, row: Locator) -> None:
+        expect(self.approve_button(row)).to_be_visible(timeout=timeouts.NAVIGATION)
+        for n in range(1, self.view_buttons(row).count() + 1):
+            button = self.view_button(row, n)
+            self.wait_until_interactive(button)
+            button.click()
+            shown = row.get_by_role("img", name=f"Tài liệu {n}").or_(
+                row.get_by_title(f"Tài liệu {n}")
+            )
+            expect(shown).to_be_visible(timeout=timeouts.NAVIGATION)
+        expect(self.approve_button(row)).to_be_enabled(timeout=timeouts.NAVIGATION)
+        self.wait_until_interactive(self.approve_button(row))
+        self.approve_button(row).click()
+        self.dialog.get_by_role("button", name="Xác nhận duyệt").click()
 
     def reject_button(self, row: Locator) -> Locator:
         return row.get_by_role("button", name=REJECT, exact=True)

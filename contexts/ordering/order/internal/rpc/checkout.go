@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -30,6 +31,8 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 		return nil, status.Error(codes.PermissionDenied, "only a user can place an order")
 	}
 
+	req.VoucherCode, req.PlatformVoucherCode = voucherCode(req.GetVoucherCode()), voucherCode(req.GetPlatformVoucherCode())
+	normaliseShopVouchers(req.GetShopVouchers())
 	if err := validateVouchers(req.GetVoucherCode(), req.GetPlatformVoucherCode(), req.GetShopVouchers(), true); err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -83,7 +86,7 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 
 	wireOrders := make([]*orderv1.Order, 0, len(orders))
 	for _, o := range orders {
-		wireOrders = append(wireOrders, toWireOrder(o))
+		wireOrders = append(wireOrders, toWireOrder(o, h.svc.ReturnWindow()))
 	}
 	return &orderv1.CreateOrderResponse{Orders: wireOrders}, nil
 }
@@ -113,6 +116,16 @@ func validateVouchers(legacy, platform string, shop []*orderv1.ShopVoucher, crea
 	return nil
 }
 
+func voucherCode(typed string) string { return strings.ToUpper(strings.TrimSpace(typed)) }
+
+func normaliseShopVouchers(vouchers []*orderv1.ShopVoucher) {
+	for _, v := range vouchers {
+		if v != nil {
+			v.Code = voucherCode(v.GetCode())
+		}
+	}
+}
+
 // PreviewCheckout quotes a checkout without reserving anything. USER only.
 func (h *OrderHandler) PreviewCheckout(ctx context.Context, req *orderv1.PreviewCheckoutRequest) (*orderv1.PreviewCheckoutResponse, error) {
 	principal, err := auth.RequirePrincipal(ctx)
@@ -122,6 +135,8 @@ func (h *OrderHandler) PreviewCheckout(ctx context.Context, req *orderv1.Preview
 	if principal.Type != auth.TypeUser {
 		return nil, status.Error(codes.PermissionDenied, "only a user can preview a checkout")
 	}
+	req.PlatformVoucherCode = voucherCode(req.GetPlatformVoucherCode())
+	normaliseShopVouchers(req.GetShopVouchers())
 	if err := validateVouchers("", req.GetPlatformVoucherCode(), req.GetShopVouchers(), false); err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -176,7 +191,7 @@ func idempotencyKeyFromContext(ctx context.Context) (string, error) {
 }
 
 func (h *OrderHandler) CalculateShippingFee(_ context.Context, req *orderv1.CalculateShippingFeeRequest) (*orderv1.CalculateShippingFeeResponse, error) {
-	fee, isFree, msg, days, at := h.svc.CalculateShippingFee(req.GetShipFromProvince(), req.GetProvince(), req.GetItemsSubtotal())
+	fee, isFree, zone, days, at := h.svc.CalculateShippingFee(req.GetShipFromProvince(), req.GetProvince(), req.GetItemsSubtotal())
 	var etaAt *timestamppb.Timestamp
 	if adminunits.HasProvince(req.GetProvince()) {
 		etaAt = timestamppb.New(at)
@@ -184,10 +199,12 @@ func (h *OrderHandler) CalculateShippingFee(_ context.Context, req *orderv1.Calc
 		days = 0
 	}
 	return &orderv1.CalculateShippingFeeResponse{
-		ShippingFee:    fee,
-		IsFreeShipping: isFree,
-		Message:        msg,
-
+		ShippingFee:           fee,
+		IsFreeShipping:        isFree,
+		Zone:                  zone,
+		MinFee:                order.MinShippingFee,
+		MaxFee:                order.MaxShippingFee,
+		FreeShippingFrom:      order.FreeShippingFrom,
 		EstimatedDeliveryDays: days,
 		EstimatedDeliveryAt:   etaAt,
 	}, nil

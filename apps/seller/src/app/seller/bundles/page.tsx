@@ -2,11 +2,11 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { BundleManager } from "@/features/seller/BundleManager";
 import { OpenShopForm } from "@/features/seller/OpenShopForm";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { listBundlesBySeller } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,8 @@ export default async function SellerBundlesPage() {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Combo sản phẩm"
         description="Gộp nhiều sản phẩm thành một combo với giá ưu đãi."
       />

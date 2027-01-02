@@ -15,6 +15,7 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
@@ -45,7 +46,7 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 		if errors.Is(err, order.ErrUnauthorizedReturn) {
 			return nil, status.Error(codes.PermissionDenied, "only the buyer can request a return for this order")
 		}
-		if errors.Is(err, store.ErrInvalidClaim) {
+		if errors.Is(err, store.ErrInvalidClaim) && !overClaimLimit(err) {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 		return nil, h.fail(ctx, err)
@@ -54,6 +55,10 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 	return &orderv1.CreateReturnRequestResponse{
 		ReturnRequest: toWireOrderReturn(ret),
 	}, nil
+}
+
+func overClaimLimit(err error) bool {
+	return errors.Is(err, store.ErrClaimNoteTooLong) || errors.Is(err, store.ErrClaimTooManyLines)
 }
 
 func claimLines(lines []*orderv1.OrderItemUnits) []store.ClaimLine {
@@ -225,11 +230,11 @@ func (h *OrderHandler) CloseCashClaim(ctx context.Context, req *orderv1.CloseCas
 		return nil, err
 	}
 	note := strings.TrimSpace(req.GetNote())
-	switch {
-	case req.GetReturnId() == "":
+	if req.GetReturnId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "return id is required")
-	case note == "" || utf8.RuneCountInString(note) > maxCashNoteChars:
-		return nil, status.Error(codes.InvalidArgument, "note must have 1 to 500 characters")
+	}
+	if err := h.checkStaffClose(ctx, req.GetReasonCode(), note); err != nil {
+		return nil, err
 	}
 	existing, err := h.loadReturn(ctx, req.GetReturnId())
 	if err != nil {
@@ -238,16 +243,29 @@ func (h *OrderHandler) CloseCashClaim(ctx context.Context, req *orderv1.CloseCas
 	var closed store.OrderReturn
 	err = h.gate.Do(ctx, auditx.Event{
 		ActorID: principal.ID, Action: auditx.ActionReturnCashClose, TargetType: auditx.TargetReturnRequest, TargetID: existing.ID,
-		Metadata: map[string]string{"order_id": existing.OrderID, "return_id": existing.ID},
+		Metadata: map[string]string{"order_id": existing.OrderID, "return_id": existing.ID, "reason": enumtext.Of(req.GetReasonCode())},
 	}, func(ctx context.Context) error {
 		var cerr error
-		closed, cerr = h.svc.CloseCashClaim(ctx, existing.ID, note, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF, ID: principal.ID})
+		closed, cerr = h.svc.CloseCashClaim(ctx, existing.ID, req.GetReasonCode(), note, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF, ID: principal.ID})
 		return cerr
 	})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
 	return &orderv1.CloseCashClaimResponse{ReturnRequest: toWireOrderReturn(closed)}, nil
+}
+
+func (h *OrderHandler) checkStaffClose(ctx context.Context, reason orderv1.CaseCloseReason, note string) error {
+	if utf8.RuneCountInString(note) > maxCashNoteChars {
+		return h.fail(ctx, errNoteTooLong, noteTooLongRefusal("note takes at most 500 characters", maxCashNoteChars))
+	}
+	if _, known := orderv1.CaseCloseReason_name[int32(reason)]; !known || reason == orderv1.CaseCloseReason_CASE_CLOSE_REASON_UNSPECIFIED {
+		return status.Error(codes.InvalidArgument, "reason_code is required")
+	}
+	if reason == orderv1.CaseCloseReason_CASE_CLOSE_REASON_OTHER && note == "" {
+		return status.Error(codes.InvalidArgument, "a note is required for OTHER")
+	}
+	return nil
 }
 
 func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {

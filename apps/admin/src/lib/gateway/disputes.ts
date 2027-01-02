@@ -1,3 +1,4 @@
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import {
@@ -8,14 +9,14 @@ import {
 import {
   type DisputeRulingName,
   type DisputeStatusName,
-  type ViewDispute,
-  mapDispute,
+  type ViewDispute as SharedDispute,
+  mapDispute as mapShared,
 } from "@fe-platform/contract/views/disputes";
 export type {
   DisputeRulingName,
   DisputeStatusName,
-  ViewDispute,
 } from "@fe-platform/contract/views/disputes";
+export type ViewDispute = SharedDispute & { evidenceLinks?: string[] };
 
 import { Code } from "@connectrpc/connect";
 
@@ -33,6 +34,13 @@ import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 const TIMEOUT_MS = 5000;
+
+function mapDispute(d: Parameters<typeof mapShared>[0]): ViewDispute {
+  return {
+    ...mapShared(d),
+    ...(d.evidenceLinks?.length ? { evidenceLinks: d.evidenceLinks } : {}),
+  };
+}
 const PAGE_SIZE = 20;
 
 const STATUS_BY_NAME: Record<DisputeStatusName, DisputeStatus> = {
@@ -79,7 +87,7 @@ async function fetchDisputes(
     );
     return {
       status: "ok",
-      disputes: res.disputes.map(mapDispute),
+      disputes: res.disputes.map((d) => mapDispute(d)),
       nextCursor: res.page?.nextCursor ?? "",
     };
   } catch (err) {
@@ -106,7 +114,7 @@ export async function listOrderDisputes(
       new ListOrderDisputesRequest({ orderId }),
       { timeoutMs: TIMEOUT_MS },
     );
-    return { status: "ok", disputes: res.disputes.map(mapDispute) };
+    return { status: "ok", disputes: res.disputes.map((d) => mapDispute(d)) };
   } catch (err) {
     return codeOf(err) === Code.Unauthenticated
       ? { status: "unauthenticated" }
@@ -142,7 +150,7 @@ export async function getDispute(id: string): Promise<GetDisputeResult> {
 
 export type ResolveDisputeResult =
   | { status: "ok"; dispute: ViewDispute }
-  | { status: "award_invalid"; limit: number; fixed: boolean }
+  | { status: "award_invalid"; limit: number; fixed: boolean; words?: string }
   | {
       status:
         | "failed_precondition"
@@ -152,6 +160,7 @@ export type ResolveDisputeResult =
         | "unauthenticated"
         | "unavailable"
         | "timeout";
+      words?: string;
     };
 
 export async function resolveDispute(input: {
@@ -182,28 +191,29 @@ export async function resolveDispute(input: {
   } catch (err) {
     switch (codeOf(err)) {
       case Code.FailedPrecondition:
-        return { status: "failed_precondition" };
+        return { status: "failed_precondition", words: wordsOf(err) };
       case Code.PermissionDenied:
-        return { status: "permission_denied" };
+        return { status: "permission_denied", words: wordsOf(err) };
       case Code.NotFound:
-        return { status: "not_found" };
+        return { status: "not_found", words: wordsOf(err) };
       case Code.InvalidArgument: {
         if (errorReason(err, "engagement") !== "AWARD_INVALID") {
-          return { status: "invalid_argument" };
+          return { status: "invalid_argument", words: wordsOf(err) };
         }
         const metadata = errorMetadata(err, "engagement");
         return {
           status: "award_invalid",
           limit: Number(metadata.award_limit ?? 0),
           fixed: metadata.award_fixed === "true",
+          words: wordsOf(err),
         };
       }
       case Code.Unauthenticated:
-        return { status: "unauthenticated" };
+        return { status: "unauthenticated", words: wordsOf(err) };
       case Code.DeadlineExceeded:
-        return { status: "timeout" };
+        return { status: "timeout", words: wordsOf(err) };
       default:
-        return { status: "unavailable" };
+        return { status: "unavailable", words: wordsOf(err) };
     }
   }
 }

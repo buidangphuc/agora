@@ -1,3 +1,4 @@
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import {
   ProviderRefundError,
   ProviderRefundStatus,
@@ -13,7 +14,7 @@ export const REFUND_FILTERS = [
 
 export type RefundFilter = (typeof REFUND_FILTERS)[number]["name"];
 
-export const REFUND_NOTE_MAX = 200;
+export const REFUND_NOTE_MAX = FIELD_LIMITS["payment.refund_note"].max;
 export const BANK_REFERENCE_MAX = 64;
 const MAX_CURSOR = 1024;
 const MAX_ORDER_ID = 64;
@@ -65,14 +66,6 @@ export function refundStatusText(
 
 export function refundNeedsDecision(status: ProviderRefundStatus): boolean {
   return status === ProviderRefundStatus.FAILED;
-}
-
-export function refundNoteError(note: string): string | null {
-  const length = [...note.trim()].length;
-  if (length === 0) return "Vui lòng nhập ghi chú, ví dụ mã giao dịch.";
-  return length > REFUND_NOTE_MAX
-    ? `Ghi chú tối đa ${REFUND_NOTE_MAX} ký tự.`
-    : null;
 }
 
 export function bankReferenceError(reference: string): string | null {

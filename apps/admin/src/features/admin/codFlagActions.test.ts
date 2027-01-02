@@ -69,14 +69,14 @@ describe("resolveCodFlagAction", () => {
     expect(resolveCodFlag).not.toHaveBeenCalled();
   });
 
-  it("reports a flag closed elsewhere and reloads the list", async () => {
+  it("reports a flag closed elsewhere and leaves the reload to the dialog", async () => {
     vi.mocked(resolveCodFlag).mockResolvedValue("handled");
     expect(await resolveCodFlagAction("f1", "ACTIONED", "x")).toEqual({
       ok: false,
       handled: true,
-      error: "Cảnh báo này đã được xử lý.",
+      error: "Cảnh báo này đã được xử lý. Hãy tải lại trang.",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/cod-flags");
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("keeps the flag when the audit log is down", async () => {

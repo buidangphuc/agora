@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -11,22 +12,12 @@ import {
 } from "@/lib/action-result";
 import { getMyReferral, redeemReferral } from "@/lib/gateway/referral";
 import { createShareLink, deleteShareLink } from "@/lib/gateway/sharing";
-import { errorReason } from "@fe-platform/contract/errors";
 import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 
 const INVITE_LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";
 const CODE_NOT_FOUND = "Mã giới thiệu không tồn tại.";
-const REFERRAL_REFUSALS = new Map([
-  ["SELF_REFERRAL", "Bạn không thể dùng mã giới thiệu của chính mình."],
-  ["ALREADY_REDEEMED", "Bạn đã nhập mã giới thiệu trước đó."],
-  [
-    "NOT_ELIGIBLE",
-    "Chỉ tài khoản mới chưa có đơn hàng hoàn tất mới được nhập mã giới thiệu.",
-  ],
-  ["REFERRER_CAPPED", "Mã giới thiệu này đã đạt giới hạn phần thưởng."],
-]);
 const REDEEM_REFUSED =
-  "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
+  "Không thể nhập mã: tài khoản không còn mới, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
 
 export async function createReferralInviteLinkAction(): Promise<
   ActionResult<{ shortCode: string }>
@@ -55,10 +46,10 @@ export async function redeemReferralAction(
     revalidatePath("/account/referral");
     return ok();
   } catch (err: unknown) {
+    const refusal = refusalText(err, "buyer");
+    if (refusal) return fail(refusal);
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-      return fail(
-        REFERRAL_REFUSALS.get(errorReason(err, "referral")) ?? REDEEM_REFUSED,
-      );
+      return fail(REDEEM_REFUSED);
     }
     if (err instanceof ConnectError && err.code === Code.NotFound) {
       return fail(CODE_NOT_FOUND);
@@ -75,6 +66,8 @@ export async function deleteShareLinkAction(
     revalidatePath("/account/referral");
     return ok();
   } catch (err: unknown) {
+    const refusal = refusalText(err, "buyer");
+    if (refusal) return fail(refusal);
     if (err instanceof ConnectError && err.code === Code.NotFound) {
       return fail("Link này không còn tồn tại.");
     }

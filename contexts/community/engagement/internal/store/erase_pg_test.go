@@ -109,7 +109,7 @@ func seedFullVictim(t *testing.T, pool *pgxpool.Pool) {
 		cid := "col-" + u
 		exec(t, pool, `INSERT INTO collections (id, user_id, name) VALUES ($1,$2,'wish')`, cid, u)
 		exec(t, pool, `INSERT INTO collection_items (collection_id, listing_id) VALUES ($1,'l1'),($1,'l2')`, cid)
-		exec(t, pool, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id) VALUES ($1,'listing','lx','scam',$2)`, "rep-by-"+u, u)
+		exec(t, pool, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id) VALUES ($1,'LISTING','lx','scam',$2)`, "rep-by-"+u, u)
 		seedReview(t, pool, "rev-"+u, "l1", u, "Name "+u, 4, "text "+u)
 		exec(t, pool, `INSERT INTO product_questions (id, listing_id, user_id, question_text) VALUES ($1,'l1',$2,'q text')`, "q-"+u, u)
 		seedDispute(t, pool, "d-"+u, u, "seller-d", "RESOLVED")
@@ -121,8 +121,8 @@ func seedFullVictim(t *testing.T, pool *pgxpool.Pool) {
 
 func seedDispute(t *testing.T, pool *pgxpool.Pool, id, claimant, defendant, status string) {
 	t.Helper()
-	exec(t, pool, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, ruling, return_id, award_limit)
-		VALUES ($1::varchar,'o-1',$2,$3,'Hàng giả',ARRAY['https://e/1','https://e/2'],$4,'admin text',$5,'r-' || $1::varchar,500)`,
+	exec(t, pool, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason_code, reason, evidence_urls, status, resolution, ruling, return_id, award_limit)
+		VALUES ($1::varchar,'o-1',$2,$3,'OTHER','Hàng giả',ARRAY['0f8fad5b-d9cb-469f-a165-70867728950e.jpg','0f8fad5b-d9cb-469f-a165-70867728950e.jpg'],$4,'admin text',$5,'r-' || $1::varchar,500)`,
 		id, claimant, defendant, status, int32(engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR))
 }
 
@@ -346,7 +346,7 @@ func TestEraseReportsAboutErasedContentStayOpen(t *testing.T) {
 	pool := testPool(t)
 	seedReview(t, pool, "r1", "l1", victim, "V", 2, "meh")
 	exec(t, pool, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id, status)
-		VALUES ('rep1','review','r1','scam','reporter-1','OPEN')`)
+		VALUES ('rep1','LISTING','r1','scam','reporter-1','OPEN')`)
 	eraseOK(t, eraser(t, pool), victim)
 	rows := rowsJSON(t, pool, `SELECT status, target_id FROM reports WHERE id = 'rep1'`)
 	if len(rows) != 1 || rows[0]["status"] != "OPEN" || rows[0]["target_id"] != "r1" {
@@ -418,7 +418,7 @@ func TestEraseAnonymisesClaimantDisputeAndBlanksFreeText(t *testing.T) {
 	pool := testPool(t)
 	seedDispute(t, pool, "d1", victim, "seller-1", "RESOLVED")
 	eraseOK(t, eraser(t, pool), victim)
-	rows := rowsJSON(t, pool, `SELECT claimant_id, defendant_id, reason, evidence_urls, status, ruling, resolution, order_id FROM disputes WHERE id = 'd1'`)
+	rows := rowsJSON(t, pool, `SELECT claimant_id, defendant_id, reason_code, reason, evidence_urls, status, ruling, resolution, order_id FROM disputes WHERE id = 'd1'`)
 	if len(rows) != 1 {
 		t.Fatalf("dispute row missing: %v", rows)
 	}
@@ -426,7 +426,7 @@ func TestEraseAnonymisesClaimantDisputeAndBlanksFreeText(t *testing.T) {
 	urls, _ := r["evidence_urls"].([]any)
 	if r["claimant_id"] != "erased" || r["reason"] != "" || len(urls) != 0 || r["defendant_id"] != "seller-1" ||
 		r["status"] != "RESOLVED" || r["ruling"] != float64(engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR) ||
-		r["resolution"] != "admin text" || r["order_id"] != "o-1" {
+		r["resolution"] != "" || r["order_id"] != "o-1" {
 		t.Fatalf("dispute = %v", r)
 	}
 }
@@ -436,7 +436,7 @@ func TestEraseAnonymisesDefendantOnly(t *testing.T) {
 	pool := testPool(t)
 	seedDispute(t, pool, "d1", "buyer-1", victim, "OPEN")
 	eraseOK(t, eraser(t, pool), victim)
-	r := rowsJSON(t, pool, `SELECT claimant_id, defendant_id, reason, evidence_urls, status FROM disputes WHERE id = 'd1'`)[0]
+	r := rowsJSON(t, pool, `SELECT claimant_id, defendant_id, reason_code, reason, evidence_urls, status FROM disputes WHERE id = 'd1'`)[0]
 	urls, _ := r["evidence_urls"].([]any)
 	if r["defendant_id"] != "erased" || r["claimant_id"] != "buyer-1" || r["reason"] != "Hàng giả" || len(urls) != 2 || r["status"] != "OPEN" {
 		t.Fatalf("dispute = %v", r)

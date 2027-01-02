@@ -1,3 +1,4 @@
+import { GoodwillReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,8 +25,10 @@ beforeEach(() => {
   vi.mocked(createGoodwillRefund).mockResolvedValue({ status: "ok" });
 });
 
+const LATE = GoodwillReason.LATE_DELIVERY;
+
 const ask = () =>
-  createGoodwillRefundAction("o1", "id-1", 1000, 0, "x", "seller");
+  createGoodwillRefundAction("o1", "id-1", 1000, 0, LATE, "x", "seller");
 
 describe("goodwill refund actions", () => {
   it("asks for payment.refund", async () => {
@@ -47,6 +50,7 @@ describe("goodwill refund actions", () => {
         "id-1",
         0,
         32000,
+        LATE,
         " Lỗi ",
         "seller",
       ),
@@ -60,6 +64,7 @@ describe("goodwill refund actions", () => {
       "id-1",
       0,
       32000,
+      LATE,
       "Lỗi",
       "seller",
     );
@@ -101,7 +106,15 @@ describe("goodwill refund actions", () => {
 
   it("sends who bears the refund", async () => {
     expect(
-      await createGoodwillRefundAction("o1", "id-1", 1000, 0, "x", "agora"),
+      await createGoodwillRefundAction(
+        "o1",
+        "id-1",
+        1000,
+        0,
+        LATE,
+        "x",
+        "agora",
+      ),
     ).toEqual({
       ok: true,
       message:
@@ -112,6 +125,7 @@ describe("goodwill refund actions", () => {
       "id-1",
       1000,
       0,
+      LATE,
       "x",
       "agora",
     );
@@ -119,23 +133,25 @@ describe("goodwill refund actions", () => {
 
   it("checks the values before a call", async () => {
     const bad: unknown[][] = [
-      ["", "id-1", 1000, 0, "x", "seller"],
-      ["o1", "", 1000, 0, "x", "seller"],
-      ["o1", "a b", 1000, 0, "x", "seller"],
-      ["o1", "i".repeat(65), 1000, 0, "x", "seller"],
-      ["o1", "id-1", 0, 0, "x", "seller"],
-      ["o1", "id-1", -1, 1000, "x", "seller"],
-      ["o1", "id-1", 1000, -1, "x", "seller"],
-      ["o1", "id-1", 1.5, 0, "x", "seller"],
-      ["o1", "id-1", 0, Number.NaN, "x", "seller"],
-      ["o1", "id-1", "1000", 0, "x", "seller"],
-      ["o1", "id-1", 1000, "0", "x", "seller"],
-      ["o1", "id-1", 1000, 0, "  ", "seller"],
-      ["o1", "id-1", 1000, 0, "a".repeat(201), "seller"],
-      ["o1", "id-1", 1000, 0, null, "seller"],
-      ["o1", "id-1", 1000, 0, "x"],
-      ["o1", "id-1", 1000, 0, "x", ""],
-      ["o1", "id-1", 1000, 0, "x", "buyer"],
+      ["", "id-1", 1000, 0, LATE, "x", "seller"],
+      ["o1", "", 1000, 0, LATE, "x", "seller"],
+      ["o1", "a b", 1000, 0, LATE, "x", "seller"],
+      ["o1", "i".repeat(65), 1000, 0, LATE, "x", "seller"],
+      ["o1", "id-1", 0, 0, LATE, "x", "seller"],
+      ["o1", "id-1", -1, 1000, LATE, "x", "seller"],
+      ["o1", "id-1", 1000, -1, LATE, "x", "seller"],
+      ["o1", "id-1", 1.5, 0, LATE, "x", "seller"],
+      ["o1", "id-1", 0, Number.NaN, LATE, "x", "seller"],
+      ["o1", "id-1", "1000", 0, LATE, "x", "seller"],
+      ["o1", "id-1", 1000, "0", LATE, "x", "seller"],
+      ["o1", "id-1", 1000, 0, GoodwillReason.OTHER, "  ", "seller"],
+      ["o1", "id-1", 1000, 0, LATE, "a".repeat(501), "seller"],
+      ["o1", "id-1", 1000, 0, LATE, null, "seller"],
+      ["o1", "id-1", 1000, 0, LATE, "x"],
+      ["o1", "id-1", 1000, 0, LATE, "x", ""],
+      ["o1", "id-1", 1000, 0, LATE, "x", "buyer"],
+      ["o1", "id-1", 1000, 0, GoodwillReason.UNSPECIFIED, "x", "seller"],
+      ["o1", "id-1", 1000, 0, 99, "x", "seller"],
     ];
     for (const args of bad) {
       const res = await createGoodwillRefundAction(
@@ -165,7 +181,7 @@ describe("goodwill refund actions", () => {
     });
     const cancel = await ask();
     expect(cancel.ok ? "" : cancel.error).toBe(
-      "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
+      "Đơn chưa gửi và khoản hoàn này không để lại gì để giao. Hãy hủy đơn, hoặc nhập số tiền nhỏ hơn.",
     );
   });
 

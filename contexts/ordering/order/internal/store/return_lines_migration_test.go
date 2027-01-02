@@ -58,7 +58,7 @@ func TestOlderOrdersGetTheirLines(t *testing.T) {
 	if n := countRows(t, pool, `SELECT count(*) FROM order_undos WHERE asked_value = 70 AND stock_state = 'none'`); n != 1 {
 		t.Error("what was asked is not filled")
 	}
-	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0014")); err != nil {
+	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0015")); err != nil {
 		t.Fatalf("migrate to 0014: %v", err)
 	}
 	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool))

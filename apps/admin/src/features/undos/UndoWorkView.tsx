@@ -1,6 +1,9 @@
+import type { Trail } from "@/domain/cursorTrail";
 import type { UndoQueue } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
@@ -11,15 +14,18 @@ import type { UndoQueueCountRow, UndoWorkRow } from "@/lib/gateway/undos";
 
 import { AmountCell } from "./AmountCell";
 import { ClaimCell } from "./ClaimCell";
+import { ReadFailure } from "./ReadFailure";
 import { ReasonCell } from "./ReasonCell";
 import { UndoControls, type UndoRights, offeredActions } from "./UndoControls";
 import { UndoStatus } from "./UndoStatus";
 import {
+  UNDOS_PATH,
   ageText,
   disputeHref,
   isDisputeQueue,
   isTransferQueue,
   queueHref,
+  queueName,
   queueOf,
   queueTab,
   tabId,
@@ -39,6 +45,7 @@ export function UndoWorkView({
   canCloseHold,
   linkOrder,
   error,
+  trail,
 }: UndoRights & {
   counts: UndoQueueCountRow[];
   queue: UndoQueue;
@@ -47,6 +54,7 @@ export function UndoWorkView({
   nextCursor: string;
   linkOrder: boolean;
   error?: "unavailable";
+  trail?: Trail;
 }) {
   const now = Date.now();
   const idle =
@@ -127,8 +135,8 @@ export function UndoWorkView({
     },
   ];
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Việc cần xử lý</h1>
+    <div className="space-y-4">
+      <PageHeader app="work" title="Việc cần xử lý" />
       {counts.length > 0 ? (
         <Tabs
           label="Hàng chờ"
@@ -137,7 +145,11 @@ export function UndoWorkView({
           items={counts.map((c) => queueTab(c, now))}
         />
       ) : null}
-      {idle ? (
+      {error ? (
+        <Card padded>
+          <ReadFailure text="Chưa tải được danh sách này. Vui lòng thử lại sau." />
+        </Card>
+      ) : idle ? (
         <p className="text-sm text-text-secondary">{EMPTY}</p>
       ) : (
         <Card>
@@ -146,29 +158,19 @@ export function UndoWorkView({
             columns={columns}
             dataSource={items}
             rowKey={(r) => r.undo.key}
-            error={error ? "Chưa tải được danh sách này." : undefined}
             emptyText={EMPTY_LIST}
           />
         </Card>
       )}
-      {cursor || nextCursor ? (
-        <div className="flex flex-wrap gap-3">
-          {cursor ? (
-            <Link href={queueHref(queue)} variant="outline" size="sm">
-              Trang đầu
-            </Link>
-          ) : null}
-          {nextCursor ? (
-            <Link
-              href={queueHref(queue, nextCursor)}
-              variant="outline"
-              size="sm"
-            >
-              Trang sau
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      <Pagination
+        pathname={UNDOS_PATH}
+        params={{
+          queue: queueName(queue),
+          cursor,
+          ...trail,
+        }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

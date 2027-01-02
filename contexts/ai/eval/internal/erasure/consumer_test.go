@@ -190,10 +190,10 @@ func seedBuyer(t *testing.T, pool *pgxpool.Pool, user string, sc *fakeScores, tr
 	exec(t, pool, `INSERT INTO eval_buyer_feedback (request_id, user_hmac, helpful) VALUES ($1, $2, true)`, "req-"+trace, h)
 	exec(t, pool, `INSERT INTO eval_behaviour (request_id, user_hmac, label) VALUES ($1, $2, 'click')`, "req-"+trace, h)
 	exec(t, pool, `INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source) VALUES ($1, $2, 'helpful', 'pass', 'covert', 'buyer_thumb')`, user, trace)
-	exec(t, pool, `INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source) VALUES ('behaviour', $1, 'click', 'pass', 'covert', 'behaviour')`, trace)
+	exec(t, pool, `INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source) VALUES ('behaviour', $1, 'helpful', 'pass', 'covert', 'behaviour')`, trace)
 	exec(t, pool, `INSERT INTO eval_review_items (trace_id, question, answer) VALUES ($1, 'q', 'a')`, trace)
 	var batch string
-	if err := pool.QueryRow(context.Background(), `INSERT INTO eval_batches (size, criterion, audience) VALUES (1, 'helpful', 'moderator') RETURNING batch_id::text`).Scan(&batch); err != nil {
+	if err := pool.QueryRow(context.Background(), `INSERT INTO eval_batches (size, criterion, audience) VALUES (1, 'relevance', 'synthetic') RETURNING batch_id::text`).Scan(&batch); err != nil {
 		t.Fatal(err)
 	}
 	exec(t, pool, `INSERT INTO eval_items (batch_id, trace_id, question, answer) VALUES ($1, $2, 'copied q', 'copied a')`, batch, trace)
@@ -350,7 +350,7 @@ func TestErasedLabellerLosesAttribution_EO15(t *testing.T) {
 	sc := newFakeScores()
 	exec(t, pool, `INSERT INTO eval_trace_snapshots (trace_id, tags, feature, trace_ts) VALUES ('t-syn', '{assistant,synthetic}', 'price', now())`)
 	var batch string
-	if err := pool.QueryRow(context.Background(), `INSERT INTO eval_batches (size, criterion, audience) VALUES (2, 'helpful', 'labeler') RETURNING batch_id::text`).Scan(&batch); err != nil {
+	if err := pool.QueryRow(context.Background(), `INSERT INTO eval_batches (size, criterion, audience) VALUES (2, 'relevance', 'synthetic') RETURNING batch_id::text`).Scan(&batch); err != nil {
 		t.Fatal(err)
 	}
 	for _, l := range []string{"lab-1", "lab-2", "lab-3"} {

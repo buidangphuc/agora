@@ -1,5 +1,7 @@
 "use server";
 
+import { wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { parseVnDateTimeLocal } from "@/domain/dateTime";
@@ -34,7 +36,7 @@ export async function setUserStatusAction(
   const { principal, allowed } = requirePermission("user.set_status");
   if (!principal) redirectGuestToLogin(PATH);
   if (!allowed) {
-    return fail("Bạn không có quyền thực hiện thao tác này.");
+    return fail(NO_PERMISSION);
   }
 
   const userId = field(formData, "userId");
@@ -67,6 +69,7 @@ export async function setUserStatusAction(
     note,
     until,
   });
+  if ("words" in res && res.words) return fail(res.words);
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);
@@ -77,13 +80,13 @@ export async function setUserStatusAction(
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
-      return fail("Bạn không có quyền thực hiện thao tác này.");
+      return fail(NO_PERMISSION);
     case "invalid":
       return fail("Dữ liệu không hợp lệ; trạng thái không thay đổi.");
     case "not_found":
       return fail("Không tìm thấy người dùng này; trạng thái không thay đổi.");
     case "erased":
-      return fail("Tài khoản này đã bị xóa; không thể thay đổi trạng thái.");
+      return fail(wordsFor("identity.platform/USER_ERASED"));
     case "failed_precondition":
       return fail(
         "Không thể thay đổi trạng thái của chính bạn hoặc của một quản trị viên khác.",

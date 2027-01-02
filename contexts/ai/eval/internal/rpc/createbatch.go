@@ -9,6 +9,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"slices"
+	"strconv"
 	"sync"
 
 	"google.golang.org/grpc/codes"
@@ -42,20 +43,30 @@ func badRatio(r float64) bool { return math.IsNaN(r) || r < 0 || r > maxRatio }
 func validate(r *evalv1.CreateBatchRequest) error {
 	switch {
 	case r.GetSize() < 1 || r.GetSize() > maxBatchSize:
-		return status.Error(codes.InvalidArgument, "size must be 1..500")
-	case badRatio(r.GetGoldRatio()) || badRatio(r.GetRepeatRatio()) || badRatio(r.GetDoubleRatio()):
-		return status.Error(codes.InvalidArgument, "ratios must be 0..0.5")
+		return refuse(codes.InvalidArgument, "BATCH_SIZE_RANGE", "size must be 1..500",
+			map[string]string{"field": "size", "min": "1", "max": strconv.Itoa(maxBatchSize)})
+	case badRatio(r.GetGoldRatio()):
+		return badRatioField("gold_ratio")
+	case badRatio(r.GetRepeatRatio()):
+		return badRatioField("repeat_ratio")
+	case badRatio(r.GetDoubleRatio()):
+		return badRatioField("double_ratio")
 	case r.GetAudience() < evalv1.Audience_AUDIENCE_SYNTHETIC || r.GetAudience() > evalv1.Audience_AUDIENCE_BOTH:
-		return status.Error(codes.InvalidArgument, "audience is required")
+		return refuse(codes.InvalidArgument, "AUDIENCE_REQUIRED", "audience is required", onField("audience"))
 	case !slices.Contains(criteria, r.GetCriterion()):
-		return status.Error(codes.InvalidArgument, "unknown criterion")
+		return refuse(codes.InvalidArgument, "CRITERION_UNKNOWN", "unknown criterion", onField("criterion"))
 	}
 	for _, f := range r.GetFeatures() {
 		if !slices.Contains(features, f) {
-			return status.Error(codes.InvalidArgument, "unknown feature")
+			return refuse(codes.InvalidArgument, "FEATURE_UNKNOWN", "unknown feature", onField("features"))
 		}
 	}
 	return nil
+}
+
+func badRatioField(name string) error {
+	return refuse(codes.InvalidArgument, "BATCH_RATIO_RANGE", "ratios must be 0..0.5",
+		map[string]string{"field": name, "max": strconv.FormatFloat(maxRatio, 'f', -1, 64)})
 }
 
 func audienceOf(a evalv1.Audience) (sampling.Audience, code.Audience) {

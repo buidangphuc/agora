@@ -41,6 +41,9 @@ const admin = {
 const buyer = { id: "u-buyer", name: "Buyer", scopes: ["order.read"] };
 const UNAVAILABLE = "Không tải được hàng chờ kiểm duyệt. Vui lòng thử lại sau.";
 
+const ANSWERS_UNREAD =
+  "Chưa tải được câu trả lời của trợ lý. Vui lòng thử lại sau.";
+
 const item = {
   id: "l-1",
   title: "Tin chờ duyệt",
@@ -152,8 +155,61 @@ describe("ListingsPage review items", () => {
     );
     expect(screen.getByText("Tin chờ duyệt")).toBeInTheDocument();
     expect(container.textContent).not.toContain("Trả lời trợ lý");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent(ANSWERS_UNREAD);
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
   });
+
+  it("does not call the queue empty when the answers were not read", async () => {
+    vi.mocked(listModerationQueue).mockResolvedValue({
+      status: "ok",
+      items: [],
+      nextCursor: "",
+    } as never);
+    vi.mocked(listReviewItems).mockResolvedValue({
+      status: "unavailable",
+    } as never);
+    render(await ListingsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("alert")).toHaveTextContent(ANSWERS_UNREAD);
+    expect(screen.queryByText("Hàng chờ trống")).toBeNull();
+  });
+
+  it("offers a retry on a later page of answers only", async () => {
+    vi.mocked(listReviewItems).mockResolvedValue({
+      status: "unavailable",
+    } as never);
+    render(
+      await ListingsPage({ searchParams: Promise.resolve({ cursor: "~R2" }) }),
+    );
+    expect(listModerationQueue).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+    expect(screen.queryByText("Hàng chờ trống")).toBeNull();
+  });
+
+  it.each([
+    ["the first page", {}, ""],
+    ["a later page", { cursor: "L2~R2" }, "R2"],
+  ])(
+    "reads the answers again after a failure on %s",
+    async (_, params, token) => {
+      vi.mocked(listModerationQueue).mockResolvedValue({
+        status: "ok",
+        items: [item],
+        nextCursor: "L3",
+      } as never);
+      vi.mocked(listReviewItems)
+        .mockResolvedValueOnce({ status: "unavailable" } as never)
+        .mockResolvedValueOnce(reviewPage("a", 1, "") as never);
+      const first = render(
+        await ListingsPage({ searchParams: Promise.resolve(params) }),
+      );
+      const sp = nextSearchParams();
+      first.unmount();
+
+      render(await ListingsPage({ searchParams: Promise.resolve(sp) }));
+      expect(vi.mocked(listReviewItems).mock.calls[1]?.[0]).toBe(token);
+      expect(screen.getByText("Trả lời số a0")).toBeInTheDocument();
+    },
+  );
 
   it("loads the answers of the assistant only with eval.admin", async () => {
     vi.mocked(getPrincipal).mockReturnValue({

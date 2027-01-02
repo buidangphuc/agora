@@ -13,8 +13,8 @@ func (s *OrderService) OpenDisputeHold(ctx context.Context, ask store.HoldAsk) (
 	return s.returnRepo.OpenDisputeHold(ctx, ask, s.now())
 }
 
-func (s *OrderService) CloseDisputeHold(ctx context.Context, returnID, note string) error {
-	return s.returnRepo.CloseDisputeHold(ctx, returnID, note, s.now())
+func (s *OrderService) CloseDisputeHold(ctx context.Context, returnID string, reason orderv1.CaseCloseReason, note string) error {
+	return s.returnRepo.CloseDisputeHold(ctx, returnID, reason, note, s.now())
 }
 
 func (s *OrderService) ShownDeadline(stage orderv1.UndoStage, row UndoRow, o store.Order) *time.Time {

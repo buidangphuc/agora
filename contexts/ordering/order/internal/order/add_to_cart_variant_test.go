@@ -32,7 +32,6 @@ func TestAddedVariantFallsBackToItsListing(t *testing.T) {
 		{"own values", "full", variantListing(), store.CartItem{VariantName: "Đỏ", UnitPrice: 400000, ImageURL: "variant.jpg"}},
 		{"listing price and image", "bare", variantListing(), store.CartItem{VariantName: "Xanh", UnitPrice: 500000, ImageURL: "listing.jpg"}},
 		{"no image anywhere", "bare", noImages, store.CartItem{VariantName: "Xanh", UnitPrice: 500000}},
-		{"no variant", "", variantListing(), store.CartItem{UnitPrice: 500000, ImageURL: "listing.jpg"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := newFlashCart(t, &flashDomain{listings: map[string]*listingv1.Listing{"l1": tc.listing}}, nil)

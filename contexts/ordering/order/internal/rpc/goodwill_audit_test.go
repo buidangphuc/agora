@@ -16,7 +16,7 @@ import (
 
 func refundAudit(actor, orderID, refundID string, goods int64) auditCall {
 	return auditCall{actor, "order.goodwill_refund", "order", orderID, map[string]string{
-		"refund_id": refundID, "goods_amount": strconv.FormatInt(goods, 10), "shipping_amount": "0", "borne_by": "UNDO_BEARER_SELLER",
+		"refund_id": refundID, "goods_amount": strconv.FormatInt(goods, 10), "shipping_amount": "0", "borne_by": "UNDO_BEARER_SELLER", "reason": "late_delivery",
 	}}
 }
 
@@ -145,7 +145,7 @@ func TestAReplayOfAStaffRefundRefundsOnce(t *testing.T) {
 func TestAStaffRefundAboveTheRestIsRefused(t *testing.T) {
 	r := newGoodwillRig(t)
 	o := r.shipped(t)
-	_, err := r.h.CreateGoodwillRefund(staffRefunder("adm-1"), &orderv1.CreateGoodwillRefundRequest{OrderId: o.ID, RefundId: "a", GoodsAmount: 300001, Note: "n"})
+	_, err := r.h.CreateGoodwillRefund(staffRefunder("adm-1"), &orderv1.CreateGoodwillRefundRequest{ReasonCode: orderv1.GoodwillReason_GOODWILL_REASON_LATE_DELIVERY, OrderId: o.ID, RefundId: "a", GoodsAmount: 300001, Note: "n"})
 	wantReason(t, err, codes.FailedPrecondition, "REFUND_ABOVE_REST")
 	if r.undos(t) != 0 {
 		t.Fatalf("%d undos", r.undos(t))

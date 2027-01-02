@@ -60,7 +60,7 @@ describe("VoucherDetailPage", () => {
     expect(getVoucher).toHaveBeenCalledWith("SALE 11");
     const details = screen.getByTestId("voucher-details");
     expect(details).toHaveTextContent("Toàn sàn");
-    expect(details).toHaveTextContent("Giảm 15%, tối đa ₫50.000");
+    expect(details).toHaveTextContent("Giảm 15%, tối đa 50.000đ");
     expect(details).toHaveTextContent("10 / 10");
     expect(screen.getByTestId("voucher-state")).toHaveTextContent("Hết lượt");
   });

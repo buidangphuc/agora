@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   WalletEntryStatus,
@@ -7,10 +7,13 @@ import {
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 
-import { formatPrice } from "@/components/ui/format";
-import { walletMoney } from "@/components/walletMoney";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
 import type { StatementDetail } from "@/lib/gateway/payments";
 import type { LedgerRow } from "@/lib/gateway/wallets";
+import { formatMoney } from "@fe-platform/contract/views/money";
 
 import { StatementView } from "./StatementView";
 import { ledgerTypeLabel } from "./domain/ledgerLabels";
@@ -70,9 +73,9 @@ describe("StatementView", () => {
       expect(screen.getAllByText(ledgerTypeLabel(t.type))).toHaveLength(2);
     }
     for (const text of [
-      formatPrice(479000),
-      formatPrice(439499),
-      formatPrice(37000),
+      formatMoney(479000),
+      formatMoney(439499),
+      formatMoney(37000),
       "Người bán thực nhận",
       "Trong đó trả bằng xu",
       "Tỷ lệ hoa hồng",
@@ -109,7 +112,7 @@ describe("StatementView", () => {
     }
     for (const amount of [-2518, 21393, 456650]) {
       expect(
-        screen.getByText(walletMoney(amount), { selector: "dd, dd *" }),
+        screen.getByText(formatMoney(amount), { selector: "dd, dd *" }),
       ).toBeInTheDocument();
     }
   });
@@ -125,13 +128,13 @@ describe("StatementView", () => {
     });
     expect(
       screen.getByText(
-        `Người bán đã nhận ${formatPrice(500000)} tiền mặt của đơn này. Khoản này không đi qua ví.`,
+        `Người bán đã nhận ${formatMoney(500000)} tiền mặt của đơn này. Khoản này không đi qua ví.`,
       ),
     ).toBeVisible();
     expect(
-      screen.getByText(`Đã trả lại người mua ${formatPrice(20000)} tiền mặt.`),
+      screen.getByText(`Đã trả lại người mua ${formatMoney(20000)} tiền mặt.`),
     ).toBeVisible();
-    expect(screen.getByText(formatPrice(0))).toBeVisible();
+    expect(screen.getByText(formatMoney(0))).toBeVisible();
     expect(
       screen.getByText("Đơn này không có bút toán nào qua ví."),
     ).toBeVisible();
@@ -154,7 +157,7 @@ describe("StatementView", () => {
       "/admin/wallets?seller=seller-2",
     );
     expect(screen.getByRole("link", { name: "seller-1" })).toBeInTheDocument();
-    expect(screen.getByText(formatPrice(439499))).toBeInTheDocument();
+    expect(screen.getByText(formatMoney(439499))).toBeInTheDocument();
     expect(await violations(linked.container)).toEqual([]);
     cleanup();
 
@@ -167,7 +170,7 @@ describe("StatementView", () => {
     const none = render(
       <StatementView result={{ status: "not_found" }} linkSellers />,
     );
-    expect(screen.getByText("Đơn chưa được quyết toán.")).toBeVisible();
+    expect(screen.getByText("Đơn chưa được đối soát vào ví.")).toBeVisible();
     expect(await violations(none.container)).toEqual([]);
     cleanup();
 
@@ -175,7 +178,7 @@ describe("StatementView", () => {
       <StatementView result={{ status: "unavailable" }} linkSellers />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Chưa tải được quyết toán. Vui lòng thử lại sau.",
+      "Chưa tải được đối soát thanh toán. Vui lòng thử lại sau.",
     );
     expect(screen.queryByText(/bút toán/)).toBeNull();
     expect(await violations(failed.container)).toEqual([]);

@@ -1,4 +1,5 @@
 import type { ViewBundle } from "@/lib/gateway/listings";
+import { formatMoney } from "@fe-platform/ui";
 
 import { AddBundleButton } from "./AddBundleButton";
 import { bundleAvailability } from "./domain/bundleAvailability";
@@ -19,7 +20,7 @@ export function BundleCard({
   return (
     <li className="rounded-xs border border-border-subtle p-3 text-xs">
       <p className="font-semibold text-text-primary">{bundle.title}</p>
-      <p className="mt-0.5 text-text-disabled">
+      <p className="mt-0.5 text-text-secondary">
         {bundle.listingIds.length} sản phẩm
       </p>
       {availability.available ? (
@@ -30,19 +31,19 @@ export function BundleCard({
         </ul>
       ) : null}
       <p className="mt-1 font-bold text-action-primary">
-        {bundle.bundlePrice.toLocaleString("vi-VN")} VND
+        {formatMoney(bundle.bundlePrice)}
       </p>
       {availability.available ? (
         <>
           {availability.saving !== null ? (
             <p className="text-success">
-              Tiết kiệm {availability.saving.toLocaleString("vi-VN")} VND
+              Tiết kiệm {formatMoney(availability.saving)}
             </p>
           ) : null}
           <AddBundleButton bundleId={bundle.id} shopId={shopId} />
         </>
       ) : (
-        <p className="mt-2 text-text-disabled">Combo tạm không khả dụng</p>
+        <p className="mt-2 text-text-secondary">Combo tạm không khả dụng</p>
       )}
     </li>
   );

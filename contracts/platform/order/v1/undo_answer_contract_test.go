@@ -17,7 +17,7 @@ func TestTheMoneyStatesOfATransferHaveFixedNumbers(t *testing.T) {
 
 func TestTheQuestionHoldsTheFirstEvent(t *testing.T) {
 	assertShape(t, "UndoMoneyRepeated", messageFields(t, "UndoMoneyRepeated"), map[int]string{
-		1: "UndoDecided undo", 2: "int32 ask", 3: "UndoMoneyState money_state",
+		1: "UndoDecided undo", 2: "int32 ask", 3: "UndoMoneyState money_state", 4: "bool cash_ruled",
 	})
 	assertShape(t, "RetryUndoBookingRequest", messageFields(t, "RetryUndoBookingRequest"), map[int]string{1: "string undo_id"})
 	assertShape(t, "RetryUndoBookingResponse", messageFields(t, "RetryUndoBookingResponse"), map[int]string{
@@ -47,7 +47,7 @@ func TestTheMoneyOfAnOrderNamesEveryUndo(t *testing.T) {
 		6: "int64 before_value", 7: "int64 goods_value", 8: "int64 shipping_value", 9: "int64 money", 10: "int64 xu",
 		11: "int64 platform_voucher", 12: "int64 platform_voucher_goods", 13: "bool all_goods_undone",
 		14: "UndoBookingState booking_state", 15: "int32 answer_version", 16: "UndoMoneyState money_state",
-		17: "Timestamp decided_at",
+		17: "Timestamp decided_at", 18: "bool cash_ruled",
 	})
 	money := messageFields(t, "OrderMoney")
 	for number, want := range map[int]string{13: "repeated UndoMoney undos", 14: "Timestamp returns_closed_at"} {

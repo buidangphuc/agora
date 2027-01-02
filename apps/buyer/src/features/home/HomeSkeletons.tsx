@@ -1,7 +1,7 @@
 import { range } from "@/components/ui/range";
 import { ListingGridSkeleton } from "@/features/listing/ListingSkeleton";
 
-const block = "animate-pulse bg-neutral-200";
+const block = "animate-pulse bg-surface-skeleton";
 
 /** Same footprint as Hero. */
 export function HeroSkeleton() {

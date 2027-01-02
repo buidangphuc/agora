@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { useEffect, useState } from "react";
 
 import type { QuoteAsk, QuoteResult } from "@/lib/gateway/undos";
@@ -25,7 +27,10 @@ export function useQuote(ask: QuoteAsk | null, delay: number) {
     const [, asked] = JSON.parse(key) as [number, QuoteAsk];
     const timer = setTimeout(() => {
       quoteUndoAction(asked)
-        .catch(() => UNAVAILABLE)
+        .catch((thrown) => {
+          unstable_rethrow(thrown);
+          return UNAVAILABLE;
+        })
         .then((result) => {
           if (live) setAnswer({ key, result });
         });

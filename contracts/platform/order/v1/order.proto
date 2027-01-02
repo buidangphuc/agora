@@ -189,6 +189,8 @@ message VoucherQuote {
   int64 discount_amount = 6;
   // Set exactly when valid=false.
   platform.promotion.v1.VoucherRefusal refusal = 7;
+  // The minimum spend of the voucher, set with VOUCHER_REFUSAL_BELOW_MIN_SPEND.
+  int64 min_spend = 8;
 }
 
 // Every amount is an integer VND.
@@ -282,7 +284,8 @@ service OrderService {
   rpc OpenDisputeHold(OpenDisputeHoldRequest) returns (OpenDisputeHoldResponse);
   // CloseDisputeHold ends a hold for which no dispute was ever announced. For a user with dispute.decide, audited first as return.dispute_hold_close.
   // Only 24 hours after the hold was opened and only without a confirmation, else FAILED_PRECONDITION with reason DISPUTE_HOLD_NOT_CLOSABLE: a dispute
-  // that exists ends by its ruling. INVALID_ARGUMENT for a note that is blank or over 500 characters. NOT_FOUND for an unknown return.
+  // that exists ends by its ruling. INVALID_ARGUMENT for reason_code UNSPECIFIED, for a note over 500 characters and for a blank note with OTHER.
+  // NOT_FOUND for an unknown return.
   rpc CloseDisputeHold(CloseDisputeHoldRequest) returns (CloseDisputeHoldResponse);
   // CreateGoodwillRefund gives back a part of an order without a request of the buyer. Allowed for the seller of the order and
   // for a user with payment.refund, whose call is audited first. The caller chooses refund_id: a repeat with the same order, amounts and
@@ -500,6 +503,7 @@ message UndoMoney {
   int32 answer_version = 15;
   UndoMoneyState money_state = 16;
   google.protobuf.Timestamp decided_at = 17;
+  bool cash_ruled = 18; // a ruling made the seller owe this cash, also after he reported it
 }
 
 message GetUserObligationsRequest {
@@ -529,8 +533,8 @@ message ConfirmReceiptResponse {
   Order order = 1;
 }
 
-// Why an order was cancelled. FE strings (changed_mind, wrong_item, damaged,
-// delivery_delay) map to the matching values. Values above 5 are never accepted from buyers.
+// Why an order was cancelled. FE strings (changed_mind, wrong_address, wrong_item, damaged,
+// delivery_delay) map to the matching values. Values 6 to 12 are never accepted from buyers.
 enum CancelReason {
   CANCEL_REASON_UNSPECIFIED = 0;
   CANCEL_REASON_CHANGED_MIND = 1;
@@ -551,6 +555,8 @@ enum CancelReason {
   CANCEL_REASON_PARCEL_LOST = 10;
   CANCEL_REASON_PARCEL_DAMAGED = 11;
   CANCEL_REASON_PICKUP_FAILED = 12;
+  // The buyer gave a wrong delivery address.
+  CANCEL_REASON_WRONG_ADDRESS = 13;
 }
 
 // Who completed an order.
@@ -719,7 +725,8 @@ message OpenDisputeHoldResponse {
 
 message CloseDisputeHoldRequest {
   string return_id = 1;
-  string note = 2; // 1 to 500 characters
+  string note = 2;                 // at most 500 characters, required for OTHER
+  CaseCloseReason reason_code = 3; // UNSPECIFIED is refused
 }
 
 message CloseDisputeHoldResponse {}
@@ -780,6 +787,9 @@ message OrderUndo {
   bool dispute_unconfirmed = 49; // no DisputeChanged has arrived for the hold yet; a dispute may be stored all the same
   // For the seller and staff.
   bool order_money_held = 50; // IN_DISPUTE only: the order was paid online and is not released, so its money waits for the ruling
+  // For staff, beside staff_note.
+  GoodwillReason goodwill_reason = 51;
+  CaseCloseReason close_reason = 52;
 }
 
 message UndoLine {
@@ -943,9 +953,20 @@ message ConfirmCashReceivedResponse {
   OrderReturn return_request = 1;
 }
 
+// Why staff closed a cash claim or a dispute hold.
+enum CaseCloseReason {
+  CASE_CLOSE_REASON_UNSPECIFIED = 0;
+  CASE_CLOSE_REASON_PROOF_ACCEPTED = 1;
+  CASE_CLOSE_REASON_AGREED = 2;
+  CASE_CLOSE_REASON_UNREACHABLE = 3;
+  CASE_CLOSE_REASON_OPENED_BY_MISTAKE = 4;
+  CASE_CLOSE_REASON_OTHER = 5;
+}
+
 message CloseCashClaimRequest {
   string return_id = 1;
-  string note = 2; // 1 to 500 characters
+  string note = 2;                 // at most 500 characters, required for OTHER
+  CaseCloseReason reason_code = 3; // UNSPECIFIED is refused
 }
 
 message CloseCashClaimResponse {
@@ -970,13 +991,24 @@ message RetryUndoBookingResponse {
   platform.payment.v1.UndoBookingState booking_state = 2; // after the call
 }
 
+enum GoodwillReason {
+  GOODWILL_REASON_UNSPECIFIED = 0;
+  GOODWILL_REASON_LATE_DELIVERY = 1;
+  GOODWILL_REASON_MINOR_DAMAGE = 2;
+  GOODWILL_REASON_SERVICE_FAILURE = 3;
+  GOODWILL_REASON_PRICE_ERROR = 4;
+  GOODWILL_REASON_PLATFORM_FAULT = 5;
+  GOODWILL_REASON_OTHER = 6;
+}
+
 message CreateGoodwillRefundRequest {
   string order_id = 1;
   string refund_id = 2;       // 1 to 64 characters of [A-Za-z0-9._:-]
   int64 goods_amount = 3;     // order value: money plus xu; integer VND
   int64 shipping_amount = 4;  // the sum of both is above 0, neither is negative
-  string note = 5;            // 1 to 200 characters, kept with the refund
+  string note = 5;            // at most 500 characters, required for OTHER, kept with the refund
   UndoBearer borne_by = 6;    // UNSPECIFIED means SELLER
+  GoodwillReason reason_code = 7; // UNSPECIFIED is refused
 }
 
 message CreateGoodwillRefundResponse {
@@ -1026,15 +1058,36 @@ enum SagaStepStatus {
   SAGA_STEP_STATUS_COMPENSATED = 4;
 }
 
+enum SagaStepDetail {
+  SAGA_STEP_DETAIL_UNSPECIFIED = 0;
+  SAGA_STEP_DETAIL_ORDER_RECORDED = 1;
+  SAGA_STEP_DETAIL_STOCK_HELD = 2;
+  SAGA_STEP_DETAIL_NO_RESERVATION_RECORD = 3;
+  SAGA_STEP_DETAIL_PAYMENT_CONFIRMED = 4;
+  SAGA_STEP_DETAIL_PAYMENT_AWAITED = 5;
+  SAGA_STEP_DETAIL_CANCELLED_BEFORE_PAYMENT = 6;
+  SAGA_STEP_DETAIL_CASH_ON_DELIVERY_DUE = 7;
+  SAGA_STEP_DETAIL_CASH_ON_DELIVERY_COLLECTED = 8;
+  SAGA_STEP_DETAIL_PAID_TIME_NOT_RECORDED = 9;
+  SAGA_STEP_DETAIL_ORDER_CONFIRMED = 10;
+  SAGA_STEP_DETAIL_CONFIRMATION_AWAITED = 11;
+  SAGA_STEP_DETAIL_NO_STOCK_TO_GIVE_BACK = 12;
+  SAGA_STEP_DETAIL_STOCK_GIVEN_BACK = 13;
+  SAGA_STEP_DETAIL_GOODS_WRITTEN_OFF = 14;
+  SAGA_STEP_DETAIL_STOCK_RELEASE_PENDING = 15;
+}
+
 message SagaStep {
   // Never set: use kind.
   string name = 1 [deprecated = true];
   // Never set: use step_status.
   string status = 2 [deprecated = true];
   google.protobuf.Timestamp timestamp = 3;
-  string detail = 4;
+  // Never set: use detail_code.
+  string detail = 4 [deprecated = true];
   SagaStepKind kind = 5;
   SagaStepStatus step_status = 6;
+  SagaStepDetail detail_code = 7;
 }
 
 message GetSagaStateRequest {
@@ -1043,10 +1096,12 @@ message GetSagaStateRequest {
 
 message GetSagaStateResponse {
   string order_id = 1;
-  string current_step = 2;
+  // Never set: read steps.
+  string current_step = 2 [deprecated = true];
   repeated SagaStep steps = 3;
   bool is_compensated = 4;
-  string compensation_reason = 5;
+  // Never set: a cancelled order has a compensation step.
+  string compensation_reason = 5 [deprecated = true];
 }
 
 message ForceFailSagaRequest {
@@ -1128,6 +1183,10 @@ message Order {
   google.protobuf.Timestamp estimated_delivery_at = 33;
   // When the parcel reached the buyer; unset until then.
   google.protobuf.Timestamp delivered_at = 34;
+  // How long after completion a return can be asked for, as the service is set now.
+  int64 return_window_seconds = 35;
+  // The account of the buyer was erased: the address of the order holds empty values.
+  bool buyer_erased = 36;
 }
 
 message CreateOrderRequest {
@@ -1260,13 +1319,28 @@ message CalculateShippingFeeRequest {
   platform.identity.v1.Province ship_from_province = 4;
 }
 
+// Where the parcel goes, as seen from the province it is sent from. UNSPECIFIED: a province is unknown.
+enum ShippingZone {
+  SHIPPING_ZONE_UNSPECIFIED = 0;
+  SHIPPING_ZONE_SAME_PROVINCE = 1;
+  SHIPPING_ZONE_SAME_REGION = 2;
+  SHIPPING_ZONE_OTHER_REGION = 3;
+}
+
 message CalculateShippingFeeResponse {
   int64 shipping_fee = 1;
   bool is_free_shipping = 2;
-  string message = 3;
+  // Never set: use zone.
+  string message = 3 [deprecated = true];
   int32 estimated_delivery_days = 4;
   // now + estimated_delivery_days.
   google.protobuf.Timestamp estimated_delivery_at = 5;
+  ShippingZone zone = 6;
+  // The lowest and the highest fee there is, and the items subtotal from which shipping is free.
+  // They are the same for every request.
+  int64 min_fee = 7;
+  int64 max_fee = 8;
+  int64 free_shipping_from = 9;
 }
 
 // ── Order Events (Kafka payload for order.events) ──
@@ -1405,6 +1479,7 @@ message UndoMoneyRepeated {
   UndoDecided undo = 1;           // the body of the first event, byte for byte; its stage is the one of the decision, not of today
   int32 ask = 2;                  // 1, 2, 3 per undo
   UndoMoneyState money_state = 3; // as order has it now; payment reads CASH_DONE and CASH_CLOSED from it
+  bool cash_ruled = 4;            // as UndoMoney.cash_ruled, as order has it now
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller hands

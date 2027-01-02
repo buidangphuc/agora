@@ -6,8 +6,9 @@ Reads the data-testids the view exposes: `users-search`, `users-row`, `users-sta
 
 from __future__ import annotations
 
-from playwright.sync_api import Locator
+from playwright.sync_api import Locator, expect
 
+from src.constants import timeouts
 from src.core.base_page import BasePage, wait_streamed
 
 _REASON_VALUES = {
@@ -54,6 +55,7 @@ class AdminUsersPage(BasePage):
     def search(self, query: str) -> None:
         form = self.search_form
         self.wait_until_interactive(form.get_by_role("button", name="Tìm"))
+        wait_streamed(self.page)
         form.get_by_label("Số điện thoại, email, tên hiển thị hoặc ID").fill(query)
         form.get_by_role("button", name="Tìm").click()
 
@@ -64,6 +66,10 @@ class AdminUsersPage(BasePage):
         reason_code: str,
         until_local: str | None = None,
     ) -> None:
+        toggle = self.row_of(user_id).get_by_role("button", name="Đổi trạng thái")
+        self.wait_until_interactive(toggle)
+        wait_streamed(self.page)
+        toggle.click()
         form = self.status_form_of(user_id)
         submit = form.get_by_role("button", name="Cập nhật trạng thái")
         self.wait_until_interactive(submit)
@@ -72,4 +78,7 @@ class AdminUsersPage(BasePage):
         if until_local is not None:
             form.get_by_label("Tạm khóa đến").fill(until_local)
         submit.click()
+        dialog = self.page.get_by_role("dialog", name="Cập nhật trạng thái")
+        dialog.get_by_role("button", name="Xác nhận", exact=True).click()
+        expect(dialog).to_be_hidden(timeout=timeouts.NAVIGATION)
         wait_streamed(self.page)

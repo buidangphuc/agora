@@ -100,7 +100,8 @@ const countSettlementsSQL = `WITH w AS (
 			(SELECT max(resolved_at) FROM seller_cod_flags WHERE seller_id = $1)) AS start
 	), settled AS (
 		SELECT DISTINCT r.order_id AS id FROM order_returns r JOIN order_undos u ON u.return_id = r.id, w
-		WHERE r.seller_id = $1 AND (u.cash_reported_at > w.start AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5) OR u.ruled_at > w.start)
+		WHERE r.seller_id = $1 AND (u.cash_reported_at > w.start AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5)
+			AND (u.ruled_at IS NULL OR u.cash_reported_at < u.ruled_at) OR u.ruled_at > w.start)
 	), delivered AS (
 		SELECT o.id FROM orders o, w
 		WHERE o.seller_id = $1 AND o.payment_method = ANY($6) AND o.completed_at > w.start
@@ -175,7 +176,7 @@ func (r *PostgresCodFlagRepository) addSettledReturns(ctx context.Context, flags
 	rows, err := r.pool.Query(ctx, `SELECT s.id, r.id, r.order_id, r.value, r.settled_at
 		FROM (SELECT DISTINCT unnest($1::text[]) AS id) s
 		CROSS JOIN LATERAL (
-			SELECT ret.id, ret.order_id, u.value, GREATEST(u.cash_reported_at, u.ruled_at) AS settled_at FROM order_returns ret
+			SELECT ret.id, ret.order_id, u.value, COALESCE(u.ruled_at, u.cash_reported_at) AS settled_at FROM order_returns ret
 			JOIN order_undos u ON u.return_id = ret.id
 			WHERE ret.seller_id = s.id AND (u.cash_reported_at IS NOT NULL AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5) OR u.ruled_at IS NOT NULL)
 			ORDER BY settled_at DESC, ret.id LIMIT $2

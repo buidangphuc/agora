@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 type HoldEnd string
@@ -271,7 +272,7 @@ type DisputeHoldRepository interface {
 	OpenDisputeHold(ctx context.Context, ask HoldAsk, now time.Time) (HoldAnswer, error)
 	ConfirmDispute(ctx context.Context, n DisputeNews, now time.Time) error
 	RuleReturn(ctx context.Context, r Ruling, now time.Time) (OrderReturn, bool, error)
-	CloseDisputeHold(ctx context.Context, returnID, note string, now time.Time) error
+	CloseDisputeHold(ctx context.Context, returnID string, reason orderv1.CaseCloseReason, note string, now time.Time) error
 }
 
 type HoldWrite struct {
@@ -627,7 +628,7 @@ func (r *PostgresReturnRepository) tellOpened(ctx context.Context, tx pgx.Tx, in
 	return r.enqueueChanged(ctx, tx, ReturnChange{Return: ret, Previous: ret.Status, Order: in.Order, By: by, DisputeID: w.Hold.DisputeID, At: now})
 }
 
-func (r *PostgresReturnRepository) CloseDisputeHold(ctx context.Context, returnID, note string, now time.Time) error {
+func (r *PostgresReturnRepository) CloseDisputeHold(ctx context.Context, returnID string, reason orderv1.CaseCloseReason, note string, now time.Time) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
@@ -648,6 +649,9 @@ func (r *PostgresReturnRepository) CloseDisputeHold(ctx context.Context, returnI
 	}
 	if err := writeHold(ctx, tx, w, note); err != nil {
 		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE order_dispute_holds SET staff_reason = $2 WHERE dispute_id = $1`, w.Hold.DisputeID, enumtext.Of(reason)); err != nil {
+		return fmt.Errorf("keep the reason of the close of hold %q: %w", w.Hold.DisputeID, err)
 	}
 	if err := disputeAgain(ctx, tx, ids); err != nil {
 		return err

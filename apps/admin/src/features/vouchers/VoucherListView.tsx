@@ -1,7 +1,10 @@
+import type { Trail } from "@/domain/cursorTrail";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { VoucherView } from "@/lib/gateway/vouchers";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
 import { VoucherDelete } from "./VoucherDelete";
@@ -24,6 +27,7 @@ export function VoucherListView({
   now,
   error,
   canEdit,
+  trail,
 }: {
   vouchers: VoucherView[];
   nextCursor: string;
@@ -31,36 +35,30 @@ export function VoucherListView({
   now: Date;
   error?: "unavailable";
   canEdit: boolean;
+  trail?: Trail;
 }) {
   return (
     <div className="flex flex-col gap-6 md:gap-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-            Voucher sàn
-          </h1>
-          <p className="text-base text-text-secondary">
-            Voucher áp dụng cho mọi người mua trên toàn sàn.
-          </p>
-        </div>
-        {canEdit ? (
-          <Link
-            href="/admin/vouchers/new"
-            variant="primary"
-            size="md"
-            fullWidth="mobile"
-          >
-            Tạo voucher sàn
-          </Link>
-        ) : null}
-      </header>
+      <PageHeader
+        app="work"
+        title="Voucher sàn"
+        description="Voucher áp dụng cho mọi người mua trên toàn sàn."
+        actions={
+          canEdit ? (
+            <Link
+              href="/admin/vouchers/new"
+              variant="primary"
+              size="md"
+              fullWidth="mobile"
+            >
+              Tạo voucher sàn
+            </Link>
+          ) : undefined
+        }
+      />
 
       {error ? (
-        <Alert
-          type="error"
-          title="Không tải được danh sách voucher"
-          description="Dịch vụ khuyến mãi đang tạm ngưng hoặc không phản hồi. Vui lòng tải lại trang sau."
-        />
+        <ReadFailure text="Không tải được danh sách voucher. Dịch vụ khuyến mãi đang tạm ngưng hoặc không phản hồi." />
       ) : (
         <Card>
           <Table<VoucherView>
@@ -122,24 +120,11 @@ export function VoucherListView({
         </Card>
       )}
 
-      {cursor || nextCursor ? (
-        <div className="flex flex-wrap gap-3">
-          {cursor ? (
-            <Link href="/admin/vouchers" variant="outline" size="sm">
-              Trang đầu
-            </Link>
-          ) : null}
-          {nextCursor ? (
-            <Link
-              href={`/admin/vouchers?cursor=${encodeURIComponent(nextCursor)}`}
-              variant="outline"
-              size="sm"
-            >
-              Trang sau
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      <Pagination
+        pathname={"/admin/vouchers"}
+        params={{ cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

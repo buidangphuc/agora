@@ -6,7 +6,7 @@ import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { shipOrder } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 
-import { sellerOrderError, sellerShipRefusal } from "./refusals";
+import { sellerMoveError, sellerShipRefusal } from "./refusals";
 
 import {
   BULK_SHIP_MAX,
@@ -24,7 +24,7 @@ export async function shipOrderAction(
     revalidatePath(`/seller/orders/${orderId}`);
     return ok({ trackingNumber: order.trackingNumber });
   } catch (err: unknown) {
-    return fail(sellerOrderError(err));
+    return fail(sellerMoveError(err));
   }
 }
 

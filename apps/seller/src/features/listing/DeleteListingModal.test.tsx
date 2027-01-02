@@ -13,7 +13,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 
 function open() {
   render(<DeleteListingModal id="l1" title="Áo thun" />);
-  fireEvent.click(screen.getByRole("button", { name: "Xoá Áo thun" }));
+  fireEvent.click(screen.getByRole("button", { name: "Xóa Áo thun" }));
 }
 
 beforeEach(() => {
@@ -25,9 +25,9 @@ describe("DeleteListingModal", () => {
   it("asks for confirmation, focused on Cancel, and deletes nothing yet", () => {
     open();
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveAccessibleName('Xoá "Áo thun"?');
+    expect(dialog).toHaveAccessibleName('Xóa "Áo thun"?');
     expect(screen.getByText("Hành động này không thể hoàn tác.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Huỷ" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Hủy" })).toHaveFocus();
     expect(deleteListingAction).not.toHaveBeenCalled();
     expect(window.confirm).not.toHaveBeenCalled();
   });
@@ -40,43 +40,43 @@ describe("DeleteListingModal", () => {
       }),
     );
     open();
-    fireEvent.click(screen.getByRole("button", { name: "Xoá sản phẩm" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xóa sản phẩm" }));
 
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Xoá sản phẩm" }),
+        screen.getByRole("button", { name: "Xóa sản phẩm" }),
       ).toBeDisabled(),
     );
     expect(
-      screen.getByRole("button", { name: "Xoá sản phẩm" }),
+      screen.getByRole("button", { name: "Xóa sản phẩm" }),
     ).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Huỷ" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Hủy" })).toBeDisabled();
     expect(deleteListingAction).toHaveBeenCalledWith("l1");
 
     resolve({ ok: true });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(toastSuccess).toHaveBeenCalledWith("Đã xoá sản phẩm");
+    expect(toastSuccess).toHaveBeenCalledWith("Đã xóa sản phẩm");
   });
 
   it("keeps the Modal open with an Alert and error toast on failure", async () => {
     vi.mocked(deleteListingAction).mockResolvedValue({
       ok: false,
-      error: "Không xoá được",
+      error: "Không xóa được",
     });
     open();
-    fireEvent.click(screen.getByRole("button", { name: "Xoá sản phẩm" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xóa sản phẩm" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("Không xoá được"),
+      expect(screen.getByRole("alert")).toHaveTextContent("Không xóa được"),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(toastError).toHaveBeenCalledWith("Không xoá được");
-    expect(screen.getByRole("button", { name: "Xoá sản phẩm" })).toBeEnabled();
+    expect(toastError).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Xóa sản phẩm" })).toBeEnabled();
   });
 
   it("Cancel closes without deleting", () => {
     open();
-    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(deleteListingAction).not.toHaveBeenCalled();
   });

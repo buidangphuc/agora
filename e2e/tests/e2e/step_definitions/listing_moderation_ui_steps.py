@@ -217,7 +217,7 @@ def buyer_reported(world: World, note: str) -> None:
 @when("the seller opens the seller center")
 def open_seller_center(world: World) -> None:
     _ensure_seller(world)
-    goto_streamed(world.page, app_url(world.settings, "/seller"))
+    goto_streamed(world.page, app_url(world.settings, "/seller/products"))
 
 
 def _open_edit(world: World, listing_id: str) -> None:
@@ -280,6 +280,8 @@ def admin_presses(world: World, name: str) -> None:
     row = page.find_row(_x(world)["flagged_title"])
     assert row is not None, "flagged listing is not in the moderation queue"
     page.press(row, name)
+    if name == "Duyệt":
+        page.press(page.dialog, "Xác nhận duyệt")
 
 
 def _report_row(world: World):

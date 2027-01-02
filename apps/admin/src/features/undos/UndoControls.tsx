@@ -59,6 +59,7 @@ export function UndoControls({
             return (
               <ApproveControl
                 key={action}
+                orderId={undo.orderId}
                 returnId={undo.returnId}
                 label={label}
               />

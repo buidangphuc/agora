@@ -12,6 +12,7 @@ import {
   createListing,
   getListing,
   getListings,
+  listBrands,
   listFeaturedListings,
   listMyListings,
   setFeaturedListings,
@@ -332,5 +333,61 @@ describe("getListings", () => {
       .mockRejectedValue(new ConnectError("down", Code.Unavailable));
     stub({ listing: { batchGetListings } });
     await expect(getListings(["a"])).rejects.toBeInstanceOf(ConnectError);
+  });
+});
+
+describe("listing attributes", () => {
+  const input = {
+    title: "Phone",
+    description: "",
+    price: 1,
+    currency: "VND",
+    status: "published",
+    brandCode: "SONY",
+    brandOther: "",
+    originCountry: "JP",
+    weightGrams: 250,
+  };
+
+  it.each([
+    ["createListing", (client: typeof input) => createListing(client)],
+    ["updateListing", (client: typeof input) => updateListing("l1", client)],
+  ])("%s sends brand, origin and weight", async (rpc, call) => {
+    const send = vi.fn().mockResolvedValue({ listing: protoListing });
+    stub({ listing: { [rpc]: send } });
+    await call(input);
+    expect(send.mock.calls[0][0].listing).toMatchObject({
+      brandCode: "SONY",
+      brandOther: "",
+      originCountry: "JP",
+      weightGrams: 250,
+    });
+  });
+
+  it("maps the attributes of a listing and lists the brands", async () => {
+    stub({
+      listing: {
+        getListing: vi.fn().mockResolvedValue({
+          listing: {
+            ...protoListing,
+            brandCode: "SONY",
+            brandOther: "",
+            originCountry: "JP",
+            weightGrams: 250,
+          },
+        }),
+        listBrands: vi
+          .fn()
+          .mockResolvedValue({ brands: [{ code: "SONY", name: "Sony" }] }),
+      },
+    });
+    await expect(getListing("l1")).resolves.toMatchObject({
+      brandCode: "SONY",
+      originCountry: "JP",
+      weightGrams: 250,
+    });
+    await expect(listBrands()).resolves.toEqual([
+      { code: "SONY", name: "Sony" },
+    ]);
   });
 });

@@ -1,8 +1,10 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { AdjustmentDesk } from "@/features/finance/AdjustmentDesk";
 import { WalletView } from "@/features/finance/WalletView";
@@ -53,8 +55,8 @@ export default async function WalletsPage({
 
   return (
     <AdjustmentDesk key={seller}>
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
-        <h1 className="text-2xl font-bold text-text-primary">Ví người bán</h1>
+      <div className="space-y-4">
+        <PageHeader app="work" title="Ví người bán" />
         <form
           key={seller}
           method="get"
@@ -67,6 +69,8 @@ export default async function WalletsPage({
         {found ? (
           <WalletView
             seller={seller}
+            cursor={cursor}
+            trail={trailOf(sp)}
             balance={found[0]}
             ledger={found[1]}
             items={found[2]}

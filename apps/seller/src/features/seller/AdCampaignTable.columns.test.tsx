@@ -40,12 +40,18 @@ it("shows every money column and counter", () => {
   const headers = table
     .getAllByRole("columnheader")
     .map((h) => h.textContent ?? "");
-  const cells = table.getAllByRole("cell").map((c) => c.textContent ?? "");
+  const cells = table
+    .getAllByRole("cell")
+    .map(
+      (c) =>
+        (c.querySelector(":scope > span.md\\:hidden + span") ?? c)
+          .textContent ?? "",
+    );
   const cell = (title: string) => cells[headers.indexOf(title)];
   expect(cell("Sản phẩm")).toBe("Áo thun");
-  expect(cell("Ngân sách còn lại")).toBe("₫48.000");
-  expect(cell("Giá thầu")).toBe("₫1.000");
-  expect(cell("Đã chi")).toBe("₫2.000");
+  expect(cell("Ngân sách còn lại")).toBe("48.000đ");
+  expect(cell("Giá thầu")).toBe("1.000đ");
+  expect(cell("Đã chi")).toBe("2.000đ");
   expect(cell("Lượt hiển thị")).toBe("3");
   expect(cell("Lượt nhấp tính phí")).toBe("1");
   expect(cell("Lượt nhấp miễn phí")).toBe("7");

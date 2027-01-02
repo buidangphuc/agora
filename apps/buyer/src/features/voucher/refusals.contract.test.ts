@@ -43,7 +43,12 @@ describe("refusal reasons promotion sends to a buyer", () => {
     );
     const res = await saveVoucherAction("v1");
     const text = res.ok ? "" : res.error;
-    expect(text).toMatch(/[Vv]oucher/);
+    vi.mocked(saveVoucher).mockRejectedValue(
+      new ConnectError("raw server text", Code.Internal),
+    );
+    const unknown = await saveVoucherAction("v1");
+    expect(text).toMatch(/[Vv]oucher|[Mm]ã/);
+    expect(text).not.toBe(unknown.ok ? "" : unknown.error);
     expect(text).not.toContain("raw server text");
   });
 });

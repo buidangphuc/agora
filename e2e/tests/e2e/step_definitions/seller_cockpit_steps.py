@@ -55,7 +55,7 @@ def create_success_state(world: World) -> None:
     page = _new_listing(world)
     expect(page.success_result).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(world.page.get_by_role("link", name="Xem danh sách")).to_have_attribute(
-        "href", "/seller"
+        "href", "/seller/products"
     )
 
 
@@ -90,6 +90,48 @@ def shipped_feedback(world: World) -> None:
     expect(page.shipped_toast).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(page.current_step).to_contain_text("Đang giao", timeout=timeouts.NAVIGATION)
     expect(page.ship_button).to_have_count(0)
+
+
+@then("printing the page shows the packing slip and no settlement card")
+def print_slip_only(world: World) -> None:
+    page = _detail(world)
+    expect(page.statement_card).to_be_visible(timeout=timeouts.NAVIGATION)
+    world.page.emulate_media(media="print")
+    expect(page.packing_slip).to_be_visible()
+    expect(page.statement_card).to_be_hidden()
+    expect(page.print_button).to_be_hidden()
+    world.page.emulate_media(media="screen")
+
+
+@when("the seller asks to hand the order over from the order list")
+def ask_hand_over_in_list(world: World) -> None:
+    world.page.set_viewport_size(DESKTOP)
+    world.navigate_to(PageName.SELLER_ORDERS)
+    button = _orders(world).ship_button(world.state.order_id)
+    expect(button).to_be_visible(timeout=timeouts.NAVIGATION)
+    _orders(world).wait_until_interactive(button)
+    button.click()
+
+
+@then("a confirmation names the order and the order is not shipped yet")
+def confirmation_names_order(world: World) -> None:
+    order_id = world.state.order_id
+    expect(_orders(world).confirm_dialog).to_contain_text(f"#{order_id[:8]}")
+    order = world.service_factory.order.get_order(order_id)["order"]
+    assert order["status"] != "ORDER_STATUS_SHIPPED", order["status"]
+
+
+@when("the seller confirms the hand-over in the list")
+def confirm_hand_over_in_list(world: World) -> None:
+    _orders(world).confirm_ship.click()
+
+
+@then("a success toast appears and the row offers no hand-over")
+def row_shipped(world: World) -> None:
+    expect(_orders(world).shipped_toast).to_be_visible(timeout=timeouts.NAVIGATION)
+    expect(_orders(world).ship_button(world.state.order_id)).to_have_count(
+        0, timeout=timeouts.NAVIGATION
+    )
 
 
 # ── Responsive 375px ─────────────────────────────────────────────────────

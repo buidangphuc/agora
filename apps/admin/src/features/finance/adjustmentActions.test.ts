@@ -1,3 +1,4 @@
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -156,22 +157,23 @@ describe("the actions of a correction", () => {
 
   it("names every refusal of a correction", async () => {
     const texts = {
-      key_taken:
-        "Lần gửi này trùng với một điều chỉnh khác. Hãy mở lại biểu mẫu.",
-      target_unknown:
-        "Không tìm thấy người bán hoặc bút toán này, hoặc sai lệch chưa được hai lần đối soát xác nhận.",
-      already_made:
-        "Bút toán hoặc sai lệch này đã được điều chỉnh, hoặc đơn đã được điều chỉnh sau lần đối soát gần nhất. Hãy xem Điều chỉnh ví của người bán này.",
-      other_item_open:
-        "Đơn này còn sai lệch khác chưa sửa. Hãy sửa sai lệch đó trước, rồi chạy lại đối soát.",
-      booking_missing:
-        "Khoản này chưa được ghi vào ví. Hãy gửi lại sự kiện, không điều chỉnh ví.",
+      key_taken: reasonText("payment/ADJUSTMENT_KEY_TAKEN", "admin"),
+      target_unknown: reasonText("payment/ADJUSTMENT_TARGET_UNKNOWN", "admin"),
+      already_made: reasonText("payment/ADJUSTMENT_ALREADY_MADE", "admin"),
+      other_item_open: reasonText(
+        "payment/ADJUSTMENT_OTHER_ITEM_OPEN",
+        "admin",
+      ),
+      booking_missing: reasonText(
+        "payment/ADJUSTMENT_BOOKING_MISSING",
+        "admin",
+      ),
       payout_open:
         "Người bán còn yêu cầu rút tiền chưa xong. Hãy xử lý yêu cầu đó trước.",
       balance_changed:
         "Số dư ví đã đổi sau khi mở biểu mẫu. Hãy xem số dư mới và các điều chỉnh gần đây trước khi xác nhận lại.",
       above_debt: "Không thể xóa nhiều hơn khoản nợ hiện tại.",
-      seller_erased: "Người bán đã xóa tài khoản, không thể cộng tiền.",
+      seller_erased: reasonText("payment/ADJUSTMENT_SELLER_ERASED", "admin"),
       forbidden:
         "Bạn không có quyền điều chỉnh ví này. Không ai được tự điều chỉnh ví của mình.",
       invalid: "Dữ liệu không hợp lệ; ví không thay đổi.",

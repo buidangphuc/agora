@@ -4,10 +4,11 @@ import {
   WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getLastPayoutAccount,
   getWalletBalance,
   listLedgerEntries,
   listPayoutHistory,
@@ -34,6 +35,7 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/payment", () => ({
   getWalletBalance: vi.fn(),
   listLedgerEntries: vi.fn(),
+  getLastPayoutAccount: vi.fn(async () => null),
   listPayoutHistory: vi.fn(async () => []),
 }));
 vi.mock("@/features/seller/actions", () => ({
@@ -97,8 +99,8 @@ describe("Wallet ledger type labels", () => {
     await renderPage();
     expect(screen.getByText("Thanh toán đơn hàng")).toBeTruthy();
     expect(screen.getByText("Phí hoa hồng")).toBeTruthy();
-    expect(screen.getByText("-₫14.000")).toBeTruthy();
-    expect(screen.getByText("₫310.000")).toBeTruthy();
+    expect(screen.getByText("-14.000đ")).toBeTruthy();
+    expect(screen.getByText("310.000đ")).toBeTruthy();
     expect(screen.getByText("Không xác định")).toBeTruthy();
     expect(screen.getByText("Thu hồi hỗ trợ mã giảm giá sàn")).toBeTruthy();
     expect(screen.getAllByText("Hoàn tất")).toHaveLength(4);
@@ -194,8 +196,15 @@ describe("Wallet ledger type labels", () => {
     const hrefs = screen
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/seller/wallet?cursor=c3&page=3&payouts=2");
-    expect(hrefs).toContain("/seller/wallet?cursor=c2&page=2&payouts=3");
+    expect(hrefs).toContain(
+      "/seller/wallet?payouts=2&cursor=c3&back=c2&page=3",
+    );
+    expect(hrefs).toContain("/seller/wallet?payouts=3&cursor=c2&page=2");
+    expect(
+      screen
+        .getAllByRole("link", { name: "Trang trước" })
+        .map((a) => a.getAttribute("href")),
+    ).toContain("/seller/wallet?payouts=2");
   });
 
   it("counts a page without a cursor as the first and says that a page behind one has no more", async () => {
@@ -259,10 +268,10 @@ describe("Wallet ledger type labels", () => {
     );
     await renderPage();
     const card = screen.getByTestId("wallet-debt");
-    expect(card).toHaveTextContent("Đang nợ ₫15.000 từ 3/1/2027");
+    expect(card).toHaveTextContent("Đang nợ 15.000đ từ 3/1/2027");
     expect(card).toHaveTextContent("Lý do: khoản hoàn cho người mua.");
     expect(within(ledger()).getByText("Agora xóa nợ")).toBeInTheDocument();
-    expect(within(ledger()).getByText("₫5.000")).toBeInTheDocument();
+    expect(within(ledger()).getByText("5.000đ")).toBeInTheDocument();
     expect(await violations(document.body)).toEqual([]);
   });
 
@@ -295,4 +304,30 @@ describe("Wallet ledger type labels", () => {
     expect(listLedgerEntries).toHaveBeenCalledWith("seller-1", "");
     expect(listPayoutHistory).toHaveBeenCalledWith("seller-1");
   });
+});
+
+it("offers the account of the last payout in the form", async () => {
+  vi.mocked(getPrincipal).mockReturnValue({ id: "s1" } as never);
+  vi.mocked(hasScope).mockReturnValue(true);
+  vi.mocked(getWalletBalance).mockResolvedValue({
+    balance: 500000,
+    withdrawable: 500000,
+    held: 0,
+    heldForRulings: 0,
+    debt: null,
+  });
+  vi.mocked(listLedgerEntries).mockResolvedValue({
+    entries: [],
+    nextCursor: "",
+  });
+  vi.mocked(getLastPayoutAccount).mockResolvedValue({
+    payoutId: "po-9",
+    bankCode: "VCB",
+    accountNumber: "******6789",
+    accountName: "NGUYEN VAN A",
+  });
+  render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
+  fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
+  expect(getLastPayoutAccount).toHaveBeenCalledWith("s1");
+  expect(screen.getByRole("radio", { name: /\*{6}6789/ })).toBeChecked();
 });

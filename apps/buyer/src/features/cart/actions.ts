@@ -36,7 +36,10 @@ export async function addToCartAction(
     revalidatePath("/cart");
     revalidatePath("/checkout");
     const line = cart.items.find(
-      (i) => i.listingId === listingId && i.variantId === (variantId ?? ""),
+      (i) =>
+        i.listingId === listingId &&
+        i.variantId === (variantId ?? "") &&
+        !i.bundleId,
     );
     if (!line) return fail("Không tìm thấy sản phẩm trong giỏ");
     return ok({ itemId: line.id });

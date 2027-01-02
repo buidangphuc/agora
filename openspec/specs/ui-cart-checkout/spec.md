@@ -63,7 +63,7 @@ cả" button. A sticky `OrderSummary` SHALL show subtotal, and a primary "Mua h�
 Changing quantity, removing an item and clearing the cart SHALL be Server Actions returning
 `{ ok, error?, data? }` and calling `revalidatePath`. While an action is pending the affected controls SHALL
 be disabled with a loading indicator and the page SHALL NOT mirror cart data in client state. A success
-SHALL show a success or info toast; a failure SHALL show an error toast and leave the displayed quantity at
+SHALL show a success or info toast; a failure SHALL show a message in place and leave the displayed quantity at
 its server value.
 
 #### Scenario: Increasing quantity shows pending and then the new total
@@ -76,7 +76,7 @@ its server value.
 #### Scenario: A failed quantity update is reported and not applied
 
 - **WHEN** `updateCartItemAction` returns `ok:false` (for example insufficient stock)
-- **THEN** an error toast with the reason is shown, the quantity returns to its previous server value, and
+- **THEN** a message in place with the reason is shown, the quantity returns to its previous server value, and
   the picker is enabled again
 - **VERIFIED BY**: `apps/buyer/src/features/cart/CartQuantityControl.test.tsx` `reports a failed update with an error toast and keeps the server quantity`
 
@@ -99,7 +99,7 @@ The voucher selector SHALL open a `Modal` containing a code `Input` inside a `Fo
 `Button`, the sellers' available vouchers (from the existing voucher read) as selectable `Radio` cards, and
 an `Empty` state when there are none. Applying SHALL call `previewVoucherAction(code, subtotal, sellerId)`;
 the discount SHALL come from that response and SHALL never be computed in the browser. An invalid code SHALL
-show the Vietnamese text of the refusal in the `FormItem` error and an error toast and SHALL leave any previously applied voucher
+show the Vietnamese text of the refusal in the `FormItem` error and a message in place and SHALL leave any previously applied voucher
 unchanged. An applied voucher SHALL show as a `Tag` with a remove control.
 
 #### Scenario: Valid code applies a discount
@@ -113,7 +113,7 @@ unchanged. An applied voucher SHALL show as a `Tag` with a remove control.
 #### Scenario: Invalid code is rejected with a reason
 
 - **WHEN** the buyer enters "BOGUS-NOPE-999" and presses "Áp dụng"
-- **THEN** the `FormItem` shows the text of the refusal returned by the server, an error toast is shown, no discount is
+- **THEN** the `FormItem` shows the text of the refusal returned by the server, a message in place is shown, no discount is
   applied and the modal stays open
 - **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `rejects an invalid code with the reason, keeps the modal open and applies nothing`
 
@@ -255,7 +255,7 @@ When `ListPaymentMethods` fails, the step SHALL offer COD only and SHALL say tha
 An `OrderSummary` SHALL be visible in every step (right column on desktop, bottom bar plus `Drawer` on
 mobile) with rows: items subtotal, voucher discount (`data-testid="voucher-discount"`, shows "-" when none),
 shipping fee, and total (`data-testid="order-total"`, brand-coloured `PriceTag`). Total SHALL equal
-`max(0, subtotal - discount + shipping)`. Numbers SHALL use `formatPrice`. The summary SHALL render the same
+`max(0, subtotal - discount + shipping)`. Numbers SHALL use `formatMoney`. The summary SHALL render the same
 rows in the same positions in every step so changing a selection does not shift the layout.
 
 #### Scenario: Total reflects discount and shipping
@@ -283,6 +283,7 @@ One user action SHALL result in exactly one `checkoutAction` call and one create
 
 - **WHEN** the buyer double-clicks "Đặt hàng" within the same tick
 - **THEN** `checkoutAction` is called exactly once and exactly one order exists for the buyer
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `a same-tick double click calls checkoutAction exactly once and tracks one purchase`
 
 #### Scenario: Button is disabled while pending
 
@@ -306,7 +307,7 @@ One user action SHALL result in exactly one `checkoutAction` call and one create
 #### Scenario: Button is re-enabled after failure
 
 - **WHEN** `checkoutAction` returns `ok:false`
-- **THEN** the button is enabled again and an error `Alert` and an error toast are shown
+- **THEN** the button is enabled again and an error `Alert` and a message in place are shown
 - **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `is re-enabled after a failure and shows the saga Alert with recovery actions`
 
 ### Requirement: Saga failures are shown as an Alert with a recovery action

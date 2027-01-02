@@ -14,7 +14,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-const PRICE_MESSAGE = "Giá phân loại tối đa là 1.000.000.000.000₫.";
+const PRICE_MESSAGE = "Giá phân loại tối đa là 1.000.000.000.000đ.";
 const STOCK_MESSAGE =
   "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.";
 const DELTA_MESSAGE = "Tồn kho sau điều chỉnh tối đa là 2.147.483.647.";
@@ -55,7 +55,12 @@ const submit = () =>
   );
 
 it.each([
-  ["Giá (₫)", "1000000000001", "1000000000000", PRICE_MESSAGE],
+  [
+    "Giá (đ)",
+    "1000000000001",
+    "1000000000000",
+    `${PRICE_MESSAGE} 1.000.000.000.001đ`,
+  ],
   ["Kho", "2147483648", "2147483647", STOCK_MESSAGE],
 ])(
   "names a variant over the maximum at %s and sends the maximum",

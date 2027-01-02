@@ -412,3 +412,53 @@ func TestAReportAndItsRulingCountOnce(t *testing.T) {
 	wg.Wait()
 	r.wantFlag("s-once", 6, 20)
 }
+
+func TestAReportAfterAResolvedRulingRaisesNoNewFlag(t *testing.T) {
+	r := newFlagRig(t)
+	var ids []string
+	for range 5 {
+		id := r.approvedReturn(r.cashOrder("s-paid", store.OrderStatusCompleted), "s-paid")
+		if _, err := refundReturn(t.Context(), r.returns, id); err != nil {
+			t.Fatal(err)
+		}
+		r.loses(id)
+		ids = append(ids, id)
+	}
+	f := r.wantFlag("s-paid", 5, 5)
+	if _, err := r.flags.ResolveCodFlag(t.Context(), f.ID, store.CodFlagActioned, "nhắc", "ops"); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if _, err := r.returns.ReportCashPaid(t.Context(), id, bySeller); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.wantNoFlag("s-paid")
+}
+
+func TestAReportAfterARulingKeepsTheTimeOfTheRuling(t *testing.T) {
+	r := newFlagRig(t)
+	var ids []string
+	for range 5 {
+		id := r.approvedReturn(r.cashOrder("s-time", store.OrderStatusCompleted), "s-time")
+		if _, err := refundReturn(t.Context(), r.returns, id); err != nil {
+			t.Fatal(err)
+		}
+		r.loses(id)
+		ids = append(ids, id)
+	}
+	before := map[string]time.Time{}
+	for _, ret := range r.wantFlag("s-time", 5, 5).SettledReturns {
+		before[ret.ReturnID] = ret.SettledAt
+	}
+	for _, id := range ids {
+		if _, err := r.returns.ReportCashPaid(t.Context(), id, bySeller); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, ret := range r.wantFlag("s-time", 5, 5).SettledReturns {
+		if !ret.SettledAt.Equal(before[ret.ReturnID]) {
+			t.Errorf("settled at %v, want %v", ret.SettledAt, before[ret.ReturnID])
+		}
+	}
+}

@@ -62,24 +62,24 @@ function stamp(ts: string | null | undefined): string {
 const COLUMNS: TableColumn<TrackingQualityType>[] = [
   {
     key: "event_type",
-    title: "Event type",
+    title: "Loại sự kiện",
     render: (t) => <span className="font-mono">{t.event_type}</span>,
   },
   {
     key: "events",
-    title: "Events",
+    title: "Sự kiện",
     align: "right",
     render: (t) => count(t.events),
   },
   {
     key: "visitors",
-    title: "Visitors",
+    title: "Khách",
     align: "right",
     render: (t) => count(t.visitors),
   },
   {
     key: "missing_listing_ratio",
-    title: "Missing listing id",
+    title: "Tỷ lệ thiếu mã tin",
     align: "right",
     render: (t) =>
       t.listing_scoped ? percent(t.missing_listing_ratio) : NO_DATA,
@@ -96,9 +96,9 @@ export function TrackingQualityPanel({
       <div className="mt-6">
         <Card data-testid="tracking-quality-panel">
           <CardHeader>
-            <CardTitle>Tracking data quality</CardTitle>
+            <CardTitle>Chất lượng dữ liệu theo dõi</CardTitle>
           </CardHeader>
-          <Empty description="Tracking data quality is unavailable (analytics cannot be reached)." />
+          <Empty description="Chưa xem được chất lượng dữ liệu theo dõi (không kết nối được analytics)." />
         </Card>
       </div>
     );
@@ -112,7 +112,7 @@ export function TrackingQualityPanel({
     <div className="mt-6">
       <Card data-testid="tracking-quality-panel">
         <CardHeader>
-          <CardTitle>Tracking data quality</CardTitle>
+          <CardTitle>Chất lượng dữ liệu theo dõi</CardTitle>
           <Badge
             data-testid="tracking-quality-status"
             variant={ok ? "success" : "danger"}
@@ -139,37 +139,37 @@ export function TrackingQualityPanel({
             items={[
               {
                 key: "last",
-                label: "Last ingested",
+                label: "Ghi nhận gần nhất",
                 children: stamp(quality.last_ingested_at),
               },
               {
                 key: "p50",
-                label: "Lag p50",
+                label: "Độ trễ p50",
                 children: seconds(quality.lag_p50_seconds),
               },
               {
                 key: "p95",
-                label: "Lag p95",
+                label: "Độ trễ p95",
                 children: seconds(quality.lag_p95_seconds),
               },
               {
                 key: "decode",
-                label: "Decode failures",
+                label: "Lỗi giải mã",
                 children: count(quality.decode_failures),
               },
               {
                 key: "dup",
-                label: "Duplicates skipped",
+                label: "Bản trùng đã bỏ",
                 children: count(quality.duplicates_skipped),
               },
             ]}
           />
           <Table
-            caption="Tracking events by type, last 24 hours"
+            caption="Sự kiện theo dõi theo loại trong 24 giờ qua"
             columns={COLUMNS}
             dataSource={types}
             rowKey="event_type"
-            emptyText="No tracking events in the last 24 hours."
+            emptyText="Không có sự kiện theo dõi nào trong 24 giờ qua."
             rowProps={(t) => ({
               "data-testid": `tracking-quality-row-${t.event_type}`,
             })}

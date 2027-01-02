@@ -1,7 +1,8 @@
+import { ReadFailure } from "@/components/ReadFailure";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
-import { RetryButton } from "@/features/account/RetryButton";
 import { OrderList } from "@/features/order/OrderList";
 import { OrderStatusTabs, ordersHref } from "@/features/order/OrderStatusTabs";
 import {
@@ -11,7 +12,6 @@ import {
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import { batchGetShops } from "@/lib/gateway/shops";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 
 export const dynamic = "force-dynamic";
@@ -36,16 +36,13 @@ export default async function AccountOrdersPage(props: {
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-4 md:gap-8 md:py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-          Đơn hàng của tôi
-        </h1>
-        <p className="text-base text-text-secondary">
-          {result.ok
-            ? `${view.counts.all} đơn hàng`
-            : "Không tải được đơn hàng"}
-        </p>
-      </header>
+      <PageHeader
+        app="buyer"
+        title="Đơn hàng của tôi"
+        description={
+          result.ok ? `${view.counts.all} đơn hàng` : "Không tải được đơn hàng"
+        }
+      />
 
       <OrderStatusTabs active={view.status} counts={view.counts} />
 
@@ -66,11 +63,9 @@ export default async function AccountOrdersPage(props: {
           </div>
         </div>
       ) : (
-        <Alert
-          type="error"
+        <ReadFailure
           title="Không tải được danh sách đơn hàng"
-          description="Đã có lỗi khi tải đơn hàng của bạn. Vui lòng thử lại."
-          action={<RetryButton />}
+          message="Đã có lỗi khi tải đơn hàng của bạn. Vui lòng thử lại."
         />
       )}
     </section>

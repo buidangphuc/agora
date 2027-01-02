@@ -9,6 +9,7 @@ import (
 
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/refusal"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 )
 
@@ -53,7 +54,7 @@ func (s *Service) Charge(ctx context.Context, sellerID string, amount int64, key
 func Charge(ctx context.Context, p PaymentCharger, sellerID string, amount int64, key string) error {
 	if _, err := p.ChargeSellerFee(ctx, sellerID, amount, key); err != nil {
 		if status.Code(err).String() == failedPrecondition {
-			return fmt.Errorf("%w: %s", ErrInsufficientBalance, err.Error())
+			return refusal.With(fmt.Errorf("%w: %s", ErrInsufficientBalance, err.Error()), map[string]string{"price": refusal.Number(amount)})
 		}
 		return fmt.Errorf("%w: %s", ErrPaymentUnavailable, err.Error())
 	}

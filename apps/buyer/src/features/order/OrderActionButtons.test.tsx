@@ -96,7 +96,7 @@ describe("OrderActions reorder", () => {
     renderActions();
     const user = setupUser();
     await user.click(screen.getByRole("button", { name: "Mua lại" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("empty"));
+    await waitFor(() => expect(screen.getByText("empty")).toBeInTheDocument());
     expect(push).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Mua lại" })).toBeEnabled();
   });
@@ -163,7 +163,9 @@ describe("OrderActions cancel", () => {
   async function openCancel(user: ReturnType<typeof setupUser>) {
     await user.click(screen.getByRole("button", { name: "Hủy đơn" }));
     await waitFor(() =>
-      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+      expect(
+        screen.getByRole("button", { name: "Xác nhận hủy đơn" }),
+      ).toBeEnabled(),
     );
   }
 
@@ -175,8 +177,8 @@ describe("OrderActions cancel", () => {
     await openCancel(user);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    await user.click(screen.getByTestId("cancel-confirm"));
-    const confirm = screen.getByTestId("cancel-confirm");
+    await user.click(screen.getByRole("button", { name: "Xác nhận hủy đơn" }));
+    const confirm = screen.getByRole("button", { name: "Xác nhận hủy đơn" });
     await waitFor(() => expect(confirm).toBeDisabled());
     expect(confirm).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: "Không hủy" })).toBeDisabled();
@@ -197,11 +199,13 @@ describe("OrderActions cancel", () => {
     renderActions();
     const user = setupUser();
     await openCancel(user);
-    await user.click(screen.getByTestId("cancel-confirm"));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("no"));
+    await user.click(screen.getByRole("button", { name: "Xác nhận hủy đơn" }));
+    await waitFor(() => expect(screen.getByText("no")).toBeInTheDocument());
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+      expect(
+        screen.getByRole("button", { name: "Xác nhận hủy đơn" }),
+      ).toBeEnabled(),
     );
   });
 
@@ -214,13 +218,13 @@ describe("OrderActions cancel", () => {
       screen.getByRole("combobox", { name: "Lý do hủy đơn" }),
       "damaged",
     );
-    await user.click(screen.getByTestId("cancel-confirm"));
+    await user.click(screen.getByRole("button", { name: "Xác nhận hủy đơn" }));
     await waitFor(() =>
       expect(cancelOrderAction).toHaveBeenCalledWith("o1", "damaged"),
     );
   });
 
-  it("offers exactly the four buyer reasons (Order lifecycle: an unknown cancel reason is refused before any call)", async () => {
+  it("offers exactly the five buyer reasons (Order lifecycle: an unknown cancel reason is refused before any call)", async () => {
     renderActions();
     const user = setupUser();
     await openCancel(user);
@@ -230,6 +234,7 @@ describe("OrderActions cancel", () => {
     );
     expect(values).toEqual([
       "changed_mind",
+      "wrong_address",
       "wrong_item",
       "damaged",
       "delivery_delay",
@@ -244,14 +249,16 @@ describe("OrderActions cancel", () => {
     renderActions();
     const user = setupUser();
     await openCancel(user);
-    await user.click(screen.getByTestId("cancel-confirm"));
+    await user.click(screen.getByRole("button", { name: "Xác nhận hủy đơn" }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("đơn hàng đã được giao"),
+      expect(screen.getByText("đơn hàng đã được giao")).toBeInTheDocument(),
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+      expect(
+        screen.getByRole("button", { name: "Xác nhận hủy đơn" }),
+      ).toBeEnabled(),
     );
   });
 

@@ -36,11 +36,11 @@ describe("ShopStatusCard", () => {
     expect(screen.getByRole("dialog").textContent).toContain(
       "đơn đang mở vẫn phải xử lý",
     );
-    press("Huỷ bỏ");
+    press("Hủy");
     expect(close).not.toHaveBeenCalled();
 
     press("Tạm đóng cửa hàng");
-    press("Xác nhận");
+    press("Xác nhận đóng");
     await waitFor(() => expect(button("Mở lại cửa hàng")).toBeTruthy());
     expect(close).toHaveBeenCalledTimes(1);
     expect(close).toHaveBeenCalledWith("sh1");
@@ -70,10 +70,13 @@ describe("ShopStatusCard", () => {
     close.mockResolvedValue({ ok: false, error: "Chưa tạm đóng được." });
     render(<ShopStatusCard shopId="sh1" status="active" suspendReason="" />);
     press("Tạm đóng cửa hàng");
-    press("Xác nhận");
+    press("Xác nhận đóng");
     await waitFor(() =>
-      expect(screen.getByText("Chưa tạm đóng được.")).toBeTruthy(),
+      expect(screen.getByRole("dialog").textContent).toContain(
+        "Chưa tạm đóng được.",
+      ),
     );
+    press("Hủy");
     expect(button("Tạm đóng cửa hàng")).toBeTruthy();
   });
 });

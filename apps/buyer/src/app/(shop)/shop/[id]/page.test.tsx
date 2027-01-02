@@ -195,7 +195,7 @@ describe("ShopPage", () => {
     });
     listBundlesBySeller.mockResolvedValue([combo]);
     await renderPage();
-    expect(screen.getByText(/Tiết kiệm 30\.000 VND/)).toBeInTheDocument();
+    expect(screen.getByText(/Tiết kiệm 30\.000đ/)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Thêm combo vào giỏ" }),
     ).toBeInTheDocument();

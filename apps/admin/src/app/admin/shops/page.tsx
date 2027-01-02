@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { loadAdminUnits } from "@fe-platform/contract/admin-units";
@@ -48,7 +49,10 @@ export default async function ShopsPage({
   if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status !== "ok") {
     return (
-      <OrderUnavailable description="Không tải được danh sách cửa hàng. Vui lòng thử lại sau." />
+      <OrderUnavailable
+        title="Cửa hàng"
+        description="Không tải được danh sách cửa hàng. Vui lòng thử lại sau."
+      />
     );
   }
   return (
@@ -57,6 +61,7 @@ export default async function ShopsPage({
       provinces={Object.fromEntries(units.map((p) => [Number(p.code), p.name]))}
       nextCursor={result.nextCursor}
       filters={filters}
+      trail={trailOf(sp)}
       canSuspend={principal.scopes.includes("shop.suspend")}
     />
   );

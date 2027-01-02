@@ -2,6 +2,7 @@ package storetest
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -165,6 +166,19 @@ func (r *FakeReportRepository) HasSellerListing(_ context.Context, sellerID, lis
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.listings[[2]string{sellerID, listingID}], nil
+}
+
+func (r *FakeReportRepository) SellersOfListing(_ context.Context, listingID string) ([]string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []string
+	for k := range r.listings {
+		if k[1] == listingID {
+			out = append(out, k[0])
+		}
+	}
+	slices.Sort(out)
+	return out, nil
 }
 
 var _ store.ReportRepository = (*FakeReportRepository)(nil)

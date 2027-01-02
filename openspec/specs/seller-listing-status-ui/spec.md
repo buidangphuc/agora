@@ -52,7 +52,7 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 #### Scenario: Moderation UI: A save that ends pending is explained
 - **WHEN** a seller saves a new listing or an edit of a `PUBLISHED` listing requested as `PUBLISHED` and the response listing status is `PENDING_REVIEW`
 - **THEN** the form shows "Tin đăng đã được gửi và đang chờ kiểm duyệt." instead of "đang bán"
-- **VERIFIED BY**: `apps/seller/src/features/listing/actions.test.ts` `a pending result is reported as waiting for review`
+- **VERIFIED BY**: `apps/seller/src/features/listing/actions.test.ts` `a pending result is reported as waiting for review`, `apps/seller/src/features/listing/actions.test.ts` `marks an edit that waits for review`, `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `explains an edit that ends pending, once`
 
 #### Scenario: Moderation UI: Write to a banned or held listing is refused
 - **WHEN** the gateway answers `FailedPrecondition` to a seller update
@@ -61,7 +61,7 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 
 #### Scenario: Moderation UI: Delete of a banned or held listing is refused
 - **WHEN** the gateway answers `FailedPrecondition` to a seller delete
-- **THEN** the action returns "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xoá." and never `err.message`, and an unknown error returns "Xoá sản phẩm thất bại."
+- **THEN** the action returns "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xóa." and never `err.message`, and an unknown error returns "Xóa sản phẩm thất bại."
 - **VERIFIED BY**: `apps/seller/src/features/listing/actions.test.ts` `maps failed precondition on delete`
 
 #### Scenario: Moderation UI: Seller sees the pending status after publishing a flagged listing

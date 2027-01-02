@@ -3,6 +3,7 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useId, useState } from "react";
 
@@ -41,20 +42,14 @@ export function ReviewReplyForm({
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <label
-        htmlFor={id}
-        className="block text-sm font-medium text-text-primary"
-      >
-        Phản hồi của shop
-      </label>
-      <textarea
+      <Textarea
         id={id}
+        label="Phản hồi của shop"
         rows={2}
         value={text}
-        maxLength={REPLY_MAX}
+        limit={REPLY_MAX}
         disabled={pending}
-        onChange={(e) => setText(e.target.value)}
-        className="w-full rounded-lg border border-border-strong bg-surface-card p-2.5 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
+        onValueChange={setText}
       />
       {error && <Alert type="error" title={error} />}
       <div className="flex flex-wrap items-center gap-3">

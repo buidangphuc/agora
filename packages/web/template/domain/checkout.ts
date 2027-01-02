@@ -1,6 +1,6 @@
 import type { Address } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import type { PreviewCheckoutResponse } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { formatMinor } from "./money";
+import { formatMoney } from "@fe-platform/contract/views/money";
 
 export type AddressView = {
   id: string;
@@ -41,15 +41,15 @@ export function toQuoteView(q: PreviewCheckoutResponse): QuoteView {
   return {
     groups: q.groups.map((g) => ({
       sellerId: g.sellerId,
-      itemsSubtotal: formatMinor(g.itemsSubtotal),
-      shippingFee: formatMinor(g.shippingFee),
+      itemsSubtotal: formatMoney(g.itemsSubtotal),
+      shippingFee: formatMoney(g.shippingFee),
       freeShipping: g.isFreeShipping,
-      total: formatMinor(g.totalAmount),
+      total: formatMoney(g.totalAmount),
     })),
-    itemsSubtotal: formatMinor(q.itemsSubtotal),
-    shippingFee: formatMinor(q.shippingFee),
+    itemsSubtotal: formatMoney(q.itemsSubtotal),
+    shippingFee: formatMoney(q.shippingFee),
     shippingQuoted: q.shippingQuoted,
-    discount: formatMinor(q.discountAmount),
-    total: formatMinor(q.totalAmount),
+    discount: formatMoney(q.discountAmount),
+    total: formatMoney(q.totalAmount),
   };
 }

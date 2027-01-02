@@ -1,12 +1,16 @@
 import { Card } from "@fe-platform/ui/adapters/Card";
-import { Link } from "@fe-platform/ui/adapters/Link";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
+import type { Trail } from "@/domain/cursorTrail";
 import { formatDateTime } from "@/domain/dateTime";
 import type { StaffReturnRow } from "@/lib/gateway/orders";
 
 import { AmountCell } from "@/features/undos/AmountCell";
 import { ClaimCell } from "@/features/undos/ClaimCell";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import { ReasonCell } from "@/features/undos/ReasonCell";
 import {
   UndoControls,
@@ -35,38 +39,31 @@ export function ReturnQueueView({
   canCloseHold,
   linkOrder,
   error,
+  trail,
 }: UndoRights & {
   rows: StaffReturnRow[];
   nextCursor: string;
   filters: ReturnType<typeof parseReturnFilters>;
   linkOrder: boolean;
+  trail?: Trail;
   error?: "unavailable";
 }) {
   const { params, status, cursor } = filters;
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Yêu cầu trả hàng</h1>
-      <nav
-        aria-label="Trạng thái trả hàng"
-        className="flex flex-wrap gap-3 text-sm"
-      >
-        {RETURN_STATUS_TABS.map((t) => (
-          <Link
-            key={t.value}
-            href={listHref(PATH, { ...params, status: t.value })}
-            variant="secondary"
-            size="sm"
-            aria-current={t.value === status ? "true" : undefined}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+    <div className="space-y-4">
+      <PageHeader app="work" title="Yêu cầu trả hàng" />
+      <FilterBar
+        label="Trạng thái trả hàng"
+        filters={RETURN_STATUS_TABS.map((t) => ({
+          id: t.value,
+          label: t.label,
+        }))}
+        current={status}
+        hrefFor={(id) => listHref(PATH, { ...params, status: id })}
+      />
       <FilterForm action={PATH} params={params} />
       {error ? (
-        <p role="alert" className="text-sm text-text-primary">
-          Không tải được hàng chờ trả hàng. Vui lòng thử lại sau.
-        </p>
+        <ReadFailure text="Không tải được hàng chờ trả hàng. Vui lòng thử lại sau." />
       ) : (
         <Card>
           <Table<StaffReturnRow>
@@ -136,24 +133,11 @@ export function ReturnQueueView({
           />
         </Card>
       )}
-      {cursor || nextCursor ? (
-        <div className="flex flex-wrap gap-3">
-          {cursor ? (
-            <Link href={listHref(PATH, params)} variant="outline" size="sm">
-              Trang đầu
-            </Link>
-          ) : null}
-          {nextCursor ? (
-            <Link
-              href={listHref(PATH, params, nextCursor)}
-              variant="outline"
-              size="sm"
-            >
-              Trang sau
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      <Pagination
+        pathname={PATH}
+        params={{ ...params, cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

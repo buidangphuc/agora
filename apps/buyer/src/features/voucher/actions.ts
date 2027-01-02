@@ -8,22 +8,23 @@ import {
   unsaveVoucher,
 } from "@/lib/gateway/promotion";
 import { Code } from "@connectrpc/connect";
-import { codeOf, errorReason } from "@fe-platform/contract/errors";
+import { codeOf } from "@fe-platform/contract/errors";
 import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
+import { SESSION_EXPIRED } from "@fe-platform/contract/views/access";
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 const VOUCHERS_PATH = "/vouchers";
 
 function saveError(err: unknown): string {
-  if (errorReason(err) === "VOUCHER_SAVE_LIMIT") {
-    return "Bạn đã lưu tối đa 100 voucher. Hãy bỏ lưu bớt rồi thử lại.";
-  }
+  const refusal = refusalText(err, "buyer");
+  if (refusal) return refusal;
   switch (codeOf(err)) {
     case Code.FailedPrecondition:
     case Code.NotFound:
       return "Voucher này không còn áp dụng nên không lưu được.";
     case Code.Unauthenticated:
-      return "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.";
+      return SESSION_EXPIRED;
     default:
       return "Chưa cập nhật được voucher đã lưu. Vui lòng thử lại.";
   }

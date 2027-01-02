@@ -65,7 +65,7 @@ type reviewRepo interface {
 	GetShopRatingSummary(ctx context.Context, sellerID string) (store.ShopRatingSummary, error)
 	MarkHelpful(ctx context.Context, reviewID, userID string) (int64, error)
 	GetReview(ctx context.Context, id string) (store.Review, error)
-	HideReview(ctx context.Context, id, adminID, reason string) (bool, error)
+	HideReview(ctx context.Context, id, adminID, reasonCode, reason string) (bool, error)
 }
 
 func rawReview(t *testing.T, pool *pgxpool.Pool, id, listing, order string, verified bool, rating int, createdAt time.Time) {
@@ -247,7 +247,7 @@ func seedMixed(ctx context.Context, t *testing.T, repo reviewRepo) {
 			t.Fatalf("create %s: %v", f.id, err)
 		}
 		if f.hidden {
-			if changed, err := repo.HideReview(ctx, f.id, "admin-1", "spam"); err != nil || !changed {
+			if changed, err := repo.HideReview(ctx, f.id, "admin-1", "SPAM", "spam"); err != nil || !changed {
 				t.Fatalf("hide %s: changed=%v err=%v", f.id, changed, err)
 			}
 		}
@@ -366,7 +366,7 @@ func TestPGListReviewsExcludesHidden(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if _, err := repo.HideReview(ctx, "B", "admin-1", "spam"); err != nil {
+			if _, err := repo.HideReview(ctx, "B", "admin-1", "SPAM", "spam"); err != nil {
 				t.Fatal(err)
 			}
 			all, total, err := repo.ListReviews(ctx, "L1", 0, 0, 10)
@@ -431,7 +431,7 @@ func TestReviewRepoHideReviewIdempotent(t *testing.T) {
 			if err != nil || before.HiddenAt != nil || before.HiddenBy != "" || before.HideReason != "" {
 				t.Fatalf("fresh review = %+v err=%v", before, err)
 			}
-			changed, err := repo.HideReview(ctx, "r1", "admin-1", "spam link")
+			changed, err := repo.HideReview(ctx, "r1", "admin-1", "SPAM", "spam link")
 			if err != nil || !changed {
 				t.Fatalf("first hide changed=%v err=%v", changed, err)
 			}
@@ -440,7 +440,7 @@ func TestReviewRepoHideReviewIdempotent(t *testing.T) {
 				t.Fatalf("hidden review = %+v err=%v", got, err)
 			}
 			firstAt := *got.HiddenAt
-			changed, err = repo.HideReview(ctx, "r1", "admin-2", "other reason")
+			changed, err = repo.HideReview(ctx, "r1", "admin-2", "SPAM", "other reason")
 			if err != nil || changed {
 				t.Fatalf("second hide changed=%v err=%v, want false,nil", changed, err)
 			}
@@ -448,7 +448,7 @@ func TestReviewRepoHideReviewIdempotent(t *testing.T) {
 			if again.HiddenBy != "admin-1" || again.HideReason != "spam link" || !again.HiddenAt.Equal(firstAt) {
 				t.Fatalf("second hide overwrote state: %+v", again)
 			}
-			if _, err := repo.HideReview(ctx, "missing", "admin-1", "x"); !errors.Is(err, store.ErrReviewNotFound) {
+			if _, err := repo.HideReview(ctx, "missing", "admin-1", "SPAM", "x"); !errors.Is(err, store.ErrReviewNotFound) {
 				t.Fatalf("hide unknown err = %v, want ErrReviewNotFound", err)
 			}
 			if _, err := repo.GetReview(ctx, "missing"); !errors.Is(err, store.ErrReviewNotFound) {
@@ -469,7 +469,7 @@ func TestReviewRepoMarkHelpfulHiddenIsNotFound(t *testing.T) {
 			if n, err := repo.MarkHelpful(ctx, "r1", "voter-1"); err != nil || n != 1 {
 				t.Fatalf("visible MarkHelpful n=%d err=%v", n, err)
 			}
-			if _, err := repo.HideReview(ctx, "r1", "admin-1", "spam"); err != nil {
+			if _, err := repo.HideReview(ctx, "r1", "admin-1", "SPAM", "spam"); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := repo.MarkHelpful(ctx, "r1", "voter-2"); !errors.Is(err, store.ErrReviewNotFound) {

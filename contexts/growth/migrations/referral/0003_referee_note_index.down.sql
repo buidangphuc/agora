@@ -1,0 +1,1 @@
+DROP INDEX idx_referral_rewards_referee_noted;

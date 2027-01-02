@@ -2,6 +2,7 @@ package storetest
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -31,6 +32,7 @@ func (r *FakeReviewRepository) CreateReview(_ context.Context, review store.Revi
 		review.ID = uuid.NewString()
 	}
 	review.CreatedAt = time.Now()
+	review.PictureLocation = store.PicturesPublic
 	if review.MediaURLs == nil {
 		review.MediaURLs = []string{}
 	}
@@ -39,6 +41,11 @@ func (r *FakeReviewRepository) CreateReview(_ context.Context, review store.Revi
 			if e.VerifiedPurchase && e.OrderID == review.OrderID && e.ListingID == review.ListingID {
 				return store.Review{}, store.ErrDuplicateReview
 			}
+		}
+	}
+	for _, e := range r.data {
+		if slices.ContainsFunc(review.MediaURLs, func(key string) bool { return slices.Contains(e.MediaURLs, key) }) {
+			return store.Review{}, store.ErrPictureTaken
 		}
 	}
 	r.data = append(r.data, review)
@@ -168,7 +175,7 @@ func (r *FakeReviewRepository) GetReview(_ context.Context, id string) (store.Re
 	return store.Review{}, store.ErrReviewNotFound
 }
 
-func (r *FakeReviewRepository) HideReview(_ context.Context, id, adminID, reason string) (bool, error) {
+func (r *FakeReviewRepository) HideReview(_ context.Context, id, adminID, reasonCode, reason string) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for i := range r.data {
@@ -180,6 +187,7 @@ func (r *FakeReviewRepository) HideReview(_ context.Context, id, adminID, reason
 		}
 		now := time.Now()
 		r.data[i].HiddenAt, r.data[i].HiddenBy, r.data[i].HideReason = &now, adminID, reason
+		r.data[i].HideReasonCode = reasonCode
 		return true, nil
 	}
 	return false, store.ErrReviewNotFound
@@ -196,6 +204,7 @@ func (r *FakeReviewRepository) UnhideReview(_ context.Context, id string) (bool,
 			return false, nil
 		}
 		r.data[i].HiddenAt, r.data[i].HiddenBy, r.data[i].HideReason = nil, "", ""
+		r.data[i].HideReasonCode = ""
 		return true, nil
 	}
 	return false, store.ErrReviewNotFound
@@ -238,3 +247,44 @@ func (r *FakeReviewRepository) ReplyToReview(_ context.Context, reviewID, seller
 }
 
 var _ store.ReviewRepository = (*FakeReviewRepository)(nil)
+
+func (r *FakeReviewRepository) reviewPictures(id string) (store.ReviewPictures, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	i := slices.IndexFunc(r.data, func(rev store.Review) bool { return rev.ID == id })
+	if i < 0 {
+		return store.ReviewPictures{}, false
+	}
+	rev := r.data[i]
+	return store.ReviewPictures{Keys: rev.MediaURLs, Location: rev.PictureLocation, Hidden: rev.HiddenAt != nil}, true
+}
+
+func (r *FakeReviewRepository) setPictureLocation(id, location string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.data {
+		if r.data[i].ID == id {
+			r.data[i].PictureLocation = location
+		}
+	}
+}
+
+func unsettled(rev store.Review) bool {
+	want := store.PicturesPublic
+	if rev.HiddenAt != nil {
+		want = store.PicturesPrivate
+	}
+	return rev.PictureLocation != want
+}
+
+func (r *FakeReviewRepository) matching(match func(store.Review) bool) []store.Review {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var out []store.Review
+	for _, rev := range r.data {
+		if match(rev) {
+			out = append(out, rev)
+		}
+	}
+	return out
+}

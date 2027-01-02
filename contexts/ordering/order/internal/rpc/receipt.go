@@ -35,5 +35,5 @@ func (h *OrderHandler) ConfirmReceipt(ctx context.Context, req *orderv1.ConfirmR
 	if err != nil {
 		return nil, h.fail(ctx, err, statusRefusal("order is not shipped"))
 	}
-	return &orderv1.ConfirmReceiptResponse{Order: toWireOrder(done)}, nil
+	return &orderv1.ConfirmReceiptResponse{Order: toWireOrder(done, h.svc.ReturnWindow())}, nil
 }

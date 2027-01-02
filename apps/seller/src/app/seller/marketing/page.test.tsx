@@ -159,7 +159,6 @@ describe("/seller/marketing page", () => {
     vi.mocked(listMyCampaigns).mockResolvedValue({
       ok: false,
       code: "unavailable",
-      message: "down",
     });
     await renderPage({ tab: "flashsale" });
     expect(screen.getByText("Thử lại")).toBeInTheDocument();
@@ -178,7 +177,6 @@ describe("/seller/marketing page", () => {
     vi.mocked(listMyShopVouchers).mockResolvedValue({
       ok: false,
       code: "invalid",
-      message: "bad cursor",
     });
     await renderPage({ cursor: "!!bad" });
     expect(vi.mocked(listMyShopVouchers).mock.calls[0][0]).toMatchObject({
@@ -186,6 +184,20 @@ describe("/seller/marketing page", () => {
     });
     expect(screen.getByText("Thử lại")).toBeInTheDocument();
     expect(screen.queryAllByTestId("voucher-row")).toHaveLength(0);
+  });
+
+  it("pages the flash sales back one step", async () => {
+    await renderPage({
+      tab: "flashsale",
+      status: "active",
+      cursor: "c40",
+      back: "c20",
+      page: "3",
+    });
+    expect(screen.getByRole("link", { name: "Trang trước" })).toHaveAttribute(
+      "href",
+      "/seller/marketing?tab=flashsale&status=active&cursor=c20&page=2",
+    );
   });
 
   it("Paging boundary at 21 vouchers: 20 rows with a next link, then 1 row without one", async () => {
@@ -240,7 +252,7 @@ describe("/seller/marketing page", () => {
     expect(vi.mocked(listMyCampaigns).mock.calls[0][0].statuses).toEqual([
       CampaignStatus.CANCELLED,
     ]);
-    const filter = screen.getByRole("link", { name: "Đã huỷ" });
+    const filter = screen.getByRole("link", { name: "Đã hủy" });
     expect(filter.getAttribute("href")).toContain("status=cancelled");
     expect(filter.getAttribute("href")).toContain("tab=flashsale");
     expect(screen.getAllByTestId("campaign-row")).toHaveLength(1);

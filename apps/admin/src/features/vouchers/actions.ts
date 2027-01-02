@@ -52,6 +52,9 @@ export async function createPlatformVoucherAction(
   if (!checked.ok) return fail(VOUCHER_MESSAGES.fields, checked.errors);
 
   const res = await createPlatformVoucher(checked.input);
+  if ("words" in res && res.words && res.status !== "duplicate") {
+    return fail(res.words);
+  }
   switch (res.status) {
     case "ok":
       revalidatePath(LIST_PATH);
@@ -81,7 +84,14 @@ export type DeleteVoucherActionResult =
   | { ok: true }
   | { ok: false; error: string };
 
-function changeFailure(status: string): { ok: false; error: string } {
+function changeFailure({
+  status,
+  words,
+}: {
+  status: string;
+  words?: string;
+}): { ok: false; error: string } {
+  if (words) return { ok: false, error: words };
   switch (status) {
     case "forbidden":
       return { ok: false, error: VOUCHER_MESSAGES.forbidden };
@@ -115,7 +125,7 @@ export async function deactivateVoucherAction(
     return { ok: true, voucher: res.voucher };
   }
   if (res.status === "unauthenticated") return redirectGuestToLogin(LIST_PATH);
-  return changeFailure(res.status);
+  return changeFailure(res);
 }
 
 export async function deleteVoucherAction(
@@ -136,7 +146,7 @@ export async function deleteVoucherAction(
   if (res.status === "not_found") {
     return { ok: false, error: VOUCHER_MESSAGES.gone };
   }
-  return changeFailure(res.status);
+  return changeFailure(res);
 }
 
 export async function updateVoucherAction(
@@ -164,5 +174,5 @@ export async function updateVoucherAction(
     return { ok: true, voucher: res.voucher };
   }
   if (res.status === "unauthenticated") return redirectGuestToLogin(LIST_PATH);
-  return changeFailure(res.status);
+  return changeFailure(res);
 }

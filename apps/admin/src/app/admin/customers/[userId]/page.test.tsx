@@ -9,7 +9,10 @@ import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { listUsers } from "@/lib/gateway/users";
 import CustomerPage from "./page";
 
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),

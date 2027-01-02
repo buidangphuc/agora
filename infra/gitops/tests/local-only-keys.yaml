@@ -21,10 +21,14 @@ notification:
   mock mail sender: [MOCK_DATA]
 verification:
   each environment names its own host in its folder: [STORAGE_PUBLIC_ENDPOINT]
+engagement:
+  each environment names its own host in its folder: [STORAGE_PUBLIC_ENDPOINT]
 shop:
   each environment names its own host in its folder: [STORAGE_PUBLIC_ENDPOINT]
 analytics:
   the training side stays out of the cluster: [PARQUET_EXPORT_PATH, PARQUET_EXPORT_INTERVAL_SECONDS, FORECAST_REDIS_URL]
   no GA4 property exists, staging names placeholders in its folder: [GA4_API_SECRET, GA4_MEASUREMENT_ID, GA4_EXPORT_DATASET]
+admin:
+  no environment publishes the engineer tools, without an address the page draws no link: [GRAFANA_URL, JAEGER_UI_URL, KAFKA_UI_URL]
 buyer:
   the cluster runs the code default: [FEATURE_FLAGS_ENABLED]

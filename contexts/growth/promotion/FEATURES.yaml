@@ -9750,7 +9750,7 @@ features:
     entry_route: /
     services: [promotion]
     acceptance:
-      - "Given an ads seller with an ACTIVE campaign that a buyer is served in a fresh category"
+      - "Given an ads seller with an ACTIVE campaign that a buyer is served in a seeded category"
       - "When a `UserErased` event for that seller is consumed"
       - "Then the slots for that category no longer contain the listing, a click on the earlier token is not charged, and the seller's listed campaign reads status ENDED and spent 0"
     tags: [promotion, user-erasure, monetization]
@@ -10163,12 +10163,267 @@ features:
     services: [promotion, gateway]
     acceptance:
       - "When a visitor, a service and a buyer try to save, and the buyer picks a voucher of another buyer, an own bound voucher, an unknown id, a stopped voucher and one that has ended"
-      - "Then the visitor gets `UNAUTHENTICATED`, the service `PERMISSION_DENIED`, the first and third voucher `NOT_FOUND`, the others `FAILED_PRECONDITION` with `VOUCHER_NOT_SAVABLE`, and nothing is saved"
+      - "Then the visitor gets `UNAUTHENTICATED`, the service `PERMISSION_DENIED`, the first and third voucher `NOT_FOUND`, the own bound voucher `FAILED_PRECONDITION` with `VOUCHER_BOUND_TO_YOU`, the stopped one `VOUCHER_INACTIVE`, the ended one `VOUCHER_ENDED`, and nothing is saved"
     tags: [saved-vouchers]
     status: not-testable
     tests:
       unit:
         - "contexts/growth/promotion/internal/rpc/voucher_save_test.go::TestOnlyAPublicRunningVoucherCanBeSaved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.each-voucher-term-has-its-own-reason
+    title: "Refusal causes: Each voucher term has its own reason"
+    persona: seller
+    priority: P2
+    summary: "Refusal causes: Each voucher term has its own reason (change growth-causes-and-codes)"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a seller creates a voucher with a taken code or one wrong term"
+      - "Then the refusal carries the reason of that cause, and the maximum where one exists"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestEachVoucherCauseHasItsOwnReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.a-voucher-update-names-its-cause
+    title: "Refusal causes: A voucher update names its cause"
+    persona: admin
+    priority: P2
+    summary: "Refusal causes: A voucher update names its cause (change growth-causes-and-codes)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When staff change the quota or the end date in a way that is not allowed"
+      - "Then the refusal names that cause, with the stored quota and the used count for a lower quota"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestAVoucherUpdateRefusalNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.a-raced-quota-change-reports-the-stored-quota
+    title: "Refusal causes: A raced quota change reports the stored quota"
+    persona: admin
+    priority: P2
+    summary: "Refusal causes: A raced quota change reports the stored quota (change growth-causes-and-codes)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When another change raises the quota before a lower one is saved"
+      - "Then `VOUCHER_QUOTA_BELOW_CURRENT` carries the quota that is stored now"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestAQuotaRaisedMeanwhileIsTheOneReported"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.a-save-names-its-cause
+    title: "Refusal causes: A save names its cause"
+    persona: buyer
+    priority: P2
+    summary: "Refusal causes: A save names its cause (change growth-causes-and-codes)"
+    entry_route: /vouchers
+    services: [promotion]
+    acceptance:
+      - "When a buyer saves an own bound voucher or a 101st voucher"
+      - "Then the reasons are `VOUCHER_BOUND_TO_YOU` and `VOUCHER_SAVE_LIMIT` with `limit` 100"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestTheSaveLimitAndAnOwnVoucherNameTheirCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.a-deletion-names-its-cause
+    title: "Refusal causes: A deletion names its cause"
+    persona: admin
+    priority: P2
+    summary: "Refusal causes: A deletion names its cause (change growth-causes-and-codes)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When staff delete a running voucher, a bound one and one of a shop"
+      - "Then the reasons are `VOUCHER_STILL_RUNNING`, `VOUCHER_BOUND` and `VOUCHER_OF_SHOP`"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestAVoucherThatCannotBeDeletedNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.each-flash-sale-term-has-its-own-reason
+    title: "Refusal causes: Each flash sale term has its own reason"
+    persona: seller
+    priority: P2
+    summary: "Refusal causes: Each flash sale term has its own reason (change growth-causes-and-codes)"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a seller creates a campaign with one wrong term"
+      - "Then the call is `INVALID_ARGUMENT` with the reason of that term, and `listing_price` when the sale price is not below it"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestEachFlashSaleCauseHasItsOwnReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.a-flash-sale-takes-a-variant-of-its-listing-only
+    title: "Refusal causes: A flash sale takes a variant of its listing only"
+    persona: seller
+    priority: P2
+    summary: "Refusal causes: A flash sale takes a variant of its listing only (change growth-causes-and-codes)"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a seller creates a campaign with a variant of the listing or of another one"
+      - "Then the first is stored and the second is refused with `FLASH_SALE_VARIANT_UNKNOWN`"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestAFlashSaleTakesAVariantOfItsListingOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.a-campaign-state-names-its-cause
+    title: "Refusal causes: A campaign state names its cause"
+    persona: admin
+    priority: P2
+    summary: "Refusal causes: A campaign state names its cause (change growth-causes-and-codes)"
+    entry_route: /admin/campaigns
+    services: [promotion]
+    acceptance:
+      - "When staff reuse an idempotency key with other terms or change an active campaign"
+      - "Then the reasons are `CAMPAIGN_KEY_TAKEN` and `CAMPAIGN_NOT_SCHEDULED`"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestAFlashSaleStateRefusalNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.an-ad-state-names-its-cause
+    title: "Refusal causes: An ad state names its cause"
+    persona: seller
+    priority: P2
+    summary: "Refusal causes: An ad state names its cause (change growth-causes-and-codes)"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a seller pauses an ended campaign or resumes one whose budget does not pay a click"
+      - "Then the reasons are `AD_CAMPAIGN_ENDED` and `AD_BUDGET_SPENT` with budget, spent and bid"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestAnAdStateRefusalNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.ad-limits-are-sent-and-refused-one-by-one
+    title: "Refusal causes: Ad limits are sent and refused one by one"
+    persona: seller
+    priority: P2
+    summary: "Refusal causes: Ad limits are sent and refused one by one (change growth-causes-and-codes)"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a seller reads the campaigns and sends an amount outside one limit"
+      - "Then the list holds the three limits and each refusal has its own reason with that limit"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestEachAdLimitHasItsOwnReasonAndTheListSendsTheLimits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.a-preview-below-the-minimum-says-the-minimum
+    title: "Refusal causes: A preview below the minimum says the minimum"
+    persona: buyer
+    priority: P2
+    summary: "Refusal causes: A preview below the minimum says the minimum (change growth-causes-and-codes)"
+    entry_route: /checkout
+    services: [promotion]
+    acceptance:
+      - "When a buyer previews a voucher with a cart below its minimum spend"
+      - "Then the answer is `BELOW_MIN_SPEND` with `min_spend`"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestAPreviewBelowTheMinimumSpendSaysTheMinimum"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.a-voucher-code-is-letters-and-digits
+    title: "Refusal causes: A voucher code is letters and digits"
+    persona: seller
+    priority: P2
+    summary: "Refusal causes: A voucher code is letters and digits (change growth-causes-and-codes)"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a seller creates a voucher with a short, long or punctuated code"
+      - "Then the call is refused with `min_length` and `max_length`, and a trimmed lower-case code is stored upper-case"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/refusal_causes_test.go::TestVoucherCodeIsLettersAndDigitsOfThreeTo32"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.the-table-keeps-the-code-form
+    title: "Refusal causes: The table keeps the code form"
+    persona: admin
+    priority: P2
+    summary: "Refusal causes: The table keeps the code form (change growth-causes-and-codes)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When a row with another code is written"
+      - "Then the database refuses it"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/status_checks_pg_test.go::TestTheVoucherTableKeepsOnlyCodesOfLettersAndDigits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.old-rows-are-cleaned-before-the-checks
+    title: "Refusal causes: Old rows are cleaned before the checks"
+    persona: admin
+    priority: P2
+    summary: "Refusal causes: Old rows are cleaned before the checks (change growth-causes-and-codes)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When the migration runs on old codes and unknown statuses"
+      - "Then every row gets an allowed code and status"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/migration_test.go::TestTheCodeAndStatusMigrationCleansOldRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.growth-refusal-causes.the-status-checks-follow-the-go-lists
+    title: "Refusal causes: The status checks follow the Go lists"
+    persona: admin
+    priority: P2
+    summary: "Refusal causes: The status checks follow the Go lists (change growth-causes-and-codes)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the migrations are applied"
+      - "Then each status CHECK allows exactly the Go list"
+    tags: [growth-refusal-causes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/status_checks_pg_test.go::TestTheStatusColumnsKeepOnlyTheStatusesOfTheGoLists"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.my-vouchers.saved-vouchers-a-user-keeps-at-most-100
@@ -11024,7 +11279,7 @@ features:
     services: [promotion, gateway, audit]
     acceptance:
       - "When an admin tries to delete a running voucher, one that has not started, a stopped shop voucher, a stopped voucher of a buyer, an unknown id and an archived voucher"
-      - "Then the first four get `FAILED_PRECONDITION` with `VOUCHER_NOT_DELETABLE`, the others `NOT_FOUND`, no audit event is written and nothing changes"
+      - "Then the running and the upcoming voucher get `FAILED_PRECONDITION` with `VOUCHER_STILL_RUNNING`, the shop one with `VOUCHER_OF_SHOP`, the bound one with `VOUCHER_BOUND`, the others `NOT_FOUND`, no audit event is written and nothing changes"
     tags: [platform-voucher-delete]
     status: not-testable
     tests:

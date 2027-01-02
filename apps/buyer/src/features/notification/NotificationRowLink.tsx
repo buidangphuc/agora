@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 
 import { markNotificationReadAction } from "./actions";
@@ -37,7 +37,9 @@ export function NotificationRowLink({
   async function markRead() {
     try {
       await markNotificationReadAction(id);
-    } catch {}
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+    }
   }
 
   async function onClick(e: MouseEvent<HTMLAnchorElement>) {

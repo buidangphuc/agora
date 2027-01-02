@@ -1,11 +1,16 @@
-import { formatPrice } from "@/components/ui/format";
 import type { ViewWalletEntry } from "@/lib/gateway/payment";
+import { WalletEntryStatus } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { formatMoney } from "@fe-platform/ui";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import {
+  type StatusMeaning,
+  StatusTag,
+} from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { ledgerStatusLabel, ledgerTypeLabel } from "./domain/ledgerLabels";
 
 export function formatSignedAmount(amount: number): string {
-  return amount < 0 ? `-${formatPrice(-amount)}` : formatPrice(amount);
+  return formatMoney(amount);
 }
 
 export function OrderLink({ orderId }: { orderId: string }) {
@@ -15,6 +20,13 @@ export function OrderLink({ orderId }: { orderId: string }) {
     </Link>
   );
 }
+
+const MEANINGS: Partial<Record<WalletEntryStatus, StatusMeaning>> = {
+  [WalletEntryStatus.PENDING]: "waiting",
+  [WalletEntryStatus.COMPLETED]: "done",
+  [WalletEntryStatus.REJECTED]: "refused",
+  [WalletEntryStatus.FAILED]: "refused",
+};
 
 const columns: TableColumn<ViewWalletEntry>[] = [
   { key: "type", title: "Loại", render: (e) => ledgerTypeLabel(e.type) },
@@ -31,7 +43,11 @@ const columns: TableColumn<ViewWalletEntry>[] = [
   {
     key: "status",
     title: "Trạng thái",
-    render: (e) => ledgerStatusLabel(e.status),
+    render: (e) => (
+      <StatusTag meaning={MEANINGS[e.status] ?? "stopped"}>
+        {ledgerStatusLabel(e.status)}
+      </StatusTag>
+    ),
   },
   { key: "createdAt", title: "Ngày", dataIndex: "createdAt" },
 ];
@@ -60,6 +76,7 @@ export function WalletEntryTable({
       dataSource={entries}
       rowKey="id"
       emptyText={emptyText}
+      stack
     />
   );
 }

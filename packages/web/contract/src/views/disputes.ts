@@ -1,5 +1,6 @@
 import {
   type Dispute,
+  DisputeReason,
   DisputeRuling,
   DisputeStatus,
 } from "../generated/platform/engagement/v1/engagement_pb";
@@ -21,6 +22,8 @@ export interface ViewDispute {
   resolution: string;
   returnId: string;
   evidenceUrls: string[];
+  evidenceLinks?: string[];
+  reasonCode?: keyof typeof DisputeReason | "";
   status: DisputeStatusName | "UNKNOWN";
   ruling: DisputeRulingName | "UNKNOWN";
   createdAt: string;
@@ -55,6 +58,10 @@ export function mapDispute(d: Dispute): ViewDispute {
     resolution: d.resolution,
     returnId: d.returnId,
     evidenceUrls: d.evidenceUrls ?? [],
+    evidenceLinks: d.evidenceLinks ?? [],
+    reasonCode: d.reasonCode
+      ? (DisputeReason[d.reasonCode] as keyof typeof DisputeReason)
+      : "",
     status,
     ruling: rulingName(d.ruling),
     awardedValue: Number(d.awardedValue),

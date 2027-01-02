@@ -340,6 +340,416 @@ features:
         - "contexts/community/engagement/internal/store/pgtest_dispute_user_test.go::TestListDisputesByUserUsesThePartyIndexes"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: community-codes-and-limits.a-code-is-needed-and-other-needs-a-note
+    title: "Community codes: A code is needed and OTHER needs a note"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: A code is needed and OTHER needs a note"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: A code is needed and OTHER needs a note"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestHidingAReviewNeedsACodeAndOtherNeedsANote"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.a-code-is-needed-and-other-needs-words
+    title: "Community codes: A code is needed and OTHER needs words"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: A code is needed and OTHER needs words"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: A code is needed and OTHER needs words"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestADisputeNeedsACodeAndOtherNeedsWords"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.each-limit-holds-in-the-service
+    title: "Community codes: Each limit holds in the service"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: Each limit holds in the service"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: Each limit holds in the service"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestTypedTextHasOneLimitPerPlace"
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestAResolutionHasALimit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.the-tables-refuse-the-same
+    title: "Community codes: The tables refuse the same"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: The tables refuse the same"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: The tables refuse the same"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/limits_codes_pg_test.go::TestTheTablesRefuseWhatTheServiceRefuses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.stored-rows-are-cleaned-by-the-migration
+    title: "Community codes: Stored rows are cleaned by the migration"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: Stored rows are cleaned by the migration"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: Stored rows are cleaned by the migration"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/limits_codes_pg_test.go::TestTheLimitsMigrationCleansStoredRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.a-contact-in-a-question-is-refused
+    title: "Community codes: A contact in a question is refused"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: A contact in a question is refused"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: A contact in a question is refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestTypedTextHasOneLimitPerPlace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.six-pictures-or-an-address-are-refused
+    title: "Community codes: Six pictures or an address are refused"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: Six pictures or an address are refused"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: Six pictures or an address are refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestTypedTextHasOneLimitPerPlace"
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestADisputeNeedsACodeAndOtherNeedsWords"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-buyer-gets-an-upload-address
+    title: "Picture uploads: A buyer gets an upload address"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A buyer gets an upload address (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A buyer gets an upload address"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAPictureUploadIsSignedIntoTheBucketOfItsPurpose"
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestSignedAndPublicAddressesNameTheBucketAndThePublicHost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.an-address-writes-once
+    title: "Picture uploads: An address writes once"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: An address writes once (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: An address writes once"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestSignedAndPublicAddressesNameTheBucketAndThePublicHost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.type-size-and-number-are-limited
+    title: "Picture uploads: Type, size and number are limited"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: Type, size and number are limited (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Type, size and number are limited"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/pictures_test.go::TestCreatePictureUploadAnswersAnAddressOrSaysWhy"
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAPictureUploadIsRefusedForTypeSizePurposeAndCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-key-needs-its-owner-purpose-and-object
+    title: "Picture uploads: A key needs its owner, purpose and object"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A key needs its owner, purpose and object (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A key needs its owner, purpose and object"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAKeyIsAcceptedOnlyFromItsOwnerForItsPurposeOnceTheObjectIsThere"
+        - "contexts/community/engagement/internal/rpc/pictures_test.go::TestADisputeTakesOnlyTheCallersEvidenceAndHoldsNoMoneyOtherwise"
+        - "contexts/community/engagement/internal/rpc/pictures_hidden_test.go::TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks"
+      integration:
+        - "contexts/community/engagement/internal/store/picture_moves_pg_test.go::TestOneOfTwoReviewsThatTakeAKeyAtOnceGetsIt"
+        - "contexts/community/engagement/internal/store/picture_moves_pg_test.go::TestTheHoldersOfAPictureAreFoundThroughTheIndex"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-late-key-is-refused
+    title: "Picture uploads: A late key is refused"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A late key is refused (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A late key is refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestAKeyThatNoFormAttachedInTimeIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.the-sweep-removes-abandoned-uploads
+    title: "Picture uploads: The sweep removes abandoned uploads"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: The sweep removes abandoned uploads (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: The sweep removes abandoned uploads"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestTheSweepRemovesExpiredUploadsAndKeepsAttachedPictures"
+      integration:
+        - "contexts/community/engagement/internal/store/uploads_pg_test.go::TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-review-shows-its-pictures
+    title: "Picture uploads: A review shows its pictures"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A review shows its pictures (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A review shows its pictures"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/pictures_test.go::TestAReviewCarriesThePublicAddressOfItsPictures"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.hiding-a-review-moves-its-pictures
+    title: "Picture uploads: Hiding a review moves its pictures"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: Hiding a review moves its pictures (change buyer-picture-uploads)"
+    entry_route: /admin
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Hiding a review moves its pictures"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestHidingAReviewMovesItsPicturesAndShowingMovesThemBack"
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestCopyAsksTheStoreToCopyFromTheOtherBucket"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-move-that-stops-is-finished
+    title: "Picture uploads: A move that stops is finished"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: A move that stops is finished (change buyer-picture-uploads)"
+    entry_route: /admin
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A move that stops is finished"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAMoveThatFailsAtAnyStepKeepsACopyAndIsRepeated"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestTheJobMovesEveryReviewWhosePicturesAreElsewhere"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAMissingDestinationBucketKeepsTheOnlyCopy"
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestCopyAsksTheStoreToCopyFromTheOtherBucket"
+        - "contexts/community/engagement/internal/rpc/pictures_hidden_test.go::TestAStoreThatDoesNotAnswerDoesNotHoldUpAHide"
+      integration:
+        - "contexts/community/engagement/internal/store/picture_moves_pg_test.go::TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-new-upload-does-not-replace-a-hidden-picture
+    title: "Picture uploads: A new upload does not replace a hidden picture"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: A new upload does not replace a hidden picture (change buyer-picture-uploads)"
+    entry_route: /admin
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: A new upload does not replace a hidden picture"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestAPrivateCopyIsNotOverwrittenByANewUploadUnderItsKey"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestTheSweepDeletesANewUploadUnderTheKeyOfAPrivatePicture"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.staff-read-hidden-pictures-through-signed-links
+    title: "Picture uploads: Staff read hidden pictures through signed links"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: Staff read hidden pictures through signed links (change buyer-picture-uploads)"
+    entry_route: /admin
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Staff read hidden pictures through signed links"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/pictures_hidden_test.go::TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.a-signed-picture-is-not-stored
+    title: "Picture uploads: A signed picture is not stored"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A signed picture is not stored (change buyer-picture-uploads)."
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Picture uploads: A signed picture is not stored"
+    tags: [engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/objects/minio_test.go::TestSignedAndPublicAddressesNameTheBucketAndThePublicHost"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-picture-uploads.evidence-links-are-for-the-claimant-and-staff
+    title: "Picture uploads: Evidence links are for the claimant and staff"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: Evidence links are for the claimant and staff (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Evidence links are for the claimant and staff"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/pictures_test.go::TestEvidenceLinksGoToTheClaimantAndStaffAndNeverToTheSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-picture-uploads.erasure-deletes-the-objects
+    title: "Picture uploads: Erasure deletes the objects"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: Erasure deletes the objects (change buyer-picture-uploads)"
+    entry_route: /account/orders
+    services: [engagement]
+    acceptance:
+      - "Picture uploads: Erasure deletes the objects"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/pictures_test.go::TestErasingAnAccountDeletesItsObjectsBeforeItsKeys"
+        - "contexts/community/engagement/internal/engagement/picture_moves_test.go::TestErasureDeletesAnUnusedReviewPictureFromBothBuckets"
+      integration:
+        - "contexts/community/engagement/internal/store/uploads_pg_test.go::TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.other-without-a-note-is-refused
+    title: "Community codes: OTHER without a note is refused"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: OTHER without a note is refused"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: OTHER without a note is refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestAReportOfOtherNeedsANote"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.state-refusals-name-their-cause
+    title: "Community codes: State refusals name their cause"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: State refusals name their cause"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: State refusals name their cause"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestStateRefusalsCarryAReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement.reviews-media
     title: Review with photos
     persona: buyer
@@ -556,20 +966,20 @@ features:
         - "contexts/community/engagement/internal/rpc/authz_test.go::TestGetDisputeOnlyForPartiesAndAdmin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: engagement.dispute-seller-reads-no-typed-text
-    title: "The seller does not read what was typed"
+  - id: engagement.dispute-seller-reads-the-reason-only
+    title: "The seller reads the reason but no pictures or staff note"
     persona: buyer
     priority: P1
-    summary: "The seller does not read what was typed"
+    summary: "The seller reads the reason but no pictures or staff note"
     entry_route: /account/orders
     services: [engagement]
     preconditions:
       login: buyer
     acceptance:
-      - "The seller does not read what was typed"
+      - "The seller reads the reason but no pictures or staff note"
     tags: [engagement, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerGetsNoTypedText`. Not producible end to end through the gateway."
+    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerReadsTheReasonButNoPicturesOrStaffNote`. Not producible end to end through the gateway."
 
   - id: engagement.qa-non-owner-no-shop-reply
     title: A non-owner cannot post a shop reply
@@ -1240,7 +1650,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/community/engagement/internal/textcheck/textcheck_test.go::TestRefusedTexts"
+        - "packages/go/pkg/textcheck/textcheck_test.go::TestRefusedTexts"
     notes: "review-text-check: verified by the tests above; no e2e scenario."
 
   - id: review-integrity.prices-sizes-dates-and-order-numbers-are-accepted
@@ -1257,7 +1667,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/community/engagement/internal/textcheck/textcheck_test.go::TestAcceptedTexts"
+        - "packages/go/pkg/textcheck/textcheck_test.go::TestAcceptedTexts"
     notes: "review-text-check: verified by the tests above; no e2e scenario."
 
   - id: review-integrity.a-review-with-a-phone-number-is-refused
@@ -2542,7 +2952,27 @@ features:
       - "Listing reports: Audit event carries the required fields"
     tags: [listing-reports, unit]
     status: not-testable
-    notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/rpc` `TestResolveReportAuditEventFields`"
+    notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/rpc` `TestResolveReportAuditEventFields`, `internal/engagement` `TestResolveReportAuditEventFields_Service`"
+
+  - id: erase-staff-notes.engagement-names-accounts
+    title: "Audit notes: Engagement decisions name their accounts"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: Engagement decisions name their accounts (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When staff hide a review, resolve a dispute and resolve a report"
+      - "Then each audit event names the accounts it is about"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/gates_test.go::TestGateWritesAuditBeforeStateChange"
+        - "contexts/community/engagement/internal/engagement/report_test.go::TestResolveReportAuditEventFields_Service"
+        - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeWritesAuditEvent"
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestUnhideReviewIsAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-audit-is-called-as-the-service-principal
     title: "Listing reports: Audit is called as the service principal"
@@ -3741,20 +4171,20 @@ features:
     status: not-testable
     notes: "VERIFIED BY engagement `internal/store` `TestTheEventTellsAPartFromTheWhole`. Not producible end to end through the gateway."
 
-  - id: engagement.dispute-escalation.unit-the-list-gives-the-seller-no-typed-text
-    title: "Dispute escalation: The list gives the seller no typed text"
+  - id: engagement.dispute-escalation.unit-the-list-gives-the-seller-no-pictures-or-staff-note
+    title: "Dispute escalation: The list gives the seller no pictures or staff note"
     persona: buyer
     priority: P1
-    summary: "Dispute escalation: The list gives the seller no typed text"
+    summary: "Dispute escalation: The list gives the seller no pictures or staff note"
     entry_route: /account/orders
     services: [engagement]
     preconditions:
       login: buyer
     acceptance:
-      - "Dispute escalation: The list gives the seller no typed text"
+      - "Dispute escalation: The list gives the seller no pictures or staff note"
     tags: [engagement, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerGetsNoTypedText`. Not producible end to end through the gateway."
+    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerReadsTheReasonButNoPicturesOrStaffNote`. Not producible end to end through the gateway."
 
   - id: engagement.dispute-escalation.unit-order-unavailable-fails-closed
     title: "Dispute escalation: Order unavailable fails closed"
@@ -6604,6 +7034,40 @@ features:
     status: not-testable
     notes: "engagement-side-integrity: VERIFIED BY engagement `internal/store` `TestEraseRollsBackOnFailure`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
+  - id: erase-staff-notes.engagement
+    title: "Staff notes: Disputes and reports"
+    persona: admin
+    priority: P1
+    summary: "Staff notes: Disputes and reports (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When an account that is claimant, defendant and seller of reported listings is erased"
+      - "Then those resolutions and notes are empty and all others are unchanged"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/erase_notes_pg_test.go::TestErasingAnAccountEmptiesTheStaffNotesAboutIt"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.engagement-taken-down
+    title: "Staff notes: A report about a taken-down listing"
+    persona: admin
+    priority: P1
+    summary: "Staff notes: A report about a taken-down listing (change erase-staff-notes)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a listing is taken down after it was reported, staff then resolve the report and the seller is erased"
+      - "Then the audit metadata names the seller and the resolution note is empty"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/engagement/report_takedown_pg_test.go::TestTheNoteOfATakenDownListingStaysTiedToItsSeller"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: engagement.qa.engagement-sdk-questions-page-forward-through-every-row
     title: "Engagement SDK: Questions page forward through every row"
     persona: buyer
@@ -6619,7 +7083,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/qa_test.go::TestPostgresQuestionsPageThroughEveryRow"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: engagement.qa.engagement-sdk-a-question-cursor-at-the-end-returns-an-empty-page
     title: "Engagement SDK: A question cursor at the end returns an empty page"

@@ -1,10 +1,12 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import { imageSizeError } from "@/features/listing/domain/image";
-import { sellerOrderError } from "@/features/order/refusals";
+import { sellerMoveError, sellerOrderError } from "@/features/order/refusals";
 import {
   type ActionResult,
   GENERIC_ERROR_MESSAGE,
@@ -30,11 +32,7 @@ import {
   quoteReturn,
   recordGoodsBack,
 } from "@/lib/gateway/undos";
-import { errorReason } from "@fe-platform/contract/errors";
-import {
-  mayHaveArrived,
-  orderErrorReason,
-} from "@fe-platform/contract/order-errors";
+import { orderErrorReason } from "@fe-platform/contract/order-errors";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import {
   ReturnDecision,
@@ -75,11 +73,7 @@ import {
   type PayoutResult,
   bankDetailsError,
 } from "./domain/payout";
-import {
-  FEATURED_MAX,
-  validateTagline,
-  validateTheme,
-} from "./domain/shopBranding";
+import { validateTagline, validateTheme } from "./domain/shopBranding";
 import { validateShopName } from "./domain/shopName";
 import {
   type ShopDraft,
@@ -87,24 +81,9 @@ import {
   type ShopState,
   placeErrors,
 } from "./domain/shopProfile";
-import { shopRefusalText } from "./domain/shopRefusal";
 
 // ── Wallet ──────────────────────────────────────────────────────────────────
 
-const PAYOUT_REFUSALS = new Map([
-  ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
-  [
-    "FUNDS_ON_HOLD",
-    "Số tiền này đang được giữ nên chưa thể rút. Xem lý do ở mục Đang giữ.",
-  ],
-  ["INSUFFICIENT_BALANCE", "Số dư không đủ để rút số tiền này."],
-  ["SELLER_BANNED", "Tài khoản đã bị khoá nên không thể rút tiền."],
-  ["BANK_NOT_SUPPORTED", "Ngân hàng này chưa được hỗ trợ."],
-  [
-    "PAYOUT_KEY_TAKEN",
-    "Yêu cầu này đã được gửi với số tiền khác. Hãy tải lại trang và kiểm tra lịch sử rút tiền.",
-  ],
-]);
 const PAYOUT_FAILED = "Yêu cầu rút tiền thất bại.";
 const PAYOUT_VERIFY_RETRY =
   "Chưa kiểm tra được trạng thái xác minh, vui lòng thử lại sau";
@@ -114,11 +93,12 @@ const DEFINITE_REFUSALS = new Set([
   Code.AlreadyExists,
   Code.PermissionDenied,
   Code.Unauthenticated,
+  Code.NotFound,
 ]);
 
 function payoutFailure(err: unknown): PayoutResult {
   const code = err instanceof ConnectError ? err.code : Code.Unknown;
-  const refusal = PAYOUT_REFUSALS.get(errorReason(err));
+  const refusal = refusalText(err, "seller");
   if (refusal) return fail(refusal);
   if (code === Code.FailedPrecondition) return fail(PAYOUT_FAILED);
   if (DEFINITE_REFUSALS.has(code)) return fail(GENERIC_ERROR_MESSAGE);
@@ -135,7 +115,7 @@ export async function requestPayoutAction(
   if (!Number.isFinite(details.amount) || details.amount <= 0) {
     return fail("Số tiền rút phải lớn hơn 0.");
   }
-  const invalid = bankDetailsError(details);
+  const invalid = "fromPayoutId" in details ? null : bankDetailsError(details);
   if (invalid) return fail(invalid);
   try {
     await requestPayout(sellerId, details, idempotencyKey);
@@ -155,15 +135,14 @@ export async function requestPayoutAction(
 async function moveReturn<T>(
   orderId: string,
   move: () => Promise<T>,
-  failed: (err: unknown) => string = sellerOrderError,
 ): Promise<ActionResult<T>> {
   try {
     return ok(await move());
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
-      return fail("Bạn không có quyền thực hiện thao tác này.");
+      return fail(NO_PERMISSION);
     }
-    return fail(failed(err));
+    return fail(sellerMoveError(err));
   } finally {
     revalidatePath(`/seller/orders/${orderId}`);
     revalidatePath("/seller/orders");
@@ -233,14 +212,7 @@ export async function recordGoodsBackAction(
   orderId: string,
   lines: { orderItemId: string; quantity: number }[],
 ): Promise<ActionResult> {
-  const res = await moveReturn(
-    orderId,
-    () => recordGoodsBack(returnId, lines),
-    (err) =>
-      mayHaveArrived(err)
-        ? "Chưa nhận được kết quả. Vui lòng thử lại."
-        : sellerOrderError(err),
-  );
+  const res = await moveReturn(orderId, () => recordGoodsBack(returnId, lines));
   return res.ok ? ok() : res;
 }
 
@@ -261,9 +233,11 @@ export async function subscribeAction(
     };
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-      return fail("Số dư ví không đủ để trả gói này.");
+      return fail(
+        refusalText(err, "seller") ?? "Số dư ví không đủ để trả gói này.",
+      );
     }
-    return fail("Đăng ký gói thất bại.");
+    return fail(refusalText(err, "seller") ?? "Đăng ký gói thất bại.");
   }
   revalidatePath("/seller/plans");
   return { ok: true, data };
@@ -272,8 +246,8 @@ export async function subscribeAction(
 export async function cancelSubscriptionAction(): Promise<ActionResult> {
   try {
     await cancelSubscription();
-  } catch {
-    return fail("Hủy gia hạn thất bại.");
+  } catch (err) {
+    return fail(refusalText(err, "seller") ?? "Hủy gia hạn thất bại.");
   }
   revalidatePath("/seller/plans");
   return ok();
@@ -297,7 +271,7 @@ export async function createBundleAction(
     revalidatePath("/seller/bundles");
     return ok({ bundle });
   } catch (err) {
-    return fail(shopRefusalText(err) ?? GENERIC_ERROR_MESSAGE);
+    return fail(errorText(err, "seller"));
   }
 }
 
@@ -312,7 +286,6 @@ export async function createAdCampaignAction(
   if (!(budget > 0) || !(bid > 0)) {
     return fail("Ngân sách và giá thầu phải lớn hơn 0.");
   }
-  if (bid < 500) return fail("Giá thầu tối thiểu là ₫500.");
   if (!Number.isSafeInteger(budget)) {
     return fail("Ngân sách phải là số nguyên.");
   }
@@ -321,8 +294,8 @@ export async function createAdCampaignAction(
     const campaign = await createAdCampaign(listingId, budget, bid);
     revalidatePath("/seller/ads");
     return ok({ campaign });
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "seller"));
   }
 }
 
@@ -336,6 +309,8 @@ async function moveCampaign(
     revalidatePath("/seller/ads");
     return ok({ campaign });
   } catch (err: unknown) {
+    const refusal = refusalText(err, "seller");
+    if (refusal) return fail(refusal);
     if (err instanceof ConnectError) {
       if (err.code === Code.NotFound) return fail("Không tìm thấy chiến dịch.");
       if (err.code === Code.FailedPrecondition) {
@@ -362,8 +337,6 @@ export async function resumeAdCampaignAction(
 
 // ── Shop profile ────────────────────────────────────────────────────────────
 
-const FEATURED_OVER_PLAN =
-  "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.";
 const SHOP_CHANGED_ELSEWHERE =
   "Gian hàng vừa được thay đổi ở nơi khác. Hãy tải lại trang.";
 const SHOP_PART = "thông tin gian hàng";
@@ -402,8 +375,10 @@ export async function openShopAction(
       province: input.province,
       wardCode: input.wardCode,
     });
-  } catch {
-    return fail("Chưa mở được gian hàng. Vui lòng thử lại.");
+  } catch (err) {
+    return fail(
+      refusalText(err, "seller") ?? "Chưa mở được gian hàng. Vui lòng thử lại.",
+    );
   }
   revalidatePath("/seller", "layout");
   return ok();
@@ -420,8 +395,8 @@ async function changeShopStatus(
     const { status, suspendReason } = await change(shopId);
     revalidatePath("/seller", "layout");
     return ok({ status, suspendReason });
-  } catch {
-    return fail(failure);
+  } catch (err) {
+    return fail(refusalText(err, "seller") ?? failure);
   }
 }
 
@@ -454,7 +429,6 @@ function invalidDraft(base: ShopState, next: ShopDraft): string | null {
     const invalid = validateTheme(next.theme);
     if (invalid) return invalid;
   }
-  if (next.featured.length > FEATURED_MAX) return "Tối đa 6 sản phẩm nổi bật.";
   if (next.province !== base.province || next.wardCode !== base.wardCode) {
     return Object.values(placeErrors(next))[0] ?? null;
   }
@@ -505,7 +479,7 @@ export async function updateShopAction(
       if (err instanceof ConnectError && err.code === Code.Aborted) {
         return { ok: false, error: SHOP_CHANGED_ELSEWHERE, saved: base };
       }
-      failures.push(`Chưa lưu được ${SHOP_PART}: ${GENERIC_ERROR_MESSAGE}`);
+      failures.push(`Chưa lưu được ${SHOP_PART}: ${errorText(err, "seller")}`);
     }
   }
   const shopSaved = patched && failures.length === 0;
@@ -517,11 +491,9 @@ export async function updateShopAction(
       saved = { ...saved, featured: next.featured };
       featuredSaved = true;
     } catch (err: unknown) {
-      const why =
-        errorReason(err) === "PLAN_FEATURED_LIMIT"
-          ? FEATURED_OVER_PLAN
-          : GENERIC_ERROR_MESSAGE;
-      failures.push(`Chưa lưu được ${FEATURED_PART}: ${why}`);
+      failures.push(
+        `Chưa lưu được ${FEATURED_PART}: ${errorText(err, "seller")}`,
+      );
     }
   }
 
@@ -541,8 +513,8 @@ export async function getShopBannerUploadAction(
   if (refused) return fail(refused);
   try {
     return ok(await getShopImageUploadUrl(shopId, contentType, sizeBytes));
-  } catch {
-    return fail("Không xin được URL upload.");
+  } catch (err) {
+    return fail(refusalText(err, "seller") ?? "Không xin được URL upload.");
   }
 }
 
@@ -580,7 +552,10 @@ function canWrite(): boolean {
   return Boolean(getPrincipal()?.scopes.includes("listing.write"));
 }
 
-const NO_WRITE = "Bạn không có quyền thực hiện thao tác này.";
+const NO_WRITE = NO_PERMISSION;
+const NOT_WHOLE = "Số tiền và số lượng phải là số nguyên, không âm.";
+const isPartial = (n: number) =>
+  typeof n === "number" && !(Number.isSafeInteger(n) && n >= 0);
 
 export interface ShopVoucherInput {
   code: string;
@@ -597,13 +572,20 @@ export async function createShopVoucherAction(
   input: ShopVoucherInput,
 ): Promise<ActionResult> {
   if (!canWrite()) return fail(NO_WRITE);
+  const amounts = [
+    input.discountValue,
+    input.minSpend,
+    input.maxDiscount,
+    input.quota,
+  ];
+  if (amounts.some(isPartial)) return fail(NOT_WHOLE);
   try {
     await createVoucher({ ...input, scope: VoucherScope.SHOP });
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.AlreadyExists) {
-      return fail("Mã voucher đã tồn tại");
+      return fail(refusalText(err, "seller") ?? "Mã voucher đã tồn tại");
     }
-    return fail(GENERIC_ERROR_MESSAGE);
+    return fail(errorText(err, "seller"));
   }
   revalidatePath(MARKETING_PATH);
   return ok();
@@ -615,6 +597,7 @@ export async function deactivateShopVoucherAction(
   if (!canWrite()) return fail(NO_WRITE);
   const res = await deactivateMyShopVoucher(voucherId);
   if (!res.ok) {
+    if (res.words) return fail(res.words);
     if (res.code === "denied" || res.code === "not_found") {
       return fail("Không có quyền hoặc voucher không tồn tại");
     }
@@ -628,8 +611,11 @@ export async function createCampaignAction(
   input: CreateCampaignInput,
 ): Promise<ActionResult> {
   if (!canWrite()) return fail(NO_WRITE);
+  const amounts = [input.salePrice, input.stockCap, input.perBuyerLimit];
+  if (amounts.some(isPartial)) return fail(NOT_WHOLE);
   const res = await createCampaign(input);
   if (!res.ok) {
+    if (res.words) return fail(res.words);
     if (res.code === "denied") {
       return fail("Không có quyền tạo flash sale cho sản phẩm này");
     }
@@ -645,12 +631,13 @@ export async function cancelCampaignAction(
   if (!canWrite()) return fail(NO_WRITE);
   const res = await cancelMyCampaign(campaignId);
   if (!res.ok) {
+    if (res.code === "failed_precondition") revalidatePath(MARKETING_PATH);
+    if (res.words) return fail(res.words);
     if (res.code === "denied" || res.code === "not_found") {
       return fail("Không có quyền hoặc flash sale không tồn tại");
     }
     if (res.code === "failed_precondition") {
-      revalidatePath(MARKETING_PATH);
-      return fail("Flash sale đã bắt đầu, không thể huỷ");
+      return fail("Flash sale đã bắt đầu, không thể hủy");
     }
     return fail(GENERIC_ERROR_MESSAGE);
   }

@@ -73,6 +73,43 @@ func (r Reports) Validate() error {
 	return errors.Join(errs...)
 }
 
+type Storage struct {
+	Endpoint           string `env:"STORAGE_ENDPOINT"`
+	PublicEndpoint     string `env:"STORAGE_PUBLIC_ENDPOINT"`
+	AccessKey          string `env:"STORAGE_ACCESS_KEY"`
+	SecretKey          string `env:"STORAGE_SECRET_KEY"`
+	Region             string `env:"STORAGE_REGION" default:"us-east-1"`
+	UseSSL             bool   `env:"STORAGE_USE_SSL" default:"false"`
+	ReviewBucket       string `env:"STORAGE_REVIEW_BUCKET" default:"review-pictures"`
+	EvidenceBucket     string `env:"STORAGE_EVIDENCE_BUCKET" default:"dispute-evidence"`
+	HiddenReviewBucket string `env:"STORAGE_HIDDEN_REVIEW_BUCKET" default:"hidden-pictures"`
+}
+
+func (s Storage) ResolveFor(rt sdkconfig.Runtime) error {
+	var errs []error
+	for _, f := range []struct{ key, val string }{
+		{"STORAGE_ENDPOINT", s.Endpoint},
+		{"STORAGE_ACCESS_KEY", s.AccessKey},
+		{"STORAGE_SECRET_KEY", s.SecretKey},
+	} {
+		if strings.TrimSpace(f.val) == "" {
+			errs = append(errs, errors.New(f.key+" is required"))
+		} else if rt.IsStrict() && f.val == "minioadmin" {
+			errs = append(errs, errors.New(f.key+" must not be the minioadmin default when ENV is staging or prod"))
+		}
+	}
+	for _, f := range []struct{ key, val string }{
+		{"STORAGE_REVIEW_BUCKET", s.ReviewBucket},
+		{"STORAGE_EVIDENCE_BUCKET", s.EvidenceBucket},
+		{"STORAGE_HIDDEN_REVIEW_BUCKET", s.HiddenReviewBucket},
+	} {
+		if strings.TrimSpace(f.val) == "" {
+			errs = append(errs, errors.New(f.key+" is required"))
+		}
+	}
+	return errors.Join(errs...)
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -84,6 +121,7 @@ type Settings struct {
 	Events   Events
 	Upstream Upstream
 	Reports  Reports
+	Storage  Storage
 }
 
 func Load() (Settings, error) { return sdkconfig.Load[Settings]() }

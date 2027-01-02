@@ -1,8 +1,8 @@
-"""Seller Workplace (`/seller`): shell, KPI row, quick actions and product Table List.
+"""Seller Workplace (`/seller`) and product list (`/seller/products`).
 
 Gated: requires `listing.write` scope. The shell locators (collapse
 toggle, shop card) live here because every seller page
-renders inside the same shell and `/seller` is its entry point.
+renders inside the same shell.
 """
 
 from __future__ import annotations
@@ -15,16 +15,16 @@ from src.core.base_page import BasePage
 
 class SellerListingsPage(BasePage):
     app = "seller"
-    path = routes.SELLER
+    path = routes.SELLER_PRODUCTS
     name = "seller listings"
 
     @property
     def collapse_toggle(self) -> Locator:
-        return self.page.get_by_role("button", name="Thu gọn thanh bên")
+        return self.page.get_by_role("button", name="Thu gọn menu")
 
     @property
     def expand_toggle(self) -> Locator:
-        return self.page.get_by_role("button", name="Mở rộng thanh bên")
+        return self.page.get_by_role("button", name="Mở rộng menu")
 
     @property
     def shop_name(self) -> Locator:
@@ -78,7 +78,7 @@ class SellerListingsPage(BasePage):
         return self.page.get_by_role("button", name="Sửa nhanh", exact=True)
 
     def quick_edit_price(self, title: str) -> Locator:
-        return self.page.get_by_role("spinbutton", name=f"Giá của {title}", exact=True)
+        return self.page.get_by_role("textbox", name=f"Giá của {title}", exact=True)
 
     @property
     def quick_edit_save(self) -> Locator:
@@ -90,7 +90,7 @@ class SellerListingsPage(BasePage):
 
     @property
     def cancel_delete(self) -> Locator:
-        return self.delete_dialog.get_by_role("button", name="Huỷ")
+        return self.delete_dialog.get_by_role("button", name="Hủy")
 
     def toast(self, text: str) -> Locator:
         return self.page.get_by_text(text, exact=True)

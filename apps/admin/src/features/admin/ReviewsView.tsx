@@ -1,10 +1,13 @@
 import { formatVnMinutes } from "@/domain/dateTime";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { ReviewRow } from "@/lib/gateway/reviews";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { ExpiringLink } from "@fe-platform/ui/adapters/ExpiringLink";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Select } from "@fe-platform/ui/adapters/Select";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
-
-import Link from "next/link";
 
 import { ReviewVisibilityControl } from "./ReviewVisibilityControl";
 import { REVIEWS_PAGE_SIZE, STARS, reviewsHref } from "./domain/reviewParams";
@@ -34,15 +37,13 @@ const REVIEW_COLUMNS: TableColumn<ReviewRow>[] = [
     render: (r) => (
       <div className="flex flex-col gap-1">
         {r.photos.map((url, i) => (
-          <a
+          <ExpiringLink
             key={url}
             href={url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="whitespace-nowrap underline"
           >
             {`Ảnh ${i + 1}`}
-          </a>
+          </ExpiringLink>
         ))}
       </div>
     ),
@@ -97,26 +98,25 @@ const HIDDEN_COLUMNS: TableColumn<ReviewRow>[] = [
   },
 ];
 
+const RATING_OPTIONS = [
+  { value: "", label: "Tất cả" },
+  ...STARS.map((n) => ({ value: String(n), label: `${n} sao` })),
+];
+
 function ReviewViews({
   listing,
   hidden,
 }: { listing: string; hidden: boolean }) {
   return (
-    <nav aria-label="Trạng thái đánh giá" className="flex gap-4 border-b">
-      {[
-        { label: "Đang hiện", view: false },
-        { label: "Đã ẩn", view: true },
-      ].map(({ label, view }) => (
-        <Link
-          key={label}
-          href={reviewsHref(listing, 0, 1, view)}
-          aria-current={view === hidden ? "page" : undefined}
-          className={`px-2 py-2 text-sm ${view === hidden ? "border-b-2 font-semibold text-text-primary" : "text-text-secondary"}`}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <FilterBar
+      label="Trạng thái đánh giá"
+      filters={[
+        { id: "visible", label: "Đang hiện" },
+        { id: "hidden", label: "Đã ẩn" },
+      ]}
+      current={hidden ? "hidden" : "visible"}
+      hrefFor={(id) => reviewsHref(listing, 0, 1, id === "hidden")}
+    />
   );
 }
 
@@ -142,10 +142,8 @@ export function ReviewsView({
   const all = hidden ? HIDDEN_COLUMNS : COLUMNS;
   const columns = canHide ? all : all.filter((c) => c.key !== "actions");
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">
-        Đánh giá sản phẩm
-      </h1>
+    <div className="space-y-4">
+      <PageHeader app="work" title="Đánh giá sản phẩm" />
       <form
         method="get"
         action="/admin/reviews"
@@ -170,27 +168,12 @@ export function ReviewsView({
         {hidden ? (
           <input type="hidden" name="view" value="hidden" />
         ) : (
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="reviews-rating"
-              className="text-xs text-text-secondary"
-            >
-              Số sao
-            </label>
-            <select
-              id="reviews-rating"
-              name="rating"
-              defaultValue={rating ? String(rating) : ""}
-              className={inputClass}
-            >
-              <option value="">Tất cả</option>
-              {STARS.map((n) => (
-                <option key={n} value={n}>
-                  {`${n} sao`}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Số sao"
+            name="rating"
+            defaultValue={rating ? String(rating) : ""}
+            options={RATING_OPTIONS}
+          />
         )}
         <div>
           <button
@@ -203,9 +186,7 @@ export function ReviewsView({
       </form>
       {listing ? <ReviewViews listing={listing} hidden={hidden} /> : null}
       {error ? (
-        <p role="alert" className="text-sm text-text-secondary">
-          {error}
-        </p>
+        <ReadFailure text={error} />
       ) : listing ? (
         <>
           <Card>

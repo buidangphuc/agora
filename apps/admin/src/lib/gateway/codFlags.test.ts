@@ -1,6 +1,7 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { read } from "./words";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
@@ -158,6 +159,6 @@ describe("resolveCodFlag", () => {
           ]),
         ),
     });
-    expect(await resolveCodFlag("f1", "ACTIONED", "x")).toBe(want);
+    expect(read(await resolveCodFlag("f1", "ACTIONED", "x")).status).toBe(want);
   });
 });

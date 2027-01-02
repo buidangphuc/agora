@@ -13,6 +13,7 @@ import { addToCartAction } from "./actions";
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
   useRouter: () => ({ push, replace: vi.fn() }),
 }));
 vi.mock("./actions", () => ({ addToCartAction: vi.fn() }));
@@ -138,7 +139,9 @@ describe("PurchasePanel", () => {
     vi.mocked(addToCartAction).mockRejectedValueOnce(new Error("network"));
     await user.click(inlineAdd());
     expect(
-      await screen.findByText("Có lỗi xảy ra khi thêm vào giỏ hàng."),
+      await screen.findByText(
+        "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+      ),
     ).toBeInTheDocument();
     expect(inlineAdd()).toBeEnabled();
   });
@@ -314,7 +317,9 @@ describe("Cart selection: Mua ngay", () => {
     renderPanel();
     await user.click(inlineBuy());
     expect(
-      await screen.findByText("Có lỗi xảy ra khi thêm vào giỏ hàng."),
+      await screen.findByText(
+        "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+      ),
     ).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
@@ -362,7 +367,7 @@ describe("BuyBar", () => {
   it("is a below-lg bar and the inline row is hidden below lg: one visible set per breakpoint", () => {
     renderPanel();
     const bar = screen.getByTestId("buy-bar");
-    expect(bar).toHaveClass("fixed", "bottom-0", "lg:hidden");
+    expect(bar).toHaveClass("fixed", "bottom-0", "z-bar", "lg:hidden");
     expect(inlineAdd().parentElement).toHaveClass("hidden", "lg:flex");
     // Both rows exist in the DOM, but each one is shown at one breakpoint only.
     expect(
@@ -383,7 +388,7 @@ describe("BuyBar", () => {
     };
     const { unmount } = renderPanel(listing, "b");
     expect(
-      within(screen.getByTestId("buy-bar")).getByText("150.000"),
+      within(screen.getByTestId("buy-bar")).getByText("150.000đ"),
     ).toBeInTheDocument();
     unmount();
     renderPanel(
@@ -391,7 +396,7 @@ describe("BuyBar", () => {
       "b",
     );
     expect(
-      within(screen.getByTestId("buy-bar")).getByText("90.000"),
+      within(screen.getByTestId("buy-bar")).getByText("90.000đ"),
     ).toBeInTheDocument();
   });
 

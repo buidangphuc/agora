@@ -1,9 +1,11 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { imageSizeError } from "@/features/listing/domain/image";
+import { UPLOAD_FAILED, imageSizeError } from "@/features/listing/domain/image";
 
 import { getShopBannerUploadAction } from "./actions";
 
@@ -43,19 +45,24 @@ export function ShopBannerField({
           file.size,
         );
         if (!res.ok || !res.data) {
-          throw new Error(res.ok ? "Không xin được URL upload." : res.error);
+          setError(res.ok ? UPLOAD_FAILED : res.error);
+          return;
         }
         const up = await fetch(res.data.uploadUrl, {
           method: "PUT",
           headers: { "Content-Type": file.type },
           body: file,
         });
-        if (!up.ok) throw new Error(`Upload thất bại: HTTP ${up.status}`);
+        if (!up.ok) {
+          setError(UPLOAD_FAILED);
+          return;
+        }
         onChange(res.data.imageKey, URL.createObjectURL(file));
       } catch (err: unknown) {
-        setError(
-          err instanceof Error ? err.message : "Upload thất bại. Thử lại sau.",
-        );
+        unstable_rethrow(err);
+
+        console.error("ShopBannerField: the upload threw", err);
+        setError(UPLOAD_FAILED);
       } finally {
         input.value = "";
       }

@@ -113,7 +113,7 @@ func (w *financeWorld) resolvePayout(ctx context.Context) error {
 }
 
 func (w *financeWorld) resolveRefund(ctx context.Context) error {
-	_, err := w.h.ResolveProviderRefund(ctx, &paymentv1.ResolveProviderRefundRequest{Id: "failed", Resolution: paidByHand, Note: "bank transfer", BankReference: "FT1"})
+	_, err := w.h.ResolveProviderRefund(ctx, &paymentv1.ResolveProviderRefundRequest{Id: "failed", Resolution: paidByHand, Reason: byHandOther, Note: "bank transfer", BankReference: "FT1"})
 	return err
 }
 

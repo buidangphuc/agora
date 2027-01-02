@@ -103,7 +103,7 @@ func TestUpdateTxConditionalOnLoadedStatus(t *testing.T) {
 
 	// Admin BAN commits between the seller's read and the seller's transaction.
 	if _, err := w.ModerateTx(ctx, "L1", "pending_review", loaded.UpdatedAt, store.ModerationUpdate{
-		ToStatus: "banned", ReasonCode: "PROHIBITED", Note: "n", DecidedAt: time.Now().UTC(),
+		ToStatus: "banned", ReasonCode: "prohibited_item", Note: "n", DecidedAt: time.Now().UTC(),
 	}, modEv("L1")); err != nil {
 		t.Fatalf("ModerateTx ban: %v", err)
 	}
@@ -168,8 +168,8 @@ func TestModerateTxConditionalOnLoadedStatus(t *testing.T) {
 	}
 
 	decisions := []store.ModerationUpdate{
-		{ToStatus: "published", ReasonCode: "OK", DecidedAt: time.Now().UTC()},
-		{ToStatus: "rejected", ReasonCode: "NO", Note: "x", DecidedAt: time.Now().UTC()},
+		{ToStatus: "published", ReasonCode: "other", DecidedAt: time.Now().UTC()},
+		{ToStatus: "rejected", ReasonCode: "scam", Note: "x", DecidedAt: time.Now().UTC()},
 	}
 	errs := make([]error, 2)
 	var wg sync.WaitGroup
@@ -217,7 +217,7 @@ func TestModerateTxRefusesWrongFromStatus(t *testing.T) {
 	seedStatus(t, repo, pool, "L4", "published", time.Time{}, nil)
 	loaded, _ := repo.Get(ctx, "L4")
 	_, err := w.ModerateTx(ctx, "L4", "pending_review", loaded.UpdatedAt,
-		store.ModerationUpdate{ToStatus: "banned", ReasonCode: "X", DecidedAt: time.Now().UTC()}, modEv("L4"))
+		store.ModerationUpdate{ToStatus: "banned", ReasonCode: "other", DecidedAt: time.Now().UTC()}, modEv("L4"))
 	if !errors.Is(err, store.ErrStatusChanged) {
 		t.Fatalf("err = %v, want ErrStatusChanged", err)
 	}

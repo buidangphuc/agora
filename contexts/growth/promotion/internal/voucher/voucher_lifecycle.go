@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/refusal"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
@@ -39,34 +41,62 @@ type CreateVoucherParams struct {
 // ErrInvalidVoucher is returned for malformed CreateVoucher input.
 var ErrInvalidVoucher = errors.New("invalid voucher")
 
+func invalid(why string) error { return fmt.Errorf("%w: %s", ErrInvalidVoucher, why) }
+
+var (
+	ErrCodeFormat          = invalid("code must be 3 to 32 letters A-Z or digits")
+	ErrPerUserLimitRange   = invalid("per_user_limit is out of range")
+	ErrNegativeQuota       = invalid("quota must not be negative")
+	ErrQuotaNotPositive    = invalid("quota must be positive")
+	ErrQuotaUnlimited      = invalid("an unlimited voucher cannot get a quota")
+	ErrQuotaBelowCurrent   = invalid("quota cannot be lowered")
+	ErrDiscountTypeMissing = invalid("discount_type is required")
+	ErrDiscountNotPositive = invalid("discount_value must be positive")
+	ErrPercentAboveMax     = invalid("discount_value of a percent discount must be between 1 and 100")
+	ErrNegativeMinSpend    = invalid("min_spend must not be negative")
+	ErrNegativeMaxDiscount = invalid("max_discount must not be negative")
+	ErrEndsBeforeStart     = invalid("ends_at must be after starts_at")
+	ErrEndsInPast          = invalid("ends_at must be in the future")
+	ErrNewUserRulesFixed   = invalid("a new-user voucher cannot change its per-user rules")
+	ErrNothingToChange     = invalid("nothing to change")
+)
+
+const (
+	MinCodeLength = 3
+	MaxCodeLength = 32
+	maxPercent    = 100
+)
+
+var codePattern = regexp.MustCompile(fmt.Sprintf(`^[A-Z0-9]{%d,%d}$`, MinCodeLength, MaxCodeLength))
+
 func checkPerUserLimit(n int32) error {
 	if n < 0 || n > maxPerUserLimit {
-		return fmt.Errorf("%w: per_user_limit must be between 0 and %d", ErrInvalidVoucher, maxPerUserLimit)
+		return refusal.With(ErrPerUserLimitRange, map[string]string{"max": refusal.Number(maxPerUserLimit)})
 	}
 	return nil
 }
 
 func checkTerms(p CreateVoucherParams) error {
 	if p.Quota < 0 {
-		return fmt.Errorf("%w: quota must not be negative", ErrInvalidVoucher)
+		return ErrNegativeQuota
 	}
 	if p.DiscountType != discountTypePercent && p.DiscountType != discountTypeFixed {
-		return fmt.Errorf("%w: discount_type is required", ErrInvalidVoucher)
+		return ErrDiscountTypeMissing
 	}
 	if p.DiscountValue <= 0 {
-		return fmt.Errorf("%w: discount_value must be positive", ErrInvalidVoucher)
+		return ErrDiscountNotPositive
 	}
-	if p.DiscountType == discountTypePercent && p.DiscountValue > 100 {
-		return fmt.Errorf("%w: discount_value of a percent discount must be between 1 and 100", ErrInvalidVoucher)
+	if p.DiscountType == discountTypePercent && p.DiscountValue > maxPercent {
+		return refusal.With(ErrPercentAboveMax, map[string]string{"max": refusal.Number(maxPercent)})
 	}
 	if p.MinSpend < 0 {
-		return fmt.Errorf("%w: min_spend must not be negative", ErrInvalidVoucher)
+		return ErrNegativeMinSpend
 	}
 	if p.MaxDiscount < 0 {
-		return fmt.Errorf("%w: max_discount must not be negative", ErrInvalidVoucher)
+		return ErrNegativeMaxDiscount
 	}
 	if !p.StartsAt.IsZero() && !p.EndsAt.IsZero() && !p.EndsAt.After(p.StartsAt) {
-		return fmt.Errorf("%w: ends_at must be after starts_at", ErrInvalidVoucher)
+		return ErrEndsBeforeStart
 	}
 	return nil
 }
@@ -82,8 +112,10 @@ func addPerUserMeta(meta map[string]string, hasLimit bool, limit int32, newUserO
 
 func (s *Service) CreateVoucher(ctx context.Context, p CreateVoucherParams) (store.Voucher, error) {
 	p.Code = normalizeCode(p.Code)
-	if p.Code == "" {
-		return store.Voucher{}, ErrInvalidVoucher
+	if !codePattern.MatchString(p.Code) {
+		return store.Voucher{}, refusal.With(ErrCodeFormat, map[string]string{
+			"min_length": refusal.Number(MinCodeLength), "max_length": refusal.Number(MaxCodeLength),
+		})
 	}
 	if err := checkPerUserLimit(p.PerUserLimit); err != nil {
 		return store.Voucher{}, err
@@ -194,7 +226,7 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 	changed := false
 	if p.PerUserLimit != nil || p.NewUserOnly != nil {
 		if cur.Kind != store.VoucherKindStandard {
-			return store.Voucher{}, fmt.Errorf("%w: a new-user voucher cannot change its per-user rules", ErrInvalidVoucher)
+			return store.Voucher{}, ErrNewUserRulesFixed
 		}
 		if p.PerUserLimit != nil {
 			if err := checkPerUserLimit(*p.PerUserLimit); err != nil {
@@ -206,23 +238,23 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 	if p.EndsAt != nil {
 		endsAt = *p.EndsAt
 		if !endsAt.After(s.nowFn()) {
-			return store.Voucher{}, fmt.Errorf("%w: ends_at must be in the future", ErrInvalidVoucher)
+			return store.Voucher{}, ErrEndsInPast
 		}
 		if !cur.StartsAt.IsZero() && !endsAt.After(cur.StartsAt) {
-			return store.Voucher{}, fmt.Errorf("%w: ends_at must be after starts_at", ErrInvalidVoucher)
+			return store.Voucher{}, ErrEndsBeforeStart
 		}
 		changed = true
 	}
 	if p.Quota != nil {
 		q := *p.Quota
 		if q <= 0 {
-			return store.Voucher{}, fmt.Errorf("%w: quota must be positive", ErrInvalidVoucher)
+			return store.Voucher{}, ErrQuotaNotPositive
 		}
 		if cur.Quota <= 0 {
-			return store.Voucher{}, fmt.Errorf("%w: an unlimited voucher cannot get a quota", ErrInvalidVoucher)
+			return store.Voucher{}, ErrQuotaUnlimited
 		}
 		if q < cur.Quota || q < cur.Used {
-			return store.Voucher{}, fmt.Errorf("%w: quota cannot be lowered", ErrInvalidVoucher)
+			return store.Voucher{}, refusal.With(ErrQuotaBelowCurrent, map[string]string{"quota": refusal.Number(cur.Quota), "used": refusal.Number(cur.Used)})
 		}
 		if q > cur.Quota {
 			quota = q
@@ -230,7 +262,7 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 		}
 	}
 	if !changed {
-		return store.Voucher{}, fmt.Errorf("%w: nothing to change", ErrInvalidVoucher)
+		return store.Voucher{}, ErrNothingToChange
 	}
 	meta := map[string]string{}
 	if p.EndsAt != nil {
@@ -262,7 +294,11 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 	})
 	if err != nil {
 		if errors.Is(err, store.ErrVoucherQuota) {
-			return store.Voucher{}, fmt.Errorf("%w: quota change refused", ErrInvalidVoucher)
+			latest, gerr := s.vouchers.GetByID(ctx, cur.ID)
+			if gerr != nil {
+				return store.Voucher{}, ErrQuotaBelowCurrent
+			}
+			return store.Voucher{}, refusal.With(ErrQuotaBelowCurrent, map[string]string{"quota": refusal.Number(latest.Quota), "used": refusal.Number(latest.Used)})
 		}
 		return store.Voucher{}, err
 	}

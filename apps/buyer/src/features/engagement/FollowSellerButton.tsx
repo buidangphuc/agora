@@ -1,5 +1,8 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useState, useTransition } from "react";
 
 import { trackEcommerce } from "@fe-platform/analytics";
@@ -21,7 +24,10 @@ export function FollowSellerButton({
   const [pending, start] = useTransition();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   function toggle() {
+    setFailure("");
     const next = !following;
     setFollowing(next);
     start(async () => {
@@ -36,23 +42,26 @@ export function FollowSellerButton({
         toast.success(next ? "✓ Đã theo dõi shop." : "Đã bỏ theo dõi shop.");
       } else {
         setFollowing(!next);
-        toast.error(res.message || "Có lỗi xảy ra.");
+        setFailure(res.message || GENERIC_ERROR_MESSAGE);
       }
     });
   }
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={pending}
-      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
-        following
-          ? "bg-text-inverse/20 text-text-inverse"
-          : "bg-surface-card text-action-primary hover:bg-surface-warning"
-      }`}
-    >
-      {following ? "✓ Đang theo dõi" : "+ Theo dõi"}
-    </button>
+    <span className="relative inline-block">
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={pending}
+        className={`min-h-touch rounded-lg px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 ${
+          following
+            ? "bg-text-inverse/20 text-text-inverse"
+            : "bg-surface-card text-action-primary hover:bg-surface-warning"
+        }`}
+      >
+        {following ? "✓ Đang theo dõi" : "+ Theo dõi"}
+      </button>
+      <ActionError message={failure} floating />
+    </span>
   );
 }

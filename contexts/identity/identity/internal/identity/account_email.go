@@ -26,7 +26,7 @@ const (
 	mailTokenRawBytes = 32
 )
 
-var verifyMailCap = store.MailCap{MinInterval: time.Minute, Window: time.Hour, Max: 3}
+var VerifyMailCap = store.MailCap{MinInterval: time.Minute, Window: time.Hour, Max: 3}
 
 var (
 	ErrPasswordMismatch   = errors.New("password does not match")
@@ -93,7 +93,7 @@ func (s *AuthService) SetMyEmail(ctx context.Context, userID, email, currentPass
 	if s.comparePassword([]byte(u.PasswordHash), []byte(currentPassword)) != nil {
 		return "", ErrPasswordMismatch
 	}
-	err = s.mails.SetPendingEmail(ctx, u.ID, u.PasswordHash, email, s.newVerifyMail(ctx), verifyMailCap)
+	err = s.mails.SetPendingEmail(ctx, u.ID, u.PasswordHash, email, s.newVerifyMail(ctx), VerifyMailCap)
 	if errors.Is(err, store.ErrPasswordChanged) {
 		return "", ErrPasswordMismatch
 	}
@@ -107,7 +107,7 @@ func (s *AuthService) ResendEmailVerification(ctx context.Context, userID string
 	if s.mails == nil {
 		return errAccountMailNotWired
 	}
-	return s.mails.RenewPendingEmail(ctx, userID, s.newVerifyMail(ctx), verifyMailCap)
+	return s.mails.RenewPendingEmail(ctx, userID, s.newVerifyMail(ctx), VerifyMailCap)
 }
 
 func (s *AuthService) IssueAccountMail(ctx context.Context, mailID string) (AccountMail, error) {

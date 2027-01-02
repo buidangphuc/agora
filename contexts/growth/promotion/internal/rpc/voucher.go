@@ -108,9 +108,6 @@ func (h *VoucherHandler) UpdateVoucher(ctx context.Context, req *promotionv1.Upd
 	}
 	v, err := h.svc.UpdateVoucher(ctx, p)
 	if err != nil {
-		if errors.Is(err, voucher.ErrInvalidVoucher) {
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		}
 		return nil, fail(ctx, h.logger, err)
 	}
 	return &promotionv1.UpdateVoucherResponse{Voucher: voucherToProto(v)}, nil
@@ -259,6 +256,7 @@ func (h *VoucherHandler) ValidateAndReserve(ctx context.Context, req *promotionv
 		return nil, fail(ctx, h.logger, err)
 	}
 	return &promotionv1.ValidateAndReserveResponse{
+		MinSpend:       res.MinSpend,
 		Valid:          res.Valid,
 		Refusal:        res.Refusal,
 		DiscountAmount: res.DiscountAmount,

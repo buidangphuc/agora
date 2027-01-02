@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -8,6 +9,10 @@ import { PAGES, startPageFor } from "@/domain/areas";
 import { mustChangePassword } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
 import { redirectGuestToLoginFromHeader } from "@fe-platform/session/guest-guard";
+import {
+  WORK_NAV_COOKIE,
+  isWorkNavFolded,
+} from "@fe-platform/ui/adapters/workNavState";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +31,13 @@ export default async function AdminLayout({
       p.path.startsWith("/admin") && p.scopes.some((s) => scopes.includes(s)),
   );
   if (!opensAdmin) return <Forbidden />;
+  const folded = (await cookies()).get(WORK_NAV_COOKIE)?.value;
   return (
-    <AdminShell userName={principal.name} scopes={principal.scopes}>
+    <AdminShell
+      userName={principal.name}
+      scopes={principal.scopes}
+      menuFolded={isWorkNavFolded(folded)}
+    >
       {children}
     </AdminShell>
   );

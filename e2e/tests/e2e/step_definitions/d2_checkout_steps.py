@@ -30,7 +30,7 @@ def summary_rows(page: Page, locator=None) -> dict[str, int]:
         ("subtotal", r"Tạm tính[^|]*\|"),
         ("discount", r"Giảm giá \|(?: [A-Z0-9-]+ \|)?"),
         ("shipping", r"Phí vận chuyển \|"),
-        ("total", r"Tổng cộng \|(?: ₫ \|)?"),
+        ("total", r"Tổng cộng \|"),
     ):
         m = re.search(label + r"\s*([^|]*)", flat)
         out[key] = digits(m.group(1)) if m else -1

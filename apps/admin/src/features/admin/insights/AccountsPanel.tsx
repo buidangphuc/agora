@@ -1,7 +1,7 @@
 import type { ReportResult } from "@/lib/gateway/insights";
 import type { GetAccountStatsResponse } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
-import { Note, UNAVAILABLE_TEXT, num, pct } from "./format";
+import { Note, Report, UNAVAILABLE_TEXT, num, pct } from "./format";
 
 const MIN_ANSWERS = 20;
 
@@ -12,10 +12,9 @@ export function AccountsPanel({
 }) {
   if (result.status !== "ok") {
     return (
-      <section data-testid="insights_accounts">
-        <h2>Tài khoản</h2>
+      <Report testId="insights_accounts" title="Tài khoản">
         <Note>{UNAVAILABLE_TEXT}</Note>
-      </section>
+      </Report>
     );
   }
   const { weeks, personalisation } = result.data;
@@ -23,9 +22,8 @@ export function AccountsPanel({
   const refused = Number(personalisation?.refused ?? 0n);
   const answers = accepted + refused;
   return (
-    <section data-testid="insights_accounts">
-      <h2>Tài khoản</h2>
-      <dl>
+    <Report testId="insights_accounts" title="Tài khoản">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         <dt>Tài khoản mới trong {weeks.length} tuần</dt>
         <dd>{num(weeks.reduce((sum, w) => sum + w.newAccounts, 0n))}</dd>
         <dt>Đồng ý cá nhân hóa</dt>
@@ -49,6 +47,6 @@ export function AccountsPanel({
         nhập không được ghi vào tài khoản, nên nhiều người nằm ở mục chưa trả
         lời.
       </Note>
-    </section>
+    </Report>
   );
 }

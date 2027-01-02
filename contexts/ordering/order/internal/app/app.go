@@ -208,6 +208,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	orderSvc, err := order.NewOrderService(orderRepo, cartRepo, returnRepo, clients.Listing, clients.Address, logger,
 		order.WithReservationTTL(reservationTTL),
 		order.WithPaymentDeadline(paymentDeadline),
+		order.WithReturnWindow(s.ReturnWindow()),
 		order.WithPaymentReminderBefore(reminderBefore),
 		order.WithSagaRepository(store.NewPostgresSagaRepository(pool)),
 		order.WithOrderShipper(orderRepo),

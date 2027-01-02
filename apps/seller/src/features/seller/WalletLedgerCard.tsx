@@ -13,13 +13,15 @@ import { WalletEntryTable } from "./WalletEntryTable";
 export function WalletLedgerCard({
   ledger,
   cursor,
-  page,
-  hrefFor,
+  pathname,
+  params,
+  retryHref,
 }: {
   ledger: LedgerPage | null;
   cursor: string;
-  page: number;
-  hrefFor: (cursor: string, page: number) => string;
+  pathname: string;
+  params: URLSearchParams;
+  retryHref: string;
 }) {
   return (
     <Card>
@@ -33,7 +35,7 @@ export function WalletLedgerCard({
               type="error"
               description="Không tải được lịch sử giao dịch."
               action={
-                <LinkButton href={hrefFor("", 1)} size="sm">
+                <LinkButton href={retryHref} size="sm">
                   Thử lại
                 </LinkButton>
               }
@@ -50,13 +52,9 @@ export function WalletLedgerCard({
               />
               <SellerPagination
                 mode="cursor"
-                current={page}
-                firstHref={hrefFor("", 1)}
-                nextHref={
-                  ledger.nextCursor
-                    ? hrefFor(ledger.nextCursor, page + 1)
-                    : null
-                }
+                pathname={pathname}
+                params={params}
+                nextCursor={ledger.nextCursor}
               />
             </>
           )}

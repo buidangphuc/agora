@@ -18,6 +18,7 @@ type ReserveResult struct {
 	VoucherID      string
 	Scope          int32
 	SellerID       string
+	MinSpend       int64
 }
 
 // ErrNoReservationID is returned for a hold without a key.
@@ -139,7 +140,11 @@ func (s *Service) check(ctx context.Context, code, buyerID string, cartSubtotal 
 		return refuse(promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_ELIGIBLE)
 	}
 	if refusal := validateWindow(voucher, cartSubtotal, now); refusal != 0 {
-		return refuse(refusal)
+		voucher, now, refused, err := refuse(refusal)
+		if refusal == promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND {
+			refused.MinSpend = voucher.MinSpend
+		}
+		return voucher, now, refused, err
 	}
 	if voucher.PerUserLimit > 0 {
 		n, err := s.reservations.CountActiveByBuyer(ctx, voucher.ID, buyerID, now)

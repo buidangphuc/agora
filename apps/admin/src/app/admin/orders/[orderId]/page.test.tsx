@@ -1,3 +1,4 @@
+import { GoodwillReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   act,
   cleanup,
@@ -19,6 +20,7 @@ import {
   SagaStepStatus,
   UndoAction,
   UndoBearer,
+  UndoChannel,
   UndoKind,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -66,9 +68,12 @@ vi.mock("@/features/undos/actions", () => ({
       asked: 1000,
       money: 1000,
       xu: 0,
+      goods: 0,
+      shipping: 0,
+      platformVoucher: 0,
+      channel: UndoChannel.UNSPECIFIED,
       goodsLeft: 100000,
       shippingLeft: 0,
-      cash: false,
     },
   })),
   retryUndoBookingAction: vi.fn(),
@@ -87,9 +92,12 @@ const accepted = {
     asked: 0,
     money: 0,
     xu: 0,
+    goods: 0,
+    shipping: 0,
+    platformVoucher: 0,
+    channel: UndoChannel.UNSPECIFIED,
     goodsLeft: 100000,
     shippingLeft: 0,
-    cash: false,
   },
 };
 
@@ -253,7 +261,7 @@ describe("the page of one order", () => {
     const method = mapOrder(new Order()).paymentMethod;
     expect(
       screen.getAllByTestId("undo-badge").map((e) => e.textContent),
-    ).toEqual(undos.map((u) => undoBadge(u.stage)));
+    ).toEqual(undos.map((u) => undoBadge(u.stage, "vi", "staff")));
     expect(
       screen.getAllByTestId("undo-sentence").map((e) => e.textContent),
     ).toEqual(undos.map((u) => undoSentence(u, "staff", method)));
@@ -291,8 +299,8 @@ describe("the page of one order", () => {
     const products = screen
       .getAllByRole("listitem")
       .map((li) => li.textContent);
-    expect(products).toContain("Áo thun (Đỏ) × 2 · ₫0");
-    expect(products).toContain("Mũ · Combo × 1 · ₫0");
+    expect(products).toContain("Áo thun (Đỏ) × 2 · 0đ");
+    expect(products).toContain("Mũ · Combo × 1 · 0đ");
     expect(await violations(container)).toEqual([]);
   });
 
@@ -406,7 +414,10 @@ describe("the page of one order", () => {
       fireEvent.change(screen.getByLabelText(/Tiền hàng/), {
         target: { value: "1000" },
       });
-      fireEvent.change(screen.getByLabelText(/Lý do/), {
+      fireEvent.change(screen.getByRole("combobox", { hidden: true }), {
+        target: { value: String(GoodwillReason.LATE_DELIVERY) },
+      });
+      fireEvent.change(screen.getByLabelText(/^Ghi chú/), {
         target: { value: "Hàng lỗi" },
       });
       fireEvent.click(

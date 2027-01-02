@@ -142,7 +142,7 @@ var staffCalls = []staffCall{
 		return err
 	}},
 	{"CreateGoodwillRefund", staffperm.PaymentRefund, func(ctx context.Context, r staffRig) error {
-		_, err := r.h.CreateGoodwillRefund(ctx, &orderv1.CreateGoodwillRefundRequest{OrderId: "ord_done", RefundId: "a", GoodsAmount: 1000, Note: "n"})
+		_, err := r.h.CreateGoodwillRefund(ctx, &orderv1.CreateGoodwillRefundRequest{ReasonCode: orderv1.GoodwillReason_GOODWILL_REASON_LATE_DELIVERY, OrderId: "ord_done", RefundId: "a", GoodsAmount: 1000, Note: "n"})
 		return err
 	}},
 	{"GetReturnRequest", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
@@ -154,7 +154,7 @@ var staffCalls = []staffCall{
 		return err
 	}},
 	{"CloseCashClaim", staffperm.ReturnDecide, func(ctx context.Context, r staffRig) error {
-		_, err := r.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReturnId: "ret_cash", Note: "n"})
+		_, err := r.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: "ret_cash", Note: "n"})
 		return err
 	}},
 	{"ListSellerCodFlags", staffperm.CodFlagView, func(ctx context.Context, r staffRig) error {
@@ -189,7 +189,7 @@ var staffCalls = []staffCall{
 		}, time.Now().Add(-25*time.Hour)); err != nil {
 			return err
 		}
-		_, err := r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReturnId: "ret_held", Note: "n"})
+		_, err := r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: "ret_held", Note: "n"})
 		return err
 	}},
 }
@@ -298,7 +298,7 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 				return fmt.Sprint(o.UndoneGoods)
 			},
 			func(staffRig) auditCall {
-				return auditCall{"member_1", "order.goodwill_refund", "order", "ord_done", map[string]string{"refund_id": "a", "goods_amount": "1000", "shipping_amount": "0", "borne_by": "UNDO_BEARER_SELLER"}}
+				return auditCall{"member_1", "order.goodwill_refund", "order", "ord_done", map[string]string{"refund_id": "a", "goods_amount": "1000", "shipping_amount": "0", "borne_by": "UNDO_BEARER_SELLER", "reason": "late_delivery"}}
 			},
 		},
 		"CloseCashClaim": {
@@ -310,7 +310,7 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 				return fmt.Sprint(ret.Undo.MoneyState)
 			},
 			func(staffRig) auditCall {
-				return auditCall{"member_1", "return.cash_close", "return_request", "ret_cash", map[string]string{"order_id": "ord_cash", "return_id": "ret_cash"}}
+				return auditCall{"member_1", "return.cash_close", "return_request", "ret_cash", map[string]string{"order_id": "ord_cash", "return_id": "ret_cash", "reason": "agreed"}}
 			},
 		},
 		"DecideReturn": {

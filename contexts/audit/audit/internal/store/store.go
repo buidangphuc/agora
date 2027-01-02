@@ -9,6 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+
 	"github.com/buidangphuc/agora/contexts/audit/audit/internal/audit"
 )
 
@@ -43,6 +45,41 @@ func (r *Postgres) Append(ctx context.Context, ev audit.Event) (audit.Event, err
 	ev.Metadata = meta
 	ev.CreatedAt = created
 	return ev, nil
+}
+
+func (r *Postgres) EraseNotes(ctx context.Context, userID string) (int64, error) {
+	const q = `
+		UPDATE audit_events a SET metadata = jsonb_set(a.metadata, ARRAY[n.key], '""')
+		FROM (VALUES ($2, 'note'), ($3, 'note'), ($4, 'reason'), ($5, 'reason'), ($6, 'resolution'),
+			($7, 'resolution_note'), ($8, 'note')) AS n(action, key)
+		WHERE a.action = n.action AND a.metadata->>n.key <> ''
+			AND ((a.action = $2 AND a.target_id = $1)
+				OR (a.action = $3 AND a.metadata->>'seller_id' = $1)
+				OR $1 = ANY(string_to_array(a.metadata->>'about_user_ids', ',')))`
+	tag, err := r.pool.Exec(ctx, q, userID, auditx.ActionUserSetStatus, auditx.ActionListingModerate, auditx.ActionReviewHide,
+		auditx.ActionReviewUnhide, auditx.ActionDisputeResolve, auditx.ActionReportResolve, auditx.ActionReferralRewardResolve)
+	if err != nil {
+		return 0, fmt.Errorf("erase audit notes: %w", err)
+	}
+	const reporter = `
+		UPDATE audit_events SET metadata = jsonb_set(metadata - $3::text, '{resolution_note}', '""')
+		WHERE action = $2 AND metadata->>$3::text = $1`
+	named, err := r.pool.Exec(ctx, reporter, userID, auditx.ActionReportResolve, auditx.MetadataErasureReporterID)
+	if err != nil {
+		return 0, fmt.Errorf("erase audit notes of a reporter: %w", err)
+	}
+	return tag.RowsAffected() + named.RowsAffected(), nil
+}
+
+func (r *Postgres) ForgetReporters(ctx context.Context, cutoff time.Time) (int64, error) {
+	const q = `
+		UPDATE audit_events SET metadata = metadata - $2::text
+		WHERE action = $1 AND created_at < $3 AND metadata->>$2::text IS NOT NULL`
+	tag, err := r.pool.Exec(ctx, q, auditx.ActionReportResolve, auditx.MetadataErasureReporterID, cutoff)
+	if err != nil {
+		return 0, fmt.Errorf("forget reporters: %w", err)
+	}
+	return tag.RowsAffected(), nil
 }
 
 func (r *Postgres) Query(ctx context.Context, f audit.Filter) ([]audit.Event, int64, error) {

@@ -193,13 +193,13 @@ func TestAReturnOfUnitsIsAllOrNone_Postgres(t *testing.T) {
 func TestAProductThatIsGoneTakesNoStock_Postgres(t *testing.T) {
 	repo, pool := stockEventRepo(t)
 	ctx := t.Context()
-	for _, id := range []string{"hidden", "banned", "deleted"} {
+	for _, id := range []string{"held", "banned", "deleted"} {
 		seedOn(t, repo, id, "published", 10)
 		sell(t, repo, "r-"+id, id, "", 2)
 	}
 	seedOn(t, repo, "kept", "published", 10, store.Variant{ID: "gone-v", Name: "v", Stock: 5})
 	sell(t, repo, "r-variant", "kept", "gone-v", 2)
-	for _, status := range []string{"hidden", "banned"} {
+	for _, status := range []string{"held", "banned"} {
 		if _, err := pool.Exec(ctx, `UPDATE listings SET status = $1 WHERE id = $1`, status); err != nil {
 			t.Fatal(err)
 		}
@@ -210,7 +210,7 @@ func TestAProductThatIsGoneTakesNoStock_Postgres(t *testing.T) {
 	if _, err := pool.Exec(ctx, `DELETE FROM listing_variants WHERE id = 'gone-v'`); err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"hidden", "banned"} {
+	for _, id := range []string{"held", "banned"} {
 		if err := repo.ReturnStock(ctx, "k-"+id, []store.ReturnedUnits{units("r-"+id, 2)}); err != nil {
 			t.Fatalf("%s: %v", id, err)
 		}

@@ -8,8 +8,12 @@ import { useRef, useState } from "react";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { MoneyField } from "@fe-platform/ui/adapters/MoneyField";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useLeaveGuard } from "@fe-platform/ui/adapters/useLeaveGuard";
+import { ListingPicker, type PickedListing } from "../ListingPicker";
 import { createCampaignAction } from "../actions";
-import { ListingPicker, type PickedListing } from "./ListingPicker";
+import { useFocusFirstError } from "../useFocusFirstError";
 
 type Field = "listing" | "price" | "cap" | "limit" | "start" | "end";
 
@@ -24,6 +28,11 @@ export function FlashSaleForm() {
   const { isRunning: pending, run } = useAsyncAction();
   const inFlight = useRef(false);
   const key = useRef("");
+  const toast = useToast();
+  const { formRef, focusError } = useFocusFirstError();
+  useLeaveGuard(
+    listing !== null || JSON.stringify(f) !== JSON.stringify(EMPTY),
+  );
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -57,7 +66,10 @@ export function FlashSaleForm() {
     const errs = validate();
     setErrors(errs);
     setServerError("");
-    if (Object.keys(errs).length > 0 || !listing || !start || !end) return;
+    if (Object.keys(errs).length > 0 || !listing || !start || !end) {
+      focusError();
+      return;
+    }
     if (!key.current) key.current = crypto.randomUUID();
     inFlight.current = true;
     try {
@@ -78,6 +90,7 @@ export function FlashSaleForm() {
         key.current = "";
         setF(EMPTY);
         setListing(null);
+        toast.success("Đã tạo flash sale");
         router.refresh();
       } else {
         setServerError(res.error);
@@ -88,24 +101,23 @@ export function FlashSaleForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="space-y-4">
       <fieldset disabled={pending} className="m-0 space-y-4 border-0 p-0">
-        <ListingPicker onSelect={setListing} />
+        <ListingPicker
+          selectedIds={listing ? [listing.id] : []}
+          error={errors.listing}
+          onToggle={(l) => setListing((p) => (p?.id === l.id ? null : l))}
+        />
         {listing && <p className="text-sm">Đã chọn: {listing.title}</p>}
-        {errors.listing && (
-          <p role="alert" className="text-sm text-danger">
-            {errors.listing}
-          </p>
-        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
-            label="Giá flash sale (₫)"
+          <MoneyField
+            label="Giá flash sale (đ)"
             required
-            type="number"
-            min={0}
-            value={f.price}
+            value={f.price === "" ? null : Number(f.price)}
             error={errors.price}
-            onChange={set("price")}
+            onValueChange={(v) =>
+              setF((p) => ({ ...p, price: v === null ? "" : String(v) }))
+            }
           />
           <Input
             label="Số lượng tối đa"

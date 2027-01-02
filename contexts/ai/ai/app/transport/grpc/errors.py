@@ -12,11 +12,17 @@ from collections.abc import Awaitable, Callable
 from typing import Any, TypeVar
 
 import grpc
+from google.protobuf import any_pb2
+from google.rpc import error_details_pb2, status_pb2
 from loguru import logger
 from pydantic import ValidationError
 
 from app.core.errors import ServiceUnavailableError
 from app.core.request_context import get_request_id
+from app.modules.business.ai_assistant.schemas import (
+    MAX_MESSAGE_CHARS,
+    ShoppingAssistantRequest,
+)
 from app.modules.business.chat.errors import (
     ChatDeadlineExceeded,
     ChatInterrupted,
@@ -32,6 +38,8 @@ MODEL_UNAVAILABLE_MESSAGE = "model unavailable"
 MODEL_RATE_LIMITED_MESSAGE = "model rate limited"
 DEADLINE_EXCEEDED_MESSAGE = "deadline exceeded"
 QUOTA_EXCEEDED_MESSAGE = "quota exceeded"
+REFUSAL_DOMAIN = "ai"
+ASSISTANT_MESSAGE_LENGTH = "ASSISTANT_MESSAGE_LENGTH"
 
 # A pydantic ``loc`` part normally comes from our own schema, but a dict-typed field
 # puts client-chosen keys there, so only a conservative charset is echoed.
@@ -65,6 +73,28 @@ def map_servicer_error(exc: BaseException) -> tuple[grpc.StatusCode, str]:
     if isinstance(exc, ChatModelUnavailable | ChatInterrupted):
         return grpc.StatusCode.UNAVAILABLE, MODEL_UNAVAILABLE_MESSAGE
     return grpc.StatusCode.INTERNAL, INTERNAL_MESSAGE
+
+
+def _refusal_trailers(
+    code: grpc.StatusCode, message: str, exc: BaseException
+) -> tuple[tuple[str, bytes], ...]:
+    if not isinstance(exc, ValidationError):
+        return ()
+    if exc.title != ShoppingAssistantRequest.__name__ or not any(
+        err["type"] == "string_too_long" and err["loc"] == ("message",)
+        for err in exc.errors(include_input=False, include_url=False)
+    ):
+        return ()
+    detail = any_pb2.Any()
+    detail.Pack(
+        error_details_pb2.ErrorInfo(
+            reason=ASSISTANT_MESSAGE_LENGTH,
+            domain=REFUSAL_DOMAIN,
+            metadata={"max": str(MAX_MESSAGE_CHARS)},
+        )
+    )
+    status = status_pb2.Status(code=code.value[0], message=message, details=[detail])
+    return (("grpc-status-details-bin", status.SerializeToString()),)
 
 
 F = TypeVar("F", bound=Callable[..., Awaitable[Any]])
@@ -102,6 +132,9 @@ def map_errors(rpc: str) -> Callable[[F], F]:
                         request_id,
                         type(exc).__name__,
                     )
+                trailers = _refusal_trailers(code, message, exc)
+                if trailers:
+                    await context.abort(code, message, trailing_metadata=trailers)
                 await context.abort(code, message)
                 raise AssertionError("unreachable") from exc  # abort raises
 

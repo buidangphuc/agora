@@ -23,5 +23,5 @@ func BuildUndoMoneyRepeatedOutboxRow(q store.UndoQuestion) (outbox.Row, error) {
 		return outbox.Row{}, fmt.Errorf("unmarshal the UndoDecided of undo %q: %w", q.UndoID, err)
 	}
 	return orderRow(UndoMoneyRepeatedEventID(q.UndoID, q.Ask), UndoMoneyRepeatedEventType, q.OrderID, timestamppb.New(q.AskedAt.UTC()),
-		&orderv1.UndoMoneyRepeated{Undo: &undo, Ask: q.Ask, MoneyState: q.MoneyState})
+		&orderv1.UndoMoneyRepeated{Undo: &undo, Ask: q.Ask, MoneyState: q.MoneyState, CashRuled: q.CashRuled})
 }

@@ -1,26 +1,32 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { type ReactNode, createContext, useContext, useState } from "react";
 
-import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { type Reason, ReasonField } from "@fe-platform/ui/adapters/ReasonField";
+import { RefundQuote } from "@fe-platform/ui/adapters/RefundQuote";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
+import { noteError, reasonOptions } from "@/domain/reasonCodes";
 import { QuoteNotice } from "@/features/undos/QuoteNotice";
 import { ReadFailure } from "@/features/undos/ReadFailure";
 import { useQuote } from "@/features/undos/useQuote";
 
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import { GoodwillReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { formatMoney, formatParts } from "./domain/amounts";
 import {
   REFUND_BEARERS,
-  REFUND_REASON_MAX,
   type RefundBearer,
   isRefundPart,
-  refundReasonError,
 } from "./domain/financeParams";
 import type { GoodwillOffer } from "./domain/goodwillOffer";
+
 import { createGoodwillRefundAction } from "./goodwillActions";
 
 const fieldClass =
@@ -38,6 +44,10 @@ const BEARERS: Record<RefundBearer, string> = {
   seller: "Người bán",
   agora: "Agora",
 };
+
+const CODES = reasonOptions(GoodwillReason, "goodwillReason");
+const NOTE_MAX = FIELD_LIMITS["order.goodwill_note"].max;
+const NONE: Reason = { code: "", note: "" };
 
 const amountOf = (text: string) =>
   /^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN;
@@ -70,13 +80,12 @@ export function GoodwillRefundForm({
   } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [amounts, setAmounts] = useState({ goods: "0", shipping: "0" });
-  const [note, setNote] = useState("");
+  const [reason, setReason] = useState(NONE);
   const [bearer, setBearer] = useState<RefundBearer | null>(null);
   const [bearerError, setBearerError] = useState("");
   const [amountError, setAmountError] = useState("");
-  const [noteError, setNoteError] = useState("");
+  const [reasonError, setReasonError] = useState("");
   const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
   const target = opened?.orderId ?? orderId;
   const id = `goodwill-refund-${target}`;
@@ -94,17 +103,13 @@ export function GoodwillRefundForm({
     setOpened({ orderId, refundId: globalThis.crypto.randomUUID() });
     setConfirming(false);
     setAmounts({ goods: "0", shipping: "0" });
-    setNote("");
+    setReason(NONE);
     setBearer(null);
     setBearerError("");
     setAmountError("");
-    setNoteError("");
+    setReasonError("");
     setError("");
     again();
-  }
-
-  function close() {
-    if (!pending) setOpened(null);
   }
 
   function review() {
@@ -113,193 +118,168 @@ export function GoodwillRefundForm({
       : goods + shipping === 0
         ? "Nhập tiền hàng hoặc phí vận chuyển cần hoàn."
         : "";
-    const wrongNote = refundReasonError(note) ?? "";
+    const wrongReason = !reason.code
+      ? "Vui lòng chọn lý do."
+      : (noteError(
+          reason.note,
+          Number(reason.code) === GoodwillReason.OTHER,
+          NOTE_MAX,
+        ) ?? "");
     setAmountError(wrongAmount);
-    setNoteError(wrongNote);
+    setReasonError(wrongReason);
     const wrongBearer = bearer ? "" : "Vui lòng chọn người chịu khoản hoàn.";
     setBearerError(wrongBearer);
-    if (!wrongAmount && !wrongNote && !wrongBearer) {
+    if (!wrongAmount && !wrongReason && !wrongBearer) {
       setError("");
       setConfirming(true);
     }
   }
 
   async function submit() {
-    if (pending || opened === null || bearer === null) return;
-    setError("");
-    const result = await run(() =>
-      createGoodwillRefundAction(
+    if (opened === null || bearer === null) {
+      return { ok: false as const, error: NO_ANSWER };
+    }
+    let res: Awaited<ReturnType<typeof createGoodwillRefundAction>>;
+    try {
+      res = await createGoodwillRefundAction(
         opened.orderId,
         opened.refundId,
         goods,
         shipping,
-        note,
+        Number(reason.code),
+        reason.note,
         bearer,
-      ),
-    );
-    if (!result.ok) {
-      setError(NO_ANSWER);
-      return;
+      );
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
+      return { ok: false as const, error: NO_ANSWER };
     }
-    const res = result.value;
     if (res.ok) {
       setOpened(null);
       toast.success(res.message);
-      return;
-    }
-    if (res.stale) {
-      toast.error(res.error);
+    } else if (res.stale) {
       setConfirming(false);
+      setError(res.error);
       again();
     }
-    setError(res.error);
+    return res;
   }
 
   return (
     <Desk.Provider value={{ offer, open }}>
       {children}
       <Modal
-        isOpen={opened !== null}
-        onClose={close}
+        isOpen={opened !== null && !confirming}
+        onClose={() => setOpened(null)}
         size="sm"
         title="Hoàn tiền thiện chí"
         description="Hoàn tiền hàng và phí vận chuyển cho người mua."
         footer={
-          confirming ? (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => setConfirming(false)}
-                disabled={pending}
-              >
-                Quay lại
-              </Button>
-              <Button
-                onClick={submit}
-                isLoading={pending}
-                disabled={pending || quote === null}
-              >
-                Xác nhận hoàn tiền
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="outline" onClick={close}>
-                Huỷ
-              </Button>
-              <Button onClick={review} disabled={waiting}>
-                Hoàn tiền
-              </Button>
-            </>
-          )
+          <>
+            <Button variant="outline" onClick={() => setOpened(null)}>
+              Hủy
+            </Button>
+            <Button onClick={review} disabled={waiting}>
+              Hoàn tiền
+            </Button>
+          </>
         }
       >
         <div className="space-y-3">
-          {confirming ? (
-            <p>
-              Hoàn <strong>{formatMoney(goods)}</strong> tiền hàng và{" "}
-              <strong>{formatMoney(shipping)}</strong> phí vận chuyển cho người
-              mua?{" "}
-              {quote
-                ? `Người mua nhận lại ${formatParts(quote.money, quote.xu)}. `
-                : ""}
-              Người chịu khoản hoàn: {bearer ? BEARERS[bearer] : ""}. Thao tác
-              không hoàn tác được.
-            </p>
-          ) : (
-            <>
-              {AMOUNTS.map(([key, label]) => (
-                <div key={key} className="flex flex-col gap-1">
-                  <label htmlFor={`${id}-${key}`} className="text-xs">
-                    {label}
-                  </label>
-                  <input
-                    id={`${id}-${key}`}
-                    inputMode="numeric"
-                    value={amounts[key]}
-                    required
-                    aria-invalid={amountError ? true : undefined}
-                    aria-describedby={
-                      amountError ? `${id}-amount-error` : undefined
-                    }
-                    onChange={(e) =>
-                      setAmounts({ ...amounts, [key]: e.target.value })
-                    }
-                    className={fieldClass}
-                  />
-                </div>
-              ))}
-              {quote ? (
-                <div className="text-sm">
-                  <p>
-                    Còn hoàn được: {formatMoney(quote.goodsLeft)} tiền hàng,{" "}
-                    {formatMoney(quote.shippingLeft)} phí vận chuyển.
-                  </p>
-                  {goods + shipping > 0 ? (
-                    <p>
-                      Người mua nhận lại {formatParts(quote.money, quote.xu)}.
-                    </p>
-                  ) : null}
-                </div>
-              ) : valid ? (
-                <QuoteNotice result={result} onRetry={again} />
-              ) : null}
-              {amountError ? (
-                <p id={`${id}-amount-error`} className="text-sm text-danger">
-                  {amountError}
-                </p>
-              ) : null}
-              <fieldset
-                className="flex gap-4 text-sm"
+          {AMOUNTS.map(([key, label]) => (
+            <div key={key} className="flex flex-col gap-1">
+              <label htmlFor={`${id}-${key}`} className="text-xs">
+                {label}
+              </label>
+              <input
+                id={`${id}-${key}`}
+                inputMode="numeric"
+                value={amounts[key]}
+                required
+                aria-invalid={amountError ? true : undefined}
                 aria-describedby={
-                  bearerError ? `${id}-bearer-error` : undefined
+                  amountError ? `${id}-amount-error` : undefined
                 }
-              >
-                <legend className="text-xs">Ai chịu khoản hoàn này?</legend>
-                {REFUND_BEARERS.map((value) => (
-                  <label key={value} className="flex items-center gap-1">
-                    <input
-                      type="radio"
-                      name={`${id}-bearer`}
-                      value={value}
-                      required
-                      checked={bearer === value}
-                      onChange={() => setBearer(value)}
-                    />
-                    {BEARERS[value]}
-                  </label>
-                ))}
-              </fieldset>
-              {bearerError ? (
-                <p id={`${id}-bearer-error`} className="text-sm text-danger">
-                  {bearerError}
-                </p>
+                onChange={(e) =>
+                  setAmounts({ ...amounts, [key]: e.target.value })
+                }
+                className={fieldClass}
+              />
+            </div>
+          ))}
+          {quote ? (
+            <div className="text-sm">
+              <p>
+                Còn hoàn được: {formatMoney(quote.goodsLeft)} tiền hàng,{" "}
+                {formatMoney(quote.shippingLeft)} phí vận chuyển.
+              </p>
+              {goods + shipping > 0 ? (
+                <p>Người mua nhận lại {formatParts(quote.money, quote.xu)}.</p>
               ) : null}
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${id}-note`} className="text-xs">
-                  Lý do
-                </label>
-                <textarea
-                  id={`${id}-note`}
-                  value={note}
-                  maxLength={REFUND_REASON_MAX}
+            </div>
+          ) : valid ? (
+            <QuoteNotice result={result} onRetry={again} />
+          ) : null}
+          {amountError ? (
+            <p id={`${id}-amount-error`} className="text-sm text-danger">
+              {amountError}
+            </p>
+          ) : null}
+          <fieldset
+            className="flex gap-4 text-sm"
+            aria-describedby={bearerError ? `${id}-bearer-error` : undefined}
+          >
+            <legend className="text-xs">Ai chịu khoản hoàn này?</legend>
+            {REFUND_BEARERS.map((value) => (
+              <label key={value} className="flex items-center gap-1">
+                <input
+                  type="radio"
+                  name={`${id}-bearer`}
+                  value={value}
                   required
-                  aria-invalid={noteError ? true : undefined}
-                  aria-describedby={noteError ? `${id}-note-error` : undefined}
-                  onChange={(e) => setNote(e.target.value)}
-                  className={fieldClass}
+                  checked={bearer === value}
+                  onChange={() => setBearer(value)}
                 />
-                {noteError ? (
-                  <p id={`${id}-note-error`} className="text-sm text-danger">
-                    {noteError}
-                  </p>
-                ) : null}
-              </div>
-            </>
-          )}
+                {BEARERS[value]}
+              </label>
+            ))}
+          </fieldset>
+          {bearerError ? (
+            <p id={`${id}-bearer-error`} className="text-sm text-danger">
+              {bearerError}
+            </p>
+          ) : null}
+          <ReasonField
+            codes={CODES}
+            otherValue={String(GoodwillReason.OTHER)}
+            noteLimit={NOTE_MAX}
+            value={reason}
+            onValueChange={setReason}
+          />
+          {reasonError ? (
+            <p className="text-sm text-danger">{reasonError}</p>
+          ) : null}
           {error ? <Alert type="error" description={error} /> : null}
         </div>
       </Modal>
+      <ConfirmDialog
+        isOpen={opened !== null && confirming}
+        onClose={() => setConfirming(false)}
+        title="Hoàn tiền thiện chí"
+        consequence={`Hoàn ${formatMoney(goods)} tiền hàng và ${formatMoney(shipping)} phí vận chuyển cho người mua. Thao tác không hoàn tác được.`}
+        facts={[
+          {
+            label: "Người chịu khoản hoàn",
+            value: bearer ? BEARERS[bearer] : "",
+          },
+        ]}
+        confirmText="Xác nhận hoàn tiền"
+        disabled={quote === null}
+        onConfirm={submit}
+      >
+        {quote ? <RefundQuote quote={quote} /> : null}
+      </ConfirmDialog>
     </Desk.Provider>
   );
 }

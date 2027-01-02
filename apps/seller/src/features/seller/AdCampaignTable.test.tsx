@@ -61,7 +61,7 @@ describe("AdCampaignTable", () => {
       />,
     );
     expect(screen.getByText("Áo thun")).toBeInTheDocument();
-    expect(screen.getByText(/₫49\.000/)).toBeInTheDocument();
+    expect(screen.getByText(/49\.000đ/)).toBeInTheDocument();
     expect(screen.getByText("Đang chạy")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tạm dừng" })).toBeEnabled();
   });
@@ -141,7 +141,7 @@ describe("AdCampaignTable", () => {
     render(<AdCampaignTable campaigns={[row(AdCampaignStatus.PAUSED)]} />);
     fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy.",
       ),
     );

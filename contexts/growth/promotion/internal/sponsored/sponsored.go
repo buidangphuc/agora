@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/refusal"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
@@ -23,6 +25,37 @@ import (
 const defaultPageSize = 50
 
 var ErrInvalidAdCampaign = errors.New("invalid ad campaign")
+
+var (
+	ErrBidTooLow      = fmt.Errorf("%w: the bid is below the minimum", ErrInvalidAdCampaign)
+	ErrBidTooHigh     = fmt.Errorf("%w: the bid is above the maximum", ErrInvalidAdCampaign)
+	ErrBudgetTooHigh  = fmt.Errorf("%w: the budget is above the maximum", ErrInvalidAdCampaign)
+	ErrBudgetBelowBid = fmt.Errorf("%w: the budget is below the bid", ErrInvalidAdCampaign)
+)
+
+type Limits struct {
+	MinBid    int64
+	MaxBid    int64
+	MaxBudget int64
+}
+
+func (s *Service) Limits() Limits {
+	return Limits{MinBid: s.minBid, MaxBid: s.maxBid, MaxBudget: s.maxBudget}
+}
+
+func (s *Service) checkAmounts(budget, bid int64) error {
+	switch {
+	case bid < s.minBid:
+		return refusal.With(ErrBidTooLow, map[string]string{"min_bid": refusal.Number(s.minBid)})
+	case bid > s.maxBid:
+		return refusal.With(ErrBidTooHigh, map[string]string{"max_bid": refusal.Number(s.maxBid)})
+	case budget > s.maxBudget:
+		return refusal.With(ErrBudgetTooHigh, map[string]string{"max_budget": refusal.Number(s.maxBudget)})
+	case budget < bid:
+		return refusal.With(ErrBudgetBelowBid, map[string]string{"bid": refusal.Number(bid)})
+	}
+	return nil
+}
 
 type Service struct {
 	repo      store.AdCampaignRepository
@@ -81,8 +114,8 @@ func (s *Service) CreateAdCampaign(ctx context.Context, p CreateAdCampaignParams
 	if strings.TrimSpace(p.ListingID) == "" {
 		return store.AdCampaign{}, ErrInvalidAdCampaign
 	}
-	if p.Budget < 0 || p.Bid < 0 || p.Budget > s.maxBudget || p.Bid > s.maxBid || p.Bid < s.minBid || p.Budget < p.Bid {
-		return store.AdCampaign{}, ErrInvalidAdCampaign
+	if err := s.checkAmounts(p.Budget, p.Bid); err != nil {
+		return store.AdCampaign{}, err
 	}
 	listingID := strings.TrimSpace(p.ListingID)
 	sellerID := strings.TrimSpace(p.SellerID)

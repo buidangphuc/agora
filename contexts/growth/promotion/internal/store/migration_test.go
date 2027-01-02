@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -97,6 +98,86 @@ func TestPostgresFlashHoldMigrationRoundTrip(t *testing.T) {
 	}
 	if n := relations(); n != created {
 		t.Fatalf("relations after up again = %d, want %d", n, created)
+	}
+}
+
+func TestTheCodeAndStatusMigrationCleansOldRows(t *testing.T) {
+	pool := openPool(t, testkit.EmptyDB(t).Owner)
+	files := os.DirFS(testkit.UnitMigrations(t))
+	ups, err := fs.Glob(files, "*.up.sql")
+	if err != nil {
+		t.Fatalf("up migrations: %v", err)
+	}
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := pool.Exec(t.Context(), sql); err != nil {
+			t.Fatalf("exec: %v", err)
+		}
+	}
+	apply := func(name string) {
+		t.Helper()
+		body, err := fs.ReadFile(files, name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		exec(string(body))
+	}
+	const cleaning = "0006_code_format_and_status_checks.up.sql"
+	for _, up := range ups {
+		if up < cleaning {
+			apply(up)
+		}
+	}
+	long := strings.Repeat("A", 40)
+	for id, code := range map[string]string{
+		"welcome": "NU-ABC123", "hyphen": "SAVE-10", "underscore": "SAVE_10",
+		"dashed": "OK-10", "clean": "OK10", "short": "A", "long": long,
+	} {
+		if _, err := pool.Exec(t.Context(), `INSERT INTO vouchers (id, code) VALUES ($1, $2)`, id, code); err != nil {
+			t.Fatalf("insert %s: %v", code, err)
+		}
+	}
+	exec(`INSERT INTO voucher_reservations (id, reservation_id, voucher_id, buyer_id, expires_at, status) VALUES ('r1', 'res-1', 'clean', 'b1', now(), 'odd');
+		INSERT INTO flash_sale_campaigns (id, listing_id, sale_price) VALUES ('c1', 'l1', 10);
+		INSERT INTO flash_sale_holds (reservation_id, campaign_id, listing_id, quantity, status, expires_at) VALUES ('h1', 'c1', 'l1', 1, 'odd', now());
+		INSERT INTO seller_subscriptions (id, seller_id, plan_id, status) VALUES ('s1', 'seller-1', 'plan_pro', 'odd');
+		INSERT INTO promotion_account_status (user_id, status, changed_at) VALUES ('u1', 'odd', now());
+		INSERT INTO promotion_shop_status (shop_id, owner_id, status, version) VALUES ('sh1', 'u1', 'odd', 1);
+		INSERT INTO new_user_voucher_state (user_id, verdict, updated_at) VALUES ('u1', 'odd', now());
+		INSERT INTO ad_campaigns (id, listing_id, status) VALUES ('a1', 'l1', 9)`)
+
+	apply(cleaning)
+
+	read := func(sql string, args ...any) string {
+		t.Helper()
+		var got string
+		if err := pool.QueryRow(t.Context(), sql, args...).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		return got
+	}
+	hashed := regexp.MustCompile(`^V[0-9A-F]{31}$`)
+	for id, want := range map[string]string{"welcome": "NUABC123", "clean": "OK10", "hyphen": "", "underscore": "", "dashed": "", "short": "", "long": ""} {
+		got := read(`SELECT code FROM vouchers WHERE id = $1`, id)
+		if want != "" && got != want {
+			t.Errorf("code of %s = %q, want %q", id, got, want)
+		}
+		if want == "" && !hashed.MatchString(got) {
+			t.Errorf("code of %s = %q, want V and 31 hex digits", id, got)
+		}
+	}
+	for sql, want := range map[string]string{
+		`SELECT status FROM voucher_reservations`:     "released",
+		`SELECT status FROM flash_sale_holds`:         "released",
+		`SELECT status FROM seller_subscriptions`:     "expired",
+		`SELECT status FROM promotion_account_status`: "active",
+		`SELECT status FROM promotion_shop_status`:    "active",
+		`SELECT verdict FROM new_user_voucher_state`:  "",
+		`SELECT status::text FROM ad_campaigns`:       "3",
+	} {
+		if got := read(sql); got != want {
+			t.Errorf("%s = %q, want %q", sql, got, want)
+		}
 	}
 }
 
@@ -201,25 +282,25 @@ func TestNewUserUniqueIndex(t *testing.T) {
 		return ""
 	}
 
-	if err := insert("n1", "NEWU-1", "user-a", 2); err != nil {
+	if err := insert("n1", "NEWU1", "user-a", 2); err != nil {
 		t.Fatalf("first new-user voucher: %v", err)
 	}
-	if err := insert("n2", "NEWU-2", "user-a", 2); pgCode(err) != "23505" {
+	if err := insert("n2", "NEWU2", "user-a", 2); pgCode(err) != "23505" {
 		t.Fatalf("second kind-2 voucher for the same owner: err=%v, want unique violation 23505", err)
 	}
-	if err := insert("n3", "NEWU-3", "user-b", 2); err != nil {
+	if err := insert("n3", "NEWU3", "user-b", 2); err != nil {
 		t.Fatalf("kind-2 voucher for another owner: %v", err)
 	}
-	if err := insert("n4", "NEWU-4", "", 2); pgCode(err) != "23514" {
+	if err := insert("n4", "NEWU4", "", 2); pgCode(err) != "23514" {
 		t.Fatalf("kind-2 voucher without owner: err=%v, want check violation 23514", err)
 	}
-	if err := insert("s1", "STD-1", "user-a", 1); err != nil {
+	if err := insert("s1", "STD1", "user-a", 1); err != nil {
 		t.Fatalf("kind-1 voucher with the same owner must stay allowed by the partial index: %v", err)
 	}
-	if err := insert("s2", "STD-2", "", 1); err != nil {
+	if err := insert("s2", "STD2", "", 1); err != nil {
 		t.Fatalf("public standard voucher: %v", err)
 	}
-	if err := insert("s3", "STD-3", "", 1); err != nil {
+	if err := insert("s3", "STD3", "", 1); err != nil {
 		t.Fatalf("second public standard voucher: %v", err)
 	}
 	var n int

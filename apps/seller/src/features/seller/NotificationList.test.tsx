@@ -144,6 +144,7 @@ describe("NotificationList", () => {
     await setupUser().click(
       screen.getByRole("button", { name: "Đánh dấu tất cả đã đọc" }),
     );
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect((await screen.findByRole("alert")).textContent).not.toBe("");
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

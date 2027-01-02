@@ -44,7 +44,9 @@ export type CreateCampaignActionResult =
 const FORM_PATH = "/admin/campaigns/new";
 const LIST_PATH = "/admin/campaigns";
 
-type Outcome = { status: "ok"; campaign: CampaignView } | { status: string };
+type Outcome =
+  | { status: "ok"; campaign: CampaignView }
+  | { status: string; words?: string };
 
 function settle(res: Outcome, guestPath: string): CampaignActionResult {
   if (res.status === "ok" && "campaign" in res) {
@@ -60,7 +62,12 @@ function settle(res: Outcome, guestPath: string): CampaignActionResult {
       uncertain: true,
     };
   }
-  return { ok: false, error: campaignErrorMessage(res.status) };
+  return {
+    ok: false,
+    error:
+      ("words" in res ? res.words : undefined) ??
+      campaignErrorMessage(res.status),
+  };
 }
 
 export async function createCampaignAction(

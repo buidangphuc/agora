@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { type AudienceName, createBatch } from "@/lib/gateway/eval";
@@ -76,7 +77,7 @@ export async function createBatchAction(
 ): Promise<CreateBatchActionResult> {
   const { principal, allowed } = requirePermission("eval.admin");
   if (!principal) return redirectGuestToLogin(PATH);
-  if (!allowed) return { ok: false, error: "Không có quyền" };
+  if (!allowed) return { ok: false, error: NO_PERMISSION };
 
   const errors = validate(input);
   if (Object.keys(errors).length > 0) return fieldFail(errors);
@@ -95,6 +96,15 @@ export async function createBatchAction(
   } catch {
     res = { status: "unavailable" };
   }
+  if ("words" in res && res.words) {
+    return res.status === "invalid" && res.field
+      ? {
+          ok: false,
+          error: res.words,
+          fieldErrors: { [res.field]: res.words },
+        }
+      : { ok: false, error: res.words };
+  }
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);
@@ -102,7 +112,7 @@ export async function createBatchAction(
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
-      return { ok: false, error: "Không có quyền" };
+      return { ok: false, error: NO_PERMISSION };
     case "invalid":
       return res.field
         ? fieldFail({ [res.field]: "Giá trị không hợp lệ" })

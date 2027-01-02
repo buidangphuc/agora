@@ -76,7 +76,7 @@ def file_refused(world: World) -> None:
 @when("the verification member approves the submission")
 def approve(world: World) -> None:
     page, row = _find_row(world)
-    page.approve_button(row).click()
+    page.approve(row)
     expect(row).to_have_count(0, timeout=timeouts.NAVIGATION)
 
 

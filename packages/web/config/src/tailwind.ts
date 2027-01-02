@@ -89,6 +89,8 @@ const platformTokens = plugin(({ addBase, addUtilities }) => {
   addUtilities({
     ".pt-safe": { paddingTop: "env(safe-area-inset-top)" },
     ".pb-safe": { paddingBottom: "env(safe-area-inset-bottom)" },
+    ".h-bottom-bar": { height: "var(--bottom-bar-height, 0px)" },
+    ".bottom-bar-offset": { bottom: "var(--bottom-bar-height, 0px)" },
   });
 });
 
@@ -159,6 +161,11 @@ const config: Config = {
       },
       // Layout sizes that replaced arbitrary values: 1200px page container, chat
       // bubble widths, viewport-relative page/chat panes and the AI modal height.
+      zIndex: Object.fromEntries(
+        Object.entries(primitives.layer).map(([k, v]) => [k, String(v)]),
+      ),
+      minWidth: { touch: `${primitives.touchTarget}px` },
+      width: { sidebar: `${primitives.sidebar}px` },
       maxWidth: {
         page: "75rem",
         bubble: "75%",

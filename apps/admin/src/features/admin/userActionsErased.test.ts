@@ -21,7 +21,7 @@ it.each([
   [
     "USER_ERASED",
     "identity.platform",
-    "Tài khoản này đã bị xóa; không thể thay đổi trạng thái.",
+    "Tài khoản này đã bị xóa. Hãy tải lại trang.",
   ],
   ["USER_ERASED", "other.platform", OWN_OR_ADMIN],
   ["NEW", "identity.platform", OWN_OR_ADMIN],

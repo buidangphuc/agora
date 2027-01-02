@@ -1,3 +1,4 @@
+import { ReviewRejectReason } from "@fe-platform/contract/platform/eval/v1/eval_pb";
 import { ScreenFlagSource } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
@@ -10,12 +11,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatPrice } from "@/components/ui/format";
 import {
   MODERATION_FORBIDDEN_WORDS,
   forbiddenMatches,
   visibleText,
 } from "@/test/forbiddenWords";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { ModerationQueueView } from "./ModerationQueueView";
 import { moderateListingAction } from "./moderationActions";
 import { resolveReviewItemAction } from "./reviewItemActions";
@@ -73,7 +74,7 @@ describe("ModerationQueueView", () => {
     const text = rows[1].textContent ?? "";
     expect(text).toContain("Thuốc lá lậu");
     expect(text).toContain("s-1");
-    expect(text).toContain(formatPrice(120000));
+    expect(text).toContain(formatMoney(120000));
     expect(text).toContain("2026-10-06 00:00:00");
     expect(text).toContain("Từ khóa: thuoc la");
     expect(text).toContain("AI: Khác");
@@ -114,7 +115,7 @@ describe("ModerationQueueView", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/listings?cursor=20",
+      "/admin/listings?cursor=20&page=2",
     );
     rerender(<ModerationQueueView {...base} nextCursor="" />);
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
@@ -131,7 +132,7 @@ describe("ModerationQueueView", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/listings?cursor=20",
+      "/admin/listings?cursor=20&page=2",
     );
   });
 
@@ -181,6 +182,7 @@ describe("ModerationQueueView", () => {
     });
     render(<ModerationQueueView {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "Duyệt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận duyệt" }));
     await waitFor(() => expect(moderateListingAction).toHaveBeenCalledTimes(1));
     expect(moderateListingAction).toHaveBeenCalledWith(
       "l-1",
@@ -202,8 +204,8 @@ describe("ModerationQueueView", () => {
 //   reviewItems: { itemId, question, answer, cards: {title, price, currency,
 //   imageUrl}[], createdAt }[]; each renders as a row typed "Trả lời trợ lý"
 //   with the answer and the cards; "Duyệt" calls
-//   resolveReviewItemAction(itemId, "pass", ""), "Từ chối" reveals the field
-//   "Lý do" and a confirm button "Xác nhận", which calls
+//   resolveReviewItemAction(itemId, "pass", 0, ""), "Từ chối" opens a dialog with
+//   "Lý do" and "Từ chối câu trả lời", which calls
 //   resolveReviewItemAction(itemId, "fail", reason); "Cần nhập lý do" is shown
 //   for a blank reason without calling. Resolved rows leave the table.
 
@@ -299,7 +301,12 @@ describe("ModerationQueueView review items", () => {
       within(assistantRows()[0]).getByRole("button", { name: "Duyệt" }),
     );
     await waitFor(() =>
-      expect(resolveReviewItemAction).toHaveBeenCalledWith("r-1", "pass", ""),
+      expect(resolveReviewItemAction).toHaveBeenCalledWith(
+        "r-1",
+        "pass",
+        0,
+        "",
+      ),
     );
     expect(resolveReviewItemAction).toHaveBeenCalledTimes(1);
     expect(moderateListingAction).not.toHaveBeenCalled();
@@ -324,15 +331,18 @@ describe("ModerationQueueView review items", () => {
     fireEvent.click(
       within(assistantRows()[0]).getByRole("button", { name: "Từ chối" }),
     );
-    fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "Sai thông tin sản phẩm" },
+    fireEvent.change(screen.getByLabelText(/Lý do/), {
+      target: { value: String(ReviewRejectReason.WRONG_FACT) },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Từ chối câu trả lời" }),
+    );
     await waitFor(() =>
       expect(resolveReviewItemAction).toHaveBeenCalledWith(
         "r-1",
         "fail",
-        "Sai thông tin sản phẩm",
+        ReviewRejectReason.WRONG_FACT,
+        "",
       ),
     );
     expect(resolveReviewItemAction).toHaveBeenCalledTimes(1);
@@ -353,11 +363,12 @@ describe("ModerationQueueView review items", () => {
     fireEvent.click(
       within(assistantRows()[0]).getByRole("button", { name: "Từ chối" }),
     );
-    fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "   " },
+    fireEvent.change(screen.getByLabelText(/Lý do/), {
+      target: { value: String(ReviewRejectReason.OTHER) },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
-    expect(await screen.findByText("Cần nhập lý do")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Từ chối câu trả lời" }),
+    ).toBeDisabled();
     expect(resolveReviewItemAction).not.toHaveBeenCalled();
   });
 
@@ -396,8 +407,9 @@ describe("ModerationQueueView accessibility", () => {
       render(<ModerationQueueView {...base} nextCursor="20" />);
       expect(await violations(document.body)).toEqual([]);
       fireEvent.click(screen.getByRole("button", { name: decision }));
-      fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
-      expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("button", { name: "Xác nhận" }),
+      ).toBeDisabled();
       expect(await violations(document.body)).toEqual([]);
     },
   );

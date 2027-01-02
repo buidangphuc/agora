@@ -22,6 +22,7 @@ from tests.e2e.step_definitions.d1_pdp_steps import (
     _x,
 )
 from tests.e2e.support import review_order_support as ros
+from tests.e2e.support.listing_images import PNG
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -71,6 +72,42 @@ def review_order_item(world: World, stars: int, text: str) -> None:
     _x(world)["ri_dialog"] = dialog
     _x(world)["ri_comment"] = text
     dialog.get_by_role("button", name="Hoàn thành").click()
+
+
+@when(
+    parsers.parse(
+        'the buyer reviews the order item with an uploaded picture and the comment "{text}"'
+    )
+)
+def review_with_picture(world: World, text: str) -> None:
+    world.page.goto(f"{BASE}/account/orders", wait_until="domcontentloaded")
+    button = world.page.get_by_role("button", name="Đánh giá").first
+    expect(button).to_be_visible(timeout=timeouts.NAVIGATION)
+    button.click()
+    dialog = world.page.get_by_role("dialog", name="Đánh giá sản phẩm")
+    expect(dialog).to_be_visible()
+    dialog.locator('label:has(input[aria-label="5 sao"])').click()
+    dialog.get_by_label("Nhận xét chi tiết").fill(text)
+    _x(world)["ri_comment"] = text
+    with world.page.expect_response(
+        lambda r: r.request.method == "PUT", timeout=timeouts.NAVIGATION
+    ) as upload:
+        dialog.locator('input[type="file"]').set_input_files(
+            {"name": "review.png", "mimeType": "image/png", "buffer": PNG}
+        )
+    assert upload.value.ok, f"the store answered {upload.value.status}"
+    expect(dialog.locator('[data-upload="done"]')).to_have_count(1, timeout=timeouts.NAVIGATION)
+    dialog.get_by_role("button", name="Hoàn thành").click()
+
+
+@then("the listing page shows that review with its picture loaded from the store")
+def review_listed_with_picture(world: World) -> None:
+    _open_listing(world)
+    item = _items(world).filter(has_text=_x(world)["ri_comment"])
+    expect(item).to_have_count(1, timeout=timeouts.NAVIGATION)
+    picture = item.get_by_role("img", name="Ảnh đánh giá")
+    picture.scroll_into_view_if_needed()
+    expect(picture).to_have_js_property("naturalWidth", 1, timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse('a success toast "{text}" shows and the review modal closes'))

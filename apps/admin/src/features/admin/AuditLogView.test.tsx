@@ -1,5 +1,9 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 
 import { AuditLogView } from "./AuditLogView";
 
@@ -132,7 +136,7 @@ describe("AuditLogView", () => {
     );
     const link = screen.getByRole("link", { name: "Trang sau" });
     expect(link.getAttribute("href")).toBe(
-      "/admin/audit?target_id=o-1&action=order.force_fail&cursor=20",
+      "/admin/audit?target_id=o-1&action=order.force_fail&cursor=20&page=2",
     );
   });
 

@@ -6,10 +6,11 @@ import {
   CardTitle,
 } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { type IconName, NavIcon } from "./nav";
+import { type IconName, NavIcon, PRODUCTS_HREF } from "./nav";
 
 const ACTIONS: { href: string; label: string; icon: IconName }[] = [
   { href: "/seller/new", label: "Thêm sản phẩm", icon: "plus" },
+  { href: PRODUCTS_HREF, label: "Tất cả sản phẩm", icon: "package" },
   { href: "/seller/orders", label: "Quản lý đơn hàng", icon: "orders" },
   { href: "/seller/wallet", label: "Ví người bán", icon: "wallet" },
   { href: "/seller/ads", label: "Quảng cáo", icon: "megaphone" },

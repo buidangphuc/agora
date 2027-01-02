@@ -92,12 +92,13 @@ their own copy with it.
 
 | File | Compared by |
 |---|---|
-| `refusal-reasons.json` | the Go services that send an `ErrorInfo` reason, the buyer, seller and admin apps; the audience `none` marks a reason that no app shows |
+| `refusal-reasons.json` | the Go services and `ai` that send an `ErrorInfo` reason, the buyer, seller, admin and shipping apps; the audience `none` marks a reason that no app shows; `packages/web/contract` has Vietnamese and English words for every other row (`views/refusals`, tested against this table); `metadata` lists the keys a client may see, compared with the services (`refusal_metadata_contract_test.go`) and with the gateway |
 | `audit-catalogue.json` | `packages/go/pkg/auditx`, `audit`, every service that writes an audit event, the admin app |
 | `staff-permissions.json` | `packages/go/pkg/staffperm`, `identity`, the admin app |
 | `undo-series.json` | `order` (writes), `payment` |
 | `return-asks.json` | `contracts` (`return_lines_contract_test.go`), `packages/web/contract` |
 | `payout-banks.json` | `payment`, `packages/web/contract` |
+| `field-limits.json` | the services with a form limit (`testkit.CheckFieldLimits`, `ai` by pytest), `packages/web/contract` |
 | `facet-groups.json` | the tag classifier of `ai`, the buyer app |
 | `listing-events.json` | the consumers of `listing.events` |
 | `categories.json` | `listing` (category table), `ai` (Magic Listing) |

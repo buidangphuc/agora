@@ -1,6 +1,6 @@
+import { formatMoney } from "@fe-platform/ui";
 import { cookies } from "next/headers";
 
-import { formatPrice } from "@/components/ui/format";
 import { endOfVietnamDay } from "@/domain/dateTime";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { listFollowedSellers } from "@/lib/gateway/engagement";
@@ -47,7 +47,7 @@ function usedUp(v: ViewVoucher): boolean {
 function amountText(v: ViewVoucher): string {
   return v.discountType === DiscountType.PERCENT
     ? `Giảm ${v.discountValue}%`
-    : `Giảm ${formatPrice(v.discountValue)}`;
+    : `Giảm ${formatMoney(v.discountValue)}`;
 }
 
 function Banner({
@@ -60,7 +60,7 @@ function Banner({
   return (
     <div
       data-testid="welcome-banner"
-      className="flex items-start justify-between gap-4 rounded-2xl bg-primary-50 p-4"
+      className="flex items-start justify-between gap-4 rounded-2xl bg-surface-brand p-4"
     >
       <div className="space-y-1">
         <p className="text-sm font-semibold text-text-primary">

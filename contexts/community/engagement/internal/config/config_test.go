@@ -23,6 +23,8 @@ var managedKeys = []string{
 	"OTEL_SERVICE_NAME", "KAFKA_CONSUMER_GROUP", "KAFKA_LISTING_TOPIC", "ENGAGEMENT_EVENTS_TOPIC",
 	"ENGAGEMENT_OUTBOX_RELAY_INTERVAL", "OUTBOX_POLL_INTERVAL", "OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK",
 	"REPORT_RETENTION_DAYS", "REPORT_SWEEP_INTERVAL",
+	"STORAGE_ENDPOINT", "STORAGE_PUBLIC_ENDPOINT", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "STORAGE_REGION",
+	"STORAGE_USE_SSL", "STORAGE_REVIEW_BUCKET", "STORAGE_EVIDENCE_BUCKET",
 }
 
 func cleanEnv(t *testing.T) {
@@ -44,6 +46,9 @@ func localEnv(t *testing.T) {
 	t.Setenv("UPSTREAM_ORDER_ADDR", "order:50055")
 	t.Setenv("UPSTREAM_IDENTITY_ADDR", "identity:50053")
 	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
+	t.Setenv("STORAGE_ENDPOINT", "minio:9000")
+	t.Setenv("STORAGE_ACCESS_KEY", "key")
+	t.Setenv("STORAGE_SECRET_KEY", "secret")
 }
 
 func strictEnv(t *testing.T, env string) {
@@ -399,5 +404,26 @@ func TestEnvExampleInSync(t *testing.T) {
 		if strings.HasPrefix(line, "GRPC_REFLECTION_ENABLED=true") {
 			t.Error(".env.example must not enable reflection")
 		}
+	}
+}
+
+func TestStorageIsRequiredAndHasTheTwoBuckets(t *testing.T) {
+	localEnv(t)
+	s, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Storage.ReviewBucket != "review-pictures" || s.Storage.EvidenceBucket != "dispute-evidence" ||
+		s.Storage.HiddenReviewBucket != "hidden-pictures" {
+		t.Errorf("buckets = %q, %q", s.Storage.ReviewBucket, s.Storage.EvidenceBucket)
+	}
+	for _, key := range []string{"STORAGE_ENDPOINT", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"} {
+		t.Run(key, func(t *testing.T) {
+			localEnv(t)
+			t.Setenv(key, "")
+			if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), key) {
+				t.Errorf("without %s: %v", key, err)
+			}
+		})
 	}
 }

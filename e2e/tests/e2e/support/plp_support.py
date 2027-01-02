@@ -204,6 +204,7 @@ def refund(
             "goodsAmount": goods,
             "shippingAmount": shipping,
             "note": note,
+            "reasonCode": "GOODWILL_REASON_LATE_DELIVERY",
             **({"borneBy": borne_by} if borne_by else {}),
         },
     )

@@ -171,10 +171,10 @@ describe("listReviews", () => {
 describe("hideReview", () => {
   it("sends one call with the review and the reason", async () => {
     const engagement = stub({ hideReview: vi.fn().mockResolvedValue({}) });
-    expect(await hideReview("r1", "Spam quảng cáo")).toBe("ok");
+    expect(await hideReview("r1", 1, "Spam quảng cáo")).toBe("ok");
     expect(engagement.hideReview).toHaveBeenCalledTimes(1);
     expect(engagement.hideReview).toHaveBeenCalledWith(
-      { reviewId: "r1", reason: "Spam quảng cáo" },
+      { reviewId: "r1", reasonCode: 1, reason: "Spam quảng cáo" },
       { timeoutMs: 5000 },
     );
   });
@@ -183,12 +183,12 @@ describe("hideReview", () => {
     stub({
       hideReview: vi.fn().mockRejectedValue(new ConnectError("pg-1", code)),
     });
-    expect(await hideReview("r1", "x")).toBe(status);
+    expect(await hideReview("r1", 1, "x")).toBe(status);
   });
 
   it("maps a failure without a code to unavailable", async () => {
     stub({ hideReview: vi.fn().mockRejectedValue(new Error("boom")) });
-    expect(await hideReview("r1", "x")).toBe("unavailable");
+    expect(await hideReview("r1", 1, "x")).toBe("unavailable");
   });
 });
 
@@ -239,9 +239,9 @@ describe("listHiddenReviews", () => {
 describe("unhideReview", () => {
   it("sends one call with the review and the reason", async () => {
     const engagement = stub({ unhideReview: vi.fn().mockResolvedValue({}) });
-    expect(await unhideReview("r1", "Ẩn nhầm")).toBe("ok");
+    expect(await unhideReview("r1", 1, "Ẩn nhầm")).toBe("ok");
     expect(engagement.unhideReview).toHaveBeenCalledWith(
-      { reviewId: "r1", reason: "Ẩn nhầm" },
+      { reviewId: "r1", reasonCode: 1, reason: "Ẩn nhầm" },
       { timeoutMs: 5000 },
     );
   });
@@ -252,7 +252,7 @@ describe("unhideReview", () => {
         .fn()
         .mockRejectedValue(new ConnectError("pg-1", Code.NotFound)),
     });
-    expect(await unhideReview("r1", "x")).toBe("not_found");
+    expect(await unhideReview("r1", 1, "x")).toBe("not_found");
   });
 });
 

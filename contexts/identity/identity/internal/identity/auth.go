@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"log/slog"
 	"regexp"
 	"slices"
@@ -28,7 +29,8 @@ import (
 
 var (
 	// ErrInvalidInput is a bad register/login/password request.
-	ErrInvalidInput = errors.New("invalid input")
+	ErrInvalidInput   = errors.New("invalid input")
+	ErrPasswordLength = fmt.Errorf("%w: password length", ErrInvalidInput)
 	// ErrInvalidCredentials is a wrong login or password.
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	// ErrInvalidToken is an invalid reset token.
@@ -42,8 +44,8 @@ var (
 )
 
 const (
-	minPasswordBytes = 4
-	maxPasswordBytes = 72
+	MinPasswordBytes = 4
+	MaxPasswordBytes = 72
 )
 
 // AuthResult is the domain outcome of register/login: a signed token + the
@@ -248,12 +250,12 @@ type NewAccount struct {
 }
 
 func validPassword(password string) bool {
-	return len(password) >= minPasswordBytes && len(password) <= maxPasswordBytes
+	return len(password) >= MinPasswordBytes && len(password) <= MaxPasswordBytes
 }
 
 func (s *AuthService) RegisterAccount(ctx context.Context, a NewAccount) (AuthResult, error) {
 	if !validPassword(a.Password) {
-		return AuthResult{}, ErrInvalidInput
+		return AuthResult{}, ErrPasswordLength
 	}
 	phone, err := NormalizePhone(a.Phone)
 	if err != nil {
@@ -448,8 +450,11 @@ func (s *AuthService) tokenTTL(roles []string) time.Duration {
 // ChangePassword verifies old password and updates user's password with new hash.
 func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID, oldPassword, newPassword string) error {
 	userID = strings.TrimSpace(userID)
-	if userID == "" || !validPassword(newPassword) || oldPassword == "" {
+	if userID == "" || oldPassword == "" {
 		return ErrInvalidInput
+	}
+	if !validPassword(newPassword) {
+		return ErrPasswordLength
 	}
 	u, err := s.repo.GetByID(ctx, userID)
 	if err != nil {
@@ -475,8 +480,11 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID,
 // ResetPassword checks the reset token before it hashes, then claims it and updates the user's password.
 func (s *AuthService) ResetPassword(ctx context.Context, rawToken, newPassword string) error {
 	rawToken = strings.TrimSpace(rawToken)
-	if rawToken == "" || !validPassword(newPassword) {
+	if rawToken == "" {
 		return ErrInvalidInput
+	}
+	if !validPassword(newPassword) {
+		return ErrPasswordLength
 	}
 	now, tokenHash := s.clock(), hashToken(rawToken)
 	token, err := s.repo.GetResetToken(ctx, tokenHash)

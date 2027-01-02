@@ -95,17 +95,17 @@ describe("PayoutsView list", () => {
     const [, first, second] = screen.getAllByRole("row");
     for (const text of [
       "seller-1",
-      "₫100.000",
+      "100.000đ",
       "Vietcombank",
       "NGUYEN VAN A",
       "******6789",
       "2026-12-02 00:30",
-      "₫375.000",
+      "375.000đ",
     ]) {
       expect(within(first).getByText(text)).toBeInTheDocument();
     }
     expect(within(second).getByText("TRAN THI B")).toBeInTheDocument();
-    expect(within(second).getByText("-₫50.000")).toBeInTheDocument();
+    expect(within(second).getByText("-50.000đ")).toBeInTheDocument();
     expect(container.innerHTML).not.toContain("0123456789");
   });
 
@@ -146,7 +146,7 @@ describe("PayoutsView list", () => {
     ]);
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/payouts?status=pending&cursor=c1",
+      "/admin/payouts?status=pending&cursor=c1&page=2",
     );
   });
 
@@ -224,7 +224,7 @@ describe("PayoutsView list", () => {
       { status: "PROCESSING" },
     );
     const [, first, second] = screen.getAllByRole("row");
-    expect(first).toHaveTextContent("-₫200.000");
+    expect(first).toHaveTextContent("-200.000đ");
     expect(first).toHaveTextContent("Ví đang âm");
     expect(first).not.toHaveTextContent("Tiền đang bị giữ");
     expect(second).not.toHaveTextContent("Ví đang âm");
@@ -306,7 +306,7 @@ describe("PayoutsView approve", () => {
   it("cancels without a call", () => {
     show([row()]);
     press("Duyệt");
-    press("Huỷ");
+    press("Hủy");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(approve()).not.toHaveBeenCalled();
   });

@@ -34,6 +34,7 @@ export interface ViewReferral {
   rewardsTotal: number; // minor units
   pendingXu: number;
   releasedXu: number;
+  redeemMaxAccountAgeSeconds?: number;
 }
 
 export type ViewReferralRewardStatus =
@@ -90,6 +91,7 @@ export async function getMyReferral(): Promise<ViewReferral> {
       rewardsTotal: Number(res.rewardsTotal),
       pendingXu: Number(res.pendingXu),
       releasedXu: Number(res.releasedXu),
+      redeemMaxAccountAgeSeconds: Number(res.redeemMaxAccountAgeSeconds),
     };
   } catch {
     return {

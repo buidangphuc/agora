@@ -49,6 +49,7 @@ var fuBaselineMessages = map[string]map[string]string{
 		"sellers":      "4 repeated message:platform.search.v1.FacetBucket",
 		"tags":         "5 repeated message:platform.search.v1.AttributeFacet",
 		"skus":         "6 repeated message:platform.search.v1.AttributeFacet",
+		"brands":       "7 repeated message:platform.search.v1.FacetBucket",
 	},
 	"SuggestRequest":  {"query": "1 string", "limit": "2 int32"},
 	"SuggestResponse": {"suggestions": "1 repeated string"},

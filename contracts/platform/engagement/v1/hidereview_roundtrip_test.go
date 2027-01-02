@@ -98,8 +98,11 @@ func TestHideReviewRequest_FieldNumbers_Scenarios_RequestFieldNumbersFixedAndNoA
 			t.Errorf("%s = number %d kind %v, want string = %d", name, f.Number(), f.Kind(), num)
 		}
 	}
-	if req.Fields().Len() != 2 {
-		t.Errorf("HideReviewRequest has %d fields, want exactly 2 (no actor field)", req.Fields().Len())
+	if code := field(t, req, "reason_code"); code.Number() != 3 || code.Kind() != protoreflect.EnumKind {
+		t.Errorf("reason_code = number %d kind %v, want enum = 3", code.Number(), code.Kind())
+	}
+	if req.Fields().Len() != 3 {
+		t.Errorf("HideReviewRequest has %d fields, want exactly 3 (no actor field)", req.Fields().Len())
 	}
 	if n := msg(t, fd, "HideReviewResponse").Fields().Len(); n != 0 {
 		t.Errorf("HideReviewResponse has %d fields, want 0", n)
@@ -156,7 +159,7 @@ func TestExistingMessages_WireShapeUnchanged_Scenario_ExistingMessagesKeepTheirW
 		}
 	}
 	// No field added or removed on the unchanged messages.
-	counts := map[protoreflect.Name]int{"Review": 13}
+	counts := map[protoreflect.Name]int{"Review": 14}
 	for n, want := range counts {
 		if got := msg(t, fd, n).Fields().Len(); got != want {
 			t.Errorf("%s has %d fields, want %d", n, got, want)

@@ -1,0 +1,17 @@
+ALTER TABLE eval_writebacks DROP CONSTRAINT IF EXISTS eval_writebacks_status_check;
+ALTER TABLE eval_tasks DROP CONSTRAINT IF EXISTS eval_tasks_kind_check;
+ALTER TABLE eval_items DROP CONSTRAINT IF EXISTS eval_items_kind_check;
+ALTER TABLE eval_items DROP CONSTRAINT IF EXISTS eval_items_expected_verdict_check;
+ALTER TABLE eval_batches DROP CONSTRAINT IF EXISTS eval_batches_criterion_check;
+ALTER TABLE eval_batches DROP CONSTRAINT IF EXISTS eval_batches_audience_check;
+ALTER TABLE eval_labels DROP CONSTRAINT IF EXISTS eval_labels_verdict_check;
+ALTER TABLE eval_labels DROP CONSTRAINT IF EXISTS eval_labels_criterion_check;
+ALTER TABLE eval_labels DROP CONSTRAINT IF EXISTS eval_labels_critique_check;
+ALTER TABLE eval_labels DROP CONSTRAINT IF EXISTS eval_labels_edited_answer_check;
+ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_status_check;
+ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_verdict_check;
+ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_reason_code_check;
+ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_reason_check;
+ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_code_on_fail_check;
+ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_other_has_note_check;
+ALTER TABLE eval_review_items DROP COLUMN IF EXISTS reason_code;

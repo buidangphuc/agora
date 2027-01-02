@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { Button } from "@fe-platform/ui/adapters/Button";
+import { Icon } from "@fe-platform/ui/adapters/Icon";
 
 const TRENDING_KEYWORDS = [
   "Cua Đồng C15 Pro Max",
@@ -116,10 +116,10 @@ export function SearchBar() {
           e.preventDefault();
           submit(query);
         }}
-        className="flex items-center gap-1 rounded-lg border border-transparent bg-surface-card p-1 shadow-sm transition duration-150 focus-within:border-primary-300 focus-within:ring-2 focus-within:ring-focus-ring"
+        className="flex items-center gap-1 rounded-lg border border-transparent bg-surface-card p-1 shadow-sm transition duration-150 focus-within:border-border-brand focus-within:ring-2 focus-within:ring-focus-ring"
       >
         <svg
-          className="ml-3 mr-1 h-4 w-4 shrink-0 text-text-disabled"
+          className="ml-3 mr-1 hidden h-4 w-4 shrink-0 text-text-disabled lg:block"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -147,11 +147,18 @@ export function SearchBar() {
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Tìm kiếm sản phẩm, thương hiệu, hoặc deal hời hôm nay..."
-          className="min-h-9 min-w-0 flex-1 bg-transparent px-1 text-sm text-text-primary outline-none placeholder:text-text-disabled"
+          className="min-h-touch min-w-0 flex-1 bg-transparent px-1 text-base text-text-primary outline-none placeholder:text-text-disabled"
         />
-        <Button type="submit" size="md">
-          Tìm Kiếm
-        </Button>
+        <button
+          type="submit"
+          aria-label="Tìm Kiếm"
+          className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-xl bg-action-primary text-base font-semibold text-text-inverse hover:bg-action-primary-hover focus-visible:ring-2 focus-visible:ring-focus-ring lg:px-6 lg:py-3"
+        >
+          <span className="lg:hidden">
+            <Icon name="search" />
+          </span>
+          <span className="hidden lg:inline">Tìm Kiếm</span>
+        </button>
       </form>
 
       {showList && (
@@ -174,7 +181,7 @@ export function SearchBar() {
                   if (e.key === "Enter") submit(s);
                 }}
                 className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 text-left text-sm text-text-primary transition duration-150 ${
-                  i === active ? "bg-primary-50" : "hover:bg-surface-muted"
+                  i === active ? "bg-surface-brand" : "hover:bg-surface-muted"
                 }`}
               >
                 <span className="truncate font-medium">{s}</span>

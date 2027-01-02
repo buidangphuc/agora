@@ -1,3 +1,5 @@
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+
 import { IncidentBoard } from "./IncidentBoard";
 import { ParcelTable } from "./ParcelTable";
 import type { ParcelRow } from "./domain/rows";
@@ -17,7 +19,7 @@ export function IncidentsView({
 }) {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-text-primary">Sự cố</h1>
+      <PageHeader app="work" title="Sự cố" />
       <section className="space-y-2">
         {problem ? null : (
           <h2 className="font-semibold text-text-primary">
@@ -30,13 +32,21 @@ export function IncidentsView({
         <>
           <section className="space-y-2">
             <h2 className="font-semibold text-text-primary">Đứng yên</h2>
-            <ParcelTable caption="Đứng yên" rows={stuck} />
+            <ParcelTable
+              caption="Đứng yên"
+              listPath="/incidents"
+              rows={stuck}
+            />
           </section>
           <section className="space-y-2">
             <h2 className="font-semibold text-text-primary">
               Thất lạc và hư hỏng
             </h2>
-            <ParcelTable caption="Thất lạc và hư hỏng" rows={lost} />
+            <ParcelTable
+              caption="Thất lạc và hư hỏng"
+              listPath="/incidents"
+              rows={lost}
+            />
           </section>
         </>
       )}

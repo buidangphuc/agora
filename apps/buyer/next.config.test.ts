@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import nextConfig from "./next.config.mjs";
 
@@ -64,5 +64,34 @@ describe("next.config headers", () => {
       expect(JSON.stringify(all)).not.toContain(`"${weak}"`);
       expect(entries[0].value).not.toBe(weak);
     }
+  });
+});
+
+describe("the object store in the policy", () => {
+  it.each([
+    ["the compose default", "", "http://localhost:9000"],
+    [
+      "dev",
+      "https://storage.dev.localtest.me/listing-images",
+      "https://storage.dev.localtest.me",
+    ],
+    [
+      "staging",
+      "https://storage.staging.localtest.me/listing-images",
+      "https://storage.staging.localtest.me",
+    ],
+  ])("is allowed for uploads and pictures in %s", async (_, base, origin) => {
+    vi.stubEnv("NEXT_PUBLIC_MEDIA_BASE_URL", base);
+    const csp = (await rules())
+      .flatMap((r) => r.headers)
+      .find((h) => h.key === "Content-Security-Policy")?.value as string;
+    for (const directive of ["connect-src", "img-src"]) {
+      const sources = csp
+        .split("; ")
+        .find((d) => d.startsWith(`${directive} `))
+        ?.split(" ");
+      expect(sources).toContain(origin);
+    }
+    vi.unstubAllEnvs();
   });
 });

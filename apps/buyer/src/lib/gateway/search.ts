@@ -60,6 +60,8 @@ export interface ViewFacets {
   priceRanges: ViewPriceBucket[];
   ratings: ViewFacetBucket[];
   sellers: ViewFacetBucket[];
+  /** Filter key `brand_code`; the key of a bucket is a code of ListBrands. */
+  brands?: ViewFacetBucket[];
   /** SPU-level canonical tag facets; filter key `tag.<group>`. */
   tags: ViewAttributeFacet[];
   /** Variant (nested SKU) facets; filter key `sku.<group>`. */
@@ -86,6 +88,7 @@ export const EMPTY_FACETS: ViewFacets = {
   priceRanges: [],
   ratings: [],
   sellers: [],
+  brands: [],
   tags: [],
   skus: [],
 };
@@ -121,6 +124,7 @@ function mapFacets(f?: Facets): ViewFacets {
     })),
     ratings: mapBuckets(f.ratings),
     sellers: mapBuckets(f.sellers),
+    brands: mapBuckets(f.brands),
     tags: mapAttributes(f.tags),
     skus: mapAttributes(f.skus),
   };
@@ -130,6 +134,7 @@ export interface SearchOptions {
   status?: string;
   categoryId?: string;
   sellerId?: string;
+  brandCode?: string;
   minPrice?: number;
   maxPrice?: number;
   minRating?: number;
@@ -155,6 +160,7 @@ export async function searchListings(
   filters.status = opts.status ?? "published";
   if (opts.categoryId) filters.category_id = opts.categoryId;
   if (opts.sellerId) filters.seller_id = opts.sellerId;
+  if (opts.brandCode) filters.brand_code = opts.brandCode;
   for (const [key, slugs] of Object.entries(opts.attrs ?? {})) {
     if (slugs.length > 0) filters[key] = slugs.join(",");
   }

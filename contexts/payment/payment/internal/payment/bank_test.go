@@ -36,7 +36,7 @@ func TestRequestPayoutRefusesAnUnknownBankBeforeTheDebit(t *testing.T) {
 	svc, wallets, ledger := setupWalletService()
 	credit(ctx, t, ledger, "seller-bank", 500000)
 	for _, code := range []string{"vcb", "Vietcombank", "XYZ", "VCB "} {
-		if _, err := svc.RequestPayout(ctx, "seller-bank", 1000, code, "1", "A", "k-1"); !errors.Is(err, payment.ErrUnknownBank) {
+		if _, err := svc.RequestPayout(ctx, "seller-bank", 1000, code, "100001", "A", "k-1"); !errors.Is(err, payment.ErrUnknownBank) {
 			t.Errorf("bank %q: err = %v, want ErrUnknownBank", code, err)
 		}
 	}

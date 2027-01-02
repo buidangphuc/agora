@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../actions", () => ({
   createCampaignAction: vi.fn(),
   cancelCampaignAction: vi.fn(),
-  searchMyListingsAction: vi.fn(),
+  searchMyListingsAction: vi.fn().mockResolvedValue({ ok: false, error: "x" }),
 }));
 
 beforeEach(() => {
@@ -67,41 +67,53 @@ describe("FlashSaleTab", () => {
         rows={[campaignRow({ id: "c7", listingId: "lst-1" })]}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
     expect(cancelCampaignAction).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Hủy flash sale",
+      }),
+    );
     await vi.waitFor(() =>
       expect(cancelCampaignAction).toHaveBeenCalledTimes(1),
     );
     expect(cancelCampaignAction).toHaveBeenCalledWith("c7");
   });
 
-  it("Cancelling the confirmation changes nothing: Huỷ bỏ on a campaign calls nothing", async () => {
+  it("Cancelling the confirmation changes nothing: Hủy on a campaign calls nothing", async () => {
     render(
       <FlashSaleTab
         titles={{ "lst-1": "Áo thun" }}
         rows={[campaignRow({ id: "c7", listingId: "lst-1" })]}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Huỷ bỏ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Hủy",
+      }),
+    );
     expect(cancelCampaignAction).not.toHaveBeenCalled();
   });
 
   it("Cancelling a scheduled campaign: a server refusal (already started) is shown", async () => {
     vi.mocked(cancelCampaignAction).mockResolvedValue({
       ok: false,
-      error: "Flash sale đã bắt đầu, không thể huỷ",
+      error: "Flash sale đã bắt đầu, không thể hủy",
     });
     render(<FlashSaleTab titles={{}} rows={[campaignRow({ id: "c7" })]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Hủy flash sale",
+      }),
+    );
     expect(
-      await screen.findByText("Flash sale đã bắt đầu, không thể huỷ"),
+      await screen.findByText("Flash sale đã bắt đầu, không thể hủy"),
     ).toBeInTheDocument();
   });
 
-  it("Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Huỷ", () => {
+  it("Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Hủy", () => {
     render(
       <FlashSaleTab
         titles={{}}
@@ -125,7 +137,7 @@ describe("FlashSaleTab", () => {
       />,
     );
     expect(screen.getAllByTestId("campaign-row")).toHaveLength(3);
-    expect(screen.queryByRole("button", { name: "Huỷ" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hủy" })).toBeNull();
   });
 
   it("Empty list shows an empty state: Tạo flash sale call to action and no alert", () => {

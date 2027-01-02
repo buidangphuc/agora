@@ -3,7 +3,6 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { AdCampaignForm } from "@/features/seller/AdCampaignForm";
 import { AdCampaignTable } from "@/features/seller/AdCampaignTable";
 import { LinkButton } from "@/features/seller/LinkButton";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerPagination } from "@/features/seller/SellerPagination";
 import {
   type SearchParams,
@@ -21,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@fe-platform/ui/adapters/Card";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -47,11 +47,12 @@ export default async function SellerAdsPage({
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Quảng cáo sản phẩm"
         description="Tạo chiến dịch để sản phẩm xuất hiện ở vị trí được tài trợ."
       />
-      <AdCampaignForm />
+      <AdCampaignForm limits={result.ok ? result.limits : undefined} />
       <Card>
         <CardHeader>
           <CardTitle>Chiến dịch của bạn</CardTitle>

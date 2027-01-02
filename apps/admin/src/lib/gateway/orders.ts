@@ -1,13 +1,18 @@
+import { wordsOf } from "@/lib/gateway/words";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorMetadata, errorReason } from "@fe-platform/contract/errors";
 import {
+  type CaseCloseReason,
+  type GoodwillReason,
   OrderStatus,
   type ReturnDecision,
   type ReturnRejectReason,
   ReturnStatus,
+  SagaStepDetail,
   type SagaStepKind,
   type SagaStepStatus,
   UndoBearer,
@@ -40,7 +45,7 @@ export type OrderErrorStatus =
   | "ship_from_unknown"
   | "unavailable";
 
-export type OrderFailure = { status: OrderErrorStatus };
+export type OrderFailure = { status: OrderErrorStatus; words?: string };
 
 export interface StaffOrderRow {
   id: string;
@@ -111,7 +116,7 @@ async function call<T>(
   try {
     return await run(makeClients(getToken()));
   } catch (err) {
-    return { status: failure(err) };
+    return { status: failure(err), words: wordsOf(err) };
   }
 }
 
@@ -201,7 +206,9 @@ export function getOrderSaga(
       steps: res.steps.map((s) => ({
         kind: s.kind,
         status: s.stepStatus,
-        detail: s.detail,
+        detail: s.detailCode
+          ? labelOf("sagaStepDetail", SagaStepDetail[s.detailCode])
+          : "",
         at: fmtTs(s.timestamp),
       })),
     };
@@ -239,16 +246,25 @@ export function decideReturn(
   });
 }
 
-export function closeCashClaim(returnId: string, note: string) {
+export function closeCashClaim(
+  returnId: string,
+  reasonCode: CaseCloseReason,
+  note: string,
+) {
   return call(async ({ order }) => {
-    await order.closeCashClaim({ returnId, note }, CALL);
+    await order.closeCashClaim({ returnId, reasonCode, note }, CALL);
     return { status: "ok" as const };
   });
 }
 
 export type GoodwillRefundResult =
   | { status: "ok"; cash?: { returnId: string; money: number } }
-  | { status: "above_rest"; goodsLeft: number; shippingLeft: number }
+  | {
+      status: "above_rest";
+      goodsLeft: number;
+      shippingLeft: number;
+      words?: string;
+    }
   | {
       status:
         | "cancel_instead"
@@ -261,9 +277,10 @@ export type GoodwillRefundResult =
         | "forbidden"
         | "unavailable"
         | "unknown";
+      words?: string;
     };
 
-function goodwillFailure(err: unknown): GoodwillRefundResult {
+function goodwillStatus(err: unknown): GoodwillRefundResult {
   switch (errorReason(err, "order")) {
     case "REFUND_ABOVE_REST": {
       const left = errorMetadata(err, "order");
@@ -298,11 +315,17 @@ function goodwillFailure(err: unknown): GoodwillRefundResult {
   }
 }
 
+function goodwillFailure(err: unknown): GoodwillRefundResult {
+  const res = goodwillStatus(err);
+  return res.status === "ok" ? res : { ...res, words: wordsOf(err) };
+}
+
 export async function createGoodwillRefund(
   orderId: string,
   refundId: string,
   goods: number,
   shipping: number,
+  reasonCode: GoodwillReason,
   note: string,
   bearer: RefundBearer,
 ): Promise<GoodwillRefundResult> {
@@ -313,6 +336,7 @@ export async function createGoodwillRefund(
         refundId,
         goodsAmount: BigInt(goods),
         shippingAmount: BigInt(shipping),
+        reasonCode,
         note,
         borneBy: bearer === "agora" ? UndoBearer.AGORA : UndoBearer.SELLER,
       },

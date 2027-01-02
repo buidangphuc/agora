@@ -55,6 +55,7 @@ func engSettings(port int, url, brokers string) config.Settings {
 	return config.Settings{
 		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
 		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: port, ShutdownGrace: 5 * time.Second},
+		Storage:  config.Storage{Endpoint: "127.0.0.1:1", AccessKey: "key", SecretKey: "secret", ReviewBucket: "review-pictures", EvidenceBucket: "dispute-evidence", HiddenReviewBucket: "hidden-pictures"},
 		Postgres: sdkconfig.Postgres{URL: url, MaxConns: 5},
 		Kafka:    sdkconfig.Kafka{Brokers: brokers},
 		Outbox:   sdkconfig.Outbox{PollInterval: 200 * time.Millisecond, BatchSize: 100, ClaimLock: 60 * time.Second},

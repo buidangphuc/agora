@@ -94,7 +94,7 @@ describe("SubscribeButton", () => {
   it("upgrade dialog states price before any write", () => {
     openUpgrade();
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("₫199.000");
+    expect(dialog).toHaveTextContent("199.000đ");
     expect(dialog).toHaveTextContent("số dư ví của bạn, gồm cả tiền đang giữ");
     expect(dialog).toHaveTextContent(
       "Nâng cấp có hiệu lực ngay, tính đủ giá gói mới, không hoàn tiền phần còn lại, chu kỳ 30 ngày mới.",
@@ -195,8 +195,11 @@ describe("SubscribeButton", () => {
     openUpgrade();
     fireEvent.click(confirm());
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("Đăng ký gói thất bại."),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Đăng ký gói thất bại.",
+      ),
     );
+    expect(toastError).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(screen.queryByRole("link", { name: "Xem ví" })).toBeNull();
   });
@@ -206,10 +209,12 @@ describe("SubscribeButton", () => {
     vi.mocked(subscribeAction).mockResolvedValue({ ok: false, error: message });
     openUpgrade();
     fireEvent.click(confirm());
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(message));
-    expect(
-      within(screen.getByRole("dialog")).getByRole("alert"),
-    ).toHaveTextContent(message);
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("dialog")).getByRole("alert"),
+      ).toHaveTextContent(message),
+    );
+    expect(toastError).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Xem ví" })).toHaveAttribute(
       "href",
       "/seller/wallet",

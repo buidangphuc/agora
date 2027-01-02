@@ -175,6 +175,7 @@ func TestADecisionIsAuditedFirst(t *testing.T) {
 	}
 	ev := log.events[0]
 	if ev.ActorID != "admin-1" || ev.Action != "referral.reward_resolve" || ev.TargetType != "referral_reward" || ev.TargetID != rows[0].GetRewardId() ||
+		ev.Metadata["about_user_ids"] != strings.Join([]string{rows[0].GetReferrerId(), rows[0].GetRefereeId(), rows[0].GetSellerId()}, ",") ||
 		ev.Metadata["resolution"] != "void" || ev.Metadata["note"] != "gian lận" || ev.Metadata["signals"] != "self_shop,small_order" {
 		t.Errorf("audit event = %+v", ev)
 	}

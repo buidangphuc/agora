@@ -118,6 +118,20 @@ export async function listCategories(parentId = ""): Promise<ViewCategory[]> {
   }
 }
 
+export interface ViewBrand {
+  code: string;
+  name: string;
+}
+
+export async function listBrands(): Promise<ViewBrand[]> {
+  try {
+    const res = await publicGateway().listing.listBrands({});
+    return res.brands.map((b) => ({ code: b.code, name: b.name }));
+  } catch {
+    return [];
+  }
+}
+
 /** Fetch single category by id. */
 export async function getCategory(id: string): Promise<ViewCategory | null> {
   try {

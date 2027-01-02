@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/refusal"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
@@ -38,6 +39,20 @@ type AdCampaignCursor struct {
 // forbids the transition; the returned AdCampaign is the unchanged row.
 var ErrAdCampaignState = errors.New("ad campaign state forbids transition")
 
+var (
+	ErrAdCampaignEnded = fmt.Errorf("%w: the campaign has ended", ErrAdCampaignState)
+	ErrAdBudgetSpent   = fmt.Errorf("%w: the budget left does not pay one click", ErrAdCampaignState)
+)
+
+var AdCampaignStatuses = []int32{AdCampaignStatusActive, AdCampaignStatusPaused, AdCampaignStatusEnded, AdCampaignStatusPausedBudget}
+
+func AdStateRefusal(c AdCampaign) error {
+	if c.Status == AdCampaignStatusEnded {
+		return ErrAdCampaignEnded
+	}
+	return refusal.With(ErrAdBudgetSpent, map[string]string{"budget": refusal.Number(c.Budget), "spent": refusal.Number(c.Spent), "bid": refusal.Number(c.Bid)})
+}
+
 func (r *PostgresAdCampaignRepository) transition(ctx context.Context, id, sellerID, guard string, args ...any) (AdCampaign, error) {
 	q := `UPDATE ad_campaigns SET status = $3 WHERE id = $1 AND seller_id = $2 AND (` + guard + `) RETURNING ` + adCampaignColumns
 	var c AdCampaign
@@ -56,7 +71,7 @@ func (r *PostgresAdCampaignRepository) transition(ctx context.Context, id, selle
 	if err != nil {
 		return AdCampaign{}, fmt.Errorf("get ad campaign %q: %w", id, err)
 	}
-	return c, ErrAdCampaignState
+	return c, AdStateRefusal(c)
 }
 
 func (r *PostgresAdCampaignRepository) Pause(ctx context.Context, id, sellerID string) (AdCampaign, error) {

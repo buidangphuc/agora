@@ -16,6 +16,10 @@ import { ConsentBanner, CookieSettingsLink } from "./ConsentBanner";
 
 const NOW_MS = 1760000000_000;
 
+async function customise(user = userEvent.setup()) {
+  await user.click(await screen.findByRole("button", { name: "Tùy chỉnh" }));
+}
+
 function clearCookie() {
   document.cookie = "agora_consent=; Path=/; Max-Age=0";
 }
@@ -49,6 +53,7 @@ afterEach(() => {
 describe("Scenario: First visit shows banner and contacts no Google host", () => {
   it("shows a dialog with analytics, marketing, personalization groups", async () => {
     mountPage();
+    await customise();
     const dialog = await screen.findByRole("dialog");
     for (const g of [/Phân tích/i, /Tiếp thị/i, /Cá nhân hóa/i]) {
       expect(
@@ -63,6 +68,7 @@ describe("Scenario: First visit shows banner and contacts no Google host", () =>
 
   it("starts with every optional group unchecked (opt-in)", async () => {
     mountPage();
+    await customise();
     for (const g of [/Phân tích/i, /Tiếp thị/i, /Cá nhân hóa/i]) {
       expect(
         await screen.findByRole("checkbox", { name: g }),
@@ -121,6 +127,7 @@ describe("Scenario: Accept all writes the cookie / Reject all / Granular choice 
   it("Save choices with only personalization writes a=0&m=0&p=1", async () => {
     const user = userEvent.setup();
     mountPage();
+    await customise(user);
     await user.click(
       await screen.findByRole("checkbox", { name: /Cá nhân hóa/i }),
     );
@@ -132,6 +139,91 @@ describe("Scenario: Accept all writes the cookie / Reject all / Granular choice 
       personalization: true,
       version: 1,
     });
+  });
+});
+
+describe("Scenario: First visit shows a compact box", () => {
+  it("shows refuse, accept and customise, and no group before customise is chosen", async () => {
+    mountPage();
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Lưu lựa chọn" }),
+    ).not.toBeInTheDocument();
+    for (const name of ["Từ chối tất cả", "Chấp nhận tất cả", "Tùy chỉnh"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole("link", { name: "Chính sách bảo mật" }),
+    ).toHaveAttribute("href", "/chinh-sach-bao-mat");
+    for (const purpose of ["phân tích", "tiếp thị", "cá nhân hóa"]) {
+      expect(screen.getByRole("dialog").textContent?.toLowerCase()).toContain(
+        purpose,
+      );
+    }
+    expect(rawCookie()).toBe("");
+  });
+
+  it("stores nothing when customise is double clicked", async () => {
+    const user = userEvent.setup();
+    mountPage();
+    await user.dblClick(
+      await screen.findByRole("button", { name: "Tùy chỉnh" }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(rawCookie()).toBe("");
+    expect(ledger.recordBannerConsent).not.toHaveBeenCalled();
+  });
+
+  it("moves the focus to the first group and marks customise as expanded", async () => {
+    const user = userEvent.setup();
+    mountPage();
+    const toggle = await screen.findByRole("button", { name: "Tùy chỉnh" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    const first = screen.getByRole("checkbox", { name: "Phân tích" });
+    expect(first).toHaveFocus();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const groups = document.getElementById(
+      toggle.getAttribute("aria-controls") ?? "",
+    );
+    expect(groups).toContainElement(first);
+    expect(groups).toContainElement(
+      screen.getByRole("button", { name: "Lưu lựa chọn" }),
+    );
+    await user.keyboard("{Enter}");
+    expect(rawCookie()).toBe("");
+  });
+
+  it("gives refuse and accept the same weight and a touch height", async () => {
+    mountPage();
+    const reject = await screen.findByRole("button", {
+      name: "Từ chối tất cả",
+    });
+    const accept = screen.getByRole("button", { name: "Chấp nhận tất cả" });
+    expect(accept.className).toBe(reject.className);
+    for (const b of screen.getAllByRole("button", {
+      name: /Từ chối|Chấp nhận|Tùy chỉnh/,
+    })) {
+      expect(b.className).toContain("min-h-touch");
+    }
+  });
+
+  it("stands above a bottom bar, on the notice layer", async () => {
+    mountPage();
+    const dialog = await screen.findByRole("dialog");
+    const layer = dialog.parentElement as HTMLElement;
+    expect(layer).toHaveClass("fixed", "z-notice");
+    expect(layer).toHaveClass("bottom-bar-offset");
+  });
+
+  it("is never taller than the screen above the bottom bar", async () => {
+    mountPage();
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.getAttribute("style")).toContain(
+      "max-height: min(24rem, calc(100dvh - var(--bottom-bar-height, 0px) - 1rem))",
+    );
   });
 });
 
@@ -209,6 +301,7 @@ describe("Scenario: Banner is keyboard operable", () => {
   it("every control is reachable by Tab (none has tabindex=-1)", async () => {
     const user = userEvent.setup();
     mountPage();
+    await customise(user);
     const dialog = await screen.findByRole("dialog");
     const controls = Array.from(
       dialog.querySelectorAll<HTMLElement>("button, input, a[href]"),
@@ -225,6 +318,7 @@ describe("Scenario: Banner is keyboard operable", () => {
   it("Escape does not record a choice nor write a cookie", async () => {
     const user = userEvent.setup();
     mountPage();
+    await customise(user);
     const dialog = await screen.findByRole("dialog");
     await user.click(dialog.querySelector("input") as HTMLElement);
     await user.keyboard("{Escape}");
@@ -264,6 +358,7 @@ describe("Scenario: mounting (layout + footer wiring)", () => {
 describe("Scenario: Banner text is Vietnamese", () => {
   it("title is Tùy chọn cookie, groups are Phân tích / Tiếp thị / Cá nhân hóa, no English label remains", async () => {
     mountPage();
+    await customise();
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveAccessibleName("Tùy chọn cookie");
     expect(

@@ -1,6 +1,6 @@
-import { formatPrice } from "@/components/ui/format";
 import { shopHref, shopLabel } from "@/lib/gateway/shops";
 import { getImageUrl } from "@/lib/media";
+import { formatMoney } from "@fe-platform/ui";
 import { Card, CardHeader, CardTitle } from "@fe-platform/ui/adapters/Card";
 import { Image } from "@fe-platform/ui/adapters/Image";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -15,7 +15,13 @@ import { type ShopGroup, isComboLine } from "./domain/groupByShop";
  * when the name is empty) + one row per item. Server component; the only
  * client islands are the per-row quantity controls.
  */
-export function CartGroups({ groups }: { groups: ShopGroup[] }) {
+export function CartGroups({
+  groups,
+  goneItemId,
+}: {
+  groups: ShopGroup[];
+  goneItemId?: string;
+}) {
   return (
     <div className="space-y-6">
       {groups.map((group, groupIndex) => (
@@ -61,6 +67,15 @@ export function CartGroups({ groups }: { groups: ShopGroup[] }) {
                       </Link>
                     </span>
                     {it.variantName && <Tag>Phân loại: {it.variantName}</Tag>}
+                    {it.id === goneItemId && (
+                      <p
+                        data-testid="cart-line-gone"
+                        className="text-sm text-danger"
+                      >
+                        Phân loại của sản phẩm này không còn bán. Hãy xóa khỏi
+                        giỏ rồi chọn lại.
+                      </p>
+                    )}
                     {isComboLine(it) &&
                     group.combos.find((c) => c.bundleId === it.bundleId)
                       ?.items[0]?.id === it.id ? (
@@ -68,7 +83,7 @@ export function CartGroups({ groups }: { groups: ShopGroup[] }) {
                     ) : null}
                     {isComboLine(it) ? (
                       <div className="text-xs text-text-secondary">
-                        Giảm giá combo: -{formatPrice(it.bundleDiscount)}
+                        Giảm giá combo: -{formatMoney(it.bundleDiscount)}
                       </div>
                     ) : null}
                     <div>

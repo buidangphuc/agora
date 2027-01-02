@@ -1,18 +1,29 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
-import React, { useState } from "react";
+import { unstable_rethrow } from "next/navigation";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
+import { useAsyncAction } from "@fe-platform/ui";
+import React, { useId, useRef, useState } from "react";
+
+import { PictureField, unsentPictureText } from "@/components/PictureField";
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import { DisputeReason } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
+
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { FormItem } from "@fe-platform/ui/adapters/FormItem";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { type Reason, ReasonField } from "@fe-platform/ui/adapters/ReasonField";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createDisputeAction } from "./actions";
 
-const MAX_REASON = 1000;
-
-const textareaClass =
-  "block w-full rounded-lg border border-border-subtle bg-surface-card px-3.5 py-2 text-sm text-text-primary shadow-2xs transition duration-150 placeholder:text-text-disabled focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-50";
+const CODES = Object.keys(DisputeReason)
+  .filter((code) => Number.isNaN(Number(code)) && code !== "UNSPECIFIED")
+  .map((code) => ({
+    value: code,
+    label: labelOf("disputeReason", code),
+  }));
 
 export function EscalateDisputeModal({
   isOpen,
@@ -30,37 +41,52 @@ export function EscalateDisputeModal({
   description?: string;
 }) {
   const toast = useToast();
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | undefined>();
+  const formId = useId();
+  const form = useRef<HTMLFormElement>(null);
+  const [reason, setReason] = useState<Reason>({ code: "", note: "" });
+  const [evidence, setEvidence] = useState<string[]>([]);
+  const [wrong, setWrong] = useState({ code: "", note: "" });
+  const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
 
   function close() {
     if (!pending) onClose();
   }
 
-  function submit() {
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
     if (pending) return;
-    const trimmed = reason.trim();
-    if (!trimmed) {
-      setError("Vui lòng nhập lý do khiếu nại.");
-      return;
-    }
-    if (trimmed.length > MAX_REASON) {
-      setError("Lý do tối đa 1000 ký tự.");
-      return;
-    }
-    setError(undefined);
+    const note = reason.note.trim();
+    const missing = {
+      code: reason.code ? "" : "Vui lòng chọn lý do.",
+      note:
+        reason.code === "OTHER" && !note
+          ? "Nhập mô tả khi chọn lý do khác."
+          : "",
+    };
+    setWrong(missing);
+    const unsent = unsentPictureText(form.current);
+    setError(unsent);
+    if (missing.code || missing.note || unsent) return;
     void run(async () => {
-      const res = await createDisputeAction({
-        orderId,
-        returnId,
-        reason: trimmed,
-      });
-      if (res.ok) {
-        toast.success("Đã gửi khiếu nại lên Agora.");
-        onClose();
-      } else {
-        setError(res.error);
+      try {
+        const res = await createDisputeAction({
+          orderId,
+          returnId,
+          reasonCode: reason.code,
+          reason: note,
+          evidenceKeys: evidence,
+        });
+        if (res.ok) {
+          toast.success("Đã gửi khiếu nại lên Agora.");
+          onClose();
+        } else {
+          setError(res.error);
+        }
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
+        setError(GENERIC_ERROR_MESSAGE);
       }
     });
   }
@@ -79,29 +105,41 @@ export function EscalateDisputeModal({
           </Button>
           <Button
             data-testid="dispute-submit"
+            type="submit"
+            form={formId}
             isLoading={pending}
-            onClick={submit}
           >
             Gửi khiếu nại
           </Button>
         </>
       }
     >
-      <FormItem
-        label="Lý do khiếu nại"
-        required
-        status={error ? "error" : undefined}
-        help={error}
+      <form
+        ref={form}
+        id={formId}
+        onSubmit={submit}
+        noValidate
+        className="space-y-3"
       >
-        <textarea
-          data-testid="dispute-reason"
-          rows={4}
+        <ReasonField
+          codes={CODES}
+          label="Lý do khiếu nại"
+          noteLabel="Mô tả"
+          noteLimit={FIELD_LIMITS["engagement.dispute_reason"].max}
           value={reason}
+          onValueChange={setReason}
+          error={wrong.code || undefined}
+          noteError={wrong.note || undefined}
           disabled={pending}
-          onChange={(e) => setReason(e.target.value)}
-          className={textareaClass}
         />
-      </FormItem>
+        <PictureField
+          purpose="DISPUTE_EVIDENCE"
+          label="Ảnh bằng chứng (tùy chọn)"
+          disabled={pending}
+          onChange={setEvidence}
+        />
+        {error && <Alert type="error" title={error} />}
+      </form>
     </Modal>
   );
 }

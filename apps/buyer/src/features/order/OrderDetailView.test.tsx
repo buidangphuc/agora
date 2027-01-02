@@ -97,7 +97,7 @@ describe("OrderDetailView", () => {
       ),
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Order #order-12",
+      "Mã đơn: #order-12",
     );
     expect(
       screen.getByRole("navigation", { name: "Breadcrumb" }),
@@ -225,7 +225,10 @@ describe("OrderDetailView", () => {
     const header = screen
       .getByRole("heading", { level: 1 })
       .closest("header") as HTMLElement;
-    expect(within(header).getByText("120.000")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+      ...components.pageHeader.title.buyer.split(" "),
+    );
+    expect(within(header).getByText("120.000đ")).toBeInTheDocument();
     expect(within(header).getByTestId("order-status")).toHaveClass(
       ...components.tone.info.split(" "),
     );
@@ -329,9 +332,11 @@ describe("OrderDetailView", () => {
     const user = setupUser();
     await user.click(screen.getByRole("button", { name: "Hủy đơn" }));
     await waitFor(() =>
-      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+      expect(
+        screen.getByRole("button", { name: "Xác nhận hủy đơn" }),
+      ).toBeEnabled(),
     );
-    await user.click(screen.getByTestId("cancel-confirm"));
+    await user.click(screen.getByRole("button", { name: "Xác nhận hủy đơn" }));
 
     await waitFor(() => expect(cancelOrderAction).toHaveBeenCalledTimes(1));
     expect(cancelOrderAction).toHaveBeenCalledWith(
@@ -733,7 +738,9 @@ describe("OrderDetailView lifecycle", () => {
       expect(
         screen.getByText("Xác nhận bạn đã nhận được hàng?", { exact: false }),
       ).toBeInTheDocument();
-      expect(screen.getByTestId("receipt-confirm")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Đã nhận đủ hàng" }),
+      ).toBeInTheDocument();
     },
   );
 

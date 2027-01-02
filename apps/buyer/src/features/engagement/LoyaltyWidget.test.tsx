@@ -50,7 +50,9 @@ describe("LoyaltyWidget loop events", () => {
     checkInAction.mockResolvedValue({ ok: false, message: "already" });
     render(<LoyaltyWidget initial={initial} />);
     fireEvent.click(screen.getByRole("button", { name: "Điểm danh" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("already"));
+    await waitFor(() =>
+      expect(screen.getByText("already")).toBeInTheDocument(),
+    );
     expect(trackEcommerce).not.toHaveBeenCalled();
   });
 });
@@ -110,5 +112,14 @@ describe("LoyaltyWidget display", () => {
     fireEvent.click(screen.getByRole("button", { name: "Điểm danh" }));
     expect(await screen.findByText("1.400 xu")).toBeInTheDocument();
     expect(screen.queryByText("Chưa tải được số xu")).toBeNull();
+  });
+});
+
+describe("LoyaltyWidget size", () => {
+  it("has a 44 px check-in button", () => {
+    render(<LoyaltyWidget initial={initial as never} />);
+    expect(screen.getByRole("button", { name: "Điểm danh" })).toHaveClass(
+      "min-h-touch",
+    );
   });
 });

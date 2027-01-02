@@ -1,5 +1,8 @@
+import type { Trail } from "@/domain/cursorTrail";
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { formatVnMinutes } from "@/domain/dateTime";
@@ -11,22 +14,13 @@ import type {
 } from "@/lib/gateway/adjustments";
 import type { ListOpenItemsResult } from "@/lib/gateway/reconciliationItems";
 
-import { walletMoney } from "@/components/walletMoney";
 import { OpenItemsTable } from "./OpenItemsTable";
 import { correctedText, reasonText } from "./domain/adjustment";
 import {
+  ADJUSTMENTS_PATH,
   type AdjustmentParams,
-  adjustmentsHref,
   walletHref,
 } from "./domain/financeParams";
-
-const Next = ({ href }: { href: string }) => (
-  <div className="flex justify-end">
-    <Link href={href} variant="secondary" size="sm" fullWidth="mobile">
-      Trang sau
-    </Link>
-  </div>
-);
 
 export function AdjustmentsView({
   params,
@@ -34,12 +28,14 @@ export function AdjustmentsView({
   list,
   linkOrders,
   now,
+  trail,
 }: {
   params: AdjustmentParams;
   items: ListOpenItemsResult;
   list: ListAdjustmentsResult;
   linkOrders: boolean;
   now: number;
+  trail?: Trail;
 }) {
   const columns: TableColumn<AdjustmentRow>[] = [
     {
@@ -58,7 +54,7 @@ export function AdjustmentsView({
       align: "right",
       render: (a) => (
         <span className="whitespace-nowrap tabular-nums">
-          {walletMoney(a.amount)}
+          {formatMoney(a.amount)}
         </span>
       ),
     },
@@ -98,11 +94,18 @@ export function AdjustmentsView({
               now={now}
             />
           </Card>
-          {items.nextCursor ? (
-            <Next
-              href={adjustmentsHref({ ...params, items: items.nextCursor })}
-            />
-          ) : null}
+          <Pagination
+            prefix="items"
+            label="Phân trang sai lệch"
+            pathname={ADJUSTMENTS_PATH}
+            params={{
+              seller: params.seller || undefined,
+              cursor: params.cursor || undefined,
+              items: params.items || undefined,
+              ...trail,
+            }}
+            nextCursor={items.nextCursor}
+          />
         </>
       ) : (
         <ReadFailure text="Chưa tải được các sai lệch." />
@@ -121,11 +124,16 @@ export function AdjustmentsView({
               emptyText="Chưa có điều chỉnh nào."
             />
           </Card>
-          {list.nextCursor ? (
-            <Next
-              href={adjustmentsHref({ ...params, cursor: list.nextCursor })}
-            />
-          ) : null}
+          <Pagination
+            pathname={ADJUSTMENTS_PATH}
+            params={{
+              seller: params.seller || undefined,
+              cursor: params.cursor || undefined,
+              items: params.items || undefined,
+              ...trail,
+            }}
+            nextCursor={list.nextCursor}
+          />
         </>
       ) : (
         <ReadFailure text="Chưa tải được danh sách điều chỉnh." />

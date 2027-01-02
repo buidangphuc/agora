@@ -1,17 +1,25 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { addToCartAction } from "@/features/cart/actions";
 import { shoppingAssistant } from "@/lib/gateway/ai";
 import { makeClients } from "@/lib/gateway/client";
+import { getListing } from "@/lib/gateway/listings";
 import { getToken } from "@/lib/gateway/session";
 
-import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
+import {
+  askAssistantAction,
+  buyNowFromAssistantAction,
+  recordAssistantFeedbackAction,
+} from "./actions";
 
 vi.mock("@/lib/gateway/ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/gateway/ai")>()),
   shoppingAssistant: vi.fn(),
 }));
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
+vi.mock("@/lib/gateway/listings", () => ({ getListing: vi.fn() }));
+vi.mock("@/features/cart/actions", () => ({ addToCartAction: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
   getToken: vi.fn(),
   SESSION_COOKIE: "session",
@@ -111,5 +119,90 @@ describe("recordAssistantFeedbackAction", () => {
     );
     const res = await recordAssistantFeedbackAction("req-1", true);
     expect(res.ok).toBe(false);
+  });
+});
+
+describe("buyNowFromAssistantAction", () => {
+  const listing = {
+    id: "lst_1",
+    title: "Tai nghe A",
+    price: 1000,
+    categoryId: "audio",
+    stock: 5,
+    variants: [],
+  };
+  const found = (over: Record<string, unknown> = {}) =>
+    vi.mocked(getListing).mockResolvedValue({ ...listing, ...over } as never);
+
+  it("adds one unit and answers the line of the cart", async () => {
+    found();
+    vi.mocked(addToCartAction).mockResolvedValue({
+      ok: true,
+      data: { itemId: "line_7" },
+    });
+    expect(await buyNowFromAssistantAction("lst_1")).toEqual({
+      ok: true,
+      itemId: "line_7",
+      title: "Tai nghe A",
+      price: 1000,
+      categoryId: "audio",
+    });
+    expect(addToCartAction).toHaveBeenCalledWith("lst_1", undefined, 1);
+  });
+
+  it.each([
+    ["needs a variant", { variants: [{ id: "v1" }] }],
+    ["has no stock", { stock: 0 }],
+  ])("adds nothing when the listing %s", async (_, over) => {
+    found(over);
+    expect(await buyNowFromAssistantAction("lst_1")).toEqual({
+      ok: false,
+      openListing: true,
+    });
+    expect(addToCartAction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a listing that is no longer sold", async () => {
+    vi.mocked(getListing).mockResolvedValue(null);
+    expect(await buyNowFromAssistantAction("lst_1")).toEqual({
+      ok: false,
+      error: "Sản phẩm không còn được bán.",
+    });
+    expect(addToCartAction).not.toHaveBeenCalled();
+  });
+
+  it("tells that the caller is a guest", async () => {
+    found();
+    vi.mocked(addToCartAction).mockResolvedValue({
+      ok: false,
+      error: "Chưa đăng nhập",
+      unauthenticated: true,
+    });
+    expect(await buyNowFromAssistantAction("lst_1")).toEqual({
+      ok: false,
+      guest: true,
+    });
+  });
+
+  it("passes the refusal of the service on", async () => {
+    found();
+    vi.mocked(addToCartAction).mockResolvedValue({
+      ok: false,
+      error: "Bạn không thể mua sản phẩm của chính mình.",
+    });
+    expect(await buyNowFromAssistantAction("lst_1")).toEqual({
+      ok: false,
+      error: "Bạn không thể mua sản phẩm của chính mình.",
+    });
+  });
+
+  it("hides the text of a failed read", async () => {
+    vi.mocked(getListing).mockRejectedValue(
+      new ConnectError("internal detail", Code.Unavailable),
+    );
+    const res = await buyNowFromAssistantAction("lst_1");
+    expect(res.ok).toBe(false);
+    expect(JSON.stringify(res)).not.toContain("internal detail");
+    expect(addToCartAction).not.toHaveBeenCalled();
   });
 });

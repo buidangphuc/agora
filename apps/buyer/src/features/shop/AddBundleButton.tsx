@@ -1,8 +1,8 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { addBundleToCartAction } from "@/features/cart/actions";
@@ -35,14 +35,16 @@ export function AddBundleButton({
         } else {
           setError(res.error);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setError("Thêm combo vào giỏ hàng thất bại.");
       }
     });
   }
 
   if (unavailable) {
-    return <p className="mt-2 text-text-disabled">Combo tạm không khả dụng</p>;
+    return <p className="mt-2 text-text-secondary">Combo tạm không khả dụng</p>;
   }
 
   return (
@@ -59,7 +61,7 @@ export function AddBundleButton({
         type="button"
         onClick={onClick}
         disabled={action.isRunning}
-        className="mt-1 rounded-xs bg-action-primary px-3 py-1 text-text-inverse disabled:opacity-50"
+        className="mt-1 min-h-touch rounded-xs bg-action-primary px-3 py-1 text-text-inverse disabled:opacity-50"
       >
         Thêm combo vào giỏ
       </button>

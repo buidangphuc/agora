@@ -54,7 +54,7 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 		releasedSaleOf(t, books, seller, "o-"+seller, 400000)
 		p, err := w.RequestPayoutTx(ctx, store.PayoutRequest{
 			SellerID: seller, Amount: 1000, BankCode: "VCB",
-			AccountNumber: "1", AccountName: "A", IdempotencyKey: "k-" + seller,
+			AccountNumber: "100001", AccountName: "A", IdempotencyKey: "k-" + seller,
 		})
 		if err != nil {
 			t.Fatal(err)

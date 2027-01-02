@@ -33,7 +33,7 @@ func TestTwoGroupsThatShareMembersChangeTogether(t *testing.T) {
 				defer wg.Done()
 				next := g
 				if i%2 == 0 {
-					next.Permissions = append([]string{"listing.view"}, g.Permissions...)
+					next.Permissions = append([]string{"plan.view"}, g.Permissions...)
 				}
 				if _, _, err := repo.UpdateStaffGroup(ctx, next, "owner", revokeRow, noGroupAudit); err != nil {
 					t.Errorf("round %d, group %s: %v", i, g.Name, err)

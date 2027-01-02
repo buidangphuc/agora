@@ -1,5 +1,9 @@
 import type { ViewVariant } from "@/lib/gateway/listings";
 import { VARIANT_OPTIONS } from "@fe-platform/contract/variant-options";
+import {
+  formatWeight,
+  originCountryName,
+} from "@fe-platform/contract/views/attributes";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { SelectedOption, SelectedSku, SelectedStock } from "./SelectedSku";
@@ -11,20 +15,36 @@ import { SelectedOption, SelectedSku, SelectedStock } from "./SelectedSku";
  */
 export function SpecsSection({
   categoryName,
+  brandName,
+  originCountry = "",
+  weightGrams = 0,
   hasSku,
   variants,
   description,
 }: {
   categoryName?: string;
+  brandName?: string;
+  originCountry?: string;
+  weightGrams?: number;
   /** Whether any variant carries a SKU (the value itself is the client leaf). */
   hasSku: boolean;
   variants: ViewVariant[];
   description: string;
 }) {
+  const attributes = [
+    { key: "brand", label: "Thương hiệu", children: brandName },
+    {
+      key: "origin",
+      label: "Xuất xứ",
+      children: originCountryName(originCountry),
+    },
+    { key: "weight", label: "Cân nặng", children: formatWeight(weightGrams) },
+  ].filter((row) => row.children);
   const items = [
     ...(categoryName
       ? [{ key: "category", label: "Danh mục", children: categoryName }]
       : []),
+    ...attributes,
     ...VARIANT_OPTIONS.groups
       .filter((g) =>
         variants.some((v) => v.options.some((o) => o.group === g.id)),

@@ -1,3 +1,4 @@
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -12,10 +13,16 @@ import {
   FilterSkeleton,
   ResultsSkeleton,
 } from "@/features/search/SearchSkeletons";
-import { loadCategories, loadSearch, searchKey } from "@/features/search/data";
+import {
+  loadBrands,
+  loadCategories,
+  loadSearch,
+  searchKey,
+} from "@/features/search/data";
 import {
   type RawSearchParams,
   parseSearchParams,
+  savedFiltersJson,
 } from "@/features/search/domain/url";
 import { listSavedSearches } from "@/lib/gateway/search";
 import { pageMetadata } from "@/lib/seo";
@@ -64,8 +71,9 @@ export default async function SearchPage(props: {
   const state = parseSearchParams(searchParams);
   // Start the search now; the boundaries below read the same cached promise.
   void loadSearch(searchKey(state));
-  const [categories, savedSearches] = await Promise.all([
+  const [categories, brands, savedSearches] = await Promise.all([
     loadCategories(),
+    loadBrands().catch(() => []),
     listSavedSearches(),
   ]);
 
@@ -87,9 +95,7 @@ export default async function SearchPage(props: {
     <section className="space-y-6 py-4 md:space-y-8 md:py-8">
       <header className="space-y-3">
         <Breadcrumb items={trail} />
-        <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-          {title}
-        </h1>
+        <PageHeader app="buyer" title={title} />
         <Suspense
           fallback={
             <span className="block h-5 w-32 animate-pulse rounded-lg bg-surface-muted" />
@@ -107,7 +113,15 @@ export default async function SearchPage(props: {
 
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
         <div className="w-full space-y-4 lg:sticky lg:top-36 lg:w-72 lg:shrink-0 lg:self-start">
-          <SavedSearches currentQuery={state.q} initialSaved={savedSearches} />
+          <SavedSearches
+            currentQuery={state.q}
+            currentFiltersJson={savedFiltersJson(state)}
+            initialSaved={savedSearches}
+            categoryNames={Object.fromEntries(
+              categories.map((c) => [c.id, c.name]),
+            )}
+            brandNames={Object.fromEntries(brands.map((b) => [b.code, b.name]))}
+          />
           <Suspense fallback={<FilterSkeleton />}>
             <FilterPanel state={state} />
           </Suspense>

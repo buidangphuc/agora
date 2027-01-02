@@ -7,7 +7,7 @@ Admins hide a review with an audited reason, which removes it from review lists 
 
 ### Requirement: Admins hide a review with an audited reason
 
-`EngagementService.HideReview` SHALL be callable only by a user with the staff permission `review.hide`, which the scope `admin` does not replace. It SHALL validate `review_id` and `reason` (1-500 characters after trimming whitespace), write one `audit` event, and only then mark the review hidden (`hidden_at`, `hidden_by`, `hide_reason`). A hidden review SHALL be excluded from ListReviews and from both rating summaries for every caller. The audit event SHALL have `action=review.hide`, `target_type=review`, `target_id` equal to the review id, `actor_id` equal to the moderator's user id, and `metadata` holding `reason` and `listing_id`.
+`EngagementService.HideReview` SHALL be callable only by a user with the staff permission `review.hide`, which the scope `admin` does not replace. It SHALL validate `review_id`, `reason_code` and `reason`, the note (at most 500 characters after trimming whitespace, required with OTHER), write one `audit` event, and only then mark the review hidden (`hidden_at`, `hidden_by`, `hide_reason`). A hidden review SHALL be excluded from ListReviews and from both rating summaries for every caller. The audit event SHALL have `action=review.hide`, `target_type=review`, `target_id` equal to the review id, `actor_id` equal to the moderator's user id, and `metadata` holding `reason`, `reason_code` and `listing_id`.
 
 #### Scenario: Admin hides a review
 - **WHEN** a moderator calls HideReview with a valid review id and reason "spam link"
@@ -60,7 +60,7 @@ Admins hide a review with an audited reason, which removes it from review lists 
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestHideReviewNotFound`
 
 #### Scenario: Empty or whitespace reason is rejected
-- **WHEN** a moderator calls HideReview with reason "" and then with reason "   "
+- **WHEN** a moderator calls HideReview with the code OTHER and reason "", and then "   "
 - **THEN** both calls return `InvalidArgument`, no audit event is written and the review stays visible
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestHideReviewEmptyReasonInvalidArgument`
 
@@ -125,7 +125,7 @@ Admins hide a review with an audited reason, which removes it from review lists 
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_hide_test.go` `TestHideReviewAnonymousUnauthenticated`
 
 ### Requirement: Admins show a hidden review again with an audited reason
-`EngagementService.UnhideReview` SHALL be callable only by a user with the staff permission `review.hide`, which the scope `admin` does not replace. It SHALL validate `review_id` and `reason` (1-500 characters after trimming), write one `audit` event with `action=review.unhide`, `target_type=review`, the review id, the moderator's user id and `metadata` holding `reason` and `listing_id`, and only then clear `hidden_at`, `hidden_by` and `hide_reason`. The review SHALL return to ListReviews and to both rating summaries. A visible review SHALL be left as it is, without an audit event.
+`EngagementService.UnhideReview` SHALL be callable only by a user with the staff permission `review.hide`, which the scope `admin` does not replace. It SHALL validate `review_id`, `reason_code` and `reason`, the note (at most 500 characters after trimming, required with OTHER), write one `audit` event with `action=review.unhide`, `target_type=review`, the review id, the moderator's user id and `metadata` holding `reason`, `reason_code` and `listing_id`, and only then clear `hidden_at`, `hidden_by` and `hide_reason`. The review SHALL return to ListReviews and to both rating summaries. A visible review SHALL be left as it is, without an audit event.
 
 #### Scenario: Showing a review restores the list and the ratings
 - **WHEN** a moderator hides the 1-star review among verified reviews of 5, 3 and 1 stars and shows it again
@@ -148,7 +148,7 @@ Admins hide a review with an audited reason, which removes it from review lists 
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_unhide_test.go` `TestUnhideVisibleReviewIsANoOp`
 
 #### Scenario: Invalid requests to show a review are refused
-- **WHEN** the review id is empty or unknown, or the reason is empty, only spaces or has 501 characters
+- **WHEN** the review id is empty or unknown, or the code is unspecified, or the note of OTHER is empty, only spaces or has 501 characters
 - **THEN** the call returns `InvalidArgument`, or `NotFound` for an unknown id, and no audit event is written
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_unhide_test.go` `TestUnhideReviewRefusesInvalidRequests`
 

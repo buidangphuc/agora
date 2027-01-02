@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -75,6 +76,8 @@ func errorRules() []grpcx.Rule {
 		{Target: payment.ErrUnknownProvider, Code: codes.NotFound, Message: "unknown payment provider"},
 		{Target: payment.ErrProviderRefundNotFound, Code: codes.NotFound, Message: "refund not found"},
 		{Target: payment.ErrRefundNoteRequired, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteRequired.Error()},
+		{Target: payment.ErrByHandReason, Code: codes.InvalidArgument, Message: payment.ErrByHandReason.Error()},
+		{Target: payment.ErrBankReferenceTaken, Code: codes.AlreadyExists, Message: payment.ErrBankReferenceTaken.Error(), Reason: rpcerr.ReasonBankReferenceTaken, Domain: rpcerr.Domain},
 		{Target: payment.ErrRefundNoteTooLong, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteTooLong.Error()},
 		{Target: payment.ErrBankReference, Code: codes.InvalidArgument, Message: payment.ErrBankReference.Error()},
 		{Target: payment.ErrOrderServiceUnavailable, Code: codes.Unavailable},
@@ -91,7 +94,25 @@ func Register(srv *grpc.Server, h *Handler) {
 }
 
 func (h *Handler) fail(ctx context.Context, err error) error {
-	return grpcx.Status(ctx, h.logger, err, h.errs)
+	answer := grpcx.Status(ctx, h.logger, err, h.errs)
+	var refused *store.Refused
+	if errors.As(err, &refused) {
+		return withFacts(answer, refused.Facts)
+	}
+	return answer
+}
+
+func withFacts(answer error, facts map[string]string) error {
+	st := status.Convert(answer)
+	for _, d := range st.Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok {
+			info.Metadata = facts
+			if with, err := status.New(st.Code(), st.Message()).WithDetails(info); err == nil {
+				return with.Err()
+			}
+		}
+	}
+	return answer
 }
 
 func (h *Handler) ListPaymentMethods(context.Context, *paymentv1.ListPaymentMethodsRequest) (*paymentv1.ListPaymentMethodsResponse, error) {
@@ -208,7 +229,24 @@ func (h *Handler) GetSellerWallet(ctx context.Context, req *paymentv1.GetSellerW
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &paymentv1.GetSellerWalletResponse{Wallet: toWireWallet(wallet)}, nil
+	res := &paymentv1.GetSellerWalletResponse{Wallet: toWireWallet(wallet)}
+	principal, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if principal.ID != sellerID {
+		return res, nil
+	}
+	last, found, err := h.svc.LastPayout(ctx, sellerID)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	if found {
+		res.LastAccount = &paymentv1.PayoutAccount{
+			PayoutId: last.ID, BankCode: last.BankCode, AccountNumber: maskAccountNumber(last.AccountNumber), AccountName: last.AccountName,
+		}
+	}
+	return res, nil
 }
 
 func toWireTransaction(t store.PaymentTransaction) *paymentv1.PaymentTransaction {

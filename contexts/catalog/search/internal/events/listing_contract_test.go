@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -60,7 +61,7 @@ func TestSharedListingEventsReachTheRightDocument(t *testing.T) {
 	const version = "1700000000000000000"
 	upsert := func(status, created string) string {
 		return `upsert {"id":"L-1","title":"Rain jacket","description":"Light and dry","status":"` + status +
-			`","currency":"VND","price":250000,"category_id":"cat-fashion","seller_id":"seller-a","version":` + version + `,"stock":5` + created +
+			`","currency":"VND","price":250000,"category_id":"cat-fashion","seller_id":"seller-a","brand_code":"UNIQLO","origin_country":"VN","version":` + version + `,"stock":5` + created +
 			`,"skus":[{"variant_id":"V-1","sku_code":"RJ-R","name":"Đỏ / L","price":250000,"stock":4,"is_in_stock":true,"attrs":["color:do","size:l"]},` +
 			`{"variant_id":"V-2","sku_code":"RJ-B","name":"Xanh dương","price":260000,"stock":2,"is_in_stock":true,"attrs":["capacity:512gb","color:xanh-duong"]}]}`
 	}
@@ -91,6 +92,15 @@ func TestSharedListingEventsReachTheRightDocument(t *testing.T) {
 				t.Errorf("index calls\n got %q\nwant %q", got, want[ev.Name])
 			}
 		})
+	}
+}
+
+func TestAListingWithoutABrandIsIndexedWithoutOne(t *testing.T) {
+	calls := indexListingEvent(t, time.Unix(1700000000, 0), "platform.listing.v1.ListingChanged", "L-1", &listingv1.ListingChanged{
+		Listing: &listingv1.Listing{Id: "L-1"}, ChangeType: listingv1.ChangeType_CHANGE_TYPE_UPDATED,
+	})
+	if len(calls) != 1 || strings.Contains(calls[0], "brand_code") || strings.Contains(calls[0], "origin_country") {
+		t.Fatalf("index calls = %q, want one upsert without brand and origin", calls)
 	}
 }
 

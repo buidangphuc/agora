@@ -16,7 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/config"
 )
 
-const maxImageBytes = 10 << 20
+const MaxImageBytes = 10 << 20
 
 var (
 	ErrContentTypeNotAllowed = errors.New("content type not allowed")
@@ -74,7 +74,7 @@ func (s *S3Storage) GetPresignedUploadURL(
 	if !ok {
 		return "", "", "", ErrContentTypeNotAllowed
 	}
-	if size < 1 || size > maxImageBytes {
+	if size < 1 || size > MaxImageBytes {
 		return "", "", "", ErrImageSizeInvalid
 	}
 	imageKey = fmt.Sprintf("%s%s", uuid.New().String(), ext)

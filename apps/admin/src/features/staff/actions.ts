@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -27,7 +28,7 @@ export type StaffActionResult<T = null> =
 
 const STAFF_PATH = "/admin/staff";
 const GROUPS_PATH = "/admin/staff/groups";
-const DENIED = "Không có quyền";
+const DENIED = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ";
 const UNAVAILABLE = "Chưa lưu được. Vui lòng thử lại.";
 
@@ -71,6 +72,7 @@ function failed(
   wrongState = WRONG_STATE,
 ): { ok: false; error: string } {
   if (res.status === "unauthenticated") return redirectGuestToLogin(path);
+  if (res.words) return { ok: false, error: res.words };
   if (res.status === "forbidden") return { ok: false, error: DENIED };
   if (res.status === "invalid") return { ok: false, error: INVALID };
   if (res.status === "not_found") return { ok: false, error: notFound };
@@ -107,7 +109,7 @@ export async function createStaffAction(input: {
     return { ok: true, data: { oneTimePassword: res.oneTimePassword } };
   }
   if (res.status === "already_exists") {
-    return fieldFail("identifier", "Tài khoản đã tồn tại");
+    return fieldFail("identifier", res.words ?? "Tài khoản đã tồn tại");
   }
   return failed(res, STAFF_PATH);
 }
@@ -140,7 +142,7 @@ export async function createGroupAction(input: {
     return { ok: true, data: null };
   }
   if (res.status === "already_exists") {
-    return fieldFail("name", "Tên nhóm đã được dùng");
+    return fieldFail("name", res.words ?? "Tên nhóm đã được dùng");
   }
   return failed(res, GROUPS_PATH);
 }
@@ -185,7 +187,7 @@ export async function updateGroupAction(input: {
     return { ok: true, data: null };
   }
   if (res.status === "already_exists") {
-    return fieldFail("name", "Tên nhóm đã được dùng");
+    return fieldFail("name", res.words ?? "Tên nhóm đã được dùng");
   }
   return failed(res, path, NO_GROUP);
 }

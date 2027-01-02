@@ -52,7 +52,7 @@ def _create(token: str, title: str, status: str) -> str:
         {
             "listing": {
                 "title": title,
-                "categoryId": "cat-laptop",
+                "categoryId": "cat-electronics",
                 "price": 100000,
                 "stock": 3,
                 "status": status,

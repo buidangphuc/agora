@@ -23,7 +23,7 @@ class CheckoutPage(BasePage):
     @property
     def checkout_unavailable_notice(self) -> Locator:
         # Rendered instead of the wizard when `checkout-enabled` is OFF.
-        return self.page.get_by_text("Thanh toán tạm thời không khả dụng", exact=False)
+        return self.page.get_by_text("Thanh toán tạm thời không khả dụng").filter(visible=True)
 
     # ── Shell and stepper ─────────────────────────────────────────────────
     @property

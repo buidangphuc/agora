@@ -18,6 +18,8 @@ HIDDEN_TOAST = "Đã ẩn đánh giá."
 SHOW = "Hiện lại"
 SHOW_DIALOG = "Hiện lại đánh giá"
 SHOW_REASON_FIELD = "Lý do hiện lại"
+NOTE_FIELD = "Ghi chú"
+OTHER = "Khác"
 SHOWN_TOAST = "Đã hiện lại đánh giá."
 NO_REVIEW = "Không có đánh giá nào."
 
@@ -52,6 +54,10 @@ class AdminReviewsPage(BasePage):
 
     def row(self, comment: str) -> Locator:
         return self.rows.filter(has_text=comment)
+
+    def give_reason(self, dialog: Locator, field: str, note: str) -> None:
+        dialog.get_by_label(field).select_option(label=OTHER)
+        dialog.get_by_label(NOTE_FIELD).fill(note)
 
     def press(self, scope: Locator, name: str) -> None:
         button = scope.get_by_role("button", name=name, exact=True).first

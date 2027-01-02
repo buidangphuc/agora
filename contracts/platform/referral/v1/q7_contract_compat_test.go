@@ -668,7 +668,7 @@ func TestQ7_RewardAndSummaryAdditionsAreFixed(t *testing.T) {
 		},
 		"GetMyReferralResponse": {
 			"code": "1 " + str, "invited_count": "2 " + i64, "rewards_total": "3 " + i64,
-			"pending_xu": "4 " + i64, "released_xu": "5 " + i64,
+			"pending_xu": "4 " + i64, "released_xu": "5 " + i64, "redeem_max_account_age_seconds": "6 " + i64,
 		},
 	})
 }

@@ -1,6 +1,6 @@
+import { formatMoney } from "@fe-platform/ui";
 import type { ReactNode } from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import {
   Card,
   CardContent,
@@ -57,7 +57,7 @@ function SummaryRows({
         {
           key: "subtotal",
           label: `Tạm tính (${itemCount} sản phẩm)`,
-          children: formatPrice(subtotal),
+          children: formatMoney(subtotal),
         },
         ...(bundleDiscount > 0
           ? [
@@ -66,7 +66,7 @@ function SummaryRows({
                 label: "Giảm giá combo",
                 children: (
                   <span data-testid="bundle-discount">
-                    -{formatPrice(bundleDiscount)}
+                    -{formatMoney(bundleDiscount)}
                   </span>
                 ),
               },
@@ -87,7 +87,7 @@ function SummaryRows({
                       <Tag color="success">{voucherCode}</Tag>
                     ) : null}
                     <span data-testid="voucher-discount">
-                      {discount > 0 ? `-${formatPrice(discount)}` : "-"}
+                      {discount > 0 ? `-${formatMoney(discount)}` : "-"}
                     </span>
                   </span>
                 ),
@@ -104,11 +104,11 @@ function SummaryRows({
             ) : shipping.isFree ? (
               <Tag color="success">Freeship</Tag>
             ) : (
-              formatPrice(shipping.fee)
+              formatMoney(shipping.fee)
             ),
         },
         ...(xu > 0
-          ? [{ key: "xu", label: "Xu", children: `-${formatPrice(xu)}` }]
+          ? [{ key: "xu", label: "Xu", children: `-${formatMoney(xu)}` }]
           : []),
         {
           key: "total",
@@ -156,6 +156,7 @@ export function OrderSummary({
         total={total}
         label={rows.xu ? "Còn phải trả" : undefined}
         action={mobileAction ?? action}
+        notice={notice}
       >
         <SummaryRows {...rows} />
       </MobileSummaryBar>

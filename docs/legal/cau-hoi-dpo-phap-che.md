@@ -133,13 +133,13 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 | Dữ liệu | Còn lại gì |
 |---|---|
 | Đơn hàng, yêu cầu trả hàng | Sản phẩm, số tiền, thời gian, mã người mua và người bán. Họ tên, số điện thoại, địa chỉ và lý do trả hàng đã bị thay bằng chữ "Đã xóa". |
-| Thanh toán, hoàn tiền, sổ ví người bán | Số tiền, thời gian, mã tài khoản, lý do hoàn tiền |
+| Thanh toán, hoàn tiền, sổ ví người bán | Số tiền, thời gian, mã tài khoản, lý do hoàn tiền, mã giao dịch ngân hàng của khoản hoàn bằng tay. Ghi chú của nhân viên trên khoản hoàn tiền của người mua đã xóa bị xóa. |
 | Yêu cầu rút tiền | Số tiền, trạng thái, ngân hàng nào, mã chuyển khoản do hệ thống tạo, lý do từ chối hoặc không thành công (chọn từ danh sách có sẵn). Số tài khoản và tên chủ tài khoản ngân hàng đã bị xóa. |
 | Điều chỉnh ví, khoản nợ của người bán | Số tiền, lý do, thời gian, mã tài khoản, mã đơn hàng. Không có mã giao dịch ngân hàng và không có ghi chú của nhân viên. |
 | Danh sách tài khoản đã xóa của phần thanh toán | Mã tài khoản và thời điểm xóa, để không báo tin cho người đã xóa tài khoản và không cộng tiền vào ví của họ |
 | Lịch sử đồng ý | Đồng ý hoặc từ chối việc gì, phiên bản nào, lúc nào |
 | Tin nhắn | Cuộc trò chuyện và thời gian; nội dung và tên người gửi của người đã xóa đã bị thay |
-| Giới thiệu bạn bè | Ai mời ai, mã mời, phần thưởng, đơn hàng liên quan, ghi chú của quản trị viên khi duyệt thưởng |
+| Giới thiệu bạn bè | Ai mời ai, mã mời, phần thưởng, đơn hàng liên quan. Ghi chú của quản trị viên khi duyệt thưởng bị xóa cùng tài khoản liên quan. |
 
 **Câu hỏi**
 
@@ -332,8 +332,8 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 |---|---|
 | **Xóa hẳn** | Email, số điện thoại đăng nhập, tên hiển thị, mật khẩu, sổ địa chỉ, phiên đăng nhập, lịch sử đăng nhập; giỏ hàng; thông báo; sản phẩm yêu thích, bộ sưu tập, shop theo dõi, lịch sử xem, mã giảm giá đã lưu, điểm danh và xu; báo cáo vi phạm do người đó gửi; tìm kiếm đã lưu; giấy tờ xác minh; tin đăng và trang shop; mã mời; gợi ý sản phẩm; hội thoại tạm với trợ lý |
 | **Thay mã tài khoản bằng một tên ngẫu nhiên** | Lượt xem, nhấp, tìm kiếm và số liệu đơn hàng trong kho số liệu |
-| **Thay mã tài khoản bằng chữ chung "erased" (đã xóa)** | Đánh giá, câu hỏi, câu trả lời: **nội dung, số sao và liên kết ảnh vẫn hiển thị**. Khiếu nại: nếu người đó là bên khiếu nại thì lý do và bằng chứng bị xóa; phần kết luận do quản trị viên viết vẫn còn. |
-| **Xóa nội dung, giữ mã tài khoản ban đầu** | Tin nhắn: nội dung và tên người gửi bị thay, cuộc trò chuyện còn. Đơn hàng, trả hàng, rút tiền: xem PL-4. |
+| **Thay mã tài khoản bằng chữ chung "erased" (đã xóa)** | Đánh giá, câu hỏi, câu trả lời: **nội dung, số sao và liên kết ảnh vẫn hiển thị**. Khiếu nại: nếu người đó là bên khiếu nại thì lý do và bằng chứng bị xóa; phần kết luận do quản trị viên viết cũng bị xóa, kể cả khi người đó là bên bị khiếu nại. |
+| **Xóa nội dung, giữ mã tài khoản ban đầu** | Ghi chú tự do của nhân viên về người đó trong khiếu nại, báo cáo tin đăng, duyệt thưởng, vận chuyển, hoàn tiền và nhật ký quản trị (mã người gửi báo cáo trong nhật ký: xem DL-19). Tin nhắn: nội dung và tên người gửi bị thay, cuộc trò chuyện còn. Đơn hàng, trả hàng, rút tiền: xem PL-4. |
 | **Giữ nguyên mã tài khoản ban đầu** | Thanh toán, sổ ví, mã giảm giá và lần dùng, gói dịch vụ người bán, chiến dịch quảng cáo, lịch sử đồng ý, quan hệ giới thiệu và phần thưởng, nhật ký quản trị (DL-19). Hồ sơ tài khoản còn một bản ghi không có tên, gồm mã tài khoản, ngày tạo, phiên bản điều khoản người bán đã đồng ý. |
 
 Ngoài ra:
@@ -627,7 +627,7 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 
 #### DL-19. Nhật ký thao tác của quản trị viên (mức C)
 
-**Hiện nay:** Các thao tác quan trọng của quản trị viên được ghi lại: ai làm, làm gì, với tài khoản hoặc đơn hàng nào, lúc nào. Ví dụ: khóa tài khoản, xem giấy tờ, hoàn tiền, ẩn đánh giá, xử lý khiếu nại. Một số bản ghi có **lý do viết tự do**, có thể nhắc đến thông tin cá nhân. Chỉ quản trị viên đọc được. Nhật ký **không bị xóa khi tài khoản liên quan bị xóa và không có thời hạn**.
+**Hiện nay:** Các thao tác quan trọng của quản trị viên được ghi lại: ai làm, làm gì, với tài khoản hoặc đơn hàng nào, lúc nào. Ví dụ: khóa tài khoản, xem giấy tờ, hoàn tiền, ẩn đánh giá, xử lý khiếu nại. Một số bản ghi có **lý do viết tự do**, có thể nhắc đến thông tin cá nhân. Chỉ quản trị viên đọc được. Nhật ký **không bị xóa khi tài khoản liên quan bị xóa và không có thời hạn**; riêng phần viết tự do về tài khoản đó bị xóa, còn người làm, thao tác, đối tượng, thời gian và mã lý do vẫn giữ. Khi quản trị viên xử lý một báo cáo tin đăng, nhật ký lưu thêm mã tài khoản người gửi báo cáo, chỉ để xóa phần viết tự do khi người đó xóa tài khoản. Mã này không hiển thị cho ai, kể cả quản trị viên, được gỡ khi người gửi xóa tài khoản, và tự gỡ sau 2 năm, cùng thời hạn với báo cáo đã đóng. Sau thời hạn đó, xóa tài khoản người gửi không còn xóa được kết luận của báo cáo trong nhật ký.
 
 **Câu hỏi:** Có được giữ nhật ký sau khi tài khoản bị xóa không, và trong bao lâu?
 
@@ -637,7 +637,7 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 - (b) Như (a), nhưng bỏ phần lý do viết tự do khi tài khoản liên quan bị xóa.
 - (c) Giữ không thời hạn như hiện nay.
 
-**Đề xuất:** (a). **Trong lúc chờ:** giữ (c).
+**Đề xuất:** (a). **Trong lúc chờ:** giữ (b), không có thời hạn.
 
 **Trả lời:**
 
@@ -650,7 +650,7 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 - Khi hạn chế, tạm khóa hoặc cấm một tài khoản, hệ thống lưu trạng thái, mã lý do và thời hạn trên tài khoản. Ghi chú tự do của quản trị viên nằm trong nhật ký (DL-19).
 - Tài khoản bị tạm khóa tự mở lại khi hết hạn.
 - Khiếu nại lưu: hai bên, lý do và bằng chứng của người khiếu nại, kết luận do quản trị viên viết.
-- Khi xóa tài khoản, trạng thái và mã lý do khóa trên tài khoản bị xóa; nhật ký thì còn. Khiếu nại được xử lý như ở DL-5.
+- Khi xóa tài khoản, trạng thái và mã lý do khóa trên tài khoản bị xóa; nhật ký thì còn, nhưng ghi chú tự do về tài khoản đó bị xóa (mã người gửi báo cáo: xem DL-19). Khiếu nại được xử lý như ở DL-5.
 - Người bị tạm khóa hoặc bị cấm không đăng nhập được, nên **không tự tải hoặc xóa dữ liệu của mình được**. Hiện chưa có cách khác để họ gửi yêu cầu.
 
 **Câu hỏi:** Căn cứ và thời hạn cho các hồ sơ này là gì? Người bị khóa có quyền xem ghi chú của quản trị viên về mình không? Người bị khóa phải gửi yêu cầu tải hoặc xóa dữ liệu bằng cách nào?
@@ -787,6 +787,7 @@ Cạnh đánh giá và tin nhắn mới là tên hiển thị do người dùng 
 | `admin_session` | Trang quản trị | Phiên đăng nhập | 30 phút | Không | Không |
 | `admin_refresh` | Trang quản trị | Duy trì đăng nhập | 8 giờ, gia hạn khi dùng | Không | Không |
 | `admin_session.mcp` | Trang quản trị | Nhắc quản trị viên phải đổi mật khẩu | 8 giờ | Không | Không |
+| `work_nav_folded` | Trang người bán | Nhớ menu bên đang mở hay thu gọn | 1 năm | Có | Không |
 | `agora_auth_evt` | Trang người mua và người bán | Báo vừa đăng nhập hoặc vừa đăng ký, để đếm | 60 giây | Có | Không |
 | `agora_ref` | Trang người mua | Mã mời của bạn bè | 7 ngày, xóa khi đăng ký xong | Không | Không |
 | `agora_consent` | Trang người mua | Nhớ lựa chọn đồng ý hoặc từ chối | 180 ngày | Có | Không |
@@ -803,4 +804,3 @@ Khi trang chạy qua kết nối bảo mật, tên các cookie của trang ngư�
 | `bds_anonymous_id` | Người mua | Mã khách, để nhận ra cùng một trình duyệt | Không thời hạn, đến khi người dùng xóa dữ liệu trình duyệt | Không |
 | `bds_session_id` | Người mua | Mã phiên truy cập | Đến khi đóng thẻ trình duyệt | Không |
 | `agora_legal_ok` | Người mua | Nhớ đã kiểm tra phiên bản điều khoản | Đến khi đóng thẻ trình duyệt | Không |
-| `seller.sidebar.collapsed` | Người bán | Nhớ thanh bên đang mở hay thu gọn | Không thời hạn | Không |

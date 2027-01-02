@@ -64,6 +64,9 @@ not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminS
 | Forced password change | Every unary RPC on the registered identity services except `AuthService.ChangePassword` is `PERMISSION_DENIED` ("password change required") for a user principal with no scopes whose account has `must_change_password` set (`forcedChangeGuard` in `internal/rpc/register.go`, `denyForcedChange` in `internal/rpc/auth.go`). |
 | `grpc.health.v1.Health` | Open. |
 | `ServerReflection` | Registered when `GRPC_REFLECTION_ENABLED=true`. |
+| `AddressService.CreateAddress`, `UpdateAddress` | `RequireUser`. `phone` follows the rule of the login, mobile numbers only, stored as `+84` (`PHONE_INVALID`); `recipient_name` at most 80 and `street` at most 200 characters, no control characters (`RECIPIENT_NAME_INVALID`, `STREET_INVALID`, metadata `limit`). |
+
+Refusals for a state or a limit carry an `ErrorInfo` of the domain `identity`, one reason per cause, with `limit`, `min`, `max` or `retry_at` as metadata. The list is `contracts/testdata/refusal-reasons.json`.
 
 HTTP on `JWKS_HTTP_PORT` (default `50063`): `GET /.well-known/jwks.json`, unauthenticated, serves the
 signer's single public key (`kid` = `JWT_KID`), `Cache-Control: public, max-age=300`.

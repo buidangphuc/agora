@@ -98,7 +98,7 @@ describe("PayoutRowControls", () => {
   it("sends the release only for a banned seller", async () => {
     show(payoutRow());
     press("Duyệt");
-    expect(screen.queryByText(/đã bị khoá/)).toBeNull();
+    expect(screen.queryByText(/đã bị khóa/)).toBeNull();
     press("Xác nhận duyệt");
     await waitFor(() =>
       expect(actions.approvePayoutAction).toHaveBeenCalledTimes(1),
@@ -107,9 +107,9 @@ describe("PayoutRowControls", () => {
 
     show(payoutRow({ id: "p2", sellerBanned: true }));
     press("Duyệt");
-    screen.getByText(/Tài khoản người bán đã bị khoá/);
+    screen.getByText(/Tài khoản người bán đã bị khóa/);
     expect(screen.queryByRole("button", { name: "Xác nhận duyệt" })).toBeNull();
-    press("Giải ngân cho người bị khoá");
+    press("Giải ngân cho người bị khóa");
     await waitFor(() =>
       expect(actions.approvePayoutAction).toHaveBeenCalledTimes(2),
     );
@@ -168,8 +168,7 @@ describe("PayoutRowControls", () => {
       "lý do khác, hãy liên hệ Agora",
     ]);
     expect(screen.queryByRole("radio", { checked: true })).toBeNull();
-    press("Xác nhận từ chối");
-    screen.getByText("Vui lòng chọn lý do.");
+    expect(button("Xác nhận từ chối")).toBeDisabled();
     expect(actions.rejectPayoutAction).not.toHaveBeenCalled();
     expect(await violations(document.body)).toEqual([]);
     fireEvent.click(screen.getByLabelText("bạn đã đề nghị hủy"));
@@ -187,8 +186,7 @@ describe("PayoutRowControls", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(5);
     expect(screen.queryByRole("radio", { checked: true })).toBeNull();
     expect(screen.queryByText(/ngân hàng trả lại/)).toBeNull();
-    press("Xác nhận không thành công");
-    screen.getByText("Vui lòng chọn lý do.");
+    expect(button("Xác nhận không thành công")).toBeDisabled();
     expect(actions.failPayoutAction).not.toHaveBeenCalled();
     expect(await violations(document.body)).toEqual([]);
     fireEvent.click(screen.getByLabelText("tài khoản nhận tiền đã đóng"));
@@ -220,7 +218,7 @@ describe("PayoutRowControls", () => {
     show(processing({ sellerBanned: true }));
     press("Đã chuyển tiền");
     expect(dialog()).toHaveTextContent(
-      "Tài khoản người bán đang bị khoá. Nếu chưa chuyển tiền và không muốn chuyển nữa, hãy chọn Chuyển không thành công.",
+      "Tài khoản người bán đang bị khóa. Nếu chưa chuyển tiền và không muốn chuyển nữa, hãy chọn Chuyển không thành công.",
     );
     expect(button("Xác nhận đã chuyển tiền")).toBeEnabled();
   });
@@ -228,7 +226,7 @@ describe("PayoutRowControls", () => {
   it("warns about a wallet below zero before a transfer is recorded", () => {
     show(processing({ sellerBalance: -200000, moneyShort: true }));
     press("Đã chuyển tiền");
-    expect(dialog()).toHaveTextContent("Ví của người bán đang âm ₫200.000.");
+    expect(dialog()).toHaveTextContent("Ví của người bán đang âm 200.000đ.");
     expect(dialog()).toHaveTextContent(NOT_SENT);
     expect(dialog()).not.toHaveTextContent("đang bị giữ");
     expect(button("Xác nhận đã chuyển tiền")).toBeEnabled();
@@ -296,11 +294,11 @@ describe("PayoutRowControls", () => {
     press("Xác nhận duyệt");
     await waitFor(() => screen.getByText("Số dư có thể rút không đủ."));
     expect(onDone).not.toHaveBeenCalled();
-    press("Huỷ");
+    press("Hủy");
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(router.refresh).not.toHaveBeenCalled();
     press("Duyệt");
-    press("Huỷ");
+    press("Hủy");
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -320,7 +318,7 @@ describe("PayoutRowControls", () => {
     expect(dialog()).toHaveTextContent(CODE);
     expect(button("Xác nhận đã chuyển tiền")).toBeDisabled();
     expect(router.refresh).not.toHaveBeenCalled();
-    press("Huỷ");
+    press("Hủy");
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(1);
   });

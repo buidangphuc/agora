@@ -73,6 +73,8 @@ service ListingService {
   rpc GetImageUploadUrl(GetImageUploadUrlRequest) returns (GetImageUploadUrlResponse);
   // ListCategories returns standard product categories, optionally filtered by parent_id.
   rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse);
+  // ListBrands returns the managed brand list.
+  rpc ListBrands(ListBrandsRequest) returns (ListBrandsResponse);
   // GetCategory returns details of a single category by id.
   rpc GetCategory(GetCategoryRequest) returns (GetCategoryResponse);
   // Stock reservations (service-only: a SERVICE principal with listing.write; not
@@ -445,6 +447,17 @@ message Category {
   string icon_url = 6;
 }
 
+message Brand {
+  string code = 1;
+  string name = 2;
+}
+
+message ListBrandsRequest {}
+
+message ListBrandsResponse {
+  repeated Brand brands = 1;
+}
+
 message ListCategoriesRequest {
   // Optional parent_id to filter child categories. If empty, returns top-level categories.
   string parent_id = 1;
@@ -491,6 +504,14 @@ message Listing {
   string shop_id = 13;
   // Province the shop sends from. server-owned: ignored on writes, unset in events.
   platform.identity.v1.Province ship_from_province = 14;
+  // A code of ListBrands, NO_BRAND included; empty when the seller named none.
+  string brand_code = 15;
+  // A brand that is not in the list, at most 50 characters. Shown, never a filter.
+  string brand_other = 16;
+  // ISO 3166-1 alpha-2, e.g. "VN"; empty when not given.
+  string origin_country = 17;
+  // 1 to 1000000; 0 when not given.
+  int32 weight_grams = 18;
 }
 
 enum ListingStatus {

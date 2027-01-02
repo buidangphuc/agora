@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatPrice } from "@/components/ui/format";
 import { getOrder, getTracking } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { formatMoney } from "@fe-platform/contract/views/money";
 
 const state = vi.hoisted(() => ({
   principal: null as null | { id: string; name: string; scopes: string[] },
@@ -135,7 +135,7 @@ describe("Order visibility: bundle lines on the packing slip", () => {
     const slip = within(screen.getByTestId("packing-slip"));
     expect(slip.getAllByText("Combo")).toHaveLength(1);
     expect(slip.getByText(/Giảm giá combo/)).toHaveTextContent(
-      `-${formatPrice(30000)}`,
+      `-${formatMoney(30000)}`,
     );
     const bundled = slip.getByText("Sản phẩm a1").closest("tr") as HTMLElement;
     expect(

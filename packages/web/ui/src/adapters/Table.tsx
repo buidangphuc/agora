@@ -9,6 +9,7 @@ export interface TableColumn<T> {
   align?: "left" | "center" | "right";
   sticky?: boolean;
   hideBelow?: "sm" | "md";
+  action?: boolean;
 }
 
 export interface TableProps<T> {
@@ -22,6 +23,7 @@ export interface TableProps<T> {
   onRetry?: () => void;
   emptyText?: string;
   rowProps?: (row: T, index: number) => { "data-testid": string };
+  stack?: boolean;
 }
 
 export function Table<T>({
@@ -35,6 +37,7 @@ export function Table<T>({
   onRetry,
   emptyText = "Không có dữ liệu",
   rowProps,
+  stack,
 }: TableProps<T>) {
   return (
     <PlatformTable<T>
@@ -46,6 +49,7 @@ export function Table<T>({
         align: c.align,
         sticky: c.sticky,
         hideBelow: c.hideBelow,
+        action: c.action ?? c.key === "actions",
         render: (row: T, i: number) =>
           c.render
             ? c.render(row, i)
@@ -64,6 +68,7 @@ export function Table<T>({
       error={error}
       onRetry={onRetry}
       retryLabel="Thử lại"
+      stack={stack}
     />
   );
 }

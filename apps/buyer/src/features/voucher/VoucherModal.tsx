@@ -1,11 +1,10 @@
 "use client";
 
-import { formatPrice } from "@/components/ui/format";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { voucherRefusalText } from "@fe-platform/contract/views/voucher-refusals";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
@@ -14,7 +13,12 @@ import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  unstable_rethrow,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useState } from "react";
 import { previewVoucherAction } from "./actions";
 
@@ -22,12 +26,12 @@ function describeVoucher(v: ViewVoucher): string {
   const off =
     v.discountType === DiscountType.PERCENT
       ? `Giảm ${v.discountValue}%`
-      : `Giảm ${formatPrice(v.discountValue)}`;
+      : `Giảm ${formatMoney(v.discountValue)}`;
   const cap =
     v.discountType === DiscountType.PERCENT && v.maxDiscount > 0
-      ? `, tối đa ${formatPrice(v.maxDiscount)}`
+      ? `, tối đa ${formatMoney(v.maxDiscount)}`
       : "";
-  const min = v.minSpend > 0 ? ` · Đơn từ ${formatPrice(v.minSpend)}` : "";
+  const min = v.minSpend > 0 ? ` · Đơn từ ${formatMoney(v.minSpend)}` : "";
   return `${off}${cap}${min}`;
 }
 
@@ -92,19 +96,19 @@ export function VoucherModal({
         if (!res.valid) {
           const msg = voucherRefusalText(res.refusal);
           setError(msg);
-          toast.error(msg);
           return;
         }
         toast.success(
-          `Đã áp dụng mã ${trimmed}: -${formatPrice(res.discountAmount)}`,
+          `Đã áp dụng mã ${trimmed}: -${formatMoney(res.discountAmount)}`,
         );
         setOpen(false);
         setCode("");
         setVoucherParam(trimmed);
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         const msg = "Không kiểm tra được mã giảm giá. Vui lòng thử lại.";
         setError(msg);
-        toast.error(msg);
       }
     });
   }
@@ -134,7 +138,7 @@ export function VoucherModal({
                 </Tag>
                 {appliedDiscount > 0 && (
                   <span className="text-xs text-text-secondary">
-                    -{formatPrice(appliedDiscount)}
+                    -{formatMoney(appliedDiscount)}
                   </span>
                 )}
               </>

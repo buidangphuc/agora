@@ -10,26 +10,30 @@ import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useLeaveGuard } from "@fe-platform/ui/adapters/useLeaveGuard";
 import { FeaturedListingsPicker } from "./FeaturedListingsPicker";
 import { ShopBannerField } from "./ShopBannerField";
 import { ShopPlaceFields } from "./ShopPlaceFields";
 import { updateShopAction } from "./actions";
-import { THEMES, validateTagline } from "./domain/shopBranding";
+import { TAGLINE_MAX, THEMES, validateTagline } from "./domain/shopBranding";
 import { SHOP_NAME_MAX, validateShopName } from "./domain/shopName";
 import {
   type ShopState,
   type ShopTheme,
   placeErrors,
 } from "./domain/shopProfile";
+import { useFocusFirstError } from "./useFocusFirstError";
 
 export type ShopProfileInitial = ShopState & { bannerUrl: string };
 
 export function ShopProfileForm({
   initial,
   titles,
+  featuredLimit = null,
 }: {
   initial: ShopProfileInitial;
   titles: Record<string, string>;
+  featuredLimit?: number | null;
 }) {
   const { bannerUrl, ...state } = initial;
   const [base, setBase] = useState<ShopState>(state);
@@ -49,6 +53,7 @@ export function ShopProfileForm({
   const [serverError, setServerError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
+  const { formRef, focusError } = useFocusFirstError();
 
   const invalid = validateShopName(name);
   const shown = touched ? invalid : null;
@@ -57,6 +62,14 @@ export function ShopProfileForm({
   const moved =
     place.province !== base.province || place.wardCode !== base.wardCode;
   const missing = moved ? placeErrors(place) : {};
+  const dirty =
+    moved ||
+    banner.key !== undefined ||
+    name !== base.name ||
+    tagline !== base.tagline ||
+    theme !== base.theme ||
+    JSON.stringify(featured) !== JSON.stringify(base.featured);
+  useLeaveGuard(dirty);
 
   function changeBanner(key: string, preview: string) {
     setBanner(
@@ -68,7 +81,10 @@ export function ShopProfileForm({
     e.preventDefault();
     setTouched(true);
     setServerError("");
-    if (invalid || taglineInvalid || Object.keys(missing).length > 0) return;
+    if (invalid || taglineInvalid || Object.keys(missing).length > 0) {
+      focusError();
+      return;
+    }
     const ran = await run(() =>
       updateShopAction(base, {
         ...base,
@@ -93,14 +109,18 @@ export function ShopProfileForm({
       toast.success("Đã lưu thông tin gian hàng");
     } else {
       setServerError(res.error);
-      toast.error(res.error);
     }
   }
 
   return (
     <Card>
       <CardContent>
-        <form onSubmit={submit} noValidate className="max-w-xl space-y-4">
+        <form
+          ref={formRef}
+          onSubmit={submit}
+          noValidate
+          className="max-w-xl space-y-4"
+        >
           <Input
             required
             label="Tên gian hàng"
@@ -108,7 +128,7 @@ export function ShopProfileForm({
             helperText={
               shown
                 ? undefined
-                : `Hiển thị trên trang gian hàng và trang sản phẩm. Tối đa ${SHOP_NAME_MAX} ký tự.`
+                : `Hiển thị trên trang gian hàng và trang sản phẩm. Tối đa ${SHOP_NAME_MAX} ký tự. ${[...name].length}/${SHOP_NAME_MAX}`
             }
             id="shop-display-name"
             name="name"
@@ -131,6 +151,7 @@ export function ShopProfileForm({
           <Input
             label="Tagline"
             error={taglineShown ?? undefined}
+            helperText={`${[...tagline].length}/${TAGLINE_MAX}`}
             id="shop-tagline"
             name="tagline"
             value={tagline}
@@ -141,6 +162,7 @@ export function ShopProfileForm({
           <FeaturedListingsPicker
             value={featured}
             titles={titles}
+            limit={featuredLimit}
             onChange={setFeatured}
           />
           <Select

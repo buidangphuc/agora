@@ -103,7 +103,7 @@ func TestAReservationAndADeletionNeverMissEachOther(t *testing.T) {
 	ctx := t.Context()
 	outcomes := map[string]int{}
 	for i := range 60 {
-		code := fmt.Sprintf("RACE-%02d", i)
+		code := fmt.Sprintf("RACE%02d", i)
 		v := createPublic(t, vouchers, code, func(v *store.Voucher) { v.Quota = int64(i % 2 * 5) })
 		if _, err := vouchers.Deactivate(ctx, v.ID, myNow); err != nil {
 			t.Fatal(err)

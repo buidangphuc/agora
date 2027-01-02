@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -158,13 +159,10 @@ describe("requestDeletionAction", () => {
       ["OPEN_RETURNS"],
       "Chưa thể xóa tài khoản: còn yêu cầu trả hàng chưa xử lý xong.",
     ],
-    [
-      ["WALLET_DEBT"],
-      "Chưa thể xóa tài khoản: ví đang nợ tiền hoàn cho người mua.",
-    ],
+    [["WALLET_DEBT"], reasonText("identity/WALLET_DEBT", "buyer")],
     [
       ["OPEN_ORDERS", "WALLET_BALANCE", "PENDING_PAYOUTS"],
-      "Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất, còn số dư trong ví, còn lệnh rút tiền đang chờ.",
+      "Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất. Chưa thể xóa tài khoản: còn số dư trong ví. Chưa thể xóa tài khoản: còn lệnh rút tiền đang chờ.",
     ],
     [
       ["SOMETHING_NEW"],

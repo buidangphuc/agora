@@ -1,5 +1,6 @@
 import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -279,7 +280,7 @@ describe("order refusals by reason", () => {
     [
       "OUT_OF_STOCK",
       Code.ResourceExhausted,
-      "Có sản phẩm không còn đủ hàng. Vui lòng kiểm tra lại giỏ hàng.",
+      reasonText("order/OUT_OF_STOCK", "buyer"),
     ],
     [
       "OWN_LISTING",
@@ -289,7 +290,7 @@ describe("order refusals by reason", () => {
     [
       "VOUCHER_REJECTED",
       Code.FailedPrecondition,
-      "Mã giảm giá không còn áp dụng được. Vui lòng bỏ mã hoặc chọn mã khác.",
+      reasonText("order/VOUCHER_REJECTED", "buyer"),
     ],
     [
       "RESERVATION_LOST",
@@ -344,8 +345,7 @@ describe("order refusals by reason", () => {
     );
     expect(await checkoutAction(input)).toEqual({
       ok: false,
-      error:
-        "Số lượng vượt quá giới hạn flash sale cho mỗi người. Vui lòng giảm số lượng trong giỏ hàng.",
+      error: reasonText("order/FLASH_BUYER_LIMIT", "buyer"),
     });
   });
 
@@ -375,7 +375,8 @@ describe("order refusals by reason", () => {
     );
     expect(await cancelOrderAction("o1", "changed_mind")).toEqual({
       ok: false,
-      error: "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+      error:
+        "Trạng thái hiện tại của đơn hàng không cho phép thao tác này. Hãy tải lại trang.",
     });
   });
 
@@ -385,7 +386,7 @@ describe("order refusals by reason", () => {
     );
     expect(await reorderAction("o1")).toEqual({
       ok: false,
-      error: "Sản phẩm không còn được bán.",
+      error: reasonText("order/LISTING_NOT_FOUND", "buyer"),
     });
   });
 });
@@ -415,11 +416,7 @@ describe("cancelOrderAction", () => {
     vi.mocked(cancelOrder).mockResolvedValue({} as never);
     const res = await cancelOrderAction("o1", "wrong_item");
     expect(cancelOrder).toHaveBeenCalledTimes(1);
-    expect(cancelOrder).toHaveBeenCalledWith(
-      "o1",
-      "Shop tư vấn hoặc giao sai phân loại",
-      CancelReason.WRONG_ITEM,
-    );
+    expect(cancelOrder).toHaveBeenCalledWith("o1", "", CancelReason.WRONG_ITEM);
     expect(res).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith("/account/orders");
     expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
@@ -428,8 +425,13 @@ describe("cancelOrderAction", () => {
   it.each([
     [
       "changed_mind",
-      "Tôi muốn thay đổi địa chỉ hoặc đổi ý",
+      "Tôi đổi ý, không muốn mua nữa",
       CancelReason.CHANGED_MIND,
+    ],
+    [
+      "wrong_address",
+      "Tôi nhập sai địa chỉ nhận hàng",
+      CancelReason.WRONG_ADDRESS,
     ],
     ["damaged", "Sản phẩm bị lỗi / hư hỏng", CancelReason.DAMAGED],
     [
@@ -442,7 +444,7 @@ describe("cancelOrderAction", () => {
     async (value, label, code) => {
       vi.mocked(cancelOrder).mockResolvedValue({} as never);
       await cancelOrderAction("o1", value);
-      expect(cancelOrder).toHaveBeenCalledWith("o1", label, code);
+      expect(cancelOrder).toHaveBeenCalledWith("o1", "", code);
     },
   );
 
@@ -525,8 +527,7 @@ describe("confirmReceiptAction", () => {
     );
     const res = await confirmReceiptAction("o1");
     expect(res).toEqual({ ok: false, error: "Đơn hàng đã được hoàn thành." });
-    expect(revalidatePath).toHaveBeenCalledWith("/account/orders");
-    expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("Order lifecycle: a refused confirm shows the server error - refused confirm returns the server error", async () => {
@@ -556,9 +557,8 @@ describe("confirm before delivery", () => {
     );
     await expect(confirmReceiptAction("o1")).resolves.toEqual({
       ok: false,
-      error:
-        "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng.",
+      error: reasonText("order/ORDER_NOT_DELIVERED", "buyer"),
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

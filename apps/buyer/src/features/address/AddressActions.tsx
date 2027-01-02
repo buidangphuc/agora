@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
@@ -9,7 +11,7 @@ import {
   type ButtonProps,
   type ButtonVariant,
 } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { AddressModal } from "./AddressModal";
 import { deleteAddressAction, setDefaultAddressAction } from "./actions";
@@ -48,27 +50,23 @@ export function AddAddressButton({
 export function AddressActions({ address }: { address: ViewAddress }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const { isRunning: deleting, run: runDelete } = useAsyncAction();
   const { isRunning: settingDefault, run: runDefault } = useAsyncAction();
   const toast = useToast();
 
-  function remove() {
-    void runDelete(async () => {
-      const res = await deleteAddressAction(address.id);
-      if (res.ok) {
-        setConfirming(false);
-        toast.success("Đã xóa địa chỉ.");
-      } else {
-        toast.error(res.error);
-      }
-    });
+  const [failure, setFailure] = useState("");
+
+  async function remove() {
+    const res = await deleteAddressAction(address.id);
+    if (res.ok) toast.success("Đã xóa địa chỉ.");
+    return res;
   }
 
   function makeDefault() {
+    setFailure("");
     void runDefault(async () => {
       const res = await setDefaultAddressAction(address.id);
       if (res.ok) toast.success("Đã đặt làm địa chỉ mặc định.");
-      else toast.error(res.error);
+      else setFailure(res.error);
     });
   }
 
@@ -82,7 +80,6 @@ export function AddressActions({ address }: { address: ViewAddress }) {
           <Button
             size="sm"
             variant="danger"
-            disabled={deleting}
             onClick={() => setConfirming(true)}
           >
             Xóa
@@ -98,35 +95,21 @@ export function AddressActions({ address }: { address: ViewAddress }) {
         </>
       )}
 
+      <ActionError message={failure} />
+
       {editing && (
         <AddressModal address={address} onClose={() => setEditing(false)} />
       )}
 
-      <Modal
+      <ConfirmDialog
         isOpen={confirming}
-        onClose={deleting ? () => {} : () => setConfirming(false)}
+        onClose={() => setConfirming(false)}
         title="Xóa địa chỉ?"
-        description={`Địa chỉ của ${address.recipientName} sẽ bị xóa khỏi sổ địa chỉ.`}
-        size="sm"
-        footer={
-          <>
-            <Button
-              variant="outline"
-              disabled={deleting}
-              onClick={() => setConfirming(false)}
-            >
-              Hủy
-            </Button>
-            <Button variant="danger" isLoading={deleting} onClick={remove}>
-              Xóa địa chỉ
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm text-text-secondary">
-          Bạn có chắc chắn muốn xóa địa chỉ này? Thao tác không thể hoàn tác.
-        </p>
-      </Modal>
+        consequence={`Địa chỉ của ${address.recipientName} sẽ bị xóa khỏi sổ địa chỉ. Thao tác không thể hoàn tác.`}
+        confirmText="Xóa địa chỉ"
+        tone="danger"
+        onConfirm={remove}
+      />
     </div>
   );
 }

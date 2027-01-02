@@ -7,11 +7,11 @@ import { BulkShipSelectionProvider } from "@/features/seller/BulkShipSelection";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { SellerFilterBar } from "@/features/seller/SellerFilterBar";
 import { SellerOrdersTable } from "@/features/seller/SellerOrdersTable";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerPagination } from "@/features/seller/SellerPagination";
 import {
   type SearchParams,
   buildListHref,
+  cursorParams,
   parseListParams,
 } from "@/features/seller/domain/listParams";
 import {
@@ -28,6 +28,7 @@ import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
 export const dynamic = "force-dynamic";
@@ -89,7 +90,7 @@ export default async function SellerOrdersPage(props: {
         action={
           filtering ? (
             <LinkButton href={BASE} size="sm">
-              Xoá bộ lọc
+              Xóa bộ lọc
             </LinkButton>
           ) : undefined
         }
@@ -108,7 +109,8 @@ export default async function SellerOrdersPage(props: {
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Quản lý đơn hàng"
         description="Theo dõi, đóng gói và xác nhận gửi hàng tới người mua."
       />
@@ -134,6 +136,11 @@ export default async function SellerOrdersPage(props: {
                 label: orderStatusText(OrderStatus.COMPLETED),
                 badge: counts?.completed,
               },
+              {
+                id: "cancelled",
+                label: orderStatusText(OrderStatus.CANCELLED),
+                badge: counts?.cancelled,
+              },
             ]}
           />
           <SellerFilterBar
@@ -149,18 +156,12 @@ export default async function SellerOrdersPage(props: {
           {data !== null && (
             <SellerPagination
               mode="cursor"
-              current={params.page}
-              firstHref={here}
-              nextHref={
-                data.nextCursor
-                  ? buildListHref(BASE, {
-                      q: params.q,
-                      status: params.status,
-                      cursor: data.nextCursor,
-                      page: params.page + 1,
-                    })
-                  : null
-              }
+              pathname={BASE}
+              params={cursorParams(params, {
+                q: params.q,
+                status: params.status,
+              })}
+              nextCursor={data.nextCursor}
             />
           )}
         </div>

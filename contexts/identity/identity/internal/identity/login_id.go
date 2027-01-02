@@ -10,7 +10,9 @@ import (
 )
 
 const (
-	maxDisplayName = 40
+	MaxDisplayName   = 40
+	MaxRecipientName = 80
+	MaxStreet        = 200
 
 	nationalPhoneDigits = 9
 	phoneSeparators     = " .-()"
@@ -54,12 +56,32 @@ func ParseLoginID(raw string) (login store.LoginID, key string) {
 }
 
 func NormalizeDisplayName(raw string) (string, error) {
-	name := strings.TrimSpace(raw)
-	if !utf8.ValidString(name) || utf8.RuneCountInString(name) > maxDisplayName ||
-		strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) }) {
-		return "", &FieldError{Field: "display_name"}
+	return normalizeLine(raw, "display_name", MaxDisplayName)
+}
+
+func NormalizeRecipientName(raw string) (string, error) {
+	return requiredLine(raw, "recipient_name", MaxRecipientName)
+}
+
+func NormalizeStreet(raw string) (string, error) {
+	return requiredLine(raw, "street", MaxStreet)
+}
+
+func requiredLine(raw, field string, limit int) (string, error) {
+	line, err := normalizeLine(raw, field, limit)
+	if err == nil && line == "" {
+		return "", &FieldError{Field: field}
 	}
-	return name, nil
+	return line, err
+}
+
+func normalizeLine(raw, field string, limit int) (string, error) {
+	line := strings.TrimSpace(raw)
+	if !utf8.ValidString(line) || utf8.RuneCountInString(line) > limit || strings.ContainsFunc(raw, unicode.IsControl) ||
+		strings.ContainsFunc(line, func(r rune) bool { return unicode.Is(unicode.Bidi_Control, r) }) {
+		return "", &FieldError{Field: field}
+	}
+	return line, nil
 }
 
 func LoginHint(u store.User) string {

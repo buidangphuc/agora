@@ -1,6 +1,8 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -31,7 +33,7 @@ export interface ChangePasswordInput {
   confirmPassword: string;
 }
 
-const FORBIDDEN = "Không có quyền";
+const FORBIDDEN = NO_PERMISSION;
 const GENERAL_ERROR = "Không đổi được mật khẩu";
 
 const fieldFail = (
@@ -86,8 +88,12 @@ export async function changePasswordAction(
       newPassword,
     });
   } catch (err) {
+    const words = refusalText(err, "admin");
+    if (words && errorReason(err, "identity") !== "CURRENT_PASSWORD_WRONG") {
+      return { ok: false, error: words };
+    }
     if (errorReason(err, "identity") === "CURRENT_PASSWORD_WRONG") {
-      return fieldFail({ oldPassword: "Mật khẩu hiện tại không đúng" });
+      return fieldFail({ oldPassword: errorText(err, "admin") });
     }
     if (err instanceof ConnectError) {
       if (err.code === Code.PermissionDenied) {

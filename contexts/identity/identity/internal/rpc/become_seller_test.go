@@ -177,12 +177,16 @@ func TestBecomeSellerRPCNonActivePermissionDenied(t *testing.T) {
 		t.Fatalf("SetStatus: %v", err)
 	}
 	e.wantCode(e.userCtx(t), t, bsCurrent, codes.PermissionDenied)
+	_, err := e.client.BecomeSeller(e.userCtx(t), &identityv1.BecomeSellerRequest{TermsVersion: bsCurrent})
+	wantCause(t, err, codes.PermissionDenied, "ACCOUNT_NOT_ACTIVE", nil)
 }
 
 func TestBecomeSellerRPCLabelerPermissionDenied(t *testing.T) {
 	e := newBSRPC(t)
 	e.users.roles[e.uid] = []string{"labeler"}
 	e.wantCode(e.userCtx(t), t, bsCurrent, codes.PermissionDenied)
+	_, err := e.client.BecomeSeller(e.userCtx(t), &identityv1.BecomeSellerRequest{TermsVersion: bsCurrent})
+	wantCause(t, err, codes.PermissionDenied, "ROLE_NOT_ELIGIBLE", nil)
 }
 
 // Seller onboarding: a service or anonymous caller is refused

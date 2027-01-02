@@ -1,3 +1,4 @@
+import { formatMoney } from "@fe-platform/ui";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
@@ -6,7 +7,6 @@ import { orderHref } from "@/features/orders/domain/orderFilters";
 import { ageText } from "@/features/undos/domain/queues";
 import type { OpenItemRow } from "@/lib/gateway/reconciliationItems";
 
-import { walletMoney } from "@/components/walletMoney";
 import { AdjustmentButton } from "./AdjustmentDesk";
 import { ruleText } from "./domain/adjustment";
 import { walletHref } from "./domain/financeParams";
@@ -86,7 +86,7 @@ export function OpenItemsTable({
       render: (r) => (
         <span className="whitespace-nowrap tabular-nums">
           {r.proposedAmount !== 0
-            ? walletMoney(r.proposedAmount)
+            ? formatMoney(r.proposedAmount)
             : r.compareAgain
               ? "—"
               : "Ví đã đúng"}
@@ -102,6 +102,7 @@ export function OpenItemsTable({
     {
       key: "act",
       title: "Thao tác",
+      action: true,
       render: (r) =>
         instead(r) ||
         (canAdjust ? (

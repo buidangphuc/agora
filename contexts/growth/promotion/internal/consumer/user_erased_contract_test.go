@@ -18,8 +18,8 @@ import (
 
 func TestTheErasureThatIdentityProducesEndsTheWelcomeVoucher(t *testing.T) {
 	e := newEnv(t)
-	seedOwnedVoucher(t, e, "v-1", "NU-1", "user-1")
-	seedOwnedVoucher(t, e, "v-2", "NU-2", "user-2")
+	seedOwnedVoucher(t, e, "v-1", "NU1", "user-1")
+	seedOwnedVoucher(t, e, "v-2", "NU2", "user-2")
 	logger := slog.New(slog.DiscardHandler)
 	vouchers := voucher.New(store.NewPostgresVoucherRepository(e.pool), store.NewPostgresReservationRepository(e.pool), auditx.NewGate(nil, logger), logger)
 	listed := func(user string) int {
@@ -44,7 +44,7 @@ func TestTheErasureThatIdentityProducesEndsTheWelcomeVoucher(t *testing.T) {
 	if !voucherActive(t, e, "v-2") || listed("user-2") != 1 {
 		t.Fatal("the voucher of another user changed")
 	}
-	got, err := vouchers.ValidateAndReserve(t.Context(), "res-1", "NU-1", "user-1", 600000, "")
+	got, err := vouchers.ValidateAndReserve(t.Context(), "res-1", "NU1", "user-1", 600000, "")
 	if err != nil || got.Valid || got.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE {
 		t.Fatalf("reservation = %+v, %v, want INACTIVE", got, err)
 	}

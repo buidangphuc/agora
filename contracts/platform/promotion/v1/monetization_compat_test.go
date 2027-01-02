@@ -513,7 +513,7 @@ func TestMonetization_AdRpcsShape(t *testing.T) {
 	}
 	camp := "message:" + monPromoPkg + "AdCampaign"
 	monShape(t, fd, "ListMyAdCampaignsRequest", map[string]string{"page": "1 " + monPageReq})
-	monShape(t, fd, "ListMyAdCampaignsResponse", map[string]string{"campaigns": "1 repeated " + camp, "page": "2 " + monPageResp})
+	monShape(t, fd, "ListMyAdCampaignsResponse", map[string]string{"campaigns": "1 repeated " + camp, "page": "2 " + monPageResp, "min_bid": "3 int64", "max_bid": "4 int64", "max_budget": "5 int64"})
 	monShape(t, fd, "PauseAdCampaignRequest", map[string]string{"campaign_id": "1 string"})
 	monShape(t, fd, "PauseAdCampaignResponse", map[string]string{"campaign": "1 " + camp})
 	monShape(t, fd, "ResumeAdCampaignRequest", map[string]string{"campaign_id": "1 string"})

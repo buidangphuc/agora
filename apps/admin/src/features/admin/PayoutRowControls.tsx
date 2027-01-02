@@ -1,11 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import type { PayoutRow } from "@/lib/gateway/payouts";
 import { PayoutFailure } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
@@ -45,11 +44,8 @@ export function PayoutRowControls({
 }) {
   const [step, setStep] = useState<PayoutStep | null>(null);
   const [reason, setReason] = useState("");
-  const [reasonError, setReasonError] = useState("");
-  const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
   const [reread, setReread] = useState(false);
-  const { isRunning: pending, error: thrown, run, reset } = useAsyncAction();
   const router = useRouter();
   const toast = useToast();
   const shortId = useId();
@@ -58,17 +54,13 @@ export function PayoutRowControls({
   const blocked = payout.status === "PENDING" && !payout.canApprove;
 
   function show(next: PayoutStep) {
-    reset();
-    setError("");
     setReason("");
-    setReasonError("");
     setStale(false);
     setReread(false);
     setStep(next);
   }
 
   function close() {
-    if (pending) return;
     setStep(null);
     if (stale) {
       setStale(false);
@@ -80,46 +72,43 @@ export function PayoutRowControls({
     }
   }
 
-  async function submit(action: () => Promise<PayoutActionResult>) {
-    if (pending) return;
-    setError("");
-    const result = await run(action);
-    if (!result.ok) return;
-    const res = result.value;
+  function send(): Promise<PayoutActionResult> {
+    const { id } = payout;
+    if (step === "approve") {
+      return payout.sellerBanned
+        ? approvePayoutAction(id, true)
+        : approvePayoutAction(id);
+    }
+    if (step === "pay") return payPayoutAction(id);
+    if (step === "returned") {
+      return failPayoutAction(id, PayoutFailure.RETURNED_BY_BANK);
+    }
+    return step === "reject"
+      ? rejectPayoutAction(id, Number(reason))
+      : failPayoutAction(id, Number(reason));
+  }
+
+  async function confirm() {
+    let res: PayoutActionResult;
+    try {
+      res = await send();
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
+      return { ok: false as const, error: LOST };
+    }
     if (res.ok) {
-      setStep(null);
       toast.success(res.message);
       onDone?.();
     } else if (res.handled) {
-      setStep(null);
       toast.error(res.error);
       onDone?.();
+      return { ok: true as const };
     } else {
-      setError(res.error);
       setStale(res.stale === true);
       setReread(res.reread === true);
     }
-  }
-
-  function confirm() {
-    const { id } = payout;
-    if (step === "approve") {
-      void submit(() =>
-        payout.sellerBanned
-          ? approvePayoutAction(id, true)
-          : approvePayoutAction(id),
-      );
-    } else if (step === "pay") {
-      void submit(() => payPayoutAction(id));
-    } else if (step === "returned") {
-      void submit(() => failPayoutAction(id, PayoutFailure.RETURNED_BY_BANK));
-    } else if (!reason) {
-      setReasonError("Vui lòng chọn lý do.");
-    } else if (step === "reject") {
-      void submit(() => rejectPayoutAction(id, Number(reason)));
-    } else {
-      void submit(() => failPayoutAction(id, Number(reason)));
-    }
+    return res;
   }
 
   const wallet = "ví người bán";
@@ -171,15 +160,9 @@ export function PayoutRowControls({
       <PayoutDialog
         step={step}
         payout={payout}
-        pending={pending}
         stale={stale}
-        error={error || (thrown ? LOST : "")}
         reason={reason}
-        reasonError={reasonError}
-        onReason={(next) => {
-          setReason(next);
-          setReasonError("");
-        }}
+        onReason={setReason}
         onClose={close}
         onConfirm={confirm}
       />

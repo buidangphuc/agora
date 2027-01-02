@@ -18,6 +18,7 @@ export async function ParcelDelivery({
   return (
     <Delivery
       delivery={answer.ok ? toDeliveryRow(answer.value, provinces) : undefined}
+      problem={answer.ok ? undefined : answer.code}
     />
   );
 }

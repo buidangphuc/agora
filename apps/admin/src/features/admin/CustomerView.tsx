@@ -1,12 +1,14 @@
 import { labelOf, orderStatusText } from "@/domain/labels";
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { statusReasonText } from "@/features/admin/domain/codeLabels";
 import { listHref, orderHref } from "@/features/orders/domain/orderFilters";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { StaffOrderRow } from "@/lib/gateway/orders";
 import type { AdminUserView } from "@/lib/gateway/users";
@@ -32,12 +34,12 @@ function Section({
   return (
     <section className="space-y-2">
       <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
-      {part === "unavailable" || part === "forbidden" ? (
+      {part === "forbidden" ? (
         <p role="alert" className="text-sm text-text-secondary">
-          {part === "forbidden"
-            ? "Bạn không có quyền xem phần này."
-            : "Không tải được phần này. Vui lòng thử lại sau."}
+          Bạn không có quyền xem phần này.
         </p>
+      ) : part === "unavailable" ? (
+        <ReadFailure text="Không tải được phần này. Vui lòng thử lại sau." />
       ) : (
         children
       )}
@@ -62,10 +64,11 @@ export function CustomerView({
 }) {
   const person = typeof account === "object" ? account : null;
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">
-        Khách hàng {person?.displayName || userId}
-      </h1>
+    <div className="space-y-6">
+      <PageHeader
+        app="work"
+        title={`Khách hàng ${person?.displayName || userId}`}
+      />
       {account === undefined ? null : (
         <Section title="Tài khoản" part={account}>
           {person ? (
@@ -116,7 +119,7 @@ export function CustomerView({
                 <li key={o.id} className="flex flex-wrap gap-x-4">
                   <Link href={orderHref(o.id)}>{o.id}</Link>
                   <span>{orderStatusText(o.status)}</span>
-                  <span>{formatPrice(o.totalAmount)}</span>
+                  <span>{formatMoney(o.totalAmount)}</span>
                   <span>{formatVnMinutes(o.createdAt)}</span>
                 </li>
               ))}

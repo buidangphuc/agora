@@ -1,6 +1,9 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { shipOrderAction } from "@/features/order/actions";
+import { NO_ANSWER } from "@/lib/action-result";
 import { SHIPPING_BRAND } from "@fe-platform/contract/views/parcels";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -14,13 +17,11 @@ export function ShipOrderButton({
   label = `Giao cho ${SHIPPING_BRAND.vi}`,
   variant = "outline",
   size = "sm",
-  withConfirm = false,
 }: {
   orderId: string;
   label?: string;
   variant?: ButtonVariant;
   size?: "xs" | "sm" | "md";
-  withConfirm?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -29,7 +30,15 @@ export function ShipOrderButton({
 
   async function ship() {
     setError("");
-    const ran = await run(() => shipOrderAction(orderId));
+    const ran = await run(() =>
+      shipOrderAction(orderId).catch((thrown) => {
+        unstable_rethrow(thrown);
+        return {
+          ok: false as const,
+          error: NO_ANSWER,
+        };
+      }),
+    );
     if (!ran.ok) return;
     const res = ran.value;
     if (res.ok) {
@@ -39,7 +48,6 @@ export function ShipOrderButton({
       );
     } else {
       setError(res.error);
-      toast.error(res.error);
     }
   }
 
@@ -51,35 +59,28 @@ export function ShipOrderButton({
 
   return (
     <>
-      <Button
-        size={size}
-        variant={variant}
-        isLoading={pending && !withConfirm}
-        onClick={() => (withConfirm ? setOpen(true) : ship())}
-      >
+      <Button size={size} variant={variant} onClick={() => setOpen(true)}>
         {label}
       </Button>
-      {withConfirm && (
-        <Modal
-          isOpen={open}
-          onClose={close}
-          size="sm"
-          title={`Giao đơn cho ${SHIPPING_BRAND.vi}?`}
-          description="Đơn hàng sẽ chuyển sang trạng thái Đang giao hàng."
-          footer={
-            <>
-              <Button variant="outline" onClick={close} disabled={pending}>
-                Huỷ
-              </Button>
-              <Button onClick={ship} isLoading={pending}>
-                Xác nhận bàn giao
-              </Button>
-            </>
-          }
-        >
-          {error && <Alert type="error" description={error} />}
-        </Modal>
-      )}
+      <Modal
+        isOpen={open}
+        onClose={close}
+        size="sm"
+        title={`Giao đơn cho ${SHIPPING_BRAND.vi}?`}
+        description={`Đơn #${orderId.slice(0, 8)} sẽ chuyển sang trạng thái Đang giao hàng.`}
+        footer={
+          <>
+            <Button variant="outline" onClick={close} disabled={pending}>
+              Hủy
+            </Button>
+            <Button onClick={ship} isLoading={pending}>
+              Xác nhận bàn giao
+            </Button>
+          </>
+        }
+      >
+        {error && <Alert type="error" description={error} />}
+      </Modal>
     </>
   );
 }

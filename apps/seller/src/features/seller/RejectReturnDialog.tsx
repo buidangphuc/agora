@@ -2,8 +2,10 @@
 
 import { ReturnRejectReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
-import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import {
+  ConfirmDialog,
+  type ConfirmResult,
+} from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import React, { useState } from "react";
 
@@ -19,55 +21,32 @@ const OPTIONS = [
 }));
 
 export function RejectReturnDialog({
-  isRunning,
   onClose,
   onConfirm,
 }: {
-  isRunning: boolean;
   onClose: () => void;
-  onConfirm: (reason: ReturnRejectReason) => void;
+  onConfirm: (reason: ReturnRejectReason) => Promise<ConfirmResult>;
 }) {
   const [reason, setReason] = useState("");
-  const [missing, setMissing] = useState(false);
-
-  function confirm() {
-    if (reason === "") setMissing(true);
-    else onConfirm(Number(reason) as ReturnRejectReason);
-  }
 
   return (
-    <Modal
+    <ConfirmDialog
       isOpen
       onClose={onClose}
-      size="sm"
       title="Từ chối yêu cầu?"
-      description="Người mua đọc được lý do này."
-      footer={
-        <>
-          <Button variant="outline" disabled={isRunning} onClick={onClose}>
-            Huỷ
-          </Button>
-          <Button
-            data-testid="return-reject-confirm"
-            isLoading={isRunning}
-            onClick={confirm}
-          >
-            Xác nhận từ chối
-          </Button>
-        </>
-      }
+      consequence="Người mua đọc được lý do này."
+      confirmText="Xác nhận từ chối"
+      tone="danger"
+      disabled={reason === ""}
+      onConfirm={() => onConfirm(Number(reason) as ReturnRejectReason)}
     >
       <Select
         label="Lý do từ chối"
         placeholder="Chọn lý do"
         value={reason}
         options={OPTIONS}
-        error={missing ? "Hãy chọn lý do từ chối." : undefined}
-        onChange={(e) => {
-          setReason(e.target.value);
-          setMissing(false);
-        }}
+        onChange={(e) => setReason(e.target.value)}
       />
-    </Modal>
+    </ConfirmDialog>
   );
 }

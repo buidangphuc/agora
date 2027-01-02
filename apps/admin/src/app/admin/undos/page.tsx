@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { UndoQueue } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -64,6 +65,7 @@ export default async function UndosPage({
       queue={queue}
       items={rows?.status === "ok" ? rows.items : []}
       cursor={cursor}
+      trail={trailOf(sp)}
       nextCursor={rows?.status === "ok" ? rows.nextCursor : ""}
       canDecide={has("return.decide")}
       canRetry={has("refund.decide")}

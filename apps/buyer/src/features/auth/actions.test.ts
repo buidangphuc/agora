@@ -1,5 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ErrorInfo } from "@fe-platform/contract/errors";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import type { CredentialState } from "@fe-platform/session/credentials";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -370,7 +371,7 @@ describe("registerAction", () => {
       form({ phone: "0912345678", password: "pass" }),
     );
     expect(res.fields).toEqual({
-      email: "Vui lòng nhập địa chỉ email hợp lệ.",
+      email: "Địa chỉ email không hợp lệ. Hãy nhập lại.",
     });
   });
 });
@@ -436,9 +437,15 @@ describe("registerAction legal acceptance", () => {
     },
   );
 
-  it.each(["TERMS_OUTDATED", "PRIVACY_POLICY_OUTDATED"])(
+  it.each([
+    ["TERMS_OUTDATED", STALE],
+    [
+      "PRIVACY_POLICY_OUTDATED",
+      reasonText("identity/PRIVACY_POLICY_OUTDATED", "buyer"),
+    ],
+  ])(
     "[A stale version is reported to the user] INVALID_ARGUMENT on %s shows the reload message and creates no session",
-    async (reason) => {
+    async (reason, text) => {
       stubAuth({
         register: vi
           .fn()
@@ -453,7 +460,7 @@ describe("registerAction legal acceptance", () => {
         form({ phone: "0912345678", password: "pass1234", ...ACCEPT }),
       );
       expect(res.ok).toBe(false);
-      expect(res.error).toBe(STALE);
+      expect(res.error).toBe(text);
       expect(redirect).not.toHaveBeenCalled();
       expect((await cookies()).set).not.toHaveBeenCalledWith(
         "session",

@@ -69,9 +69,9 @@ class SellerShopPage(BasePage):
 
     def add_button_for(self, title: str) -> Locator:
         return (
-            self.page.get_by_role("listitem")
+            self.page.get_by_test_id("listing-picker-option")
             .filter(has_text=title)
-            .get_by_role("button", name=re.compile("Thêm"))
+            .get_by_role("checkbox")
         )
 
     def selected_titles(self) -> Locator:

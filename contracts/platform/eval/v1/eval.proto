@@ -182,11 +182,25 @@ message ReviewItem {
   google.protobuf.Timestamp created_at = 5;
 }
 
+// Why a moderator rejects an AI answer.
+enum ReviewRejectReason {
+  REVIEW_REJECT_REASON_UNSPECIFIED = 0;
+  REVIEW_REJECT_REASON_WRONG_FACT = 1;
+  REVIEW_REJECT_REASON_UNGROUNDED = 2;
+  REVIEW_REJECT_REASON_UNSAFE = 3;
+  REVIEW_REJECT_REASON_OFF_TOPIC = 4;
+  REVIEW_REJECT_REASON_TONE = 5;
+  REVIEW_REJECT_REASON_OTHER = 6;
+}
+
 message ResolveReviewItemRequest {
   string item_id = 1;
   Verdict verdict = 2;
-  // Required when the verdict is FAIL; at most 2000 code points.
+  // The note of a rejection, at most 500 code points; required when the verdict
+  // is FAIL and reason_code is OTHER.
   string reason = 3;
+  // Required when the verdict is FAIL; not allowed otherwise.
+  ReviewRejectReason reason_code = 4;
 }
 
 message ResolveReviewItemResponse {}

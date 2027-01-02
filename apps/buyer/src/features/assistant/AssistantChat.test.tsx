@@ -1,15 +1,31 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { AssistantChat } from "./AssistantChat";
-import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
+import {
+  askAssistantAction,
+  buyNowFromAssistantAction,
+  recordAssistantFeedbackAction,
+} from "./actions";
 
 vi.mock("./actions", () => ({
   askAssistantAction: vi.fn(),
   recordAssistantFeedbackAction: vi.fn(),
+  buyNowFromAssistantAction: vi.fn(),
+}));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  useRouter: () => ({ push }),
 }));
 vi.mock("@/lib/analytics/ai", () => ({ trackAiInteraction: vi.fn() }));
 vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
@@ -197,9 +213,10 @@ describe("AssistantChatView ai_interaction", () => {
       { surface: "assistant", action: "accepted", listingId: "lst_9" },
     ]);
 
-    const buy = screen.getByRole("link", { name: "Mua Ngay" });
-    expect(buy).toHaveAttribute("href", "/checkout");
-    fireEvent.click(buy);
+    const buy = screen.getByRole("button", { name: "Mua Ngay" });
+    await act(async () => {
+      fireEvent.click(buy);
+    });
     expect(events("accepted")).toMatchObject([
       { surface: "assistant", action: "accepted", listingId: "lst_9" },
       { surface: "assistant", action: "accepted", listingId: "lst_9" },
@@ -265,7 +282,7 @@ describe("AssistantChatView ai_interaction", () => {
     await ask("q");
     await screen.findByText(APOLOGY);
     expect(screen.queryByRole("link", { name: "Xem Ngay" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Mua Ngay" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mua Ngay" })).toBeNull();
   });
 
   // Scenario: A reply without cards is shown as text only
@@ -408,7 +425,9 @@ describe("AssistantChatView card click", () => {
     };
     fireEvent.click(screen.getAllByRole("link", { name: "Xem Ngay" })[1]);
     expect(clickedItems()).toEqual([[clicked]]);
-    fireEvent.click(screen.getAllByRole("link", { name: "Mua Ngay" })[1]);
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Mua Ngay" })[1]);
+    });
     expect(clickedItems()).toEqual([[clicked], [clicked]]);
   });
 
@@ -689,5 +708,148 @@ describe("AssistantChatView buyer feedback", () => {
     await waitFor(() => expect(askAssistantAction).toHaveBeenCalledTimes(1));
     expect(screen.getByPlaceholderText(/Nhập câu hỏi/)).toBeEnabled();
     d.resolve({ ok: true });
+  });
+});
+
+describe("AssistantChat buy now", () => {
+  beforeEach(() => {
+    vi.mocked(askAssistantAction).mockResolvedValue(
+      reply([card("lst_1", "Tai nghe A")], "Gợi ý"),
+    );
+    vi.mocked(buyNowFromAssistantAction).mockResolvedValue({
+      ok: true,
+      itemId: "line 7",
+      title: "Tai nghe A",
+      price: 1000,
+      categoryId: "audio",
+    });
+  });
+
+  async function clickBuy() {
+    render(<AssistantChat />);
+    await ask("q");
+    const buy = await screen.findByRole("button", { name: "Mua Ngay" });
+    await act(async () => {
+      fireEvent.click(buy);
+    });
+    return buy;
+  }
+
+  const tracked = (name: string) =>
+    vi.mocked(trackEcommerce).mock.calls.filter(([n]) => n === name);
+
+  it("buys one unit of the card and opens the checkout of that line", async () => {
+    await clickBuy();
+    expect(buyNowFromAssistantAction).toHaveBeenCalledWith("lst_1");
+    expect(push).toHaveBeenCalledWith("/checkout?items=line%207");
+    expect(tracked("add_to_cart")).toEqual([
+      [
+        "add_to_cart",
+        {
+          currency: "VND",
+          value: 1000,
+          items: [
+            {
+              itemId: "lst_1",
+              itemName: "Tai nghe A",
+              price: 1000,
+              quantity: 1,
+              itemCategory: "audio",
+            },
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it("sends a guest to the login and back to the listing", async () => {
+    vi.mocked(buyNowFromAssistantAction).mockResolvedValue({
+      ok: false,
+      guest: true,
+    });
+    await clickBuy();
+    expect(push).toHaveBeenCalledWith("/login?returnUrl=%2Flisting%2Flst_1");
+    expect(tracked("add_to_cart")).toEqual([]);
+  });
+
+  it("opens the listing when the buyer has to choose there", async () => {
+    vi.mocked(buyNowFromAssistantAction).mockResolvedValue({
+      ok: false,
+      openListing: true,
+    });
+    await clickBuy();
+    expect(push).toHaveBeenCalledWith("/listing/lst_1");
+    expect(tracked("add_to_cart")).toEqual([]);
+  });
+
+  it("shows the refusal on the card and stays", async () => {
+    vi.mocked(buyNowFromAssistantAction).mockResolvedValue({
+      ok: false,
+      error: "Sản phẩm không còn được bán.",
+    });
+    await clickBuy();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Sản phẩm không còn được bán.",
+    );
+    expect(push).not.toHaveBeenCalled();
+    expect(tracked("add_to_cart")).toEqual([]);
+  });
+
+  it("shows a failure when the call throws", async () => {
+    vi.mocked(buyNowFromAssistantAction).mockRejectedValue(new Error("down"));
+    await clickBuy();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("ignores a second click while it runs", async () => {
+    vi.mocked(buyNowFromAssistantAction).mockReturnValue(new Promise(() => {}));
+    const buy = await clickBuy();
+    fireEvent.click(buy);
+    expect(buyNowFromAssistantAction).toHaveBeenCalledTimes(1);
+    expect(tracked("select_item")).toHaveLength(1);
+  });
+
+  it("stays locked while the next page loads", async () => {
+    const buy = await clickBuy();
+    await act(async () => {
+      fireEvent.click(buy);
+    });
+    expect(buyNowFromAssistantAction).toHaveBeenCalledTimes(1);
+    expect(tracked("select_item")).toHaveLength(1);
+    expect(tracked("add_to_cart")).toHaveLength(1);
+    expect(buy).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("can be tried again after a refusal", async () => {
+    vi.mocked(buyNowFromAssistantAction).mockResolvedValue({
+      ok: false,
+      error: "Sản phẩm không còn được bán.",
+    });
+    const buy = await clickBuy();
+    await act(async () => {
+      fireEvent.click(buy);
+    });
+    expect(buyNowFromAssistantAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows progress on the bought card only", async () => {
+    vi.mocked(askAssistantAction).mockResolvedValue(
+      reply([card("lst_1", "Tai nghe A"), card("lst_2", "Tai nghe B")]),
+    );
+    vi.mocked(buyNowFromAssistantAction).mockReturnValue(new Promise(() => {}));
+    render(<AssistantChat />);
+    await ask("q");
+    const [first, second] = await screen.findAllByRole("button", {
+      name: "Mua Ngay",
+    });
+    await act(async () => {
+      fireEvent.click(second);
+    });
+    expect(second).toHaveAttribute("aria-busy", "true");
+    expect(first).not.toHaveAttribute("aria-busy");
+    expect(first).toHaveAttribute("aria-disabled", "true");
   });
 });

@@ -84,7 +84,7 @@ describe("VouchersPage", () => {
     ).toHaveAttribute("href", "/admin/vouchers/new");
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/vouchers?cursor=c2",
+      "/admin/vouchers?cursor=c2&back=c1&page=3",
     );
     expect(metadata.referrer).toBe("no-referrer");
   });

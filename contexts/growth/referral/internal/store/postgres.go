@@ -219,6 +219,7 @@ func (r *PostgresReferralRepo) EraseUser(ctx context.Context, userID string) err
 			args []any
 		}{
 			{`UPDATE referral_rewards SET status = $2 WHERE user_id = $1 AND status = ANY($3::text[])`, []any{userID, RewardVoid, unreleasedRewards}},
+			{`UPDATE referral_rewards SET note = '' WHERE (user_id = $1 OR referee_id = $1 OR seller_id = $1) AND note <> ''`, []any{userID}},
 			{`UPDATE referral_rewards SET seller_id = NULL WHERE seller_id = $1`, []any{userID}},
 			{`UPDATE referral_rewards SET resolved_by = '' WHERE resolved_by = $1 AND $1 <> ''`, []any{userID}},
 			{`DELETE FROM referral_codes WHERE user_id = $1`, []any{userID}},

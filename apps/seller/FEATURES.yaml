@@ -19,7 +19,7 @@ features:
     tests:
       unit:
         - "apps/seller/src/app/seller/layout.test.tsx::replaces the sidebar with a menu button and its drawer below the md breakpoint"
-        - "apps/seller/src/features/seller/SellerShell.test.tsx::opens the navigation in a dialog and closes it on navigation"
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::opens the navigation in a dialog and closes it on a link and on Escape"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.shop-card-shows-the-real-shop-name
@@ -137,7 +137,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the listing KPIs"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.no-hard-coded-metric-values
@@ -221,18 +221,18 @@ features:
     persona: seller
     priority: P2
     summary: "Pagination moves between pages"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When a seller with 45 listings opens `/seller` and follows \"Trang sau\""
-      - "Then the URL holds `cursor` and `page=2`, rows 21-40 are shown, page 2 is current (`aria-current=\"page\"`), \"Trang đầu\" links to `/seller` and \"Trang sau\" points at `page=3`"
+      - "When a seller with 45 listings opens `/seller/products` and follows \"Trang sau\""
+      - "Then the URL holds `cursor` and `page=2`, rows 21-40 are shown, page 2 is current (`aria-current=\"page\"`), \"Trang đầu\" links to `/seller/products` and \"Trang sau\" points at `page=3`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2"
         - "apps/seller/src/features/seller/SellerPagination.test.tsx::Next page uses the returned cursor: page 2 shows Trang đầu without cursor and Trang 2"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -241,18 +241,18 @@ features:
     persona: seller
     priority: P2
     summary: "Invalid page falls back"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller opens `/seller?page=abc` or `/seller?status=bogus`"
+      - "When the seller opens `/seller/products?page=abc` or `/seller/products?status=bogus`"
       - "Then the page renders page 1 with the default status, with no error"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::falls back to defaults for invalid page and status"
+        - "apps/seller/src/app/seller/products/page.test.tsx::falls back to defaults for invalid page and status"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.no-match-shows-empty-with-a-clear-action
@@ -266,12 +266,12 @@ features:
       login: seller
     acceptance:
       - "When a filter matches no rows"
-      - "Then the table shows an `Empty` (\"Không có kết quả\") with a \"Xoá bộ lọc\" link to the unfiltered route"
+      - "Then the table shows an `Empty` (\"Không có kết quả\") with a \"Xóa bộ lọc\" link to the unfiltered route"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::offers clearing the filter when a search matches no product"
+        - "apps/seller/src/app/seller/products/page.test.tsx::offers clearing the filter when a search matches no product"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.delete-requires-confirmation
@@ -284,7 +284,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the seller activates \"Xoá\" on a row"
+      - "When the seller activates \"Xóa\" on a row"
       - "Then a Modal opens focused on the cancel button and the listing is not deleted until the seller confirms"
     tags: [seller]
     status: not-testable
@@ -380,7 +380,7 @@ features:
       login: seller
     acceptance:
       - "When the seller creates a listing with valid data"
-      - "Then a success state offers \"Xem danh sách\" and the new listing appears on `/seller`"
+      - "Then a success state offers \"Xem danh sách\" and the new listing appears on `/seller/products`"
     tags: [seller]
     status: not-testable
     tests:
@@ -399,7 +399,7 @@ features:
       login: seller
     acceptance:
       - "When `saveListingAction` returns `{ ok: false, message }`"
-      - "Then an `Alert` at the top of the form shows the message, an error toast appears, the entered values are preserved and the submit button is enabled"
+      - "Then an `Alert` at the top of the form shows the message, no toast appears, the entered values are preserved and the submit button is enabled"
     tags: [seller]
     status: not-testable
     tests:
@@ -459,7 +459,7 @@ features:
       login: seller
     acceptance:
       - "When `magicListingAction` returns `{ ok: false, error }`"
-      - "Then an `Alert` with \"Thử lại\" and an error toast are shown, and the seller can still submit manually"
+      - "Then an `Alert` with \"Thử lại\" is shown without a toast, and the seller can still submit manually"
     tags: [seller, destructive]
     status: not-testable
     tests:
@@ -483,7 +483,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::ships directly, pending then success toast, without inventing a tracking number"
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::asks first and sends nothing until confirmed"
         - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::confirms, then closes with a toast"
         - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
       contract:
@@ -501,14 +501,194 @@ features:
       login: seller
     acceptance:
       - "When `shipOrderAction` returns `{ ok: false, error }`"
-      - "Then an error toast and an `Alert` with the error are shown and the order status is unchanged"
+      - "Then an `Alert` with the error stands in the dialog, no toast appears and the order status is unchanged"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::a failure keeps the Modal open with an Alert and toast"
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::a failure keeps the Modal open with an Alert and no toast"
         - "contexts/ordering/order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-order-list-asks-before-it-hands-over
+    title: "The list asks before it hands over"
+    persona: seller
+    priority: P1
+    summary: "The list asks before it hands over"
+    entry_route: /seller/orders
+    services: [seller, order]
+    preconditions:
+      login: seller
+      seed_tag: needsOrder
+    acceptance:
+      - "When the seller presses \"Giao cho Chuồn Chuồn\" in the order list"
+      - "Then a dialog names the order and nothing is sent until the seller confirms"
+    tags: [seller]
+    status: automated
+    covered_by: "seller/seller_cockpit.feature::The order list asks before it hands an order over"
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::offers the hand-over only for an order to ship, and asks first"
+
+  - id: uisl.only-an-order-to-ship-offers-the-hand-over
+    title: "Only an order to ship offers the hand-over"
+    persona: seller
+    priority: P1
+    summary: "Only an order to ship offers the hand-over"
+    entry_route: /seller/orders
+    services: [seller, order]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an online order waits for its payment"
+      - "Then neither its row nor its page offers the hand-over"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::offers the hand-over only for an order to ship, and asks first"
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::offers no hand-over for an order that waits for its payment"
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::offers the hand-over for a cash order"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-hand-over-without-an-answer
+    title: "A hand-over without an answer"
+    persona: seller
+    priority: P1
+    summary: "A hand-over without an answer"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the hand-over call throws, or its gateway call brings no answer"
+      - "Then the dialog stays open and says that no result came"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::a call that throws is a failure in the Modal"
+        - "apps/seller/src/features/order/actions.test.ts::says that no result came: %s"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-returns-are-not-printed
+    title: "The returns are not printed"
+    persona: seller
+    priority: P1
+    summary: "The returns are not printed"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller prints from the returns tab"
+      - "Then no return and no wallet amount of it is printed"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::prints no return with what the wallet paid"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-refused-action-keeps-its-dialog
+    title: "A refused action keeps its dialog"
+    persona: seller
+    priority: P1
+    summary: "A refused action keeps its dialog"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When refusing, refunding or reporting cash is refused"
+      - "Then the dialog stays open with its input and shows the error inside, and no error toast appears"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the refund dialog open with the refusal inside"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the chosen reason of a rejection that was refused"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reports the cash only after the confirmation, and shows a refusal"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::closes the dialog on success"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-refused-approval-stands-in-its-card
+    title: "A refused approval stands in its card"
+    persona: seller
+    priority: P1
+    summary: "Replaced by A refused approval keeps its dialog; kept until seller-money-screens is archived"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an approval is refused"
+      - "Then the seller reads the error where he decided, in the dialog of that card"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the dialog of a refused approval with the refusal inside"
+    notes: "seller-money-screens removes this scenario."
+
+  - id: uisl.a-refused-approval-keeps-its-dialog
+    title: "A refused approval keeps its dialog"
+    persona: seller
+    priority: P1
+    summary: "A refused approval keeps its dialog"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When an approval is refused'
+      - 'Then the dialog stays open with the error inside'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the dialog of a refused approval with the refusal inside"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads a call that throws as a failure"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.an-approval-is-confirmed-with-its-amounts
+    title: "An approval is confirmed with its amounts"
+    persona: seller
+    priority: P1
+    summary: "An approval is confirmed with its amounts"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the seller approves a pending return'
+      - 'Then nothing is sent until he confirms the amounts'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::approves only after a confirmation with the quote"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.a-return-action-without-an-answer
+    title: "A return action without an answer"
+    persona: seller
+    priority: P1
+    summary: "A return action without an answer"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the gateway call of an approval, rejection, refund or cash report brings no answer"
+      - "Then the seller reads that no result came, and a known reason shows its own text instead"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/returnActions.test.ts::says that no result came: %s"
+        - "apps/seller/src/features/seller/returnActions.test.ts::reads a known reason first"
+    notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.the-hand-over-asks-for-no-code
     title: "The hand-over asks for no code"
@@ -698,13 +878,14 @@ features:
       login: seller
     acceptance:
       - "When the seller activates \"In phiếu\""
-      - "Then the print stylesheet hides the sidebar, header actions and toasts and prints the packing slip only"
+      - "Then the print stylesheet hides everything outside the packing slip, and the returns inside it"
     tags: [seller]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/features/seller/SellerShell.test.tsx::hides the sidebar and the mobile top bar when printing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::prints the packing slip and nothing outside it"
+    notes: "seller-stop-harm (ui-seller): the browser step is in seller.order-detail."
 
   - id: uisl.metrics-summary-is-visible
     title: "Metrics summary is visible"
@@ -789,6 +970,64 @@ features:
         - "apps/seller/src/app/seller/accounts.test.tsx::disables payout at zero balance"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.saved-account-is-offered
+    title: "Saved account: The last account is offered"
+    persona: seller
+    priority: P1
+    summary: "Saved account: The last account is offered"
+    entry_route: /seller/wallet
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When a seller with an earlier payout opens the payout form'
+      - 'Then its masked account is chosen'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::offers the account of the last payout in the form"
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::offers the account of the last payout and sends only its payout"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.saved-account-another-can-be-typed
+    title: "Saved account: Another account can be typed"
+    persona: seller
+    priority: P1
+    summary: "Saved account: Another account can be typed"
+    entry_route: /seller/wallet
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the seller asks for another account'
+      - 'Then the three fields are asked and sent'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::takes another account when the seller asks for it"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.saved-account-request-names-the-payout
+    title: "Saved account: The request names the earlier payout"
+    persona: seller
+    priority: P1
+    summary: "Saved account: The request names the earlier payout"
+    entry_route: /seller/wallet
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When a payout goes to a saved account'
+      - 'Then the request names only the earlier payout'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/payout.contract.test.ts::requestPayout to the account of an earlier payout"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
   - id: uisl.current-plan-cannot-be-re-subscribed
     title: "Current plan cannot be re-subscribed"
     persona: seller
@@ -820,13 +1059,13 @@ features:
       login: seller
     acceptance:
       - "When `createBundleAction` returns `{ ok: false, error: \"Chọn ít nhất 2 sản phẩm cho combo.\" }`"
-      - "Then the field-level `FormItem` or an `Alert` shows that message and an error toast appears"
+      - "Then the field-level `FormItem` or an `Alert` shows that message and no toast appears"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the server error in an Alert and a toast"
-        - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the field error and an error toast, and sends nothing when fewer than 2 are picked"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the server error in an Alert"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the field error, and sends nothing when fewer than 2 are picked"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.a-fraction-is-refused-before-any-call
@@ -999,11 +1238,11 @@ features:
     persona: seller
     priority: P1
     summary: "Search is reflected in the URL (change bulk-offer-edit)"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller]
     acceptance:
-      - "When the seller types \"iphone\" in the product search box on `/seller`"
-      - "Then the URL becomes `/seller?q=iphone` (page reset), and the table shows only matching rows"
+      - "When the seller types \"iphone\" in the product search box on `/seller/products`"
+      - "Then the URL becomes `/seller/products?q=iphone` (page reset), and the table shows only matching rows"
     tags: [ui-seller]
     status: not-testable
     tests:
@@ -1016,10 +1255,10 @@ features:
     persona: seller
     priority: P1
     summary: "Quick edit: three products are saved at once and one conflict stays on its row (change bulk-offer-edit)"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, listing, buyer]
     acceptance:
-      - "Given a seller with three published products on `/seller`, one of which got another price in a second tab"
+      - "Given a seller with three published products on `/seller/products`, one of which got another price in a second tab"
       - "When the seller opens \"Sửa nhanh\", changes the price of all three and saves"
       - "Then two rows are saved, the third shows the conflict and the stored price, and the product page of a saved product shows its new price to a buyer"
     tags: [ui-seller]
@@ -1259,7 +1498,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::shows the empty product state with a call to action"
+        - "apps/seller/src/app/seller/products/page.test.tsx::shows the empty product state with a call to action"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.list-read-failure-shows-an-alert
@@ -1278,7 +1517,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks"
+        - "apps/seller/src/app/seller/products/page.test.tsx::an Alert with retry replaces the table when the list read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.thumbnails-reserve-their-space
@@ -1297,7 +1536,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
+        - "apps/seller/src/app/seller/products/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.below-the-fold-images-are-lazy
@@ -1316,7 +1555,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
+        - "apps/seller/src/app/seller/products/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.token-lint-passes-on-seller-code
@@ -1430,7 +1669,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::falls back to defaults for invalid page and status"
+        - "apps/seller/src/app/seller/products/page.test.tsx::falls back to defaults for invalid page and status"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.sell-redirects
@@ -1452,12 +1691,480 @@ features:
         - "apps/seller/src/app/sell/page.test.ts::sell redirects to seller new"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-frames.the-product-list-is-opened
+    title: "The product list is opened"
+    persona: seller
+    priority: P2
+    summary: "The product list is opened (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The product list is opened"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/products/page.test.tsx::is titled like its menu entry and offers to add a product"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.the-overview-has-no-product-table
+    title: "The overview has no product table"
+    persona: seller
+    priority: P2
+    summary: "The overview has no product table (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The overview has no product table"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::leaves the product list to its own page"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-person-without-the-seller-scope-gets-no-product-list
+    title: "A person without the seller scope gets no product list"
+    persona: seller
+    priority: P2
+    summary: "A person without the seller scope gets no product list (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A person without the seller scope gets no product list"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/products/page.test.tsx::[A principal without the seller scope is denied] no rows and no listing call"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.no-page-draws-its-own-title
+    title: "No page draws its own title"
+    persona: seller
+    priority: P2
+    summary: "No page draws its own title (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "No page draws its own title"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/pageHeaders.test.ts::every seller page draws its title with PageHeader"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.the-menu-groups-the-pages
+    title: "The menu groups the pages"
+    persona: seller
+    priority: P2
+    summary: "The menu groups the pages (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The menu groups the pages"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::names its groups and gives each page one entry with its own title"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-listing-page-marks-the-product-list
+    title: "A listing page marks the product list"
+    persona: seller
+    priority: P2
+    summary: "A listing page marks the product list (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A listing page marks the product list"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::treats %s as part of the product list"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.the-server-draws-the-menu-folded
+    title: "The server draws the menu folded"
+    persona: seller
+    priority: P2
+    summary: "The server draws the menu folded (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The server draws the menu folded"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/layout.test.tsx::draws the menu folded from the cookie"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.an-old-list-address-leads-to-the-product-page
+    title: "An old list address leads to the product page"
+    persona: seller
+    priority: P2
+    summary: "An old list address leads to the product page (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An old list address leads to the product page"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/next.config.test.ts::sends the old list address of the overview to the product page"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.an-order-row-on-a-phone
+    title: "An order row on a phone"
+    persona: seller
+    priority: P2
+    summary: "An order row on a phone (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An order row on a phone"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::stacks the order rows on a phone"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.one-spelling
+    title: "The other spelling"
+    persona: seller
+    priority: P2
+    summary: "The other spelling (change seen-on-a-running-system)."
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The other spelling"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.finished-order-no-deadline
+    title: "Order lifecycle: a finished order names no deadline"
+    persona: seller
+    priority: P2
+    summary: "Order lifecycle: a finished order names no deadline (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Order lifecycle: a finished order names no deadline"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShipByLabel.test.tsx::names no deadline on a %s order"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.stacked-row-no-empty-cell
+    title: "A column that has nothing for a row"
+    persona: seller
+    priority: P2
+    summary: "A column that has nothing for a row (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A column that has nothing for a row"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked row leaves out the cell that has nothing to show"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.actions-stay-in-view
+    title: "A wide table on a screen"
+    persona: seller
+    priority: P1
+    summary: "A wide table on a screen (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A wide table on a screen"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a column %s stays at the right edge of a wide screen"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.every-seller-table-stacks
+    title: "Every seller table stacks"
+    persona: seller
+    priority: P2
+    summary: "Every seller table stacks (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Every seller table stacks"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/lists.test.ts::every seller table stacks on a phone"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.back-one-page
+    title: "Back one page"
+    persona: seller
+    priority: P2
+    summary: "Back one page (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Back one page"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerPagination.test.tsx::offers the previous page of a cursor list"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-bad-cursor-stack-is-rejected
+    title: "A bad cursor stack is rejected"
+    persona: seller
+    priority: P2
+    summary: "A bad cursor stack is rejected (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A bad cursor stack is rejected"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerPagination.test.tsx::drops an invalid way back"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.marketing-lists-go-back
+    title: "Marketing lists go back"
+    persona: seller
+    priority: P2
+    summary: "Marketing lists go back (change seller-frames)"
+    entry_route: /seller/marketing
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Marketing lists go back"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/marketing/page.test.tsx::pages the flash sales back one step"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.notices-have-numbered-pages
+    title: "Notices have numbered pages"
+    persona: seller
+    priority: P2
+    summary: "Notices have numbered pages (change seller-frames)"
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Notices have numbered pages"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::offers numbered pages of the notices"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-status-is-a-tag-with-a-meaning
+    title: "A status is a tag with a meaning"
+    persona: seller
+    priority: P2
+    summary: "A status is a tag with a meaning (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A status is a tag with a meaning"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/lists.test.ts::every status on a list is a StatusTag"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.cancelled-orders-have-a-tab
+    title: "Cancelled orders have a tab"
+    persona: seller
+    priority: P2
+    summary: "Cancelled orders have a tab (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Cancelled orders have a tab"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::offers a tab for cancelled orders"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.an-unknown-order-tab-is-rejected
+    title: "An unknown order tab is rejected"
+    persona: seller
+    priority: P2
+    summary: "An unknown order tab is rejected (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An unknown order tab is rejected"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::rejects an unknown status tab"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.sidebar-collapses-on-desktop
+    title: "Sidebar collapses on desktop"
+    persona: seller
+    priority: P2
+    summary: "Sidebar collapses on desktop (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Sidebar collapses on desktop"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::folds, keeps accessible link names and remembers the choice in a cookie"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-tablet-starts-with-the-folded-menu
+    title: "A tablet starts with the folded menu"
+    persona: seller
+    priority: P2
+    summary: "A tablet starts with the folded menu (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Without a stored choice the menu is folded at 768px"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/layout.test.tsx::folds the menu below lg when no choice is stored"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-route-change-closes-the-drawer
+    title: "A route change closes the Drawer"
+    persona: seller
+    priority: P2
+    summary: "A route change closes the Drawer (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The Drawer closes when the page changes without a menu link"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::closes the drawer on a route change and does not reopen on the way back"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.earlier-cursors-stay-out-of-the-server-logs
+    title: "Earlier cursors stay out of the server logs"
+    persona: seller
+    priority: P2
+    summary: "Earlier cursors stay out of the server logs (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The request line shows back=REDACTED and no earlier cursor"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/access-log.test.ts::[Search text stays out of the server logs] q and cursor on seller pages are redacted"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.listings-source-down-keeps-the-order-blocks
+    title: "Listings source down keeps the order blocks"
+    persona: seller
+    priority: P2
+    summary: "Listings source down keeps the order blocks (change seller-frames)"
+    entry_route: /seller
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The order blocks render when the listing read fails"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Listings source down shows the retry state] a listing failure keeps the order blocks"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
   - id: seller.shell-navigation
     title: Seller shell navigation
     persona: seller
     priority: P1
     summary: >-
-      /seller/** renders in a collapsible sidebar (64px / 256px) that becomes a Drawer below 768px, with
+      /seller/** renders a side menu with named groups that folds and becomes a Drawer below 768px, with
       aria-current on the active link, a shop card showing the real shop name (Shop # + 6 chars of the
       seller id only when unset) and a 403 Result for a principal without listing.write.
     entry_route: /seller
@@ -1467,11 +2174,11 @@ features:
       login: seller
     ui:
       key_elements:
-        collapse_toggle: "role:button=Thu gọn thanh bên"
-        menu_button: "role:button=Mở menu người bán"
+        collapse_toggle: "role:button=Thu gọn menu"
+        menu_button: "role:button=Mở menu"
         shop_name: "testid:seller-shop-name"
     acceptance:
-      - Given a seller at a 1280px viewport, when they click the collapse toggle, then the sidebar is 64px wide, labels are hidden but each link keeps its accessible name
+      - Given a seller at a 1280px viewport, when they click the collapse toggle, then the menu is narrow, labels are hidden but each link keeps its accessible name
       - Given a seller at a 375px viewport, when they tap the menu button, then a Drawer lists the seller links and choosing "Quản lý đơn hàng" navigates to /seller/orders and closes it
       - Given the shop display name is "Cửa hàng Hoa Mai", then the shop card shows it and not "Shop #"
       - Given the shop display name is empty, then the shop card shows "Shop #" followed by the first 6 characters of the seller id
@@ -1481,8 +2188,310 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerShell.test.tsx::collapses to 64px, keeps accessible link names and remembers the choice"
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::folds, keeps accessible link names and remembers the choice in a cookie"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui-frames.work-nav-marks-the-current-page
+    title: "The longest matching path is current"
+    persona: seller
+    priority: P2
+    summary: "The longest matching path is current (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When the address is below two of the links"
+      - "Then only the link of the longer path is the current page"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::marks only the link of the longest matching path"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-keeps-its-folded-state
+    title: "The folded state survives a reload"
+    persona: seller
+    priority: P2
+    summary: "The folded state survives a reload (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When the menu is folded"
+      - "Then a cookie keeps it, every link keeps its name and the server draws it folded"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::folds, keeps the names and writes the cookie"
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::the server draws it folded from the cookie value"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-folded-count-keeps-its-icon
+    title: "A folded link with a count keeps its icon"
+    persona: seller
+    priority: P2
+    summary: "A folded link with a count keeps its icon (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "Then the icon does not shrink and the count lies on its corner"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::a folded link with a count keeps its icon, with the count on its corner"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-count-says-what-it-counts
+    title: "A count says what it counts"
+    persona: seller
+    priority: P2
+    summary: "A count says what it counts (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "Then the name of the link holds the label, the count and the words"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::a count says what it counts"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-folded-menu-keeps-its-footer
+    title: "A folded menu keeps its footer"
+    persona: seller
+    priority: P2
+    summary: "A folded menu keeps its footer (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "Then the folded menu draws the folded footer"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::draws the folded footer when folded and the footer when open"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-opens-a-drawer-on-a-phone
+    title: "A phone opens the menu in a drawer"
+    persona: seller
+    priority: P2
+    summary: "A phone opens the menu in a drawer (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When a user opens the menu on a phone and follows a link"
+      - "Then the drawer shows the same groups and closes"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::opens the same groups in a drawer and closes it on a link"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.page-header-title-follows-the-app
+    title: "The title size follows the app"
+    persona: seller
+    priority: P2
+    summary: "The title size follows the app (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping, buyer]
+    acceptance:
+      - "When a header is drawn for a work app and for the buyer app"
+      - "Then only the buyer title grows on desktop"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/PageHeader.test.tsx::the title is 24 px, and 30 px on desktop for the buyer only"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.filter-bar-shows-the-chosen-filter
+    title: "A filter kept in the URL is current"
+    persona: seller
+    priority: P2
+    summary: "A filter kept in the URL is current (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When a bar of links or of buttons has a chosen filter"
+      - "Then only that one is current or pressed and clearing is offered when the caller gives a way"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FilterBar.test.tsx::marks the chosen link and offers to clear"
+        - "packages/web/ui/src/adapters/FilterBar.test.tsx::presses the chosen button and reports a click"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.filter-bar-presses-the-chosen-button
+    title: "A filter kept in the page is pressed"
+    persona: seller
+    priority: P2
+    summary: "A filter kept in the page is pressed (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When a bar of buttons is used"
+      - "Then only the chosen button is pressed and a click reports its id"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FilterBar.test.tsx::presses the chosen button and reports a click"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.filter-bar-offers-no-clearing
+    title: "Nothing to clear"
+    persona: seller
+    priority: P2
+    summary: "Nothing to clear (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When a bar is drawn without a way to clear"
+      - "Then it offers no clearing"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FilterBar.test.tsx::offers no clearing when nothing can be cleared"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.icon-without-a-label-is-decoration
+    title: "An icon without a label is decoration"
+    persona: seller
+    priority: P2
+    summary: "An icon without a label is decoration (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping, buyer]
+    acceptance:
+      - "When an icon is drawn with and without a label"
+      - "Then only the labelled one is an image with that name"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Icon.test.tsx::is hidden without a label and named with one"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.state-has-one-tone
+    title: "Two states of one meaning look alike"
+    persona: seller
+    priority: P2
+    summary: "Two states of one meaning look alike (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "When two different states mean waiting"
+      - "Then both tags have the same tone, which a refused state does not share"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/StatusTag.test.tsx::one meaning has one tone"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.cursor-list-pages-back
+    title: "The previous page is the one before in the stack"
+    persona: seller
+    priority: P2
+    summary: "The previous page is the one before in the stack (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "When a user pages forward twice and then back"
+      - "Then the first step back opens the second page and the first-page link opens the list without a cursor"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/cursorStack.test.ts::the way back follows the stack of cursors"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.cursor-stack-has-a-limit
+    title: "The stack has a limit"
+    persona: seller
+    priority: P2
+    summary: "The stack has a limit (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "When more pages are opened than the limit holds"
+      - "Then the oldest cursor is dropped and the first page stays reachable"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/cursorStack.test.ts::drops the oldest cursor at the limit"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.stacked-row-carries-its-labels
+    title: "A stacked row carries its labels"
+    persona: seller
+    priority: P2
+    summary: "A stacked row carries its labels (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "When a stacked table is drawn"
+      - "Then each cell holds the name of its column and the action cell is full width"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked row labels its cells and ends with the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.stacked-states-fill-the-width
+    title: "The states of a stacked table fill the width"
+    persona: seller
+    priority: P2
+    summary: "The states of a stacked table fill the width (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "Then the loading, empty and error rows are blocks like the data rows"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked %s state fills the width"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.stacked-table-hides-no-column
+    title: "A stacked table hides no column"
+    persona: seller
+    priority: P2
+    summary: "A stacked table hides no column (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "Then the head and the rows show a column with hideBelow"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked table shows every column, in the head and in the rows"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.stacked-table-keeps-its-roles
+    title: "A stacked table keeps its meaning for a screen reader"
+    persona: seller
+    priority: P2
+    summary: "A stacked table keeps its meaning for a screen reader (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "Then the table, its rows and cells state their roles"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked table states its roles, because its display changes"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
 
   - id: seller.workplace-dashboard
     title: Seller Workplace dashboard
@@ -1529,15 +2538,15 @@ features:
       key_elements:
         search_box: "role:searchbox=Tìm sản phẩm"
     acceptance:
-      - Given the seller types "iphone" in the product search box, then the URL becomes /seller?q=iphone with the page reset and only matching rows are shown
-      - Given a seller with 45 listings opens /seller?page=2, then rows 21-40 are shown and Pagination marks page 2 current with Previous and Next pointing at page=1 and page=3
-      - Given the seller opens /seller?page=abc or /seller?status=bogus, then page 1 renders with the default status and no error
-      - Given a filter matches no rows, then the table shows Empty "Không có kết quả" with a "Xoá bộ lọc" link
+      - Given the seller types "iphone" in the product search box, then the URL becomes /seller/products?q=iphone with the page reset and only matching rows are shown
+      - Given a seller with 45 listings opens /seller/products?page=2, then rows 21-40 are shown and Pagination marks page 2 current with Previous and Next pointing at page=1 and page=3
+      - Given the seller opens /seller/products?page=abc or /seller/products?status=bogus, then page 1 renders with the default status and no error
+      - Given a filter matches no rows, then the table shows Empty "Không có kết quả" with a "Xóa bộ lọc" link
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::writes the product search into the URL without a page parameter"
+        - "apps/seller/src/app/seller/products/page.test.tsx::writes the product search into the URL without a page parameter"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.listing-delete-confirm
@@ -1545,7 +2554,7 @@ features:
     persona: seller
     priority: P1
     summary: >-
-      The Xoá row action opens a confirm Modal naming the listing; confirm shows pending then a success toast
+      The Xóa row action opens a confirm Modal naming the listing; confirm shows pending then a success toast
       and the row disappears; a failed delete keeps the Modal open with an Alert.
     entry_route: /seller
     services: [seller, listing]
@@ -1553,7 +2562,7 @@ features:
       login: seller
       seed_tag: needsListing
     acceptance:
-      - Given the seller activates Xoá on a row, then a Modal opens focused on the cancel button and the listing is not deleted until confirmed
+      - Given the seller activates Xóa on a row, then a Modal opens focused on the cancel button and the listing is not deleted until confirmed
       - Given the seller confirms the deletion, then the confirm button shows a spinner and is disabled, and after success the Modal closes, a success toast appears and the row is gone
       - Given deleteListingAction returns an error, then the Modal stays open with the error in an Alert, an error toast appears and the confirm button is enabled again
     tags: [seller]
@@ -1584,7 +2593,7 @@ features:
       - Given the seller submits the form with an empty title, then the title field shows an error linked by aria-describedby, the input has aria-invalid="true" and no request is sent
       - Given the seller submits a valid form, then the submit button shows a spinner with unchanged width and is disabled, and on success a toast "Đã lưu" appears
       - Given the seller creates a listing with valid data, then a success state offers "Xem danh sách" and the new listing appears on /seller
-      - Given saveListingAction returns an error, then an Alert at the top shows the message, an error toast appears, the entered values are preserved and submit is enabled
+      - Given saveListingAction returns an error, then an Alert at the top shows the message, no toast appears, the entered values are preserved and submit is enabled
       - Given a seller opens /seller/<id>/edit of a listing owned by another seller, then a 403 Result with a link back to /seller is shown and the form is not rendered
     tags: [seller]
     status: not-testable
@@ -1592,6 +2601,579 @@ features:
       unit:
         - "apps/seller/src/features/listing/ListingForm.test.tsx::announces a missing title and sends no request"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-keep-typed-work
+    title: "Leaving a form with work in it asks first"
+    persona: seller
+    priority: P2
+    summary: "Leaving a form with work in it asks first (change seller-forms)"
+    entry_route: /seller/shop
+    services: [seller]
+    acceptance:
+      - "When A seller types in a form and closes the tab"
+      - "Then The browser is asked to confirm"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::asks before the %s form is left with work in it"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-focus-first-wrong
+    title: "A refused submit focuses the first wrong field"
+    persona: seller
+    priority: P2
+    summary: "A refused submit focuses the first wrong field (change seller-forms)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When A seller submits a form with a wrong field"
+      - "Then That field has the focus"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::of the %s form gets the focus"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-money-grouped
+    title: "A typed amount is grouped"
+    persona: seller
+    priority: P2
+    summary: "A typed amount is grouped (change seller-forms)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When A seller types 1500000 in a money field"
+      - "Then It shows 1.500.000"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::groups the digits of the money field %#"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-wrong-code-named
+    title: "A wrong code or percent is named before any call"
+    persona: seller
+    priority: P2
+    summary: "A wrong code or percent is named before any call (change seller-forms)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When A seller submits the code \"a b\" with 10.5 percent"
+      - "Then Both fields are named and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::refuses a voucher code with another character and a part percent"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-combo-name-limit
+    title: "A combo name over its limit is named"
+    persona: seller
+    priority: P2
+    summary: "A combo name over its limit is named (change seller-forms)"
+    entry_route: /seller/bundles
+    services: [seller]
+    acceptance:
+      - "When A seller types a combo name of 121 characters"
+      - "Then The field shows the count and the limit"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::refuses a combo name over its limit and counts it"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-refusal-shown-once
+    title: "A refused save has no toast"
+    persona: seller
+    priority: P2
+    summary: "A refused save has no toast (change seller-forms)"
+    entry_route: /seller/shop
+    services: [seller]
+    acceptance:
+      - "When Saving the shop profile is refused"
+      - "Then The words stand in the form and no error toast appears"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::shows a refused save once, where the seller decided"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-voucher-confirmed
+    title: "A created voucher is confirmed"
+    persona: seller
+    priority: P2
+    summary: "A created voucher is confirmed (change seller-forms)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When A seller creates a voucher"
+      - "Then A success toast says so"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::confirms a created voucher"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.forms-upload-error-text
+    title: "A thrown upload error has one text"
+    persona: seller
+    priority: P2
+    summary: "A thrown upload error has one text (change seller-forms)"
+    entry_route: /seller/shop
+    services: [seller]
+    acceptance:
+      - "When An upload throws"
+      - "Then One fixed sentence is shown"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::never shows the text of a thrown upload error"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.overview-products-link
+    title: "The product list is one tap away"
+    persona: seller
+    priority: P2
+    summary: "The product list is one tap away (change seller-forms)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When A seller opens the overview"
+      - "Then A quick action links to the product list"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/sellerFormRules.test.tsx::link to the product list"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-part-dong-refused
+    title: "A part of a dong is refused"
+    persona: seller
+    priority: P2
+    summary: "A part of a dong is refused (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a listing holds a variant price that is not whole and the seller saves"
+      - "Then the save is refused at that field and no request is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::names a fraction at the variant that has it and sends no request"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-attributes-sent
+    title: "The picked attributes are sent"
+    persona: seller
+    priority: P1
+    summary: "The picked attributes are sent (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller picks a brand and a country, types a weight and saves"
+      - "Then the save carries the brand code, the country code and the grams"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::sends the picked brand, origin and weight"
+        - "apps/seller/src/lib/gateway/listings.test.ts::%s sends brand, origin and weight"
+        - "apps/seller/src/lib/gateway/listings.test.ts::maps the attributes of a listing and lists the brands"
+        - "apps/seller/src/features/listing/listingAttributes.test.ts::passes brand, origin and weight to the update"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-brand-typed
+    title: "A brand outside the list is sent as text"
+    persona: seller
+    priority: P1
+    summary: "A brand outside the list is sent as text (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller chooses \"Thương hiệu khác\" and types a name"
+      - "Then the save carries the typed name and no brand code"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::sends a brand that is not in the list as text"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-brand-name-required
+    title: "A typed brand without a name is refused"
+    persona: seller
+    priority: P1
+    summary: "A typed brand without a name is refused (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller chooses \"Thương hiệu khác\", leaves the name empty and saves"
+      - "Then the name field is marked and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::requires the name of another brand"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-attributes-kept
+    title: "An edit keeps the saved attributes"
+    persona: seller
+    priority: P1
+    summary: "An edit keeps the saved attributes (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller saves an edited listing without touching its attributes, also when the lists could not be read"
+      - "Then the save carries the saved brand, country and weight"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::sends the saved attributes of an edited listing unchanged"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-weight-limit
+    title: "A weight outside the limit is refused at its field"
+    persona: seller
+    priority: P1
+    summary: "A weight outside the limit is refused at its field (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller types 0, 1.5 or 1000001 grams and saves"
+      - "Then the field shows the limit and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::names the weight %s and sends nothing"
+        - "apps/seller/src/features/listing/listingAttributes.test.ts::refuses a weight outside the limit before any call"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-weight-digits
+    title: "A weight that is not digits is refused"
+    persona: seller
+    priority: P1
+    summary: "A weight that is not digits is refused (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller types 1e or 1.000 as the weight and saves"
+      - "Then the field keeps the text and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::does not empty or shrink the weight %s"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-origin-list
+    title: "The origin list is the list of the service"
+    persona: seller
+    priority: P1
+    summary: "The origin list is the list of the service (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When the form offers countries of origin"
+      - "Then they are the codes that `listing` accepts, with Vietnam first"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/countries.test.ts::offers exactly the codes the service accepts, Vietnam first"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-title-limit
+    title: "A title over its limit is named"
+    persona: seller
+    priority: P1
+    summary: "A title over its limit is named (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller types a title of 201 characters and saves"
+      - "Then the field shows the count and the limit and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::counts the title and names one over 200 characters"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-counters
+    title: "The other text fields count"
+    persona: seller
+    priority: P1
+    summary: "The other text fields count (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller opens a listing with a description, a typed brand and a variant"
+      - "Then the two texts show their counts and the SKU is bounded"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::counts the description and the typed brand and bounds the SKU"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-sku-characters
+    title: "An SKU with another character is refused"
+    persona: seller
+    priority: P1
+    summary: "An SKU with another character is refused (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller types \"ÁO 01\" as the SKU and saves"
+      - "Then the SKU is marked and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::names an SKU with another character and sends nothing"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-money-field
+    title: "A typed price is grouped"
+    persona: seller
+    priority: P1
+    summary: "A typed price is grouped (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller types a price and a variant price"
+      - "Then both are shown grouped and the price is sent as digits"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::groups the price and the variant price and sends plain numbers"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-focus-form
+    title: "The form refuses a field"
+    persona: seller
+    priority: P1
+    summary: "The form refuses a field (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller submits without a category"
+      - "Then the category has the focus"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::moves the focus to the first wrong field of a failed submit"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-focus-server
+    title: "The service refuses a field"
+    persona: seller
+    priority: P1
+    summary: "The service refuses a field (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When the answer of a save names the price"
+      - "Then the price has the focus"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::moves the focus to the field the server refused"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-refusal-without-field
+    title: "A refusal without a field has the focus"
+    persona: seller
+    priority: P1
+    summary: "A refusal without a field has the focus (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a save is refused without naming a field, or gets no answer"
+      - "Then the `Alert` with the words has the focus"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::moves the focus to the refusal that names no field"
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::shows a save that never answered"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-refusal-at-field
+    title: "A refusal of the service stands at its field"
+    persona: seller
+    priority: P1
+    summary: "A refusal of the service stands at its field (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When the service refuses the brand, the origin, the weight, the price or an SKU"
+      - "Then its words stand at that field, for a taken SKU on the variant that has it"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/actions.test.ts::%s names its field"
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::puts a taken SKU on its variant"
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::puts a refused brand on the brand choice"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-unsaved-warn
+    title: "A change makes the form ask"
+    persona: seller
+    priority: P1
+    summary: "A change makes the form ask (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller changes a saved listing and saves it"
+      - "Then the form asks before the save and not after it"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::warns only after a change and is quiet after the save"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-forms.failure.mark-all
+    title: "A failed mark-all has no toast"
+    persona: seller
+    priority: P1
+    summary: "A failed mark-all has no toast (change seller-forms)."
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A failed mark-all has no toast"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/NotificationList.test.tsx::shows why a mark of all failed"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller-forms.failure.bulk-send
+    title: "A refused bulk send has no toast"
+    persona: seller
+    priority: P1
+    summary: "A refused bulk send has no toast (change seller-forms)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A refused bulk send has no toast"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/BulkShipModal.test.tsx::keeps a refused send in the dialog, without a toast"
+        - "apps/seller/src/features/seller/BulkShipModal.test.tsx::failed rows stay selected"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller-forms.listing.created-is-quiet
+    title: "A created listing leaves nothing to ask about"
+    persona: seller
+    priority: P1
+    summary: "A created listing leaves nothing to ask about (change seller-forms)."
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A created listing leaves nothing to ask about"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::does not make the form ask after the listing is created"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller-forms.listing.unsent-row-marked
+    title: "A variant row that will not be sent is marked"
+    persona: seller
+    priority: P1
+    summary: "A variant row that will not be sent is marked (change seller-forms)."
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A variant row that will not be sent is marked"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::is marked before the save once it holds input"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seller.listing-unsaved-cancel
+    title: "Cancel asks"
+    persona: seller
+    priority: P1
+    summary: "Cancel asks (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller changes a field and chooses \"Hủy\""
+      - "Then the form asks before it leaves"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::asks before Hủy drops a change"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-unsaved-failed
+    title: "A failed save keeps the warning"
+    persona: seller
+    priority: P1
+    summary: "A failed save keeps the warning (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a save is refused"
+      - "Then the form still asks"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::keeps warning when the save fails"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-unsaved-row
+    title: "An unsent variant row keeps the warning"
+    persona: seller
+    priority: P1
+    summary: "An unsent variant row keeps the warning (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller saves an edit while a variant row without an option holds an SKU, a price or a stock"
+      - "Then the form still asks"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::keeps asking while an unsent row holds typed values"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.magic-listing-assist
     title: Magic Listing is a controlled, non-destructive assist
@@ -1611,7 +3193,7 @@ features:
     acceptance:
       - Given the seller typed a title and a description and runs Magic Listing, then a suggestion card appears and the typed values are unchanged until "Áp dụng" is activated
       - Given the seller activates "Áp dụng tất cả", then the title, description and price fields show the suggestion values and submit sends them
-      - Given magicListingAction returns an error, then an Alert with "Thử lại" and an error toast are shown and the seller can still submit manually
+      - Given magicListingAction returns an error, then an Alert with "Thử lại" is shown without a toast and the seller can still submit manually
     tags: [seller, ai]
     status: not-testable
     tests:
@@ -1692,9 +3274,9 @@ features:
     acceptance:
       - Given a seller opens /seller/orders/<id> for one of their orders, then the recipient, items and totals match that order and no hard-coded sample buyer or product appears
       - Given the seller confirms "Giao cho Chuồn Chuồn" on a paid order, then the confirm button is pending then disabled, a success toast appears and the status Tag and Stepper show Shipped after revalidation
-      - Given shipOrderAction returns an error, then an error toast and an Alert with the error are shown and the order status is unchanged
+      - Given shipOrderAction returns an error, then an Alert with the error stands in the dialog and the order status is unchanged
       - Given a seller opens /seller/orders/does-not-exist, then the seller not-found Result links to /seller/orders
-      - Given the seller activates "In phiếu", then the print stylesheet hides the sidebar, header actions and toasts and prints the packing slip only
+      - Given the seller activates "In phiếu", then only the packing slip is printed, without the settlement card
     tags: [seller, order]
     status: automated
     covered_by: "seller/seller_cockpit.feature::Order detail shows the real order and shipping gives feedback"
@@ -1884,7 +3466,7 @@ features:
       login: seller
     acceptance:
       - "When a seller has a balance of -199000 since 3/1/2027 because of the refund of an order"
-      - "Then the card says \"Đang nợ ₫199.000 từ 3/1/2027\", \"Lý do: khoản hoàn cho người mua.\" with a link to the order, and \"Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora.\""
+      - "Then the card says \"Đang nợ 199.000đ từ 3/1/2027\", \"Lý do: khoản hoàn cho người mua.\" with a link to the order, and \"Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora.\""
     tags: [fintech]
     status: not-testable
     tests:
@@ -1904,7 +3486,7 @@ features:
       login: seller
     acceptance:
       - "When the balance is -199000 and the answer has no debt, and in another case a cause that this build does not know and no order"
-      - "Then the first card says \"Đang nợ ₫199.000\" and \"Chưa tải được lý do.\", and the second \"Lý do: chưa rõ lý do.\" without a link"
+      - "Then the first card says \"Đang nợ 199.000đ\" and \"Chưa tải được lý do.\", and the second \"Lý do: chưa rõ lý do.\" without a link"
     tags: [fintech]
     status: not-testable
     tests:
@@ -1923,7 +3505,7 @@ features:
       login: seller
     acceptance:
       - "When Agora writes off 5000 of a debt of 20000"
-      - "Then the card says \"Đang nợ ₫15.000\" with the same day and cause, and the ledger has the line \"Agora xóa nợ\" with \"₫5.000\""
+      - "Then the card says \"Đang nợ 15.000đ\" with the same day and cause, and the ledger has the line \"Agora xóa nợ\" with \"5.000đ\""
     tags: [fintech]
     status: not-testable
     tests:
@@ -2217,8 +3799,8 @@ features:
         - "apps/seller/src/app/seller/states.test.tsx::error offers retry (reset) and a link to /seller"
         - "apps/seller/src/app/seller/states.test.tsx::not-found renders a 404 Result linking to /seller"
         - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::renders the same KPI cells (and so heights) as the page"
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::shows the empty product state with a call to action"
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::an Alert with retry replaces the table when the list read fails"
+        - "apps/seller/src/app/seller/products/page.test.tsx::shows the empty product state with a call to action"
+        - "apps/seller/src/app/seller/products/page.test.tsx::an Alert with retry replaces the table when the list read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.responsive-375
@@ -2440,19 +4022,174 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
 
   - id: seller.dispute-card.without-the-complaint
-    title: "Dispute card: The seller does not read the complaint"
+    title: "Dispute card: The card of the seller keeps to its sentence"
     persona: seller
     priority: P1
-    entry_route: "/seller/orders/{order_id}?tab=returns"
+    summary: "Dispute card: The card of the seller keeps to its sentence"
+    entry_route: /seller/orders/{id}
     services: [seller]
+    preconditions:
+      login: seller
     acceptance:
-      - "The card names the disputed amount and the app makes no call about disputes"
-    tags: [seller, unit]
+      - 'When the seller opens a disputed return'
+      - 'Then the card names the amount and none of the words of the buyer'
+    tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerReturns.test.tsx::shows a dispute without the words of the buyer"
-    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the card of a dispute to its sentence"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.seller-dispute-state-ruling-and-reason
+    title: "Seller dispute: The seller reads state, ruling and reason"
+    persona: seller
+    priority: P1
+    summary: "Seller dispute: The seller reads state, ruling and reason"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the returns tab of a disputed order is drawn'
+      - 'Then state, ruling and the reason of the buyer are shown'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerDisputes.test.tsx::shows the state, the ruling and the reason of the buyer"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.seller-dispute-no-evidence-or-staff-note
+    title: "Seller dispute: Evidence and staff note are not kept"
+    persona: seller
+    priority: P1
+    summary: "Seller dispute: Evidence and staff note are not kept"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the disputes are read'
+      - 'Then the seller app holds no evidence and no staff note'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/lib/gateway/disputes.contract.test.ts::keeps only what a seller reads of a dispute"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.seller-dispute-failed-read
+    title: "Seller dispute: A failed read is said"
+    persona: seller
+    priority: P1
+    summary: "Seller dispute: A failed read is said"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the disputes cannot be read'
+      - 'Then the tab says so and offers a retry'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerDisputes.test.tsx::offers a retry after a failed read"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.ruled-cash-is-reported
+    title: "Ruled cash: The seller reports the payment"
+    persona: seller
+    priority: P1
+    summary: "Ruled cash: The seller reports the payment"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When a ruling made the seller owe cash'
+      - 'Then he can report the payment'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::lets the seller report the cash that a ruling made him owe"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.ruled-cash-report-ends
+    title: "Ruled cash: A report without an answer has an end"
+    persona: seller
+    priority: P1
+    summary: "Ruled cash: A report without an answer has an end"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the card of a reported cash has a deadline'
+      - 'Then it names the date on which the report ends by itself'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says when a report without an answer ends by itself"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.dispute-record-by-return
+    title: "Seller dispute: Each record stands by its return"
+    persona: seller
+    priority: P1
+    summary: "Seller dispute: Each record stands by its return"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When an order has disputes on two returns'
+      - 'Then each record is next to the card of its return'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::draws each record next to the card of its return"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.ruled-cash-refused-report
+    title: "Ruled cash: A refused report keeps its dialog"
+    persona: seller
+    priority: P1
+    summary: "Ruled cash: A refused report keeps its dialog"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the report of the cash is refused'
+      - 'Then the dialog stays open with the error inside'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reports the cash only after the confirmation, and shows a refusal"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.ruled-cash-notice
+    title: "Ruled cash: The notice ends the hold as the card does"
+    persona: seller
+    priority: P1
+    summary: "Ruled cash: The notice ends the hold as the card does (change seller-money-screens)."
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Ruled cash: The notice ends the hold as the card does"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::ends the hold of the notice as the card does and names the step"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: seller.undo-screens.a-claim-without-an-amount-can-still-be-rejected
     title: "Undo screens: A claim without an amount can still be rejected"
@@ -3168,7 +4905,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `apps/seller/src/features/listing/actions.test.ts` `a pending result is reported as waiting for review`. Unit level; not producible end to end.
+    notes: VERIFIED BY `apps/seller/src/features/listing/actions.test.ts` `a pending result is reported as waiting for review`, `marks an edit that waits for review`, `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `explains an edit that ends pending, once`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-write-to-a-banned-or-held-listing-is-refused
     title: 'Moderation UI: Write to a banned or held listing is refused'
@@ -3263,7 +5000,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the listing KPIs"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-seller-orders-show-the-ship-by-deadline
@@ -3827,7 +5564,7 @@ features:
       exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the owning seller opens /seller/orders/[id] of an order paid online with items_subtotal 300 000, shipping 30 000 and shop voucher 20 000 (credited 310 000, commission 14 000 at 500 bps) that was released on 5/1/2027"
-      - "Then the card shows \"Thanh toán đơn hàng\" \"₫310.000\", \"Phí hoa hồng (5%)\" \"-₫14.000\", \"Thực nhận qua ví\" \"₫296.000\" and \"Tiền của đơn này không còn bị giữ từ 5/1/2027.\", and the table \"Bút toán của đơn\" has the two lines"
+      - "Then the card shows \"Thanh toán đơn hàng\" \"310.000đ\", \"Phí hoa hồng (5%)\" \"-14.000đ\", \"Thực nhận qua ví\" \"296.000đ\" and \"Tiền của đơn này không còn bị giữ từ 5/1/2027.\", and the table \"Bút toán của đơn\" has the two lines"
     tags: [seller, fintech]
     status: not-testable
     tests:
@@ -3852,7 +5589,7 @@ features:
       exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the owning seller opens the order page after a 40% partial return refund has been booked (commission returned 5 600, refund 124 000)"
-      - "Then the card shows \"Hoàn phí hoa hồng\" \"₫5.600\", \"Hoàn tiền cho người mua\" \"-₫124.000\" and the net \"₫177.600\", equal to the net of the answer"
+      - "Then the card shows \"Hoàn phí hoa hồng\" \"5.600đ\", \"Hoàn tiền cho người mua\" \"-124.000đ\" and the net \"177.600đ\", equal to the net of the answer"
     tags: [seller, fintech]
     status: not-testable
     tests:
@@ -3888,7 +5625,7 @@ features:
       login: seller
     acceptance:
       - "When the seller opens a completed cash order of 500 000 without xu and voucher, and one of which 100 000 was given back in cash"
-      - "Then the first card says \"Bạn đã nhận ₫500.000 tiền mặt của đơn này. Khoản này không đi qua ví.\" and \"Đơn này không có bút toán nào qua ví.\", without a net, the second also says \"Bạn đã trả lại người mua ₫100.000 tiền mặt.\", and neither says \"Đơn chưa được đối soát vào ví\""
+      - "Then the first card says \"Bạn đã nhận 500.000đ tiền mặt của đơn này. Khoản này không đi qua ví.\" and \"Đơn này không có bút toán nào qua ví.\", without a net, the second also says \"Bạn đã trả lại người mua 100.000đ tiền mặt.\", and neither says \"Đơn chưa được đối soát vào ví\""
     tags: [fintech]
     status: not-testable
     tests:
@@ -3945,7 +5682,7 @@ features:
       login: seller
     acceptance:
       - "When the sale of an order was booked for another seller, and the owning seller opens the order after Agora credited him 296 000 by a correction"
-      - "Then the card has the one row \"Agora sửa bút toán\" \"₫296.000\" and the same net, no row for a commission, and nothing about the other seller"
+      - "Then the card has the one row \"Agora sửa bút toán\" \"296.000đ\" and the same net, no row for a commission, and nothing about the other seller"
     tags: [fintech]
     status: not-testable
     tests:
@@ -4033,7 +5770,7 @@ features:
       exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the seller opens /seller/wallet after an order settled with commission 14 000"
-      - "Then the ledger shows a row \"Thanh toán đơn hàng\" and a row \"Phí hoa hồng\" with amount \"-₫14.000\", and the text \"COMMISSION\" appears in no cell"
+      - "Then the ledger shows a row \"Thanh toán đơn hàng\" and a row \"Phí hoa hồng\" with amount \"-14.000đ\", and the text \"COMMISSION\" appears in no cell"
     tags: [seller, fintech]
     status: not-testable
     tests:
@@ -4088,7 +5825,7 @@ features:
     services: [seller]
     acceptance:
       - "When the answer has the credit of a sale, no COMMISSION among its totals and commission_rate_bps 0"
-      - "Then the card shows \"Phí hoa hồng (0%)\" with \"₫0\" and a net equal to the credit"
+      - "Then the card shows \"Phí hoa hồng (0%)\" with \"0đ\" and a net equal to the credit"
     tags: [unit]
     status: not-testable
     tests:
@@ -4210,7 +5947,7 @@ features:
       login: seller
     acceptance:
       - "When a seller opens `/seller/plans` and the catalog has PRO 199000 and PREMIUM 499000 with term_days 30"
-      - "Then the PRO card shows `₫199.000/ 30 ngày` and the PREMIUM card shows `₫499.000/ 30 ngày` and no card shows a price above `₫499.000`"
+      - "Then the PRO card shows `199.000đ/ 30 ngày` and the PREMIUM card shows `499.000đ/ 30 ngày` and no card shows a price above `499.000đ`"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/app/seller/plans/page.test.tsx` `renders prices per term in whole VND`"
@@ -4327,7 +6064,7 @@ features:
       login: seller
     acceptance:
       - "When a FREE seller activates the PRO `Nâng cấp` button"
-      - "Then a dialog shows `₫199.000`, the wallet-debit wording and the immediate-upgrade text, and `Subscribe` has not been called until the seller confirms"
+      - "Then a dialog shows `199.000đ`, the wallet-debit wording and the immediate-upgrade text, and `Subscribe` has not been called until the seller confirms"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/SubscribeButton.test.tsx` `upgrade dialog states price before any write`"
@@ -4621,7 +6358,7 @@ features:
       exercised: [promotion.v1.SponsoredService.ListMyAdCampaigns, promotion.v1.SponsoredService.PauseAdCampaign, promotion.v1.SponsoredService.ResumeAdCampaign, promotion.v1.SponsoredService.CreateAdCampaign]
     acceptance:
       - "When a seller who created a campaign with budget 50 000 and bid 1 000 reloads `/seller/ads`"
-      - "Then the table shows one row with \"₫1.000\" bid, \"₫50.000\" budget, \"₫0\" spent, \"₫50.000\" remaining, 0 impressions, 0 clicks and \"Đang chạy\""
+      - "Then the table shows one row with \"1.000đ\" bid, \"50.000đ\" budget, \"0đ\" spent, \"50.000đ\" remaining, 0 impressions, 0 clicks and \"Đang chạy\""
     tags: [seller, promo, ads]
     status: not-testable
     tests:
@@ -4646,7 +6383,7 @@ features:
       exercised: [promotion.v1.SponsoredService.ListMyAdCampaigns, promotion.v1.SponsoredService.PauseAdCampaign, promotion.v1.SponsoredService.ResumeAdCampaign, promotion.v1.SponsoredService.CreateAdCampaign]
     acceptance:
       - "When a buyer's click has charged the campaign once at bid 1 000 and the seller opens `/seller/ads`"
-      - "Then the row shows \"₫1.000\" spent, \"₫49.000\" remaining, 1 click and at least 1 impression"
+      - "Then the row shows \"1.000đ\" spent, \"49.000đ\" remaining, 1 click and at least 1 impression"
     tags: [seller, promo, ads]
     status: not-testable
     tests:
@@ -4779,7 +6516,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a campaign has spent so that remaining budget (₫400) is below its bid (₫500 or more) and the seller opens `/seller/ads`"
+      - "When a campaign has spent so that remaining budget (400đ) is below its bid (500đ or more) and the seller opens `/seller/ads`"
       - "Then the row shows \"Hết ngân sách\" and the resume button is disabled, and if the action is still forced the error toast reads \"Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy.\" and the status is unchanged"
     tags: [unit]
     status: not-testable
@@ -4851,7 +6588,7 @@ features:
       login: seller
     acceptance:
       - "When the seller submits a campaign with bid 499"
-      - "Then the field error \"Giá thầu tối thiểu là ₫500.\" is shown and no `CreateAdCampaign` call is made"
+      - "Then the field error \"Giá thầu tối thiểu là 500đ.\" is shown and no `CreateAdCampaign` call is made"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/SellerForms.test.tsx` `rejects bid below 500`. Unit level; not producible end to end."
@@ -4870,7 +6607,7 @@ features:
       exercised: [promotion.v1.SponsoredService.ListMyAdCampaigns, promotion.v1.SponsoredService.PauseAdCampaign, promotion.v1.SponsoredService.ResumeAdCampaign, promotion.v1.SponsoredService.CreateAdCampaign]
     acceptance:
       - "When the seller submits a campaign with bid 500 and budget 5 000"
-      - "Then the campaign is created and appears in the list as \"Đang chạy\" with \"₫500\" bid"
+      - "Then the campaign is created and appears in the list as \"Đang chạy\" with \"500đ\" bid"
     tags: [seller, promo, ads]
     status: not-testable
     tests:
@@ -5747,7 +7484,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller opens the confirmation and chooses \"Huỷ bỏ\""
+      - "When a seller opens the confirmation and chooses \"Hủy bỏ\""
       - "Then no RPC is called and the row state is unchanged"
     tags: [unit]
     status: not-testable
@@ -5819,7 +7556,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller selects the filter \"Đã huỷ\""
+      - "When a seller selects the filter \"Đã hủy\""
       - "Then the URL contains `status=cancelled`, `ListMyCampaigns` is called with `statuses=[CANCELLED]`, and only cancelled rows are shown"
     tags: [seller, promo]
     status: not-testable
@@ -6014,8 +7751,8 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller confirms \"Huỷ\" on a SCHEDULED campaign"
-      - "Then the row shows Đã huỷ within 2 s and the campaign never becomes active for buyers"
+      - "When a seller confirms \"Hủy\" on a SCHEDULED campaign"
+      - "Then the row shows Đã hủy within 2 s and the campaign never becomes active for buyers"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -6036,12 +7773,12 @@ features:
       login: seller
     acceptance:
       - "When a seller views an ACTIVE, an ENDED and a CANCELLED campaign row"
-      - "Then none of the three rows has a \"Huỷ\" control"
+      - "Then none of the three rows has a \"Hủy\" control"
     tags: [seller, promo]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/marketing/FlashSaleTab.test.tsx::Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Huỷ"
+        - "apps/seller/src/features/seller/marketing/FlashSaleTab.test.tsx::Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Hủy"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.cancelling-a-campaign-that-started-meanwhile-is-refused
@@ -6054,13 +7791,13 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller confirms \"Huỷ\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
-      - "Then the message \"Flash sale đã bắt đầu, không thể huỷ\" is shown and the row refreshes to Đang chạy"
+      - "When a seller confirms \"Hủy\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
+      - "Then the message \"Flash sale đã bắt đầu nên không hủy được nữa.\" is shown and the row refreshes to Đang chạy"
     tags: [seller, promo]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/actions.test.ts::Cancelling a campaign that started meanwhile is refused: shows Flash sale đã bắt đầu, không thể huỷ and still revalidates"
+        - "apps/seller/src/features/seller/actions.test.ts::Cancelling a campaign that started meanwhile is refused: shows the words of the refusal and still revalidates"
         - "contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaignRefusals_ActiveForeignAndUnknown"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -6399,7 +8136,7 @@ features:
       login: seller
     acceptance:
       - "When the seller opens the last page of the list"
-      - "Then the \"Trang sau\" control is not rendered and the table shows between 1 and 20 rows"
+      - "Then \"Trang sau\" is shown disabled and is not a link, and the table shows between 1 and 20 rows"
     tags: [seller]
     status: not-testable
     tests:
@@ -6475,12 +8212,12 @@ features:
       login: seller
     acceptance:
       - "When the seller searches a text that matches no order"
-      - "Then the page shows \"Không có kết quả\" with a \"Xoá bộ lọc\" link to `/seller/orders`"
+      - "Then the page shows \"Không có kết quả\" with a \"Xóa bộ lọc\" link to `/seller/orders`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list"
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::No match shows the empty result: Không có kết quả with Xóa bộ lọc to the bare list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.a-non-seller-principal-is-denied
@@ -6513,7 +8250,7 @@ features:
       login: seller
     acceptance:
       - "When a seller with 2,000 listings (1,200 published) opens `/seller`"
-      - "Then \"Tổng sản phẩm\" shows 2000, \"Đang bán\" shows 1200 and the product table shows 20 rows"
+      - "Then \"Tổng sản phẩm\" shows 2000 and \"Đang bán\" shows 1200"
     tags: [seller]
     status: not-testable
     tests:
@@ -6526,18 +8263,18 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: Status filter runs in listing"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller opens `/seller?status=draft`"
+      - "When the seller opens `/seller/products?status=draft`"
       - "Then every row is a draft listing and the request carried `statuses = [DRAFT]`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: one-label-table.seller-unknown-offers-nothing
@@ -6591,7 +8328,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Every listing status can be filtered] status=%s is offered and sent"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Every listing status can be filtered] status=%s is offered and sent"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.typed-seller-status-invalid
@@ -6599,10 +8336,10 @@ features:
     persona: seller
     priority: P2
     summary: "Typed values: An invalid status in the URL is not sent (change typed-app-values)"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller]
     acceptance:
-      - "When a seller opens `/seller?status=bogus`"
+      - "When a seller opens `/seller/products?status=bogus`"
       - "Then no status is sent and the filter shows \"Tất cả\""
     tags: [typed-values]
     status: not-testable
@@ -6651,18 +8388,18 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: Title search runs in listing"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller opens `/seller?q=áo thun`"
+      - "When the seller opens `/seller/products?q=áo thun`"
       - "Then every row title contains \"áo thun\" ignoring case and the request carried `query = \"áo thun\"`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Title search runs in listing] q is sent as query and rows are not filtered again in the app"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Title search runs in listing] q is sent as query and rows are not filtered again in the app"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.next-product-page-uses-the-cursor
@@ -6670,7 +8407,7 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: Next product page uses the cursor"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
@@ -6681,7 +8418,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.orders-source-down-degrades-only-its-blocks
@@ -6695,12 +8432,12 @@ features:
       login: seller
     acceptance:
       - "When `ListSellerOrders` fails while `/seller` renders"
-      - "Then the page answers HTTP 200, the \"Cần gửi\" KPI is omitted, the recent-orders block shows its error state with a retry link, and the product table still renders"
+      - "Then the page answers HTTP 200, the \"Cần gửi\" KPI is omitted, the recent-orders block shows its error state with a retry link, and the listing KPIs still render"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the listing KPIs"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.listings-source-down-shows-the-retry-state
@@ -6708,18 +8445,18 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: Listings source down shows the retry state"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When `ListMyListings` fails while `/seller` renders"
+      - "When `ListMyListings` fails while `/seller/products` renders"
       - "Then the product block shows the error Alert \"Không tải được danh sách sản phẩm\" with a \"Thử lại\" link and the order blocks still render"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks"
+        - "apps/seller/src/app/seller/products/page.test.tsx::an Alert with retry replaces the table when the list read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.an-unknown-product-cursor-shows-the-retry-state
@@ -6727,18 +8464,18 @@ features:
     persona: seller
     priority: P2
     summary: "Change seller-server-paging-ui: An unknown product cursor shows the retry state"
-    entry_route: /seller
+    entry_route: /seller/products
     services: [seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller opens `/seller?cursor=not-a-cursor`"
-      - "Then the product block shows the error Alert with a \"Thử lại\" link to `/seller` without `cursor`"
+      - "When the seller opens `/seller/products?cursor=not-a-cursor`"
+      - "Then the product block shows the error Alert with a \"Thử lại\" link to `/seller/products` without `cursor`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[An unknown product cursor shows the retry state] retry link goes to /seller without cursor"
+        - "apps/seller/src/app/seller/products/page.test.tsx::[An unknown product cursor shows the retry state] retry link goes to /seller without cursor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.a-principal-without-the-seller-scope-is-denied
@@ -6974,7 +8711,7 @@ features:
     services: [seller, gateway, order]
     acceptance:
       - "When 3 orders are confirmed and `UpdateOrderStatus` answers FAILED_PRECONDITION for the second"
-      - "Then the result list shows rows 1 and 3 as success and row 2 as \"Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)\", and the other two calls still happened"
+      - "Then the result list shows rows 1 and 3 as success and row 2 as \"Trạng thái đơn không cho phép gửi (có thể đã hủy hoặc đã gửi)\", and the other two calls still happened"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `one failure does not stop the others`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -7684,7 +9421,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerShell.test.tsx::Nav lists the verification page: exactly one entry to /seller/verification"
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::names its groups and gives each page one entry with its own title"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.wallet-shows-a-notice-while-not-verified
@@ -9098,4 +10835,23 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/no-own-rules.test.ts::the apps hold no rule about undos"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.refusal-words.the-seller-app-shows-them
+    title: "Refusal words: The seller app shows them"
+    persona: seller
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/seller"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a refusal with a seller audience reaches a screen of the seller app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/order/refusals.contract.test.ts::$domain $reason has its own text"
     notes: "VERIFIED BY the test above; no e2e scenario."

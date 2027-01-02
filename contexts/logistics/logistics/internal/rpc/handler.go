@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/packages/go/pkg/idempotency"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -30,7 +31,37 @@ const (
 	defaultPage = 20
 	maxPage     = 100
 	maxMoves    = 50
+
+	refusalDomain = "logistics"
 )
+
+var (
+	errNoteLength = errors.New("note is too long")
+	errMovesCount = errors.New("between 1 and 50 moves")
+)
+
+var refusalTable = mustRefusalTable()
+
+func mustRefusalTable() grpcx.ErrorTable {
+	t, err := grpcx.NewErrorTable(
+		grpcx.Rule{
+			Target: errNoteLength, Code: codes.InvalidArgument, Reason: "PARCEL_NOTE_LENGTH", Domain: refusalDomain,
+			Metadata: map[string]string{"max": strconv.Itoa(parcel.MaxNote)},
+		},
+		grpcx.Rule{
+			Target: errMovesCount, Code: codes.InvalidArgument, Reason: "PARCEL_MOVES_COUNT", Domain: refusalDomain,
+			Metadata: map[string]string{"min": "1", "max": strconv.Itoa(maxMoves)},
+		},
+	)
+	if err != nil {
+		panic(err)
+	}
+	return t
+}
+
+func (h *Handler) refuse(ctx context.Context, err error) error {
+	return grpcx.Status(ctx, h.logger, err, refusalTable)
+}
 
 type Store interface {
 	Move(ctx context.Context, c store.MoveCommand) (parcel.Parcel, error)
@@ -159,7 +190,7 @@ func (h *Handler) GetParcelStats(ctx context.Context, _ *logisticsv1.GetParcelSt
 	return resp, nil
 }
 
-func command(actorID string, req *logisticsv1.MoveParcelRequest) (store.MoveCommand, error) {
+func (h *Handler) command(ctx context.Context, actorID string, req *logisticsv1.MoveParcelRequest) (store.MoveCommand, error) {
 	to := enumtext.Of(req.GetToState())
 	reason := enumtext.Of(req.GetReason())
 	switch {
@@ -172,7 +203,7 @@ func command(actorID string, req *logisticsv1.MoveParcelRequest) (store.MoveComm
 	case reason == "" && req.GetReason() != logisticsv1.ParcelReason_PARCEL_REASON_UNSPECIFIED:
 		return store.MoveCommand{}, invalid("unknown reason")
 	case utf8.RuneCountInString(req.GetNote()) > parcel.MaxNote:
-		return store.MoveCommand{}, invalid("note is too long")
+		return store.MoveCommand{}, h.refuse(ctx, errNoteLength)
 	case strings.ContainsRune(req.GetCode()+req.GetRequestKey()+req.GetNote(), 0):
 		return store.MoveCommand{}, invalid("invalid characters")
 	}
@@ -219,7 +250,7 @@ func (h *Handler) MoveParcel(ctx context.Context, req *logisticsv1.MoveParcelReq
 	if err != nil {
 		return nil, err
 	}
-	c, err := command(p.ID, req)
+	c, err := h.command(ctx, p.ID, req)
 	if err != nil {
 		return nil, err
 	}
@@ -239,11 +270,11 @@ func (h *Handler) MoveParcels(ctx context.Context, req *logisticsv1.MoveParcelsR
 		return nil, err
 	}
 	if n := len(req.GetMoves()); n == 0 || n > maxMoves {
-		return nil, invalid("between 1 and 50 moves")
+		return nil, h.refuse(ctx, errMovesCount)
 	}
 	commands := make([]store.MoveCommand, 0, len(req.GetMoves()))
 	for _, m := range req.GetMoves() {
-		c, err := command(p.ID, m)
+		c, err := h.command(ctx, p.ID, m)
 		if err != nil {
 			return nil, err
 		}

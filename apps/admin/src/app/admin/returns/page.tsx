@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
+import { trailOf } from "@/domain/cursorTrail";
 import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { ReturnQueueView } from "@/features/orders/ReturnQueueView";
 import { parseReturnFilters } from "@/features/orders/domain/orderFilters";
@@ -42,6 +43,7 @@ export default async function ReturnsPage({
       rows={ok?.rows ?? []}
       nextCursor={ok?.nextCursor ?? ""}
       filters={filters}
+      trail={trailOf(sp)}
       canDecide={principal.scopes.includes("return.decide")}
       canRetry={principal.scopes.includes("refund.decide")}
       canCloseHold={principal.scopes.includes("dispute.decide")}

@@ -1,20 +1,23 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useAsyncAction } from "@fe-platform/ui";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { askQuestionAction } from "./actions";
 
 /**
  * Ask-the-shop box (`qa-ask-form`). The submit is disabled while the text is
  * empty or the request is pending; success shows a toast and clears the field,
- * failure shows an error toast plus an inline Alert.
+ * failure shows an inline Alert.
  */
 export function QAAskForm({ listingId }: { listingId: string }) {
-  const textId = useId();
   const toast = useToast();
   const [question, setQuestion] = useState("");
   const [error, setError] = useState("");
@@ -33,12 +36,12 @@ export function QAAskForm({ listingId }: { listingId: string }) {
           toast.success("Đã gửi câu hỏi tới shop!");
         } else {
           setError(res.error);
-          toast.error(res.error);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         const message = "Gửi câu hỏi thất bại.";
         setError(message);
-        toast.error(message);
       }
     });
   }
@@ -49,18 +52,17 @@ export function QAAskForm({ listingId }: { listingId: string }) {
       data-testid="qa-ask-form"
       className="flex flex-col gap-3 sm:items-start"
     >
-      <label htmlFor={textId} className="sr-only">
-        Câu hỏi của bạn
-      </label>
-      <textarea
-        id={textId}
-        rows={3}
-        value={question}
-        disabled={pending}
-        onChange={(e) => setQuestion(e.target.value)}
-        placeholder="Đặt câu hỏi cho shop về sản phẩm này…"
-        className="block min-h-touch w-full rounded-xl border border-border-strong bg-surface-card px-4 py-3 text-base text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
-      />
+      <div className="w-full">
+        <Textarea
+          label="Câu hỏi của bạn"
+          rows={3}
+          limit={FIELD_LIMITS["engagement.question"].max}
+          value={question}
+          disabled={pending}
+          onValueChange={setQuestion}
+          placeholder="Đặt câu hỏi cho shop về sản phẩm này…"
+        />
+      </div>
       {error && (
         <div className="w-full">
           <Alert type="error" title={error} />

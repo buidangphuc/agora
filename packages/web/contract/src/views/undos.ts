@@ -138,11 +138,21 @@ export function isKnownStage(stage: UndoStage): boolean {
   return stage !== UndoStage.UNSPECIFIED && UndoStage[stage] !== undefined;
 }
 
+const STAFF_BADGES: Partial<Record<UndoStage, keyof Labels["undoQueue"]>> = {
+  [UndoStage.REFUND_BOOKING]: "NOT_BOOKED",
+  [UndoStage.MONEY_STUCK]: "STUCK",
+  [UndoStage.REFUND_REFUSED]: "REFUSED",
+};
+
 export function undoBadge(
   stage: UndoStage,
   language: Language = DEFAULT_LANGUAGE,
+  reader: UndoReader = "buyer",
 ): string {
-  return labelOf("undoStage", UndoStage[stage], language);
+  const queue = reader === "staff" ? STAFF_BADGES[stage] : undefined;
+  return queue
+    ? labelOf("undoQueue", queue, language)
+    : labelOf("undoStage", UndoStage[stage], language);
 }
 
 export function chargeText(
@@ -243,6 +253,7 @@ export function undoSentence(
     disputeBefore: at("DISPUTE_BEFORE"),
     disputeFrom: at("DISPUTE_FROM"),
     objectBefore: at("OBJECT_BEFORE"),
+    settlesAt: at("SETTLES_AT"),
     expected: u.partsUnknown ? "" : phrase("EXPECTED", language, { parts }),
   }).text;
 }

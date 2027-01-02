@@ -111,7 +111,7 @@ export function KycUploadForm() {
           }}
         />
         {validation.limitError && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-text-danger">
             {validation.limitError}
           </p>
         )}
@@ -120,7 +120,7 @@ export function KycUploadForm() {
             <li key={`${file.name}-${i}`} className="text-sm">
               {file.name}
               {validation.fileErrors[i] && (
-                <span className="ml-2 text-red-600">
+                <span className="ml-2 text-text-danger">
                   {validation.fileErrors[i]}
                 </span>
               )}

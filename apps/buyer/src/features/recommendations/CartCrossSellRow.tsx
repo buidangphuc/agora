@@ -36,7 +36,7 @@ export async function CartCrossSellRow({
           <span>✨</span>
           <span>Gợi ý cho bạn</span>
         </span>
-        <span className="text-xs text-text-disabled font-normal">
+        <span className="text-xs text-text-secondary font-normal">
           Thường được mua cùng
         </span>
       </div>

@@ -62,7 +62,7 @@ describe("the page of the shops", () => {
     });
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/shops?q=shop&status=suspended&cursor=c2",
+      "/admin/shops?q=shop&status=suspended&cursor=c2&back=c1&page=3",
     );
     expect(screen.getByText("Hà Nội")).toBeInTheDocument();
     expect(screen.getByText("hàng giả")).toBeInTheDocument();

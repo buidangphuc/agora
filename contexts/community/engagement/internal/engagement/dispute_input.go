@@ -2,29 +2,27 @@ package engagement
 
 import (
 	"errors"
-	"net/url"
 	"strings"
 	"unicode/utf8"
+
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 )
 
-const (
-	maxDisputeIDRunes     = 64
-	maxDisputeReasonRunes = 1000
-	maxEvidenceLinks      = 10
-	maxEvidenceLinkRunes  = 500
-)
+const maxDisputeIDRunes = 64
 
 var (
 	ErrEmptyReturnID        = errors.New("return_id is required")
 	ErrDisputeIDTooLong     = errors.New("order_id and return_id must be at most 64 characters")
 	ErrDisputeReasonTooLong = errors.New("reason must be at most 1000 characters")
-	ErrTooManyEvidenceLinks = errors.New("at most 10 evidence_urls are allowed")
-	ErrEvidenceLinkInvalid  = errors.New("evidence_urls must be http or https addresses of at most 500 characters")
+	ErrTooManyEvidence      = errors.New("at most 5 evidence_urls are allowed")
+	ErrDisputeCodeRequired  = errors.New("reason_code is required")
+	ErrDisputeNoteRequired  = errors.New("reason is required with OTHER")
 	ErrDisputeTextInvalid   = errors.New("text must be valid UTF-8 without NUL characters")
 )
 
 type DisputeInput struct {
 	OrderID, ReturnID, BuyerID, Reason string
+	ReasonCode                         engagementv1.DisputeReason
 	EvidenceURLs                       []string
 }
 
@@ -44,9 +42,11 @@ func CheckDispute(in DisputeInput) (DisputeInput, error) {
 		return DisputeInput{}, ErrEmptyReturnID
 	case utf8.RuneCountInString(in.OrderID) > maxDisputeIDRunes || utf8.RuneCountInString(in.ReturnID) > maxDisputeIDRunes:
 		return DisputeInput{}, ErrDisputeIDTooLong
-	case in.Reason == "":
-		return DisputeInput{}, ErrEmptyReason
-	case utf8.RuneCountInString(in.Reason) > maxDisputeReasonRunes:
+	case code(in.ReasonCode) == "":
+		return DisputeInput{}, ErrDisputeCodeRequired
+	case in.ReasonCode == engagementv1.DisputeReason_DISPUTE_REASON_OTHER && in.Reason == "":
+		return DisputeInput{}, ErrDisputeNoteRequired
+	case utf8.RuneCountInString(in.Reason) > MaxDisputeReasonRunes:
 		return DisputeInput{}, ErrDisputeReasonTooLong
 	}
 	links := make([]string, 0, len(in.EvidenceURLs))
@@ -55,15 +55,8 @@ func CheckDispute(in DisputeInput) (DisputeInput, error) {
 			links = append(links, link)
 		}
 	}
-	if len(links) > maxEvidenceLinks {
-		return DisputeInput{}, ErrTooManyEvidenceLinks
-	}
-	for _, link := range links {
-		u, err := url.Parse(link)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" ||
-			utf8.RuneCountInString(link) > maxEvidenceLinkRunes {
-			return DisputeInput{}, ErrEvidenceLinkInvalid
-		}
+	if err := checkPictures(links, ErrTooManyEvidence); err != nil {
+		return DisputeInput{}, err
 	}
 	in.EvidenceURLs = links
 	return in, nil

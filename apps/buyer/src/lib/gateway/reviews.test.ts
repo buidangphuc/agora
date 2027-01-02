@@ -182,3 +182,23 @@ describe("reviews gateway wrapper", () => {
     });
   });
 });
+
+describe("pictures of a review", () => {
+  it("shows the links of the store and not the keys", async () => {
+    stubEngagement({
+      listReviews: vi.fn().mockResolvedValue({
+        reviews: [
+          {
+            ...protoReview,
+            mediaUrls: ["u/k1", "u/k2"],
+            mediaLinks: ["http://store.test/review-pictures/u/k1", ""],
+          },
+        ],
+      }),
+    });
+    const [review] = await listReviews("l1");
+    expect(review.mediaUrls).toEqual([
+      "http://store.test/review-pictures/u/k1",
+    ]);
+  });
+});

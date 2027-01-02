@@ -1,12 +1,14 @@
 "use server";
 
 import { requestPasswordReset } from "@/lib/gateway/account";
+import { refusalText } from "@fe-platform/contract/views/refusals";
 
 import { ACCOUNT_FIELD } from "./field";
 
 export interface RequestResetState {
   status: "idle" | "missing" | "sent" | "failed";
   account: string;
+  error?: string;
 }
 
 export async function requestResetAction(
@@ -18,7 +20,7 @@ export async function requestResetAction(
   try {
     await requestPasswordReset(account);
     return { status: "sent", account };
-  } catch {
-    return { status: "failed", account };
+  } catch (err) {
+    return { status: "failed", account, error: refusalText(err, "buyer") };
   }
 }

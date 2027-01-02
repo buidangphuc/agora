@@ -201,7 +201,7 @@ describe("AddressModal", () => {
     await fillRequired(user);
     await user.click(screen.getByRole("button", { name: "Thêm mới" }));
 
-    expect(toast.error).toHaveBeenCalledWith("Địa chỉ trùng lặp.");
+    expect(screen.getByText("Địa chỉ trùng lặp.")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Địa chỉ trùng lặp.");
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -276,13 +276,13 @@ describe("AddressActions", () => {
     render(<AddressActions address={office} />);
     const button = screen.getByRole("button", { name: "Thiết lập mặc định" });
     await user.click(button);
-    expect(toast.error).toHaveBeenCalledWith("Không thể đặt mặc định.");
+    expect(screen.getByText("Không thể đặt mặc định.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Thiết lập mặc định" }),
     ).toBeEnabled();
   });
 
-  it("a failed delete keeps the confirm open with an error toast", async () => {
+  it("a failed delete keeps the confirm open with the error", async () => {
     const user = setupUser();
     vi.mocked(deleteAddressAction).mockResolvedValue({
       ok: false,
@@ -291,7 +291,7 @@ describe("AddressActions", () => {
     render(<AddressActions address={office} />);
     await user.click(screen.getByRole("button", { name: "Xóa" }));
     await user.click(screen.getByRole("button", { name: "Xóa địa chỉ" }));
-    expect(toast.error).toHaveBeenCalledWith("Xóa thất bại.");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Xóa thất bại.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

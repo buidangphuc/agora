@@ -36,7 +36,7 @@ func (c *check) compareCashDebts(v orderView) {
 	}
 	for _, u := range v.order.GetUndos() {
 		var want int64
-		if u.GetMoneyState() == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED {
+		if owedByRuling(u) {
 			want = u.GetMoney()
 		}
 		if got := booked[u.GetUndoId()]; got != want {
@@ -44,6 +44,16 @@ func (c *check) compareCashDebts(v orderView) {
 				fmt.Sprintf("%s, cash %d", u.GetMoneyState(), u.GetMoney()))
 		}
 	}
+}
+
+func owedByRuling(u *orderv1.UndoMoney) bool {
+	switch u.GetMoneyState() {
+	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED:
+		return true
+	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
+		return u.GetCashRuled()
+	}
+	return false
 }
 
 func debtText(amount int64) string {

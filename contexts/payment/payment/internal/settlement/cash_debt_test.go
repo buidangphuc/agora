@@ -269,6 +269,23 @@ func TestAQuestionHealsALostStateOfTheCash(t *testing.T) {
 	})
 }
 
+func TestAReportOfRuledCashOpensTheDebt(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		ruled, plain := atStage(cashUndo("c1"), stageOwes), atStage(cashUndo("c2"), stageOwes)
+		r.handle(messageRecord(t, ruled), messageRecord(t, plain))
+		r.handle(repeated(t, plain, cashSaid))
+		r.wantNoDebt()
+		r.handle(repeatedRuled(t, ruled, cashSaid), repeatedRuled(t, ruled, cashSaid))
+		r.wantOpen(ruled, 75290)
+		if n := len(r.debts()); n != 1 {
+			t.Fatalf("%d debts", n)
+		}
+		r.handle(cashMoved(t, ruled, cashDone, stageOwes), repeatedRuled(t, ruled, cashSaid))
+		r.wantClosed(ruled)
+	})
+}
+
 func TestNoOrderOfMessagesLeavesAWrongDebt(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
@@ -287,15 +304,24 @@ func TestNoOrderOfMessagesLeavesAWrongDebt(t *testing.T) {
 			if !ruledAtOnce && random.IntN(3) > 0 {
 				states = append(states, cashRuled)
 			}
+			reported := slices.Contains(states, cashRuled) && random.IntN(2) == 0
+			if reported {
+				states = append(states, cashSaid)
+			}
+			ruledReport := len(states) - 1
 			if end := []orderv1.UndoMoneyState{cashNone, cashDone, cashClosed}[random.IntN(3)]; end != cashNone {
 				states = append(states, end)
 			}
 			m := atStage(cashUndo(fmt.Sprintf("p%d", i)), stage)
 			messages := []rec{messageRecord(t, m)}
 			ends := []bool{false}
-			for _, state := range states {
+			for i, state := range states {
 				end := state == cashDone || state == cashClosed
-				messages = append(messages, cashMoved(t, m, state, stage), repeated(t, m, state))
+				question := repeated(t, m, state)
+				if reported && i == ruledReport {
+					question = repeatedRuled(t, m, state)
+				}
+				messages = append(messages, cashMoved(t, m, state, stage), question)
 				ends = append(ends, end, end)
 			}
 			var read []string
@@ -309,15 +335,20 @@ func TestNoOrderOfMessagesLeavesAWrongDebt(t *testing.T) {
 				}
 			}
 			last := states[len(states)-1]
+			owedByRuling := last == cashRuled || (reported && last == cashSaid)
 			if last != cashRuled && slices.Contains(states, cashRuled) && random.IntN(2) == 0 {
-				last = cashRuled
+				last, owedByRuling = cashRuled, true
 				if ended {
 					stale++
 				}
 			}
-			r.handle(repeated(t, m, last))
+			if reported && last == cashSaid {
+				r.handle(repeatedRuled(t, m, last))
+			} else {
+				r.handle(repeated(t, m, last))
+			}
 			got, ok := r.debt(m.GetUndoId())
-			if open, want := ok && !got.Closed, last == cashRuled && !ended; open != want {
+			if open, want := ok && !got.Closed, owedByRuling && !ended; open != want {
 				t.Fatalf("life %v of %v, read %v: open %v, want %v", states, stage, read, open, want)
 			}
 		}

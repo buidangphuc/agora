@@ -1,4 +1,3 @@
-import { formatPrice } from "@/components/ui/format";
 import { AddressSelectorModal } from "@/features/address/AddressSelectorModal";
 import { formatAddress } from "@/features/address/domain/formatAddress";
 import type { ViewAddress } from "@/lib/gateway/addresses";
@@ -11,6 +10,7 @@ import type {
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import type { EcommerceItem } from "@fe-platform/analytics";
 import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import {
@@ -53,15 +53,17 @@ function StepActions({
       ) : (
         <span />
       )}
-      {nextHref ? (
-        <Link href={nextHref} variant="primary">
-          Tiếp tục
-        </Link>
-      ) : (
-        <Button size="lg" disabled>
-          Tiếp tục
-        </Button>
-      )}
+      <span className="hidden lg:block">
+        {nextHref ? (
+          <Link href={nextHref} variant="primary">
+            Tiếp tục
+          </Link>
+        ) : (
+          <Button size="lg" disabled>
+            Tiếp tục
+          </Button>
+        )}
+      </span>
     </div>
   );
 }
@@ -269,7 +271,7 @@ export function ConfirmStep({
                       {shipping.isFree ? (
                         <Tag color="success">Freeship</Tag>
                       ) : (
-                        formatPrice(shipping.fee)
+                        formatMoney(shipping.fee)
                       )}
                     </span>
                   ),

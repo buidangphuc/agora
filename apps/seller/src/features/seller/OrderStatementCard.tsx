@@ -1,6 +1,6 @@
-import { formatPrice } from "@/components/ui/format";
 import type { StatementRead, ViewStatement } from "@/lib/gateway/payment";
 import { WalletTransactionType } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,
@@ -43,7 +43,7 @@ function totalRows(statement: ViewStatement) {
     return total.type === WalletTransactionType.ORDER_SETTLEMENT && !charged
       ? [
           row,
-          { key: "commission", label: commission, children: formatPrice(0) },
+          { key: "commission", label: commission, children: formatMoney(0) },
         ]
       : [row];
   });
@@ -55,12 +55,12 @@ function Statement({ statement }: { statement: ViewStatement }) {
     <div className="space-y-4 text-sm">
       {cash && (
         <p>
-          Bạn đã nhận {formatPrice(cash.received)} tiền mặt của đơn này. Khoản
+          Bạn đã nhận {formatMoney(cash.received)} tiền mặt của đơn này. Khoản
           này không đi qua ví.
         </p>
       )}
       {cash && cash.givenBack > 0 && (
-        <p>Bạn đã trả lại người mua {formatPrice(cash.givenBack)} tiền mặt.</p>
+        <p>Bạn đã trả lại người mua {formatMoney(cash.givenBack)} tiền mặt.</p>
       )}
       {entries.length > 0 && (
         <Descriptions
@@ -77,7 +77,7 @@ function Statement({ statement }: { statement: ViewStatement }) {
       )}
       {xuCredited > 0 && (
         <p>
-          Khi bán, người mua đã trả {formatPrice(xuCredited)} của đơn này bằng
+          Khi bán, người mua đã trả {formatMoney(xuCredited)} của đơn này bằng
           xu.
         </p>
       )}

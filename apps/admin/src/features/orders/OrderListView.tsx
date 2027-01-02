@@ -1,17 +1,23 @@
 import { getPaymentMethodText, orderStatusText } from "@/domain/labels";
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { ErrorState } from "@fe-platform/ui/adapters/ErrorState";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { formatPrice } from "@/components/ui/format";
+import type { Trail } from "@/domain/cursorTrail";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { orderMeaning } from "@/domain/statusMeaning";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { StaffOrderRow } from "@/lib/gateway/orders";
 
 import { FilterForm } from "./FilterForm";
 import {
   type FilterParams,
   type OrderFilterError,
-  listHref,
   orderHref,
 } from "./domain/orderFilters";
 
@@ -30,21 +36,25 @@ export function OrderListView({
   cursor,
   params,
   error,
+  trail,
 }: {
   rows: StaffOrderRow[];
   nextCursor: string;
   cursor: string;
   params: FilterParams;
+  trail?: Trail;
   error?: OrderFilterError | "unavailable";
 }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Đơn hàng</h1>
+    <div className="space-y-4">
+      <PageHeader app="work" title="Đơn hàng" />
       <FilterForm action={PATH} params={params} full />
       {error ? (
-        <p role="alert" className="text-sm text-text-primary">
-          {ERROR_TEXT[error]}
-        </p>
+        error === "unavailable" ? (
+          <ReadFailure text={ERROR_TEXT[error]} />
+        ) : (
+          <ErrorState error={ERROR_TEXT[error]} />
+        )
       ) : (
         <Card>
           <Table<StaffOrderRow>
@@ -61,13 +71,17 @@ export function OrderListView({
               {
                 key: "status",
                 title: "Trạng thái",
-                render: (o) => orderStatusText(o.status),
+                render: (o) => (
+                  <StatusTag meaning={orderMeaning(o.status)}>
+                    {orderStatusText(o.status)}
+                  </StatusTag>
+                ),
               },
               {
                 key: "total",
                 title: "Tổng tiền",
                 align: "right",
-                render: (o) => formatPrice(o.totalAmount),
+                render: (o) => formatMoney(o.totalAmount),
               },
               {
                 key: "payment",
@@ -102,24 +116,11 @@ export function OrderListView({
           />
         </Card>
       )}
-      {cursor || nextCursor ? (
-        <div className="flex flex-wrap gap-3">
-          {cursor ? (
-            <Link href={listHref(PATH, params)} variant="outline" size="sm">
-              Trang đầu
-            </Link>
-          ) : null}
-          {nextCursor ? (
-            <Link
-              href={listHref(PATH, params, nextCursor)}
-              variant="outline"
-              size="sm"
-            >
-              Trang sau
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      <Pagination
+        pathname={PATH}
+        params={{ ...params, cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

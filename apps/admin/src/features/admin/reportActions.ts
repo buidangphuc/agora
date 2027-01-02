@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -22,19 +23,23 @@ export async function closeReportAction(
 ): Promise<CloseReportActionResult> {
   const { principal, allowed } = requirePermission("report.decide");
   if (!principal) redirectGuestToLogin(PATH);
-  if (!allowed) return fail("Bạn không có quyền thực hiện thao tác này.");
+  if (!allowed) return fail(NO_PERMISSION);
   const trimmed = note.trim();
   if (!reportId || (outcome !== "actioned" && outcome !== "dismissed")) {
     return fail("Dữ liệu không hợp lệ; báo cáo không thay đổi.");
   }
   if (!trimmed) return fail("Vui lòng nhập ghi chú xử lý.");
-  if (trimmed.length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
+  if ([...trimmed].length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
 
   let res: Awaited<ReturnType<typeof resolveReport>>;
   try {
     res = await resolveReport(reportId, outcome, trimmed);
   } catch {
     res = { status: "unavailable" };
+  }
+  if ("words" in res && res.words) {
+    revalidatePath(PATH);
+    return fail(res.words);
   }
   switch (res.status) {
     case "ok":
@@ -43,7 +48,7 @@ export async function closeReportAction(
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
-      return fail("Bạn không có quyền thực hiện thao tác này.");
+      return fail(NO_PERMISSION);
     case "not_found":
       return fail("Báo cáo không còn tồn tại.");
     case "failed_precondition":

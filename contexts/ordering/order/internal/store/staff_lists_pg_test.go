@@ -215,7 +215,7 @@ func TestTheStaffListsUseAnIndex(t *testing.T) {
 	cols := writableColumns(t, pool, "orders")
 	for _, q := range []string{
 		`INSERT INTO orders (` + cols + `) SELECT ` + cols + ` FROM (SELECT (jsonb_populate_record(o, ` + fmt.Sprintf(patch, "") + `)).* FROM orders o, generate_series(1, 20000) g WHERE o.id = 'tmpl') copy`,
-		`INSERT INTO order_returns SELECT (jsonb_populate_record(r, ` + fmt.Sprintf(patch, ", 'order_id', 'g' || g") + `)).* FROM order_returns r, generate_series(1, 20000) g WHERE r.id = 'tmpl'`,
+		`INSERT INTO order_returns SELECT (jsonb_populate_record(r, ` + fmt.Sprintf(patch, ", 'order_id', 'g' || g, 'status', 1 + g % 3") + `)).* FROM order_returns r, generate_series(1, 20000) g WHERE r.id = 'tmpl'`,
 	} {
 		if _, err := pool.Exec(t.Context(), q); err != nil {
 			t.Fatal(err)

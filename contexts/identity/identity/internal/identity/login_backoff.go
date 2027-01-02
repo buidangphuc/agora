@@ -19,6 +19,12 @@ const (
 
 var ErrLoginBackoff = errors.New("too many failed logins")
 
+type BackoffError struct{ Until time.Time }
+
+func (*BackoffError) Error() string { return ErrLoginBackoff.Error() }
+
+func (*BackoffError) Unwrap() error { return ErrLoginBackoff }
+
 func (s *AuthService) throttleKey(identifier string) []byte {
 	derived := hmac.New(sha256.New, s.refreshKey)
 	derived.Write([]byte(backoffKeyLabel))
@@ -42,7 +48,7 @@ func (s *AuthService) checkBackoff(ctx context.Context, login store.LoginID, key
 		return err
 	}
 	if !known {
-		return ErrLoginBackoff
+		return &BackoffError{Until: until}
 	}
 	return nil
 }

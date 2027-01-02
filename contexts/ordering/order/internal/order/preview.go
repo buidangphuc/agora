@@ -134,14 +134,14 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 		if o, ok := resolved.shops[sl.sellerID]; ok {
 			resp.Vouchers = append(resp.Vouchers, &orderv1.VoucherQuote{
 				Code: o.code, Scope: orderv1.CheckoutVoucherScope_CHECKOUT_VOUCHER_SCOPE_SHOP,
-				SellerId: sl.sellerID, Valid: o.valid, Refusal: o.refusal, DiscountAmount: o.discount,
+				SellerId: sl.sellerID, Valid: o.valid, Refusal: o.refusal, DiscountAmount: o.discount, MinSpend: o.minSpend,
 			})
 		}
 	}
 	if o := resolved.platform; o.code != "" {
 		resp.Vouchers = append(resp.Vouchers, &orderv1.VoucherQuote{
 			Code: o.code, Scope: orderv1.CheckoutVoucherScope_CHECKOUT_VOUCHER_SCOPE_PLATFORM,
-			Valid: o.valid, Refusal: o.refusal, DiscountAmount: o.discount,
+			Valid: o.valid, Refusal: o.refusal, DiscountAmount: o.discount, MinSpend: o.minSpend,
 		})
 	}
 	if quoted {

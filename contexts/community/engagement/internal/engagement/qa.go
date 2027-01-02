@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/textcheck"
 )
 
 var (
@@ -15,6 +17,9 @@ var (
 	ErrEmptyAnswerText   = errors.New("answer_text is required")
 	ErrEmptyQuestionID   = errors.New("question_id is required")
 	ErrEmptyUserID       = errors.New("user_id is required")
+	ErrQuestionTooLong   = errors.New("question_text must be at most 1000 characters")
+	ErrAnswerTooLong     = errors.New("answer_text must be at most 1000 characters")
+	ErrQATextRefused     = errors.New("text holds contact details or a banned word")
 )
 
 type QAService struct {
@@ -44,6 +49,12 @@ func (s *QAService) AskQuestion(
 	questionText = strings.TrimSpace(questionText)
 	if questionText == "" {
 		return store.ProductQuestion{}, ErrEmptyQuestionText
+	}
+	if utf8.RuneCountInString(questionText) > MaxQuestionRunes {
+		return store.ProductQuestion{}, ErrQuestionTooLong
+	}
+	if textcheck.Refused(questionText) {
+		return store.ProductQuestion{}, ErrQATextRefused
 	}
 
 	q := store.ProductQuestion{
@@ -75,6 +86,12 @@ func (s *QAService) AnswerQuestion(
 	answerText = strings.TrimSpace(answerText)
 	if answerText == "" {
 		return store.ProductAnswer{}, ErrEmptyAnswerText
+	}
+	if utf8.RuneCountInString(answerText) > MaxAnswerRunes {
+		return store.ProductAnswer{}, ErrAnswerTooLong
+	}
+	if textcheck.Refused(answerText) {
+		return store.ProductAnswer{}, ErrQATextRefused
 	}
 
 	a := store.ProductAnswer{

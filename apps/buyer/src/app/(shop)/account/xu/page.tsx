@@ -1,14 +1,13 @@
+import { ReadFailure } from "@/components/ReadFailure";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-import Link from "next/link";
+import { formatXu } from "@fe-platform/ui";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
-import { formatXu } from "@/components/ui/format";
 import { AccountShell } from "@/features/account/AccountShell";
-import { RetryButton } from "@/features/account/RetryButton";
 import { settle } from "@/features/account/domain/settle";
 import { getPrincipal } from "@/lib/gateway/session";
 import { getMyXu, listMyXuEntries } from "@/lib/gateway/xu";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import { Timeline } from "@fe-platform/ui/adapters/Timeline";
@@ -59,11 +58,7 @@ export default async function XuPage(props: {
         <SectionTitle>Số dư</SectionTitle>
         <CardContent>
           {account.failed ? (
-            <Alert
-              type="error"
-              description="Chưa tải được số xu."
-              action={<RetryButton />}
-            />
+            <ReadFailure message="Chưa tải được số xu." />
           ) : (
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -95,11 +90,7 @@ export default async function XuPage(props: {
         <SectionTitle>Lịch sử xu</SectionTitle>
         <CardContent>
           {history.failed ? (
-            <Alert
-              type="error"
-              description="Chưa tải được lịch sử xu."
-              action={<RetryButton />}
-            />
+            <ReadFailure message="Chưa tải được lịch sử xu." />
           ) : (
             <div className="space-y-4">
               <Timeline

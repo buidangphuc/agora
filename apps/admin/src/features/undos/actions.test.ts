@@ -1,3 +1,7 @@
+import {
+  CaseCloseReason,
+  UndoChannel,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -42,10 +46,15 @@ const quote = {
   asked: 10000,
   money: 10000,
   xu: 0,
+  goods: 0,
+  shipping: 0,
+  platformVoucher: 0,
+  channel: UndoChannel.UNSPECIFIED,
   goodsLeft: 20000,
   shippingLeft: 0,
-  cash: false,
 };
+
+const AGREED = CaseCloseReason.AGREED;
 
 describe("retryUndoBookingAction", () => {
   it("asks for refund.decide", async () => {
@@ -113,14 +122,16 @@ describe("the close of a dispute hold", () => {
 
   it("asks for dispute.decide", async () => {
     as("return.view", "dispute.view", "return.decide", "refund.decide");
-    expect((await closeDisputeHoldAction("o-1", "r-1", "gone")).ok).toBe(false);
+    expect(
+      (await closeDisputeHoldAction("o-1", "r-1", AGREED, "gone")).ok,
+    ).toBe(false);
     expect(await findDisputeOfHoldAction("o-1", "r-1")).toEqual({
       status: "unknown",
     });
     vi.mocked(getPrincipal).mockReturnValue(null);
-    await expect(closeDisputeHoldAction("o-1", "r-1", "gone")).rejects.toThrow(
-      "NEXT_REDIRECT",
-    );
+    await expect(
+      closeDisputeHoldAction("o-1", "r-1", AGREED, "gone"),
+    ).rejects.toThrow("NEXT_REDIRECT");
     await expect(findDisputeOfHoldAction("o-1", "r-1")).rejects.toThrow(
       "NEXT_REDIRECT",
     );
@@ -136,12 +147,14 @@ describe("the close of a dispute hold", () => {
     expect(await findDisputeOfHoldAction("o-1", "r-1")).toEqual({
       status: "none",
     });
-    expect(await closeDisputeHoldAction("o-1", "r-1", " gone ")).toEqual({
+    expect(
+      await closeDisputeHoldAction("o-1", "r-1", AGREED, " gone "),
+    ).toEqual({
       ok: true,
       data: { message: "Đã đóng khoản giữ." },
     });
     expect(listOrderDisputes).toHaveBeenCalledWith("o-1");
-    expect(closeDisputeHold).toHaveBeenCalledWith("r-1", "gone");
+    expect(closeDisputeHold).toHaveBeenCalledWith("r-1", AGREED, "gone");
     for (const path of ["/admin/undos", "/admin/returns"]) {
       expect(revalidatePath).toHaveBeenCalledWith(path);
     }
@@ -154,7 +167,9 @@ describe("the close of a dispute hold", () => {
         status: "open",
         disputeId: "d-1",
       });
-      expect(await closeDisputeHoldAction("o-1", "r-1", "gone")).toEqual({
+      expect(
+        await closeDisputeHoldAction("o-1", "r-1", AGREED, "gone"),
+      ).toEqual({
         ok: false,
         error: STORED,
       });
@@ -163,7 +178,7 @@ describe("the close of a dispute hold", () => {
     expect(await findDisputeOfHoldAction("o-1", "r-1")).toEqual({
       status: "unknown",
     });
-    expect(await closeDisputeHoldAction("o-1", "r-1", "gone")).toEqual({
+    expect(await closeDisputeHoldAction("o-1", "r-1", AGREED, "gone")).toEqual({
       ok: false,
       error: UNCHECKED,
     });
@@ -186,7 +201,9 @@ describe("the close of a dispute hold", () => {
     "claims nothing when a hold is not closed: %s",
     async (status, error) => {
       vi.mocked(closeDisputeHold).mockResolvedValue({ status });
-      expect(await closeDisputeHoldAction("o-1", "r-1", "gone")).toEqual({
+      expect(
+        await closeDisputeHoldAction("o-1", "r-1", AGREED, "gone"),
+      ).toEqual({
         ok: false,
         error,
       });
@@ -201,7 +218,15 @@ describe("the close of a dispute hold", () => {
       ["o-1", "r-1", "  "],
       ["o-1", "r-1", "x".repeat(501)],
     ]) {
-      expect((await closeDisputeHoldAction(order, ret, note)).ok).toBe(false);
+      expect(
+        (await closeDisputeHoldAction(order, ret, CaseCloseReason.OTHER, note))
+          .ok,
+      ).toBe(false);
+    }
+    for (const code of [CaseCloseReason.UNSPECIFIED, 99 as CaseCloseReason]) {
+      expect((await closeDisputeHoldAction("o-1", "r-1", code, "x")).ok).toBe(
+        false,
+      );
     }
     expect(closeDisputeHold).not.toHaveBeenCalled();
   });
@@ -246,7 +271,7 @@ describe("quoteUndoAction", () => {
     ],
     [
       { reason: "CANCEL_ORDER_INSTEAD", goodsLeft: 0, shippingLeft: 0 },
-      "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
+      "Đơn chưa gửi và khoản hoàn này không để lại gì để giao. Hãy hủy đơn, hoặc nhập số tiền nhỏ hơn.",
     ],
     [
       { reason: "", goodsLeft: 0, shippingLeft: 0 },

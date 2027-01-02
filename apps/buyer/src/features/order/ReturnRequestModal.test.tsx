@@ -1,7 +1,14 @@
 import { setupUser } from "@/test/user";
 import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ViewOrderItem } from "@/lib/gateway/orders";
@@ -327,7 +334,10 @@ describe("ReturnRequestModal", () => {
     await user.click(submit());
     expect(screen.getByText("Vui lòng mô tả lý do.")).toBeInTheDocument();
     expect(note()).toHaveFocus();
-    expect(note()).toHaveAttribute("maxlength", "500");
+    expect(screen.getByText("0/500")).toBeInTheDocument();
+    fireEvent.change(note(), { target: { value: "a".repeat(501) } });
+    expect(note()).toHaveValue("a".repeat(500));
+    fireEvent.change(note(), { target: { value: "" } });
 
     await user.click(moneyChoice());
     await user.selectOptions(reason(), "DAMAGED");
@@ -412,7 +422,7 @@ describe("ReturnRequestModal", () => {
     const { user } = await open();
     await fill(user);
     await user.click(submit());
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("boom"));
+    await waitFor(() => expect(screen.getByText("boom")).toBeInTheDocument());
     await quoted();
     expect(count()).toHaveValue("1");
     expect(within(dialog()).getByRole("alert")).toHaveTextContent("boom");
@@ -724,7 +734,7 @@ describe("ReturnRequestModal", () => {
     }
     await user.click(submit());
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("đã bị từ chối"),
+      expect(screen.getByText("đã bị từ chối")).toBeInTheDocument(),
     );
     expect(dialog()).not.toHaveTextContent(UNKNOWN_TEXT);
     expect(new Set(keys()).size).toBe(1);

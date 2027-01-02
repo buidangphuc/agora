@@ -39,7 +39,7 @@ class SellerVerificationPage(BasePage):
 
     @property
     def nav_entries(self) -> Locator:
-        return self.page.get_by_role("link", name="Xác minh danh tính", exact=True)
+        return self.page.get_by_role("link", name="Xác minh người bán", exact=True)
 
     def text(self, value: str) -> Locator:
         return self.page.get_by_text(value, exact=False)

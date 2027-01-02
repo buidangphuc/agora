@@ -41,6 +41,11 @@ func fromWire(l *listingv1.Listing) store.Listing {
 		CategoryID:  l.GetCategoryId(),
 		Stock:       l.GetStock(),
 		Variants:    variants,
+
+		BrandCode:     l.GetBrandCode(),
+		BrandOther:    l.GetBrandOther(),
+		OriginCountry: l.GetOriginCountry(),
+		WeightGrams:   l.GetWeightGrams(),
 	}
 }
 
@@ -82,6 +87,10 @@ func toWire(l store.Listing) *listingv1.Listing {
 		Stock:            l.Stock,
 		Variants:         variants,
 		ShipFromProvince: shipFrom,
+		BrandCode:        l.BrandCode,
+		BrandOther:       l.BrandOther,
+		OriginCountry:    l.OriginCountry,
+		WeightGrams:      l.WeightGrams,
 	}
 }
 

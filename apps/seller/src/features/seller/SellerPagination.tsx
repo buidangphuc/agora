@@ -1,5 +1,8 @@
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import {
+  type CursorPaginationProps,
+  Pagination,
+} from "@fe-platform/ui/adapters/Pagination";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 const compactOff =
@@ -17,43 +20,15 @@ export function SellerPagination(
         pageSize: number;
         hrefFor: (page: number) => string;
         mode?: "offset";
+        openEnded?: boolean;
       }
-    | {
-        mode: "cursor";
-        current: number;
-        firstHref: string;
-        nextHref: string | null;
-      },
+    | ({ mode: "cursor" } & CursorPaginationProps),
 ) {
   if (props.mode === "cursor") {
-    const { current, firstHref, nextHref } = props;
-    if (current <= 1 && !nextHref) return null;
-    return (
-      <nav
-        aria-label="Phân trang"
-        className="flex items-center justify-between gap-3"
-      >
-        {current > 1 ? (
-          <Link href={firstHref} variant="outline" size="xs">
-            Trang đầu
-          </Link>
-        ) : (
-          <span />
-        )}
-        <span className="text-sm text-text-secondary" aria-current="page">
-          Trang {current}
-        </span>
-        {nextHref ? (
-          <Link href={nextHref} rel="next" variant="outline" size="xs">
-            Trang sau
-          </Link>
-        ) : (
-          <span />
-        )}
-      </nav>
-    );
+    const { mode: _mode, ...cursor } = props;
+    return <Pagination {...cursor} />;
   }
-  const { current, total, pageSize, hrefFor } = props;
+  const { current, total, pageSize, hrefFor, openEnded } = props;
   const pages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   if (pages <= 1) return null;
   const page = Math.min(Math.max(1, current), pages);
@@ -81,7 +56,7 @@ export function SellerPagination(
           </span>
         )}
         <span className="text-sm text-text-secondary" aria-current="page">
-          Trang {page}/{pages}
+          {openEnded ? `Trang ${page}` : `Trang ${page}/${pages}`}
         </span>
         {page < pages ? (
           <Link href={hrefFor(page + 1)} rel="next" variant="outline" size="xs">

@@ -182,11 +182,12 @@ func TestTrustContract_DisputeFieldsHaveFixedNumbers(t *testing.T) {
 		"reason": "5 string", "evidence_urls": "6 repeated string", "status": "7 " + dspStatus,
 		"resolution": "8 string", "created_at": "9 " + engTS, "updated_at": "10 " + engTS,
 		"return_id": "11 string", "ruling": "12 " + dspRuling, "awarded_value": "13 int64", "award_limit": "14 int64",
-		"award_fixed": "15 bool", "version": "16 int32",
+		"award_fixed": "15 bool", "version": "16 int32", "reason_code": "17 enum:platform.engagement.v1.DisputeReason", "evidence_links": "18 repeated string",
 	})
 	tcShape(t, fd, "CreateDisputeRequest", map[string]string{
 		"order_id": "1 string", "reason": "3 string",
 		"evidence_urls": "4 repeated string", "return_id": "5 string",
+		"reason_code": "6 enum:platform.engagement.v1.DisputeReason",
 	})
 	tcShape(t, fd, "ResolveDisputeRequest", map[string]string{
 		"dispute_id": "1 string", "status": "2 " + dspStatus, "resolution": "3 string", "ruling": "4 " + dspRuling,
@@ -270,7 +271,7 @@ func TestTrustContract_DisputeListingAuthzIsDocumented(t *testing.T) {
 	tcCheck(t, "ListOrderDisputes", one, "order's buyer", "order's seller", "dispute.view", "PERMISSION_DENIED",
 		"INVALID_ARGUMENT", "empty order_id", "newest first")
 	for name, comment := range map[string]string{"ListOrderDisputes": one, "GetDispute": tcRPCComment(t, fd, "EngagementService", "GetDispute")} {
-		tcCheck(t, name, comment, "the seller of the order gets reason, evidence_urls and resolution empty", "unless he holds dispute.view")
+		tcCheck(t, name, comment, "the seller of the order gets evidence_urls and resolution empty", "unless he holds dispute.view")
 	}
 	tcCheck(t, "ListDisputes", all, "dispute.view", "oldest first", "UNSPECIFIED status means all", "not audited", "user_id", "claimant or the defendant")
 }

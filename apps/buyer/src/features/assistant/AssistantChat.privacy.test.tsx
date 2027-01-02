@@ -13,6 +13,12 @@ import { askAssistantAction } from "./actions";
 vi.mock("./actions", () => ({
   askAssistantAction: vi.fn(),
   recordAssistantFeedbackAction: vi.fn(),
+  buyNowFromAssistantAction: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/assistant",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 let fetchMock: ReturnType<typeof vi.fn>;

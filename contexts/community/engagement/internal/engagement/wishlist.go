@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )
@@ -11,6 +13,7 @@ import (
 var (
 	ErrEmptyCollectionName = errors.New("collection name is required")
 	ErrEmptyCollectionID   = errors.New("collection_id is required")
+	ErrCollectionNameLong  = errors.New("collection name must be at most 80 characters")
 )
 
 // CollectionService owns wishlist-collection use cases (F3): named per-user
@@ -28,6 +31,10 @@ func NewCollectionService(repo store.CollectionRepository, logger *slog.Logger) 
 }
 
 func (s *CollectionService) CreateCollection(ctx context.Context, userID, name string) (store.Collection, error) {
+	name = strings.TrimSpace(name)
+	if utf8.RuneCountInString(name) > MaxCollectionNameRunes {
+		return store.Collection{}, ErrCollectionNameLong
+	}
 	if name == "" {
 		return store.Collection{}, ErrEmptyCollectionName
 	}

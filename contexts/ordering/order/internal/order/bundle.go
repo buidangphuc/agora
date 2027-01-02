@@ -16,10 +16,13 @@ import (
 
 const maxBundleQuantity = 99
 
+const MaxBundleQuantity = maxBundleQuantity
+
 var (
 	ErrBundleNotFound    = errors.New("bundle not found")
 	ErrBundleUnavailable = errors.New("bundle unavailable")
 	ErrBundleQuantity    = errors.New("bundle quantity must be between 1 and 99")
+	ErrBundleOutOfStock  = fmt.Errorf("%w: insufficient stock", ErrBundleUnavailable)
 )
 
 type bundleCartRepo interface {
@@ -86,6 +89,13 @@ func fetchBundleListings(ctx context.Context, domain upstream.DomainClient, ids 
 	return out, nil
 }
 
+// BundleStockError is ErrBundleOutOfStock with the number of bundles that can still be bought.
+type BundleStockError struct{ Left int32 }
+
+func (e *BundleStockError) Error() string { return ErrBundleOutOfStock.Error() }
+
+func (e *BundleStockError) Unwrap() error { return ErrBundleOutOfStock }
+
 // validateBundle checks the bundle against its current listings and returns the sum of their prices.
 func validateBundle(b *listingv1.Bundle, listings []*listingv1.Listing, qty int32, checkStock bool) (int64, error) {
 	if len(listings) == 0 {
@@ -101,7 +111,11 @@ func validateBundle(b *listingv1.Bundle, listings []*listingv1.Listing, qty int3
 		case len(l.GetVariants()) > 0:
 			return 0, fmt.Errorf("%w: listing has variants", ErrBundleUnavailable)
 		case checkStock && l.GetStock() < qty:
-			return 0, fmt.Errorf("%w: insufficient stock", ErrBundleUnavailable)
+			left := l.GetStock()
+			for _, other := range listings {
+				left = min(left, other.GetStock())
+			}
+			return 0, &BundleStockError{Left: max(left, 0)}
 		}
 		sum += l.GetPrice()
 	}

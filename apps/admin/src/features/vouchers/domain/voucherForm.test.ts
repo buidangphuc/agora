@@ -186,7 +186,7 @@ describe("voucher formatting", () => {
         discountValue: 20000,
         maxDiscount: 0,
       }),
-    ).toMatch(/^Giảm ₫20\.000$/);
+    ).toMatch(/^Giảm 20\.000đ$/);
     expect(describeUsage({ used: 3, quota: 0 })).toBe("3 / không giới hạn");
     expect(formatVnDateTime("2026-10-31T17:00:00.000Z")).toBe(
       "01/11/2026 00:00",

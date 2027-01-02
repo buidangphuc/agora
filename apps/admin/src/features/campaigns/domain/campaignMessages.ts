@@ -1,3 +1,5 @@
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
+
 export type CampaignErrorStatus =
   | "duplicate"
   | "invalid"
@@ -14,7 +16,7 @@ const MESSAGES: Record<CampaignErrorStatus, string> = {
     "Yêu cầu tạo này đã được dùng với nội dung khác. Tải lại trang để tạo yêu cầu mới.",
   invalid: "Dữ liệu không hợp lệ; chưa có thay đổi nào được lưu.",
   not_found: "Không tìm thấy chiến dịch hoặc tin đăng này.",
-  forbidden: "Bạn không có quyền thực hiện thao tác này.",
+  forbidden: NO_PERMISSION,
   listing_unavailable:
     "Chưa kiểm tra được tin đăng vì dịch vụ tin đăng đang tạm ngưng. Chưa có chiến dịch nào được tạo; vui lòng thử lại sau.",
   audit_unavailable:

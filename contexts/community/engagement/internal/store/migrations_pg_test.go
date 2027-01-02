@@ -26,7 +26,13 @@ func TestInitialMigrationFilesAndDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_dispute_awards.down.sql", "0002_dispute_awards.up.sql"}; !slices.Equal(names, want) {
+	if want := []string{
+		"0001_init.down.sql", "0001_init.up.sql", "0002_dispute_awards.down.sql", "0002_dispute_awards.up.sql",
+		"0003_codes_and_limits.down.sql", "0003_codes_and_limits.up.sql",
+		"0004_picture_uploads.down.sql", "0004_picture_uploads.up.sql",
+		"0005_picture_location.down.sql", "0005_picture_location.up.sql",
+		"0006_listing_owners.down.sql", "0006_listing_owners.up.sql",
+	}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 

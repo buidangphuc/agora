@@ -97,7 +97,7 @@ def admin_hides(world: World, comment: str, reason: str) -> None:
     page = AdminReviewsPage(world.page)
     page.press(page.row(comment), ui.HIDE)
     expect(page.dialog).to_be_visible(timeout=timeouts.NAVIGATION)
-    page.dialog.get_by_label(ui.REASON_FIELD).fill(reason)
+    page.give_reason(page.dialog, ui.REASON_FIELD, reason)
     page.press(page.dialog, ui.CONFIRM)
 
 
@@ -141,7 +141,7 @@ def admin_shows_again(world: World, view: str, reason: str) -> None:
     row = page.hidden_rows.filter(has_text=_x(world)["revmod_hidden"]["comment"])
     expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
     page.press(row, ui.SHOW)
-    page.show_dialog.get_by_label(ui.SHOW_REASON_FIELD).fill(reason)
+    page.give_reason(page.show_dialog, ui.SHOW_REASON_FIELD, reason)
     page.press(page.show_dialog, ui.SHOW_DIALOG)
 
 

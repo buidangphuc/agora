@@ -13,6 +13,7 @@ import {
 const loadSearch = vi.hoisted(() => vi.fn());
 const loadCategories = vi.hoisted(() => vi.fn());
 const redirect = vi.hoisted(() => vi.fn());
+const loadBrands = vi.hoisted(() => vi.fn());
 
 const loadSponsored = vi.hoisted(() => vi.fn());
 vi.mock("@/features/ads/data", () => ({ loadSponsored }));
@@ -20,6 +21,7 @@ vi.mock("@/features/ads/data", () => ({ loadSponsored }));
 vi.mock("./data", () => ({
   loadSearch,
   loadCategories,
+  loadBrands,
   searchKey: (s: unknown) => JSON.stringify(s),
 }));
 vi.mock("next/navigation", () => ({
@@ -109,6 +111,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   loadCategories.mockResolvedValue(cats);
+  loadBrands.mockResolvedValue([]);
   loadSponsored.mockResolvedValue([]);
 });
 
@@ -156,6 +159,17 @@ describe("SearchResultsBlock", () => {
       "href",
       "/search?q=ao&page=3",
     );
+  });
+
+  it("names the chosen brand in the active filters", async () => {
+    loadBrands.mockResolvedValue([{ code: "SAMSUNG", name: "Samsung" }]);
+    loadSearch.mockResolvedValue(ok());
+    render(
+      await SearchResultsBlock({
+        state: state({ q: "ao", brand: "SAMSUNG" }),
+      }),
+    );
+    expect(screen.getByText("Thương hiệu: Samsung")).toBeInTheDocument();
   });
 
   it("hides Pagination when the total fits one page", async () => {

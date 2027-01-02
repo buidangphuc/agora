@@ -3,6 +3,7 @@ package referral
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
@@ -17,6 +18,8 @@ var (
 	ErrSelfReferral    = errors.New("cannot redeem your own referral code")
 	ErrAlreadyRedeemed = errors.New("user has already redeemed a referral code")
 	ErrNotEligible     = errors.New("account is not eligible to redeem a referral code")
+	ErrAccountUnknown  = fmt.Errorf("%w: its registration has not arrived", ErrNotEligible)
+	ErrAlreadyBought   = fmt.Errorf("%w: it has a completed order", ErrNotEligible)
 	ErrReferrerCapped  = errors.New("referral code owner reached the lifetime cap")
 	ErrUserErased      = errors.New("user is erased")
 )
@@ -82,6 +85,8 @@ func (s *Service) GetMyReferral(ctx context.Context, userID string) (*MyReferral
 	}, nil
 }
 
+func (s *Service) RedeemMaxAccountAge() time.Duration { return s.cfg.RedeemMaxAccountAge }
+
 func (s *Service) Redeem(ctx context.Context, refereeID, code string) error {
 	if refereeID == "" {
 		return ErrEmptyUser
@@ -106,7 +111,11 @@ func (s *Service) Redeem(ctx context.Context, refereeID, code string) error {
 		return ErrSelfReferral
 	case errors.Is(err, store.ErrAlreadyRedeemed):
 		return ErrAlreadyRedeemed
-	case errors.Is(err, store.ErrNotEligible), errors.Is(err, store.ErrNotRegistered):
+	case errors.Is(err, store.ErrAccountUnknown), errors.Is(err, store.ErrNotRegistered):
+		return ErrAccountUnknown
+	case errors.Is(err, store.ErrAlreadyPurchased):
+		return ErrAlreadyBought
+	case errors.Is(err, store.ErrNotEligible):
 		return ErrNotEligible
 	case errors.Is(err, store.ErrReferrerCapped):
 		return ErrReferrerCapped

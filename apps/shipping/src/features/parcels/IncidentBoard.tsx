@@ -27,6 +27,7 @@ export function IncidentBoard({
       ) : (
         <ParcelTable
           caption="Giao không thành công"
+          listPath="/incidents"
           rows={rows}
           trailing={
             canEdit
@@ -34,6 +35,7 @@ export function IncidentBoard({
                   {
                     key: "moves",
                     title: "Xử lý",
+                    action: true,
                     render: (row) => (
                       <div className="flex flex-wrap gap-2">
                         {row.allowedMoves

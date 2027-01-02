@@ -1,5 +1,4 @@
 export const REVIEWS_PAGE_SIZE = 20;
-export const MODERATION_REASON_MAX = 500;
 export const STARS = [5, 4, 3, 2, 1] as const;
 
 const MAX_LISTING = 128;
@@ -43,16 +42,3 @@ export function reviewsHref(
   if (page > 1) q.set("page", String(page));
   return `/admin/reviews?${q.toString()}`;
 }
-
-function reasonError(name: string, reason: string): string | null {
-  const length = [...reason.trim()].length;
-  if (length === 0) return `Vui lòng nhập ${name}.`;
-  return length > MODERATION_REASON_MAX
-    ? `${name[0].toUpperCase()}${name.slice(1)} tối đa ${MODERATION_REASON_MAX} ký tự.`
-    : null;
-}
-
-export const hideReasonError = (reason: string) =>
-  reasonError("lý do ẩn", reason);
-export const unhideReasonError = (reason: string) =>
-  reasonError("lý do hiện lại", reason);

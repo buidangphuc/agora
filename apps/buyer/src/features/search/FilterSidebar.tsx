@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { formatMoney } from "@fe-platform/ui";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 
 import type { ViewCategory } from "@/lib/gateway/listings";
 import type {
@@ -19,14 +20,10 @@ import {
   toggleAttr,
 } from "./domain/url";
 
-function formatVnd(n: number): string {
-  return `${n.toLocaleString("vi-VN")}₫`;
-}
-
 function priceRangeLabel({ from, to }: ViewPriceBucket): string {
-  if (to === undefined) return `Trên ${formatVnd(from ?? 0)}`;
-  if (from === undefined) return `Dưới ${formatVnd(to)}`;
-  return `${formatVnd(from)} - ${formatVnd(to)}`;
+  if (to === undefined) return `Trên ${formatMoney(from ?? 0)}`;
+  if (from === undefined) return `Dưới ${formatMoney(to)}`;
+  return `${formatMoney(from)} - ${formatMoney(to)}`;
 }
 
 function priceFilter({ from, to }: ViewPriceBucket) {
@@ -118,6 +115,9 @@ export interface FilterSidebarProps {
   currentSort?: string;
   /** sellerId -> shop name for the seller facet (additive); falls back to the id. */
   sellerNames?: Record<string, string>;
+  currentBrand?: string;
+  /** Brand code -> name of ListBrands; falls back to the code. */
+  brandNames?: Record<string, string>;
 }
 
 /**
@@ -180,6 +180,7 @@ function FilterContent({
   categories,
   state,
   sellerNames,
+  brandNames,
   idPrefix,
   showSubmit,
 }: {
@@ -187,6 +188,7 @@ function FilterContent({
   categories: ViewCategory[];
   state: SearchState;
   sellerNames: Record<string, string>;
+  brandNames: Record<string, string>;
   idPrefix: string;
   showSubmit: boolean;
 }) {
@@ -202,6 +204,7 @@ function FilterContent({
   if (state.q) hidden.q = state.q;
   if (state.category) hidden.category = state.category;
   if (state.seller) hidden.seller = state.seller;
+  if (state.brand) hidden.brand = state.brand;
   if (state.sort !== "relevance") hidden.sort = state.sort;
 
   return (
@@ -275,6 +278,26 @@ function FilterContent({
         </Group>
       )}
 
+      {(facets.brands?.length ?? 0) > 0 && (
+        <Group title="Thương hiệu" testId="facet-brands">
+          <div className="max-h-72 space-y-1 overflow-y-auto">
+            {facets.brands?.map((b) => {
+              const active = state.brand === b.key;
+              return (
+                <Bucket
+                  key={b.key}
+                  href={href({ brand: active ? "" : b.key })}
+                  dataKey={b.key}
+                  label={brandNames[b.key] ?? b.key}
+                  count={b.count}
+                  active={active}
+                />
+              );
+            })}
+          </div>
+        </Group>
+      )}
+
       <AttributeGroups facets={facets} state={state} />
 
       <Group title="Tự nhập giá">
@@ -327,12 +350,15 @@ export function FilterSidebar({
   currentQuery,
   currentSort,
   sellerNames = {},
+  currentBrand,
+  brandNames = {},
 }: FilterSidebarProps) {
   const state: SearchState = {
     ...parseSearchParams({
       q: currentQuery,
       category: currentCategory,
       seller: currentSeller,
+      brand: currentBrand,
       sort: currentSort,
     }),
     minPrice: currentMinPrice,
@@ -345,6 +371,7 @@ export function FilterSidebar({
     facets.priceRanges.length > 0 ||
     facets.ratings.length > 0 ||
     facets.sellers.length > 0 ||
+    (facets.brands?.length ?? 0) > 0 ||
     facets.tags.length > 0 ||
     facets.skus.length > 0;
 
@@ -357,6 +384,7 @@ export function FilterSidebar({
             categories={categories}
             state={state}
             sellerNames={sellerNames}
+            brandNames={brandNames}
             idPrefix="inline"
             showSubmit
           />
@@ -377,6 +405,7 @@ export function FilterSidebar({
           categories={categories}
           state={state}
           sellerNames={sellerNames}
+          brandNames={brandNames}
           idPrefix="drawer"
           showSubmit={false}
         />

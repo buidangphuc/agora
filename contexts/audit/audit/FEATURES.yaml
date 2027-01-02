@@ -1338,3 +1338,106 @@ features:
       unit:
         - "contexts/audit/audit/internal/rpc/audit_view_test.go::TestTheLogNeedsAuditView"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.audit-trail
+    title: "Audit notes: The notes are emptied and the codes stay"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: The notes are emptied and the codes stay (change erase-staff-notes)"
+    entry_route: /
+    services: [audit]
+    acceptance:
+      - "When `UserErased` of a user named by events of the seven actions is applied twice"
+      - "Then the note key of each is empty, every other key, the actor and the time are unchanged, events about other users are unchanged and the second run changes nothing"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/audit/audit/internal/store/erase_notes_pg_test.go::TestErasingAnAccountEmptiesTheNotesInTheAuditTrail"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.reporter-hidden
+    title: "Audit notes: No answer shows the reporter"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: No answer shows the reporter (change erase-staff-notes)"
+    entry_route: /
+    services: [audit]
+    acceptance:
+      - "When staff read a report decision that names a reporter"
+      - "Then no answer holds the reporter"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/rpc/reporter_hidden_test.go::TestNoAnswerShowsTheReporterKeptForErasure"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.reporter-term
+    title: "Audit notes: The reporter leaves the log after the term"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: The reporter leaves the log after the term (change erase-staff-notes)"
+    entry_route: /
+    services: [audit]
+    acceptance:
+      - "When a report decision is older than the term of closed reports"
+      - "Then the reporter id is removed and the rest stays"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/audit/audit/internal/store/forget_reporters_pg_test.go::TestTheReporterLeavesTheTrailAfterTheTerm"
+        - "contexts/audit/audit/internal/app/app_test.go::TestRunForgetsTheReportersPastTheTerm"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.reporter-term-setting
+    title: "Audit notes: The term is set and refused when not positive"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: The term is set and refused when not positive (change erase-staff-notes)"
+    entry_route: /
+    services: [audit]
+    acceptance:
+      - "When the term is unset or set to 0"
+      - "Then it is 730 days, and 0 fails the start"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/config/config_test.go::TestLoadNamesTheTermOfTheReporterIDs"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.audit-consumer
+    title: "Audit notes: Only UserErased is applied"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: Only UserErased is applied (change erase-staff-notes)"
+    entry_route: /
+    services: [audit]
+    acceptance:
+      - "When the consumer reads another identity event and then `UserErased`"
+      - "Then only the second empties notes, for that user"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/events/erasure_test.go::TestUserErasedEmptiesTheNotesOfThatUser"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: erase-staff-notes.audit-bad-record
+    title: "Audit notes: A bad record and a failing store"
+    persona: admin
+    priority: P1
+    summary: "Audit notes: A bad record and a failing store (change erase-staff-notes)"
+    entry_route: /
+    services: [audit]
+    acceptance:
+      - "When the record is unreadable or has no user id, or the store fails"
+      - "Then the first two go to the dead letters and the third is retried"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/events/erasure_test.go::TestAnUnreadableErasureIsPermanentAndAStoreFailureIsRetried"
+    notes: "VERIFIED BY the test above; no e2e scenario."

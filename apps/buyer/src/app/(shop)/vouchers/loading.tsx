@@ -2,7 +2,7 @@ import { range } from "@/components/ui/range";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 
-const block = "animate-pulse bg-neutral-200";
+const block = "animate-pulse bg-surface-skeleton";
 
 /** Route skeleton for `/vouchers`: banner, tabs and a grid of voucher cards (1 column on mobile, 2 from lg). */
 export default function VouchersLoading() {

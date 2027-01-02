@@ -8,6 +8,7 @@ import { getStaff, listStaffGroups } from "@/lib/gateway/staff";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
@@ -32,7 +33,7 @@ export default async function StaffDetailPage({
     redirectGuestToLogin(path);
     return null;
   }
-  if (!allowed) return <StaffRefusal forbidden />;
+  if (!allowed) return <StaffRefusal title="Nhân viên" forbidden />;
 
   const notFound = (
     <Result
@@ -61,6 +62,7 @@ export default async function StaffDetailPage({
   if (staff.status !== "ok" || groups.status !== "ok") {
     return (
       <StaffRefusal
+        title="Nhân viên"
         forbidden={
           staff.status === "forbidden" || groups.status === "forbidden"
         }
@@ -69,12 +71,11 @@ export default async function StaffDetailPage({
   }
   return (
     <section className="flex flex-col gap-6">
-      <div>
-        <Link href="/admin/staff" variant="ghost" size="sm">
-          Về danh sách nhân viên
-        </Link>
-      </div>
-      <h1 className="text-2xl font-semibold">{staff.member.displayName}</h1>
+      <PageHeader
+        app="work"
+        back={{ href: "/admin/staff", label: "Về danh sách nhân viên" }}
+        title={staff.member.displayName}
+      />
       <StaffDetailView
         member={staff.member}
         groups={groups.groups}

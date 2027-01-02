@@ -1,5 +1,5 @@
 import type { Order } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { formatMinor } from "./money";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { orderStatusLabel } from "./order-status";
 
 export type OrderItemView = {
@@ -27,8 +27,8 @@ export function toOrderView(o: Order): OrderView {
   return {
     id: o.id,
     status: orderStatusLabel(o.status),
-    total: formatMinor(o.totalAmount, o.currency),
-    shippingFee: formatMinor(o.shippingFee, o.currency),
+    total: formatMoney(o.totalAmount),
+    shippingFee: formatMoney(o.shippingFee),
     placedOn: o.createdAt
       ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
           o.createdAt.toDate(),
@@ -43,7 +43,7 @@ export function toOrderView(o: Order): OrderView {
       title: i.title,
       variantName: i.variantName,
       quantity: i.quantity,
-      unitPrice: formatMinor(i.unitPrice, o.currency),
+      unitPrice: formatMoney(i.unitPrice),
       imageUrl: i.imageUrl,
     })),
   };

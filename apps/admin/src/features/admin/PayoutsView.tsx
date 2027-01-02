@@ -1,6 +1,10 @@
+import type { Trail } from "@/domain/cursorTrail";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { PayoutRow } from "@/lib/gateway/payouts";
 import { Card } from "@fe-platform/ui/adapters/Card";
-import { Link } from "@fe-platform/ui/adapters/Link";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 
 import { PayoutSearch } from "./PayoutSearch";
 import { PayoutTabs } from "./PayoutTabs";
@@ -21,6 +25,8 @@ export function PayoutsView({
   canDecide,
   canRefunds,
   now,
+  cursor = "",
+  trail,
 }: {
   rows: PayoutRow[];
   nextCursor: string;
@@ -31,10 +37,12 @@ export function PayoutsView({
   canDecide: boolean;
   canRefunds: boolean;
   now: number;
+  cursor?: string;
+  trail?: Trail;
 }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Yêu cầu rút tiền</h1>
+    <div className="space-y-4">
+      <PageHeader app="work" title="Yêu cầu rút tiền" />
       <PayoutTabs
         current="payouts"
         open={{ payouts: true, refunds: canRefunds }}
@@ -44,22 +52,15 @@ export function PayoutsView({
         linkWallets={linkWallets}
         canDecide={canDecide}
       />
-      <nav
-        aria-label="Lọc yêu cầu rút tiền"
-        className="flex flex-wrap gap-3 text-sm"
-      >
-        {PAYOUT_FILTERS.map((f) => (
-          <Link
-            key={f.status}
-            href={payoutsHref(f.status)}
-            variant="secondary"
-            size="sm"
-            aria-current={f.status === status ? "true" : undefined}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+      <FilterBar
+        label="Lọc yêu cầu rút tiền"
+        filters={PAYOUT_FILTERS.map((f) => ({
+          id: f.status,
+          label: f.label,
+        }))}
+        current={status}
+        hrefFor={(id) => payoutsHref(id as PayoutFilter)}
+      />
       {status === "UNCLAIMED" ? (
         <p className="text-sm text-text-secondary">
           Ngân hàng hoặc Agora đã trả lại các khoản này sau khi người bán xóa
@@ -67,9 +68,7 @@ export function PayoutsView({
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="text-sm text-text-secondary">
-          {error}
-        </p>
+        <ReadFailure text={error} />
       ) : (
         <Card>
           <PayoutsTable
@@ -88,18 +87,11 @@ export function PayoutsView({
           />
         </Card>
       )}
-      {nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={payoutsHref(status, nextCursor)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname={"/admin/payouts"}
+        params={{ status: status.toLowerCase(), cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

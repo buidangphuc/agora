@@ -1,6 +1,8 @@
 package rpc
 
 import (
+	"strconv"
+
 	"google.golang.org/grpc/codes"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
@@ -21,6 +23,14 @@ func payoutRules() []grpcx.Rule {
 		{Target: payment.ErrPayoutNotFound, Code: codes.NotFound, Message: "payout not found"},
 		{Target: payment.ErrInvalidPayoutOutcome, Code: codes.InvalidArgument, Message: "outcome must be APPROVED, COMPLETED, FAILED or REJECTED"},
 		{Target: payment.ErrUnknownBank, Code: codes.InvalidArgument, Reason: rpcerr.ReasonBankNotSupported, Domain: rpcerr.Domain},
+		{
+			Target: payment.ErrAccountNumber, Code: codes.InvalidArgument, Message: payment.ErrAccountNumber.Error(), Reason: rpcerr.ReasonAccountNumberInvalid, Domain: rpcerr.Domain,
+			Metadata: map[string]string{"min_digits": strconv.Itoa(payment.MinAccountDigits), "max_digits": strconv.Itoa(payment.MaxAccountDigits)},
+		},
+		{
+			Target: payment.ErrAccountName, Code: codes.InvalidArgument, Message: payment.ErrAccountName.Error(), Reason: rpcerr.ReasonAccountNameInvalid, Domain: rpcerr.Domain,
+			Metadata: map[string]string{"max_length": strconv.Itoa(payment.MaxAccountName)},
+		},
 		{Target: payment.ErrInvalidPayoutKey, Code: codes.InvalidArgument, Message: payment.ErrInvalidPayoutKey.Error()},
 		{Target: payment.ErrPayoutKeyConflict, Code: codes.AlreadyExists, Message: "idempotency_key was already used with a different amount", Reason: rpcerr.ReasonPayoutKeyTaken, Domain: rpcerr.Domain},
 		{Target: payment.ErrPayoutEntryMissing, Code: codes.FailedPrecondition, Message: "payout has no pending ledger entry", Reason: rpcerr.ReasonPayoutNotBooked, Domain: rpcerr.Domain},

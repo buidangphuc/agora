@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
@@ -21,7 +22,8 @@ func TestEngagementHandler(t *testing.T) {
 	qaSvc := engagement.NewQAService(storetest.NewFakeQARepository(), nil)
 
 	orders := fakeOrders{"order-1": {buyer: "buyer_test", seller: "seller-1"}}
-	disputes := engagement.NewDisputeService(storetest.NewFakeDisputeRepository(), holdsOf(orders, "r-1"), permissiveGate(), nil)
+	disputes := engagement.NewDisputeService(storetest.NewFakeDisputeRepository(), holdsOf(orders, "r-1"), permissiveGate(), nil).
+		WithPictures(uploadedPictures(t, "buyer_test", store.UploadPurposeEvidence, "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"))
 	h := newHandler(t, deps{repo: repo, qa: qaSvc, orders: orders, disputes: disputes})
 
 	base := t.Context()
@@ -289,9 +291,10 @@ func TestEngagementHandler(t *testing.T) {
 	t.Run("Disputes", func(t *testing.T) {
 		// Create dispute without reason -> error
 		_, err := h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{
-			OrderId:  "order-1",
-			Reason:   "",
-			ReturnId: "r-1",
+			ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER,
+			OrderId:    "order-1",
+			Reason:     "",
+			ReturnId:   "r-1",
 		})
 		if status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("expected InvalidArgument, got %v", err)
@@ -299,10 +302,11 @@ func TestEngagementHandler(t *testing.T) {
 
 		// Create dispute
 		dispRes, err := h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{
+			ReasonCode:   engagementv1.DisputeReason_DISPUTE_REASON_OTHER,
 			OrderId:      "order-1",
 			ReturnId:     "r-1",
 			Reason:       "Hàng không đúng mô tả",
-			EvidenceUrls: []string{"https://img.example.com/1.jpg"},
+			EvidenceUrls: []string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg"},
 		})
 		if err != nil {
 			t.Fatalf("unexpected error creating dispute: %v", err)

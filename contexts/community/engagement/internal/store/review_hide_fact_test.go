@@ -43,7 +43,7 @@ func hiddenRows(t *testing.T, pool *pgxpool.Pool) (keys []string, payloads [][]b
 func TestHideReviewEnqueuesReviewHidden(t *testing.T) {
 	pool := testPool(t)
 	repo := seedHideReview(t, pool, "r1", "L1")
-	changed, err := repo.HideReview(callerCtx(), "r1", "admin-1", "spam link")
+	changed, err := repo.HideReview(callerCtx(), "r1", "admin-1", "SPAM", "spam link")
 	if err != nil || !changed {
 		t.Fatalf("changed=%v err=%v", changed, err)
 	}
@@ -71,7 +71,7 @@ func TestHideReviewEnqueuesReviewHidden(t *testing.T) {
 func TestReviewHiddenFactOmitsAdminAndReason(t *testing.T) {
 	pool := testPool(t)
 	repo := seedHideReview(t, pool, "r1", "L1")
-	if _, err := repo.HideReview(callerCtx(), "r1", "admin-1", "spam link"); err != nil {
+	if _, err := repo.HideReview(callerCtx(), "r1", "admin-1", "SPAM", "spam link"); err != nil {
 		t.Fatal(err)
 	}
 	_, payloads := hiddenRows(t, pool)
@@ -108,7 +108,7 @@ CREATE FUNCTION fail_review_hidden() RETURNS trigger AS $$ BEGIN
 CREATE TRIGGER fail_review_hidden BEFORE INSERT ON engagement_outbox_events FOR EACH ROW EXECUTE FUNCTION fail_review_hidden();`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repo.HideReview(callerCtx(), "r1", "admin-1", "spam"); err == nil {
+	if _, err := repo.HideReview(callerCtx(), "r1", "admin-1", "SPAM", "spam"); err == nil {
 		t.Fatal("HideReview returned nil error although the enqueue failed")
 	}
 	var hidden, rows int
@@ -123,11 +123,11 @@ CREATE TRIGGER fail_review_hidden BEFORE INSERT ON engagement_outbox_events FOR 
 func TestHideReviewTwiceEnqueuesOnce(t *testing.T) {
 	pool := testPool(t)
 	repo := seedHideReview(t, pool, "r1", "L1")
-	if changed, err := repo.HideReview(callerCtx(), "r1", "admin-1", "spam link"); err != nil || !changed {
+	if changed, err := repo.HideReview(callerCtx(), "r1", "admin-1", "SPAM", "spam link"); err != nil || !changed {
 		t.Fatalf("first changed=%v err=%v", changed, err)
 	}
 	first, _ := repo.GetReview(callerCtx(), "r1")
-	changed, err := repo.HideReview(callerCtx(), "r1", "admin-2", "other")
+	changed, err := repo.HideReview(callerCtx(), "r1", "admin-2", "SPAM", "other")
 	if err != nil || changed {
 		t.Fatalf("second changed=%v err=%v, want false,nil", changed, err)
 	}
@@ -152,7 +152,7 @@ func TestHideReviewConcurrentEnqueuesOnce(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			_, errs[i] = repo.HideReview(callerCtx(), "r1", admin, "dup")
+			_, errs[i] = repo.HideReview(callerCtx(), "r1", admin, "SPAM", "dup")
 		}()
 	}
 	close(start)
@@ -171,7 +171,7 @@ func TestHideReviewConcurrentEnqueuesOnce(t *testing.T) {
 func TestHideReviewUnknownEnqueuesNothing(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresReviewRepository(pool, testOutbox(t, pool))
-	if _, err := repo.HideReview(callerCtx(), "missing", "admin-1", "x"); !errors.Is(err, store.ErrReviewNotFound) {
+	if _, err := repo.HideReview(callerCtx(), "missing", "admin-1", "SPAM", "x"); !errors.Is(err, store.ErrReviewNotFound) {
 		t.Fatalf("err = %v, want ErrReviewNotFound", err)
 	}
 	var n int
@@ -186,7 +186,7 @@ func TestHideReviewEnqueuesReviewHiddenOnce(t *testing.T) {
 	pool := testPool(t)
 	repo := seedHideReview(t, pool, "R1", "L1")
 
-	changed, err := repo.HideReview(callerCtx(), "R1", "admin-1", "spam link")
+	changed, err := repo.HideReview(callerCtx(), "R1", "admin-1", "SPAM", "spam link")
 	if err != nil || !changed {
 		t.Fatalf("hide: changed=%v err=%v", changed, err)
 	}
@@ -214,7 +214,7 @@ func TestHideReviewEnqueuesReviewHiddenOnce(t *testing.T) {
 		}
 	}
 
-	if changed, err := repo.HideReview(callerCtx(), "R1", "admin-2", "again"); err != nil || changed {
+	if changed, err := repo.HideReview(callerCtx(), "R1", "admin-2", "SPAM", "again"); err != nil || changed {
 		t.Fatalf("second hide: changed=%v err=%v, want false,nil", changed, err)
 	}
 	if n := len(factsOfType(t, pool, reviewHiddenType)); n != 1 {

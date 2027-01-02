@@ -1,3 +1,4 @@
+import { listOrderDisputes } from "@/lib/gateway/disputes";
 import { getTracking } from "@/lib/gateway/orders";
 import { getOrderStatement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -18,6 +19,7 @@ import {
   UndoStockState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
+  PaymentMethod,
   UndoBookingState,
   UndoRefusal,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -38,6 +40,9 @@ vi.mock("@/lib/gateway/orders", () => ({
   getTracking: vi.fn(),
 }));
 vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
+vi.mock("@/lib/gateway/disputes", () => ({
+  listOrderDisputes: vi.fn(async () => ({ status: "ok", disputes: [] })),
+}));
 vi.mock("@/lib/gateway/payment", () => ({
   getOrderStatement: vi.fn(),
 }));
@@ -133,71 +138,6 @@ describe("Order lifecycle: only the buyer view offers the receipt button", () =>
   });
 });
 
-describe("Order page statement card", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getPrincipal).mockReturnValue({
-      id: "seller-1",
-      scopes: [],
-    } as never);
-    vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
-  });
-
-  it("renders the statement of the order for the owning seller", async () => {
-    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
-    vi.mocked(getOrderStatement).mockResolvedValue({
-      status: "ok",
-      statement: {
-        entries: [],
-        totals: [],
-        net: 0,
-        commissionRatePercent: 5,
-        xuCredited: 0,
-        releasedAt: "",
-        cash: { received: 250000, givenBack: 0 },
-      },
-    });
-    await renderPage();
-    expect(getOrderStatement).toHaveBeenCalledWith("o1234567-aaaa");
-    expect(screen.getByTestId("order-statement-card")).toHaveTextContent(
-      "Bạn đã nhận ₫250.000 tiền mặt của đơn này.",
-    );
-  });
-
-  it("a failed statement degrades only the card", async () => {
-    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
-    vi.mocked(getOrderStatement).mockResolvedValue({ status: "unavailable" });
-    await renderPage();
-    expect(
-      screen.getByText("Chưa tải được đối soát thanh toán"),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Thử lại" })).toHaveAttribute(
-      "href",
-      "/seller/orders/o1234567-aaaa",
-    );
-    expect(screen.getByText("1 Lê Lợi")).toBeInTheDocument();
-  });
-
-  it("not-settled order shows the not-settled state and the rest of the page", async () => {
-    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
-    vi.mocked(getOrderStatement).mockResolvedValue({ status: "none" });
-    await renderPage();
-    expect(
-      screen.getByText("Đơn chưa được đối soát vào ví"),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(/Đơn hàng #o1234567/).length).toBeGreaterThan(0);
-  });
-
-  it("another seller's order is not found and nothing is fetched", async () => {
-    vi.mocked(loadSellerOrder).mockResolvedValue(
-      shippedOrder({ sellerId: "seller-2" }) as never,
-    );
-    await renderPage();
-    expect(notFound).toHaveBeenCalled();
-    expect(getOrderStatement).not.toHaveBeenCalled();
-  });
-});
-
 const NO_UNDOS = {
   status: "ok" as const,
   undos: [],
@@ -247,6 +187,161 @@ const claim = {
   shipping: 0,
 };
 
+function printed(): (element: Element) => boolean {
+  const css = [...document.querySelectorAll("style")]
+    .map((style) => style.textContent)
+    .join("");
+  const hidden = /@media print \{\s*([^{]+)\{\s*display: none !important/.exec(
+    css,
+  )?.[1];
+  expect(hidden).toBeDefined();
+  return (element) => {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      if (node.matches(hidden as string)) return false;
+    }
+    return true;
+  };
+}
+
+describe("Order page print", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "seller-1",
+      scopes: [],
+    } as never);
+    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
+    vi.mocked(getOrderStatement).mockResolvedValue({
+      status: "ok",
+      statement: {
+        entries: [],
+        totals: [],
+        net: 0,
+        commissionRatePercent: 5,
+        xuCredited: 0,
+        releasedAt: "",
+        cash: { received: 250000, givenBack: 0 },
+      },
+    });
+    vi.mocked(listOrderUndos).mockResolvedValue({
+      ...NO_UNDOS,
+      undos: [claim],
+    });
+  });
+
+  it("prints the packing slip and nothing outside it", async () => {
+    await renderPage();
+    const isPrinted = printed();
+    const slip = screen.getByTestId("packing-slip");
+    expect(isPrinted(slip)).toBe(true);
+    expect(isPrinted(screen.getByText("1 Lê Lợi"))).toBe(true);
+    expect(isPrinted(screen.getByTestId("order-statement-card"))).toBe(false);
+    expect(
+      [...document.body.querySelectorAll("*")].filter(
+        (node) =>
+          !slip.contains(node) && !node.contains(slip) && isPrinted(node),
+      ),
+    ).toEqual([]);
+  });
+
+  it("prints no return with what the wallet paid", async () => {
+    await renderPage("returns");
+    const isPrinted = printed();
+    expect(isPrinted(screen.getByTestId("seller-returns"))).toBe(false);
+  });
+
+  it("offers no hand-over for an order that waits for its payment", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(
+      shippedOrder({
+        status: OrderStatus.PENDING,
+        paymentMethod: PaymentMethod.MOCK_MOMO,
+      }) as never,
+    );
+    await renderPage();
+    expect(
+      screen.queryByRole("button", { name: "Giao cho Chuồn Chuồn" }),
+    ).toBeNull();
+  });
+
+  it("offers the hand-over for a cash order", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(
+      shippedOrder({
+        status: OrderStatus.PENDING,
+        paymentMethod: PaymentMethod.COD,
+      }) as never,
+    );
+    await renderPage();
+    expect(
+      screen.getByRole("button", { name: "Giao cho Chuồn Chuồn" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Order page statement card", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "seller-1",
+      scopes: [],
+    } as never);
+    vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
+  });
+
+  it("renders the statement of the order for the owning seller", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
+    vi.mocked(getOrderStatement).mockResolvedValue({
+      status: "ok",
+      statement: {
+        entries: [],
+        totals: [],
+        net: 0,
+        commissionRatePercent: 5,
+        xuCredited: 0,
+        releasedAt: "",
+        cash: { received: 250000, givenBack: 0 },
+      },
+    });
+    await renderPage();
+    expect(getOrderStatement).toHaveBeenCalledWith("o1234567-aaaa");
+    expect(screen.getByTestId("order-statement-card")).toHaveTextContent(
+      "Bạn đã nhận 250.000đ tiền mặt của đơn này.",
+    );
+  });
+
+  it("a failed statement degrades only the card", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
+    vi.mocked(getOrderStatement).mockResolvedValue({ status: "unavailable" });
+    await renderPage();
+    expect(
+      screen.getByText("Chưa tải được đối soát thanh toán"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Thử lại" })).toHaveAttribute(
+      "href",
+      "/seller/orders/o1234567-aaaa",
+    );
+    expect(screen.getByText("1 Lê Lợi")).toBeInTheDocument();
+  });
+
+  it("not-settled order shows the not-settled state and the rest of the page", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
+    vi.mocked(getOrderStatement).mockResolvedValue({ status: "none" });
+    await renderPage();
+    expect(
+      screen.getByText("Đơn chưa được đối soát vào ví"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Đơn hàng #o1234567/).length).toBeGreaterThan(0);
+  });
+
+  it("another seller's order is not found and nothing is fetched", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(
+      shippedOrder({ sellerId: "seller-2" }) as never,
+    );
+    await renderPage();
+    expect(notFound).toHaveBeenCalled();
+    expect(getOrderStatement).not.toHaveBeenCalled();
+  });
+});
+
 describe("Order page returns tab", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -274,6 +369,13 @@ describe("Order page returns tab", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Từ chối" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Đã trả" })).toBeNull();
+  });
+
+  it("reads the disputes of the order for the returns tab only", async () => {
+    vi.mocked(listOrderUndos).mockResolvedValue(NO_UNDOS);
+    await renderPage("returns");
+    expect(listOrderDisputes).toHaveBeenCalledTimes(1);
+    expect(listOrderDisputes).toHaveBeenCalledWith("o1234567-aaaa");
   });
 
   it("a failed read of the undos offers nothing", async () => {

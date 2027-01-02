@@ -157,7 +157,12 @@ describe("tailwind preset", () => {
     for (const plugin of preset.plugins) {
       plugin({ addUtilities: (u) => Object.assign(added, u) });
     }
-    expect(Object.keys(added)).toEqual([".pt-safe", ".pb-safe"]);
+    expect(Object.keys(added)).toEqual([
+      ".pt-safe",
+      ".pb-safe",
+      ".h-bottom-bar",
+      ".bottom-bar-offset",
+    ]);
   });
 });
 
@@ -172,6 +177,47 @@ describe("dialog", () => {
     ]).process("@tailwind utilities;", { from: undefined });
     expect(css).toContain("max-height: calc(100dvh - 2rem)");
     expect(components.dialog.body).toContain("overflow-y-auto");
+  });
+});
+
+describe("layers", () => {
+  const order = [
+    "content",
+    "sticky",
+    "bar",
+    "floating",
+    "notice",
+    "overlay",
+    "toast",
+  ];
+
+  it("orders the floating layers from content to toast", async () => {
+    expect(Object.keys(primitives.layer)).toEqual(order);
+    const values = Object.values(primitives.layer);
+    expect(values).toEqual([...new Set(values)].sort((a, b) => a - b));
+    const { css } = await postcss([
+      tailwind({
+        presets: [preset],
+        content: [
+          {
+            raw: order.map((name) => `z-${name}`).join(" "),
+            extension: "html",
+          },
+        ],
+        corePlugins: { preflight: false },
+      }),
+    ]).process("@tailwind utilities;", { from: undefined });
+    for (const name of order) {
+      expect(css).toContain(
+        `.z-${name} {\n    z-index: ${primitives.layer[name]}`,
+      );
+    }
+    expect(components.dialog.overlay).toContain("z-overlay");
+    expect(components.dialog.content).toContain("z-overlay");
+    expect(components.drawer.overlay).toContain("z-overlay");
+    expect(components.drawer.content).toContain("z-overlay");
+    expect(components.toast.viewport.top).toContain("z-toast");
+    expect(components.toast.viewport.bottom).toContain("z-toast");
   });
 });
 

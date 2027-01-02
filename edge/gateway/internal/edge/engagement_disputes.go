@@ -8,6 +8,21 @@ import (
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 )
 
+func (f *EngagementForwarder) CreatePictureUpload(
+	ctx context.Context, req *connect.Request[engagementv1.CreatePictureUploadRequest],
+) (*connect.Response[engagementv1.CreatePictureUploadResponse], error) {
+	var out *engagementv1.CreatePictureUploadResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.CreatePictureUpload(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 // ── Disputes ──
 
 func (f *EngagementForwarder) CreateDispute(

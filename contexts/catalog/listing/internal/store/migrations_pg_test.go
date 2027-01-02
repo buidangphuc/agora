@@ -34,8 +34,8 @@ func TestMigrationsBuildV1Outbox(t *testing.T) {
 	ctx := t.Context()
 	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
 
-	if v := readVersion(t, pool); v.version != 6 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 6 and clean", v)
+	if v := readVersion(t, pool); v.version != 8 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 8 and clean", v)
 	}
 
 	type column struct {
@@ -131,11 +131,13 @@ func TestDownMigrationsRemoveTheSchema(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_shops.down.sql", "0002_shops.up.sql", "0003_shop_id_required.down.sql", "0003_shop_id_required.up.sql", "0004_drop_storefronts.down.sql", "0004_drop_storefronts.up.sql", "0005_drop_featured_set.down.sql", "0005_drop_featured_set.up.sql", "0006_reservation_returns.down.sql", "0006_reservation_returns.up.sql"}; !slices.Equal(names, want) {
+	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_shops.down.sql", "0002_shops.up.sql", "0003_shop_id_required.down.sql", "0003_shop_id_required.up.sql", "0004_drop_storefronts.down.sql", "0004_drop_storefronts.up.sql", "0005_drop_featured_set.down.sql", "0005_drop_featured_set.up.sql", "0006_reservation_returns.down.sql", "0006_reservation_returns.up.sql", "0007_listing_limits.down.sql", "0007_listing_limits.up.sql", "0008_listing_attributes.down.sql", "0008_listing_attributes.up.sql"}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	pool := openPool(t.Context(), t, testkit.MigratedDB(t).Owner)
+	runMigrationFile(t, pool, "0008_listing_attributes.down.sql")
+	runMigrationFile(t, pool, "0007_listing_limits.down.sql")
 	runMigrationFile(t, pool, "0006_reservation_returns.down.sql")
 	runMigrationFile(t, pool, "0005_drop_featured_set.down.sql")
 	runMigrationFile(t, pool, "0004_drop_storefronts.down.sql")

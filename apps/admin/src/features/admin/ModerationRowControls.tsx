@@ -1,10 +1,10 @@
 "use client";
 
 import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
-import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { ModerateDialog } from "./ModerateDialog";
@@ -13,29 +13,13 @@ import { moderateListingAction } from "./moderationActions";
 
 export function ModerationRowControls({ item }: { item: QueueItem }) {
   const [dialog, setDialog] = useState<"reject" | "ban" | null>(null);
-  const { isRunning: pending, run } = useAsyncAction();
+  const [approving, setApproving] = useState(false);
   const toast = useToast();
-
-  async function approve() {
-    if (pending) return;
-    const result = await run(() =>
-      moderateListingAction(
-        item.id,
-        "approve",
-        ModerationReason.UNSPECIFIED,
-        "",
-      ),
-    );
-    if (!result.ok) return;
-    const res = result.value;
-    if (res.ok) toast.success(res.message);
-    else toast.error(res.error);
-  }
 
   return (
     <>
       <div className="flex gap-2">
-        <Button size="sm" onClick={approve} disabled={pending}>
+        <Button size="sm" onClick={() => setApproving(true)}>
           Duyệt
         </Button>
         <Button size="sm" variant="outline" onClick={() => setDialog("reject")}>
@@ -45,12 +29,32 @@ export function ModerationRowControls({ item }: { item: QueueItem }) {
           Khóa
         </Button>
       </div>
-      <ModerateDialog
-        listingId={item.id}
-        decision={dialog ?? undefined}
-        isOpen={dialog !== null}
-        onClose={() => setDialog(null)}
+      <ConfirmDialog
+        isOpen={approving}
+        onClose={() => setApproving(false)}
+        title="Duyệt tin đăng"
+        consequence="Tin đăng được bán công khai ngay khi xác nhận."
+        facts={[{ label: "Tin đăng", value: item.title }]}
+        confirmText="Xác nhận duyệt"
+        onConfirm={async () => {
+          const res = await moderateListingAction(
+            item.id,
+            "approve",
+            ModerationReason.UNSPECIFIED,
+            "",
+          );
+          if (res.ok) toast.success(res.message);
+          return res;
+        }}
       />
+      {dialog ? (
+        <ModerateDialog
+          listingId={item.id}
+          decision={dialog}
+          isOpen
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
     </>
   );
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { read, wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -17,7 +19,7 @@ export type ResolveCodFlagActionResult =
   | { ok: false; error: string; handled?: true };
 
 const PATH = "/admin/cod-flags";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const REFUSED = "Dữ liệu không hợp lệ; cảnh báo không thay đổi.";
 
 const DONE: Record<CodFlagOutcomeName, string> = {
@@ -56,11 +58,17 @@ export async function resolveCodFlagAction(
   const invalid = codFlagNoteError(note);
   if (invalid) return { ok: false, error: invalid };
 
-  const status = await resolveCodFlag(id, outcome, note.trim());
+  const { status, words } = read(
+    await resolveCodFlag(id, outcome, note.trim()),
+  );
   if (status === "unauthenticated") return redirectGuestToLogin(PATH, {});
-  if (status === "ok" || status === "handled") revalidatePath(PATH);
+  if (status === "ok") revalidatePath(PATH);
   if (status === "ok") return { ok: true, message: DONE[outcome] };
   if (status === "handled")
-    return { ok: false, handled: true, error: "Cảnh báo này đã được xử lý." };
-  return { ok: false, error: FAILED[status] };
+    return {
+      ok: false,
+      handled: true,
+      error: words ?? wordsFor("order/COD_FLAG_NOT_OPEN"),
+    };
+  return { ok: false, error: words ?? FAILED[status] };
 }

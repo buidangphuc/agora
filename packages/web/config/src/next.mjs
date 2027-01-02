@@ -14,7 +14,7 @@ function originOf(url) {
   }
 }
 
-function buildCsp({ analytics, media }) {
+function buildCsp({ analytics, media, frames = false }) {
   const google =
     analytics && process.env.NEXT_PUBLIC_GTM_ID?.trim() ? GOOGLE_HOSTS : [];
   const gatewayOrigin = originOf(
@@ -45,6 +45,7 @@ function buildCsp({ analytics, media }) {
       ...google,
     ]),
     "img-src": uniq(["'self'", "data:", "blob:", mediaOrigin, ...google]),
+    ...(frames ? { "frame-src": uniq(["'self'", mediaOrigin, "blob:"]) } : {}),
     "frame-ancestors": ["'none'"],
   };
   return Object.entries(directives)
@@ -57,6 +58,7 @@ export function defineAppConfig({
   source,
   analytics = false,
   media = false,
+  frames = false,
   extraHeaders = [],
 }) {
   return {
@@ -79,7 +81,7 @@ export function defineAppConfig({
           headers: [
             {
               key: "Content-Security-Policy",
-              value: buildCsp({ analytics, media }),
+              value: buildCsp({ analytics, media, frames }),
             },
             {
               key: "Referrer-Policy",

@@ -1,12 +1,12 @@
 import { OrderDetailView } from "@/features/seller/OrderDetailView";
 import { PrintButton } from "@/features/seller/PrintButton";
 import { PrintStyles } from "@/features/seller/PrintStyles";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { parseIds, runPool } from "@/features/seller/domain/bulkShip";
 import { type ViewOrder, getOrder } from "@/lib/gateway/orders";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { isOwnedBy } from "../[id]/data";
 
@@ -57,11 +57,12 @@ export default async function PrintOrdersPage(props: {
   return (
     <>
       <PrintStyles />
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="In phiếu đóng gói"
         description={`${orders.length} phiếu sẵn sàng in.`}
-        trail={[{ label: "Quản lý đơn hàng", href: "/seller/orders" }]}
-        action={<PrintButton />}
+        back={{ href: "/seller/orders", label: "Quản lý đơn hàng" }}
+        actions={<PrintButton />}
       />
       {skipped.length > 0 && (
         <div data-print-hidden>

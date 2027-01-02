@@ -3,6 +3,7 @@
  * server-only; never throws and never returns an error message (it could carry
  * upstream addresses). The gateway enforces the user permissions.
  */
+import { wordsOf } from "@/lib/gateway/words";
 import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
@@ -47,6 +48,7 @@ export type SetUserStatusResult =
         | "erased"
         | "not_found"
         | "unavailable";
+      words?: string;
     };
 
 const PAGE_SIZE = 20;
@@ -151,13 +153,16 @@ export async function setUserStatus(input: {
     if (err instanceof ConnectError) {
       if (err.code === Code.Unauthenticated)
         return { status: "unauthenticated" };
-      if (err.code === Code.PermissionDenied) return { status: "forbidden" };
-      if (err.code === Code.InvalidArgument) return { status: "invalid" };
+      if (err.code === Code.PermissionDenied)
+        return { status: "forbidden", words: wordsOf(err) };
+      if (err.code === Code.InvalidArgument)
+        return { status: "invalid", words: wordsOf(err) };
       if (err.code === Code.FailedPrecondition)
         return {
           status: errorReasons(err, "identity.platform").includes("USER_ERASED")
             ? "erased"
             : "failed_precondition",
+          words: wordsOf(err),
         };
       if (err.code === Code.NotFound) return { status: "not_found" };
     }

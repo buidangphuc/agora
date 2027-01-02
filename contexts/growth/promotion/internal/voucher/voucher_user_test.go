@@ -238,13 +238,13 @@ func TestZeroPerUserLimitUnchanged(t *testing.T) {
 	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithOrderClient(orders)
 	svc.nowFn = func() time.Time { return userT0 }
 	if _, err := vrepo.Create(t.Context(), store.Voucher{
-		Code: "Q5", Scope: scopePlatformWant, DiscountType: discountTypeFixed, DiscountValue: 1000, Quota: 5,
+		Code: "Q55", Scope: scopePlatformWant, DiscountType: discountTypeFixed, DiscountValue: 1000, Quota: 5,
 		Kind: store.VoucherKindStandard,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"r1", "r2", "r3"} {
-		got, err := svc.ValidateAndReserve(t.Context(), id, "Q5", "buyer-b", 5000, "")
+		got, err := svc.ValidateAndReserve(t.Context(), id, "Q55", "buyer-b", 5000, "")
 		if err != nil || !got.Valid || got.DiscountAmount != 1000 {
 			t.Fatalf("%s = %+v err=%v, want valid 1000", id, got, err)
 		}

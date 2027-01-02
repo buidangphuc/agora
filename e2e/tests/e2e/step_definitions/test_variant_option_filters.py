@@ -6,6 +6,7 @@ import random
 import re
 import string
 import time
+import uuid
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -67,7 +68,14 @@ def shirt_and_lamp(world: World, lamp_title: str) -> None:
                 status="published",
                 description="E2E",
             ),
-            variants=[{"options": options, "sku": "E2E", "price": 250_000, "stock": 10}],
+            variants=[
+                {
+                    "options": options,
+                    "sku": f"E2E-{uuid.uuid4().hex[:8]}",
+                    "price": 250_000,
+                    "stock": 10,
+                }
+            ],
         )
 
     shirt = create("Áo thun", "cat-fashion", variant_options(color="hong", size="l"))

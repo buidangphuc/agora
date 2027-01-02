@@ -93,5 +93,5 @@ func validOffer(item store.OfferItem) bool {
 	if item.VariantID != "" {
 		lowest = 0
 	}
-	return item.Price.Price >= lowest && item.Price.Price <= maxPrice
+	return item.Price.Price >= lowest && item.Price.Price <= MaxPrice
 }

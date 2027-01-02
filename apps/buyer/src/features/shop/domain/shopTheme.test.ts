@@ -1,8 +1,11 @@
-import { primitives } from "@fe-platform/tokens";
+import { primitives, resolveTheme } from "@fe-platform/tokens";
 import { describe, expect, it } from "vitest";
 import { SHOP_THEMES, resolveShopTheme } from "./shopTheme";
 
-const palette = primitives.color as Record<string, string>;
+const palette = {
+  ...primitives.color,
+  ...resolveTheme("light"),
+} as Record<string, string>;
 
 function colorOf(cls: string): string {
   const token = cls.split(/\s+/).find((c) => /^(bg|text)-/.test(c));

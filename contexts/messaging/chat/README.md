@@ -21,7 +21,7 @@ interceptor chain of `grpcx.NewServer` parses; no scopes are checked.
 | `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner `listing` reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable `listing` is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. A new thread stores the title and the first image key of the same `GetListing` response; a later change of the listing does not change it. |
 | `ListThreads` | Any authenticated user; returns only threads where the caller is buyer or seller. |
 | `GetThreadMessages` | Caller must be the thread's buyer or seller (`PermissionDenied` otherwise, `NotFound` if no thread). Page 1 holds the newest messages, the next page the messages before them; inside a page the order is oldest first. Ordered by `created_at`, then `id`. |
-| `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); the type must be one of the three in the contract, a `LISTING_CARD` needs `listing_id`, and a non-empty `payload` must be valid JSON of at most 4096 bytes (`InvalidArgument` otherwise). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
+| `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); the type must be one of the three in the contract, a `LISTING_CARD` needs `listing_id`, and a non-empty `payload` is refused, because no client sends one (`InvalidArgument` otherwise). The rules a user can hit send an ErrorInfo reason. Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
 | `MarkThreadRead` | Same participant check. Resets only the caller's unread counter. |
 | `SearchMessages` | Any authenticated user; case-insensitive search for the literal text, limited to threads the caller participates in. A blank query returns an empty result. |
 | `ListQuickReplies` | Any authenticated user. Returns the codes of the same four built-in replies for every `seller_id`; the app writes their words. |
@@ -72,7 +72,7 @@ which tells the open live room of the thread.
 ## 3. Data
 
 Database `chat_db`, role `chat_app`, which reads and writes rows only (the shared `postgres` instance in compose). The schema is
-`contexts/messaging/migrations/chat/0001_init` and `0002_erased_flags`, each with a down file.
+`contexts/messaging/migrations/chat/0001_init`, `0002_erased_flags` and `0003_message_checks` (CHECKs of the type and the length), each with a down file.
 
 | Table | Purpose |
 |---|---|

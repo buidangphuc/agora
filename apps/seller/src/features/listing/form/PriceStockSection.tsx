@@ -1,4 +1,5 @@
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { MoneyField } from "@fe-platform/ui/adapters/MoneyField";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { Section } from "./Section";
 import type { ListingFormState } from "./useListingForm";
@@ -24,21 +25,19 @@ export function PriceStockSection({ form }: { form: ListingFormState }) {
   return (
     <Section title="Giá & tồn kho">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        <Input
+        <MoneyField
           required
-          label="Giá bán (₫)"
+          label="Giá bán (đ)"
           error={errorOf("price")}
           id="price"
           name="price"
-          type="number"
-          min={0}
-          value={price}
-          onChange={(e) => {
+          value={price === "" ? null : Number(price)}
+          onValueChange={(next) => {
             noteEdit("price");
-            change("price", () => setPrice(e.target.value));
+            change("price", () => setPrice(next === null ? "" : String(next)));
           }}
           onBlur={() => touch("price")}
-          placeholder="VD: 29990000"
+          placeholder="VD: 29.990.000"
         />
         {isEdit ? (
           <div className="space-y-2">

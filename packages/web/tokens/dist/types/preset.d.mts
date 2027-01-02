@@ -23,6 +23,18 @@ declare namespace preset {
         namespace minHeight {
             let touch: string;
         }
+        namespace extend {
+            let zIndex: {
+                [k: string]: string;
+            };
+            namespace minWidth {
+                let touch_1: string;
+                export { touch_1 as touch };
+            }
+            namespace width {
+                let sidebar: string;
+            }
+        }
         let aspectRatio: {
             auto: string;
             square: string;

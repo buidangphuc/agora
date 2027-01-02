@@ -1,5 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ErrorInfo } from "@fe-platform/contract/errors";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -81,8 +82,7 @@ describe("createReviewAction", () => {
     const res = await createReviewAction("l1", 5, "gọi 0912345678", "o1");
     expect(res).toEqual({
       ok: false,
-      error:
-        "Đánh giá không được chứa số điện thoại, đường link, email hoặc từ ngữ thô tục.",
+      error: reasonText("engagement/REVIEW_TEXT_REFUSED", "buyer"),
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

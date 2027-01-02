@@ -10,6 +10,7 @@
     "./admin-units": "./src/admin-units.ts",
     "./date-time": "./src/date-time.ts",
     "./errors": "./src/errors.ts",
+    "./field-limits": "./src/field-limits.ts",
     "./order-errors": "./src/order-errors.ts",
     "./variant-options": "./src/variant-options.ts",
     "./views/*": "./src/views/*.ts",

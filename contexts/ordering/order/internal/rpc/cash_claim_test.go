@@ -29,7 +29,7 @@ func (e rmaEnv) confirm(ctx context.Context, id string) error {
 }
 
 func (e rmaEnv) closeCash(ctx context.Context, id, note string) error {
-	_, err := e.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReturnId: id, Note: note})
+	_, err := e.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: id, Note: note})
 	return err
 }
 
@@ -114,7 +114,7 @@ func TestACashCloseIsAuditedFirst(t *testing.T) {
 
 	seen := orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED
 	audit.during = func() { seen = e.cash(t, id) }
-	resp, err := e.h.CloseCashClaim(staff, &orderv1.CloseCashClaimRequest{ReturnId: id, Note: "  the seller left  "})
+	resp, err := e.h.CloseCashClaim(staff, &orderv1.CloseCashClaimRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: id, Note: "  the seller left  "})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestACashCloseIsAuditedFirst(t *testing.T) {
 	}
 	wantAudit(t, audit, auditCall{
 		"ops", "return.cash_close", "return_request", id,
-		map[string]string{"order_id": orderID, "return_id": id},
+		map[string]string{"order_id": orderID, "return_id": id, "reason": "agreed"},
 	})
 	audit.during = nil
 
@@ -134,9 +134,7 @@ func TestACashCloseIsAuditedFirst(t *testing.T) {
 	audit.err = nil
 
 	calls := audit.n()
-	for _, note := range []string{"", "   ", strings.Repeat("a", 501)} {
-		wantCode(t, e.closeCash(staff, other, note), codes.InvalidArgument)
-	}
+	wantCode(t, e.closeCash(staff, other, strings.Repeat("a", 501)), codes.InvalidArgument)
 	wantCode(t, e.closeCash(staff, "", "gone"), codes.InvalidArgument)
 	wantCode(t, e.closeCash(staff, "nope", "gone"), codes.NotFound)
 	if audit.n() != calls {

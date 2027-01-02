@@ -1,6 +1,7 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { read } from "./words";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
@@ -268,7 +269,9 @@ describe("resolvePayout", () => {
           .fn()
           .mockRejectedValue(refusal(Code.FailedPrecondition, reason)),
       });
-      expect(await resolvePayout("p1", { outcome: "COMPLETED" })).toBe(status);
+      expect(
+        read(await resolvePayout("p1", { outcome: "COMPLETED" })).status,
+      ).toBe(status);
     }
   });
 
@@ -284,6 +287,8 @@ describe("resolvePayout", () => {
     [new Error("socket closed"), "unknown"],
   ])("maps %s to %s", async (err, status) => {
     stub({ resolvePayout: vi.fn().mockRejectedValue(err) });
-    expect(await resolvePayout("p1", { outcome: "COMPLETED" })).toBe(status);
+    expect(
+      read(await resolvePayout("p1", { outcome: "COMPLETED" })).status,
+    ).toBe(status);
   });
 });

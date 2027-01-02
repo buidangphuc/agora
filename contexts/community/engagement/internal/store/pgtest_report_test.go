@@ -84,13 +84,13 @@ func TestMigrationReportsUp(t *testing.T) {
 	if _, err := pool.Exec(ctx, ins, "r2", "OPEN"); err == nil {
 		t.Fatal("duplicate OPEN report accepted, want unique violation")
 	}
-	if _, err := pool.Exec(ctx, `UPDATE reports SET status='RESOLVED', resolved_at=now() WHERE id='r1'`); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE reports SET status='ACTIONED', resolved_at=now() WHERE id='r1'`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, ins, "r3", "OPEN"); err != nil {
 		t.Fatalf("new OPEN after resolve must be allowed: %v", err)
 	}
-	if _, err := pool.Exec(ctx, ins, "r4", "RESOLVED"); err != nil {
+	if _, err := pool.Exec(ctx, ins, "r4", "ACTIONED"); err != nil {
 		t.Fatalf("second non-OPEN row must be allowed: %v", err)
 	}
 }

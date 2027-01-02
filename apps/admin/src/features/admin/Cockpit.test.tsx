@@ -43,6 +43,12 @@ afterEach(() => {
   eventSource.mockClear();
 });
 
+const TOOLS = {
+  jaeger: "http://localhost:16686",
+  kafkaUi: "http://localhost:8088",
+  grafana: "http://localhost:3003",
+};
+
 const EMPTY: CockpitData = {
   timestamp: "2026-10-05T00:00:00Z",
   prometheus_available: false,
@@ -71,7 +77,9 @@ describe("CockpitView without data", () => {
     render(<Cockpit linkListings linkReports linkUsers initial={null} />);
     expectNoFabricated();
     const cards = screen.getByTestId("cockpit_metrics");
-    expect(within(cards).getAllByText("—").length).toBeGreaterThanOrEqual(4);
+    const load = screen.getByTestId("cockpit_load");
+    expect(within(cards).getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    expect(within(load).getAllByText("—").length).toBeGreaterThanOrEqual(2);
   });
 
   it("shows an unavailable state when the gateway is unreachable", async () => {
@@ -87,6 +95,9 @@ describe("CockpitView without data", () => {
     render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
     expectNoFabricated();
     const cards = screen.getByTestId("cockpit_metrics");
+    expect(screen.getByTestId("cockpit_load").textContent).not.toMatch(
+      /\d+\.\d/,
+    );
     expect(cards.textContent).not.toMatch(/\d+\.\d/);
     expect(cards.textContent).not.toMatch(/\d,\d{3}/);
     const health = screen.getByTestId("cockpit_health");
@@ -97,7 +108,8 @@ describe("CockpitView without data", () => {
     ).toBeTruthy();
     expect(screen.queryByTestId("cockpit_traces")).toBeNull();
     expect(screen.getAllByText(/Chưa có dữ liệu/).length).toBeGreaterThan(2);
-    expect(screen.getByText(/Prometheus không khả dụng/)).toBeTruthy();
+    expect(screen.getByText(/Hệ thống đo lường không trả lời/)).toBeTruthy();
+    expect(screen.queryByText(/Prometheus không khả dụng —/)).toBeNull();
   });
 
   it("does not open the unused ops:orders SSE stream", () => {
@@ -167,9 +179,9 @@ describe("CockpitView with real data", () => {
   it("renders Prometheus values and honest per-row nulls", () => {
     mockFetch(() => new Promise(() => {}));
     render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);
-    const cards = screen.getByTestId("cockpit_metrics");
-    expect(cards.textContent).toContain("3.5");
-    expect(cards.textContent).toContain("12.3");
+    const load = screen.getByTestId("cockpit_load");
+    expect(load.textContent).toContain("3.5");
+    expect(load.textContent).toContain("12.3");
     const health = screen.getByTestId("cockpit_health");
     expect(within(health).getByText("10.00%")).toBeTruthy();
     expectNoFabricated();
@@ -207,15 +219,23 @@ describe("CockpitView with real data", () => {
 
   it("renders the order count, GMV, recent orders and traces from the payload", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);
+    render(
+      <Cockpit
+        linkListings
+        linkReports
+        linkUsers
+        tools={TOOLS}
+        initial={REAL}
+      />,
+    );
     const cards = screen.getByTestId("cockpit_metrics");
     expect(cards.textContent).toContain("7");
-    expect(cards.textContent).toContain("2,100,000");
+    expect(cards.textContent).toContain("2.100.000đ");
     expect(cards.textContent).not.toContain("Chưa có dữ liệu");
 
     const orders = screen.getByTestId("cockpit_orders");
     expect(within(orders).getByText(/ord-real-9/)).toBeTruthy();
-    expect(orders.textContent).toContain("300,000");
+    expect(orders.textContent).toContain("300.000đ");
     expect(orders.textContent).toContain("15:30:15 (UTC+7)");
 
     const traces = screen.getByTestId("cockpit_traces");
@@ -253,16 +273,135 @@ describe("CockpitView with real data", () => {
     );
   });
 
-  it("points external links at the real agora ports", () => {
+  it("puts the engineer tools under their own heading", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
-    const hrefs = screen
+    render(
+      <Cockpit
+        linkListings
+        linkReports
+        linkUsers
+        tools={TOOLS}
+        initial={REAL}
+      />,
+    );
+    const engineers = screen.getByRole("region", {
+      name: "Công cụ cho kỹ sư",
+    });
+    const hrefs = within(engineers)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("http://localhost:16686");
-    expect(hrefs).toContain("http://localhost:8088");
-    expect(hrefs).toContain("http://localhost:3003");
-    expect(hrefs).toContain("http://localhost:16686/search?service=gateway");
+    expect(hrefs).toEqual(
+      expect.arrayContaining([
+        "http://localhost:16686",
+        "http://localhost:8088",
+        "http://localhost:3003",
+        "http://localhost:16686/search?service=gateway",
+      ]),
+    );
+    expect(within(engineers).getByTestId("cockpit_health")).toBeTruthy();
+    expect(within(engineers).queryByTestId("cockpit_orders")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Tổng quan",
+    );
+  });
+
+  it("offers no tool whose address is not configured", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(
+      <Cockpit
+        linkListings
+        linkReports
+        linkUsers
+        tools={{ grafana: "https://grafana.example" }}
+        initial={REAL}
+      />,
+    );
+    const external = screen
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href"))
+      .filter((href) => href?.startsWith("http"));
+    expect(external).toEqual(["https://grafana.example"]);
+    expect(screen.queryByTestId("cockpit_traces")).toBeNull();
+    expect(screen.queryByText(/Jaeger/)).toBeNull();
+  });
+
+  it("claims no time window for the recent orders and dates each one", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(
+      <Cockpit
+        linkListings
+        linkReports
+        linkUsers
+        initial={{
+          ...REAL,
+          recent_orders: [
+            {
+              order_id: "ord-old",
+              seller_id: "s-1",
+              total: 1000,
+              paid_at: "2026-10-01T03:04:05Z",
+            },
+          ],
+        }}
+      />,
+    );
+    const card = screen.getByTestId("cockpit_orders");
+    expect(card.textContent).not.toContain("24 giờ");
+    expect(card.textContent).toContain("01/10/2026 10:04");
+  });
+
+  it("names the figure as the goods value of all sellers", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);
+    const cards = screen.getByTestId("cockpit_metrics");
+    expect(cards.textContent).toContain("Giá trị hàng bán trong 24 giờ");
+    expect(cards.textContent).toContain(
+      "Tiền hàng của mọi người bán, không phải phí sàn thu",
+    );
+    expect(cards.textContent).not.toContain("Doanh thu");
+  });
+
+  it("links each trace under the configured Jaeger address", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(
+      <Cockpit
+        linkListings
+        linkReports
+        linkUsers
+        tools={{ jaeger: "https://jaeger.example" }}
+        initial={REAL}
+      />,
+    );
+    const traces = screen.getByTestId("cockpit_traces");
+    expect(within(traces).getByRole("link")).toHaveAttribute(
+      "href",
+      "https://jaeger.example/trace/abc123def456",
+    );
+  });
+
+  it("speaks Vietnamese to staff", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);
+    const text = document.body.textContent ?? "";
+    for (const english of [
+      "Operations",
+      "Throughput",
+      "Latency",
+      "Paid Orders",
+      "Gross Revenue",
+      "Health",
+      "Service Name",
+      "Error Rate",
+      "Distributed",
+      "Event type",
+      "Missing listing id",
+      "Last ingested",
+      "Decode failures",
+      "Duplicates skipped",
+      "Tracking data quality",
+    ]) {
+      expect(text).not.toContain(english);
+    }
   });
 });
 

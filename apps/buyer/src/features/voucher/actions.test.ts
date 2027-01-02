@@ -64,7 +64,7 @@ describe("saving a voucher", () => {
     const texts = new Set<string>();
     for (const err of [
       refusal(Code.FailedPrecondition, "VOUCHER_SAVE_LIMIT"),
-      refusal(Code.FailedPrecondition, "VOUCHER_NOT_SAVABLE"),
+      refusal(Code.FailedPrecondition, "VOUCHER_INACTIVE"),
       refusal(Code.Unauthenticated),
       refusal(Code.Unavailable),
     ]) {
@@ -76,10 +76,10 @@ describe("saving a voucher", () => {
       texts.add(res.error);
     }
     expect(texts.size).toBe(4);
-    expect([...texts][0]).toContain("100");
+    expect([...texts][0]).toContain("Bạn đã lưu");
     vi.mocked(saveVoucher).mockRejectedValueOnce(refusal(Code.NotFound));
     const gone = await actions.saveVoucherAction("v1");
-    expect(gone.ok ? "" : gone.error).toBe([...texts][1]);
+    expect(gone.ok ? "" : gone.error).toContain("không lưu được");
   });
 
   it("a failed removal says so", async () => {

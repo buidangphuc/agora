@@ -3,6 +3,9 @@ import { violations } from "@fe-platform/ui/testing/axe";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("./actions", () => ({
   moveParcelAction: vi.fn(),
   moveParcelsAction: vi.fn(),
@@ -31,6 +34,7 @@ const parcel = {
   direction: 1,
   orderId: "order-1",
   shopId: "shop-1",
+  shopName: "shop-1",
   state: 2,
   version: 2,
   attempts: 0,
@@ -91,6 +95,12 @@ describe("delivery details", () => {
     );
     expect(view.container.textContent).toContain("Người mua đã xóa tài khoản");
     expect(view.container.textContent).toContain("Áo thun (Đỏ, M) × 2");
+  });
+
+  it("offers no retry for a refused address", () => {
+    render(<Delivery problem="forbidden" />);
+    expect(screen.queryByText("Không có quyền")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
   });
 
   it("keeps the parcel and its moves when the address does not load", () => {

@@ -1,6 +1,6 @@
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { components } from "@fe-platform/tokens";
 import { cx } from "./cx";
-import { formatPrice } from "./format";
 
 const { priceTag } = components;
 
@@ -8,16 +8,12 @@ export type PriceTagProps = {
   price: number;
   originalPrice?: number;
   size?: "sm" | "md" | "lg" | "xl";
-  showCurrencySymbol?: boolean;
 };
 
 /** Price in dong with an optional struck-through original price and discount badge. */
-export function PriceTag({
-  price,
-  originalPrice,
-  size = "md",
-  showCurrencySymbol = true,
-}: PriceTagProps) {
+export function PriceTag({ price, originalPrice, size = "md" }: PriceTagProps) {
+  const amount = formatMoney(price);
+  if (amount === "") return null;
   const sized = priceTag.size[size];
   const discounted = originalPrice !== undefined && originalPrice > price;
   const percent = discounted
@@ -26,18 +22,11 @@ export function PriceTag({
   return (
     <div className={priceTag.root}>
       <div className={priceTag.price}>
-        {showCurrencySymbol && (
-          <span className={cx(priceTag.symbol, sized.symbol)}>₫</span>
-        )}
-        <span className={sized.price}>
-          {showCurrencySymbol
-            ? formatPrice(price).replace("₫", "").trim()
-            : formatPrice(price)}
-        </span>
+        <span className={sized.price}>{amount}</span>
       </div>
       {discounted && (
         <span className={cx(priceTag.original, sized.original)}>
-          {formatPrice(originalPrice)}
+          {formatMoney(originalPrice)}
         </span>
       )}
       {percent > 0 && (

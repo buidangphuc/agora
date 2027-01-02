@@ -12,6 +12,7 @@ import {
 } from "@/lib/gateway/notification";
 import { getPrincipal } from "@/lib/gateway/session";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -54,14 +55,11 @@ export default async function NotificationsPage(props: {
           { label: "Thông báo" },
         ]}
       />
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-text-primary">
-          Trung tâm thông báo
-        </h1>
-        <p className="text-sm text-text-secondary">
-          Cập nhật đơn hàng, khuyến mãi, biến động giá và tình trạng kho hàng.
-        </p>
-      </header>
+      <PageHeader
+        app="buyer"
+        title="Trung tâm thông báo"
+        description="Cập nhật đơn hàng, khuyến mãi, biến động giá và tình trạng kho hàng."
+      />
       <NotificationsView
         notifications={notifications}
         totalUnread={totalUnread}

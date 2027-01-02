@@ -11,7 +11,10 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  useRouter: () => router,
+}));
 vi.mock("./actions", () => ({ completeMockPaymentAction: vi.fn() }));
 
 const RETURN = "/checkout/pay/return?attempt=a1";
@@ -66,10 +69,10 @@ describe("PaymentSimulator", () => {
     });
     render(<PaymentSimulator attemptId="a1" />);
     await user.click(button("Thanh toán thành công"));
-    expect(toast.error).toHaveBeenCalledWith("Lỗi");
+    expect(screen.getByText("Lỗi")).toBeInTheDocument();
     vi.mocked(completeMockPaymentAction).mockRejectedValueOnce(new Error("x"));
     await user.click(button("Thanh toán thành công"));
-    expect(toast.error).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Lỗi");
     expect(router.push).not.toHaveBeenCalled();
     expect(button("Thanh toán thành công")).toBeEnabled();
   });

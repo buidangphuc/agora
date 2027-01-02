@@ -1,9 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { ActionError } from "@/components/ActionError";
+
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
+import { formatXu } from "@fe-platform/ui";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { useState, useTransition } from "react";
 
-import { formatXu } from "@/components/ui/format";
 import type { ViewXu } from "@/lib/gateway/xu";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
@@ -18,11 +21,14 @@ export function LoyaltyWidget({ initial }: { initial: ViewXu | null }) {
   const [pending, start] = useTransition();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   function checkIn() {
+    setFailure("");
     start(async () => {
       const res = await checkInAction();
       if (!res.ok || !res.result) {
-        toast.error(res.message || "Có lỗi xảy ra.");
+        setFailure(res.message || GENERIC_ERROR_MESSAGE);
         return;
       }
       const { streak, balance, earned } = res.result;
@@ -73,14 +79,17 @@ export function LoyaltyWidget({ initial }: { initial: ViewXu | null }) {
           ) : null}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={checkIn}
-        disabled={pending}
-        className="rounded-md bg-action-primary px-4 py-1.5 text-xs font-semibold text-text-inverse shadow-xs transition hover:opacity-90 disabled:opacity-50"
-      >
-        {pending ? "Đang điểm danh..." : "Điểm danh"}
-      </button>
+      <span className="relative inline-block">
+        <button
+          type="button"
+          onClick={checkIn}
+          disabled={pending}
+          className="min-h-touch rounded-md bg-action-primary px-4 py-1.5 text-sm font-semibold text-text-inverse shadow-xs transition hover:opacity-90 disabled:opacity-50"
+        >
+          {pending ? "Đang điểm danh..." : "Điểm danh"}
+        </button>
+        <ActionError message={failure} floating />
+      </span>
     </section>
   );
 }

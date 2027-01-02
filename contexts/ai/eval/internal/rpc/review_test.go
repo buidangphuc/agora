@@ -68,7 +68,7 @@ func TestResolveApproveAndRejectMapToPassAndFail_ER03(t *testing.T) {
 	if _, err := svc.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: a, Verdict: evalv1.Verdict_VERDICT_PASS}); err != nil {
 		t.Fatalf("resolve pass: %v", err)
 	}
-	if _, err := svc.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: b, Verdict: evalv1.Verdict_VERDICT_FAIL, Reason: "wrong price"}); err != nil {
+	if _, err := svc.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: b, Verdict: evalv1.Verdict_VERDICT_FAIL, ReasonCode: evalv1.ReviewRejectReason_REVIEW_REJECT_REASON_WRONG_FACT, Reason: "wrong price"}); err != nil {
 		t.Fatalf("resolve fail: %v", err)
 	}
 	pa := reviewLabels(t, pool, "tr-a")
@@ -90,7 +90,7 @@ func TestResolveTwiceIsFailedPrecondition_ER04(t *testing.T) {
 	if _, err := svc.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: id, Verdict: evalv1.Verdict_VERDICT_PASS}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := svc.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: id, Verdict: evalv1.Verdict_VERDICT_FAIL, Reason: "changed my mind"})
+	_, err := svc.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: id, Verdict: evalv1.Verdict_VERDICT_FAIL, ReasonCode: evalv1.ReviewRejectReason_REVIEW_REJECT_REASON_WRONG_FACT, Reason: "changed my mind"})
 	if code(err) != codes.FailedPrecondition {
 		t.Fatalf("second resolve code = %v, want FailedPrecondition", code(err))
 	}
@@ -168,10 +168,10 @@ func TestListReviewItemsExposesNoGuardInformation_ER23(t *testing.T) {
 func TestResolveFailNeedsBoundedReason_ER24(t *testing.T) {
 	svc, pool, _ := env(t)
 	id := seedReview(t, pool, "tr-a", "q", "a", 0)
-	long := strings.Repeat("đ", 2001)
+	long := strings.Repeat("đ", 501)
 	cases := map[string]*evalv1.ResolveReviewItemRequest{
 		"empty reason":       {ItemId: id, Verdict: evalv1.Verdict_VERDICT_FAIL, Reason: ""},
-		"2001 code points":   {ItemId: id, Verdict: evalv1.Verdict_VERDICT_FAIL, Reason: long},
+		"501 code points":    {ItemId: id, Verdict: evalv1.Verdict_VERDICT_FAIL, ReasonCode: evalv1.ReviewRejectReason_REVIEW_REJECT_REASON_WRONG_FACT, Reason: long},
 		"unspecified":        {ItemId: id, Verdict: evalv1.Verdict_VERDICT_UNSPECIFIED, Reason: "x"},
 		"unspecified, empty": {ItemId: id, Verdict: evalv1.Verdict_VERDICT_UNSPECIFIED},
 	}
@@ -187,9 +187,9 @@ func TestResolveFailNeedsBoundedReason_ER24(t *testing.T) {
 	if n := count(t, pool, "SELECT count(*) FROM eval_labels WHERE source = 'moderator_review'"); n != 0 {
 		t.Fatalf("labels after rejected calls = %d", n)
 	}
-	exact := strings.Repeat("đ", 2000)
-	if _, err := svc.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: id, Verdict: evalv1.Verdict_VERDICT_FAIL, Reason: exact}); err != nil {
-		t.Fatalf("2000 code points: %v", err)
+	exact := strings.Repeat("đ", 500)
+	if _, err := svc.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: id, Verdict: evalv1.Verdict_VERDICT_FAIL, ReasonCode: evalv1.ReviewRejectReason_REVIEW_REJECT_REASON_WRONG_FACT, Reason: exact}); err != nil {
+		t.Fatalf("500 code points: %v", err)
 	}
 	ls := reviewLabels(t, pool, "tr-a")
 	if len(ls) != 1 || ls[0].critique != exact {

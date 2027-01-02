@@ -184,9 +184,13 @@ describe("/cart page", () => {
       expect(b).toBeDisabled();
       expect(b).toHaveAttribute("aria-disabled", "true");
     }
-    expect(
-      screen.getByText(/Thanh toán tạm thời không khả dụng/),
-    ).toBeInTheDocument();
+    for (const id of ["mobile-summary-bar", "order-summary"]) {
+      expect(
+        within(screen.getByTestId(id)).getByText(
+          /Thanh toán tạm thời không khả dụng/,
+        ),
+      ).toBeInTheDocument();
+    }
     expect(
       screen.queryByRole("link", { name: "Mua hàng" }),
     ).not.toBeInTheDocument();
@@ -205,7 +209,7 @@ describe("/cart page", () => {
     await renderPage({ voucher: "SAVE10" });
     expect(previewVoucher).toHaveBeenCalledWith("SAVE10", 100000, "s1");
     expect(screen.getByTestId("voucher-discount")).toHaveTextContent(
-      "-₫10.000",
+      "-10.000đ",
     );
     expect(screen.getByTestId("order-total")).toHaveTextContent("90.000");
     expect(
@@ -224,7 +228,7 @@ describe("/cart page", () => {
     ).toHaveAttribute("href", "/checkout?items=a");
   });
 
-  it("reserves bottom padding for the mobile bar and has the bar", async () => {
+  it("leaves the room for the mobile bar to the page body and has the bar", async () => {
     vi.mocked(getCartWithShopNames).mockResolvedValue(
       cartOf([item("a", "s1", "Shop")]),
     );
@@ -232,7 +236,7 @@ describe("/cart page", () => {
     expect(screen.getByTestId("mobile-summary-bar")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1 }).closest("section"),
-    ).toHaveClass("pb-24");
+    ).not.toHaveClass("pb-24");
   });
 
   it("[Cart selection: the checkout kill switch keeps the buy action disabled] kill switch disables buy even with a selection", async () => {
@@ -248,9 +252,13 @@ describe("/cart page", () => {
     for (const b of screen.getAllByRole("button", { name: "Mua hàng" })) {
       expect(b).toBeDisabled();
     }
-    expect(
-      screen.getByText(/Thanh toán tạm thời không khả dụng/),
-    ).toBeInTheDocument();
+    for (const id of ["mobile-summary-bar", "order-summary"]) {
+      expect(
+        within(screen.getByTestId(id)).getByText(
+          /Thanh toán tạm thời không khả dụng/,
+        ),
+      ).toBeInTheDocument();
+    }
   });
 
   it("[Cart selection: an anonymous visitor cannot reach the selectable cart] anonymous is redirected to login", async () => {

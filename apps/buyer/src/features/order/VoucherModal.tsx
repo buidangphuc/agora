@@ -1,6 +1,5 @@
 "use client";
 
-import { formatPrice } from "@/components/ui/format";
 import { isShopVoucher, uniqueByCode } from "@/features/voucher/domain/offers";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
@@ -8,6 +7,7 @@ import { trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { shopLabel } from "@fe-platform/contract/views/shops";
 import { voucherRefusalText } from "@fe-platform/contract/views/voucher-refusals";
+import { formatMoney } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import { type CheckoutState, checkoutHref } from "./domain/checkoutParams";
 
 function amount(n: number): string {
-  return n > 0 ? formatPrice(n) : "-";
+  return n > 0 ? formatMoney(n) : "-";
 }
 
 function Slot({
@@ -92,7 +92,7 @@ function Slot({
       )}
       {quote && !quote.valid && (
         <p role="alert" className="text-xs text-danger">
-          {voucherRefusalText(quote.refusal)}
+          {voucherRefusalText(quote.refusal, undefined, quote.minSpend)}
         </p>
       )}
     </div>

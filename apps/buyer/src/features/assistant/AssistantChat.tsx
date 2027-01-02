@@ -1,14 +1,21 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { formatTime } from "@/domain/dateTime";
 import { type AiProvenance, trackAiInteraction } from "@/lib/analytics/ai";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { readConsent } from "@fe-platform/analytics/consent";
+import { loginPath } from "@fe-platform/session/return-url";
 import { AssistantChatView, type ChatMessage } from "./AssistantChatView";
-import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
+import {
+  askAssistantAction,
+  buyNowFromAssistantAction,
+  recordAssistantFeedbackAction,
+} from "./actions";
 
 const PLACEMENT = "assistant.suggestions";
 
@@ -53,6 +60,18 @@ export function AssistantChat({
 
   const [input, setInput] = useState("");
   const ask = useAsyncAction();
+  const router = useRouter();
+  const buy = useAsyncAction();
+  const [buying, setBuying] = useState<{
+    messageId: string;
+    listingId: string;
+  }>();
+  const leaving = useRef(false);
+  const [buyFailure, setBuyFailure] = useState<{
+    messageId: string;
+    listingId: string;
+    text: string;
+  }>();
   const [votes, setVotes] = useState<Record<string, boolean>>({});
   const [consented, setConsented] = useState(false);
   const inFlight = useRef<Set<string>>(new Set());
@@ -74,7 +93,9 @@ export function AssistantChat({
     try {
       const res = await recordAssistantFeedbackAction(requestId, helpful);
       ok = res.ok;
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       ok = false;
     }
     if (!ok) {
@@ -86,6 +107,68 @@ export function AssistantChat({
       });
     }
     inFlight.current.delete(requestId);
+  };
+
+  const reportCardClick = (
+    listingId: string,
+    position: number,
+    provenance?: AiProvenance,
+  ) => {
+    trackEcommerce("select_item", {
+      items: [cardItem(listingId, position, provenance)],
+    });
+    trackAiInteraction("assistant", "accepted", listingId, provenance);
+  };
+
+  const handleBuy = async (
+    messageId: string,
+    listingId: string,
+    position: number,
+    provenance?: AiProvenance,
+  ) => {
+    if (leaving.current) return;
+    await buy.run(async () => {
+      setBuying({ messageId, listingId });
+      setBuyFailure(undefined);
+      reportCardClick(listingId, position, provenance);
+      const leave = (href: string) => {
+        leaving.current = true;
+        router.push(href);
+      };
+      const fail = (text: string) => {
+        setBuying(undefined);
+        setBuyFailure({ messageId, listingId, text });
+      };
+      try {
+        const res = await buyNowFromAssistantAction(listingId);
+        if (res.ok) {
+          trackEcommerce("add_to_cart", {
+            currency: "VND",
+            value: res.price,
+            items: [
+              {
+                itemId: listingId,
+                itemName: res.title,
+                price: res.price,
+                quantity: 1,
+                itemCategory: res.categoryId,
+              },
+            ],
+          });
+          leave(`/checkout?items=${encodeURIComponent(res.itemId)}`);
+        } else if ("guest" in res) {
+          leave(loginPath(`/listing/${listingId}`));
+        } else if ("openListing" in res) {
+          leave(`/listing/${listingId}`);
+        } else {
+          fail(res.error);
+        }
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
+        fail(GENERIC_ERROR_MESSAGE);
+      }
+    });
   };
 
   const reportedShown = useRef<Set<string>>(new Set());
@@ -165,12 +248,10 @@ export function AssistantChat({
       loading={ask.isRunning}
       onInputChange={setInput}
       onSend={handleSend}
-      onProductOpen={(listingId, position, provenance) => {
-        trackEcommerce("select_item", {
-          items: [cardItem(listingId, position, provenance)],
-        });
-        trackAiInteraction("assistant", "accepted", listingId, provenance);
-      }}
+      onProductOpen={reportCardClick}
+      onBuy={handleBuy}
+      buying={buying}
+      buyFailure={buyFailure}
       canVote={signedIn && consented}
       votes={votes}
       onVote={handleVote}

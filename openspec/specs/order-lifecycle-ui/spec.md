@@ -7,7 +7,7 @@ Frontend order lifecycle: reasoned cancel, payment deadline and retry, confirm r
 
 ### Requirement: Cancel is offered only where the backend allows it and sends a reason code
 
-The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID orders; a SHIPPED order SHALL offer "Yêu cầu trả hàng" and "Đã nhận được hàng" instead, and only once its parcel is delivered, and COMPLETED and CANCELLED orders SHALL offer no cancel. The cancel dialog SHALL send the label and a `CancelReason` code chosen from a fixed table (`changed_mind`, `wrong_item`, `damaged`, `delivery_delay`); the UI SHALL NOT be able to send `CANCEL_REASON_PAYMENT_EXPIRED` or `CANCEL_REASON_ADMIN_FORCE_FAIL`.
+The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID orders; a SHIPPED order SHALL offer "Yêu cầu trả hàng" and "Đã nhận được hàng" instead, and only once its parcel is delivered, and COMPLETED and CANCELLED orders SHALL offer no cancel. The cancel dialog SHALL send the label and a `CancelReason` code chosen from a fixed table (`changed_mind`, `wrong_address`, `wrong_item`, `damaged`, `delivery_delay`); the UI SHALL NOT be able to send `CANCEL_REASON_PAYMENT_EXPIRED` or `CANCEL_REASON_ADMIN_FORCE_FAIL`.
 
 #### Scenario: Order lifecycle: cancel is offered only for pending and paid orders
 - **WHEN** the buyer order detail is rendered for orders in PENDING, PAID, SHIPPED, COMPLETED and CANCELLED
@@ -27,17 +27,17 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 
 #### Scenario: Order lifecycle: cancel sends the reason code with the label
 - **WHEN** `cancelOrderAction("o1", "wrong_item")` runs
-- **THEN** `cancelOrder` is called once with id "o1", the label of `wrong_item` and `CancelReason.WRONG_ITEM`, and the buyer list and detail paths are revalidated
+- **THEN** `cancelOrder` is called once with id "o1", an empty reason text and `CancelReason.WRONG_ITEM`, and the buyer list and detail paths are revalidated
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code`
 
 #### Scenario: Order lifecycle: an unknown cancel reason is refused before any call
-- **WHEN** `cancelOrderAction` receives "payment_expired", "admin_force_fail" or any value outside the four options
+- **WHEN** `cancelOrderAction` receives "payment_expired", "admin_force_fail" or any value outside the five options
 - **THEN** it returns `{ ok: false, error: "Lý do hủy không hợp lệ." }` and `cancelOrder` is never called
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `unknown cancel reason is refused`
 
 #### Scenario: Order lifecycle: a refused cancel keeps the dialog open with the server error
 - **WHEN** the buyer confirms a cancel and the server answers `FAILED_PRECONDITION`
-- **THEN** an error toast shows the error text of the action, the dialog stays open and "Xác nhận hủy đơn" is enabled again
+- **THEN** a message in place shows the error text of the action, the dialog stays open and "Xác nhận hủy đơn" is enabled again
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `a refused cancel keeps the dialog open`
 
 #### Scenario: Order lifecycle: cancelling an order that is not the buyer's is refused
@@ -49,6 +49,11 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 - **WHEN** a buyer cancels a PAID order choosing "Sản phẩm bị lỗi / hư hỏng" in the dialog
 - **THEN** the detail shows "Đã hủy" and `GetOrder` returns `cancel_reason = CANCEL_REASON_DAMAGED`
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `the dialog sends the chosen option value, not the label (Order lifecycle: cancel sends the reason code with the label)`; `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code (Order lifecycle: cancel sends the reason code with the label)`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `cancel calls cancelOrderAction once and the badge follows the revalidated order`; `apps/buyer/src/lib/gateway/orders.test.ts` `Order lifecycle: cancel sends the reason code with the label`; `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_PaidOrderRestoresStock`; `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderStoresChosenReason`
+
+#### Scenario: Order lifecycle: a wrong address has its own reason
+- **WHEN** the buyer picks "Tôi nhập sai địa chỉ nhận hàng" and confirms
+- **THEN** `cancelOrder` is called with `CancelReason.WRONG_ADDRESS`, and the choice for a changed mind does not name the address
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code for`
 
 ### Requirement: Payment deadline and retry
 
@@ -106,7 +111,7 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 
 #### Scenario: Order lifecycle: a payment refused after expiry refreshes the page
 - **WHEN** the buyer presses "Thanh toán" and `StartPayment` fails because the order expired meanwhile
-- **THEN** an error toast shows and `router.refresh()` is called once so the server renders the expiry state
+- **THEN** a message in place shows and `router.refresh()` is called once so the server renders the expiry state
 - **VERIFIED BY**: `apps/buyer/src/features/payment/PayButton.test.tsx` `refreshes the page after any other failure, so that an expired order shows`
 
 #### Scenario: Order lifecycle: a failed payment does not claim the order was cancelled
@@ -136,7 +141,7 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 
 ### Requirement: The buyer confirms receipt of a shipped order
 
-A SHIPPED order with a delivery time SHALL offer "Đã nhận được hàng" on the buyer detail and list, also while its return request is PENDING or APPROVED. Confirming SHALL call `ConfirmReceipt`, then show the order COMPLETED with the review buttons. IF the server answers `ORDER_NOT_DELIVERED` THEN the UI SHALL say that the order has not reached the buyer yet; IF the order is no longer SHIPPED THEN the UI SHALL show "Đơn hàng đã được hoàn thành." and refresh. A SHIPPED order with `auto_complete_at` SHALL state the automatic completion time.
+A SHIPPED order with a delivery time SHALL offer "Đã nhận được hàng" on the buyer detail and list, also while its return request is PENDING or APPROVED. Confirming SHALL call `ConfirmReceipt`, then show the order COMPLETED with the review buttons. IF the server answers `ORDER_NOT_DELIVERED` THEN the UI SHALL say that the order has not reached the buyer yet; IF the order is no longer SHIPPED THEN the UI SHALL show "Đơn hàng đã được hoàn thành." in the dialog and read the order again when the dialog is left. A refused confirmation SHALL NOT read the order again while its message is shown. A SHIPPED order with `auto_complete_at` SHALL state the automatic completion time.
 
 #### Scenario: Order lifecycle: a shipped order row offers receipt on the buyer list
 - **WHEN** the buyer order list is rendered with one delivered SHIPPED, one PAID and one COMPLETED order
@@ -154,19 +159,19 @@ A SHIPPED order with a delivery time SHALL offer "Đã nhận được hàng" on
 - **VERIFIED BY**: `apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx` `confirm calls ConfirmReceipt and revalidates`
 
 #### Scenario: Order lifecycle: leaving the dialog sends nothing
-- **WHEN** the buyer opens the receipt dialog and presses "Chưa" or closes it
+- **WHEN** the buyer opens the receipt dialog and presses "Hủy" or closes it
 - **THEN** `confirmReceipt` is not called and the order status is unchanged
 - **VERIFIED BY**: `apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx` `cancelling the dialog sends nothing`
 
 #### Scenario: Order lifecycle: a confirm that lost to auto-complete is explained
 - **WHEN** `confirmReceiptAction` gets `FAILED_PRECONDITION` from the server
-- **THEN** it returns the error "Đơn hàng đã được hoàn thành." and revalidates the buyer list and detail paths
+- **THEN** it returns the error "Đơn hàng đã được hoàn thành." and does not revalidate
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `confirm after auto-complete is explained`
 
 #### Scenario: Order lifecycle: a confirm before delivery is explained
 
 - **WHEN** `confirmReceiptAction` gets `ORDER_NOT_DELIVERED`
-- **THEN** it returns "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng." and revalidates the buyer list and detail paths
+- **THEN** it returns "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng." and does not revalidate
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `a confirm before delivery is not read as completed`
 
 #### Scenario: Order lifecycle: a refused confirm shows the server error
@@ -194,6 +199,11 @@ A SHIPPED order with a delivery time SHALL offer "Đã nhận được hàng" on
 - **THEN** within the sweep interval after that time the buyer detail shows "Đã hoàn thành" with an "Đánh giá" button and no "Đã nhận được hàng"
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/sweep_receipt_test.go` `TestSweepLifecycleCompletesAShippedOrderPastItsDeadline`
 
+#### Scenario: Order lifecycle: a refusal stays readable until the dialog is left
+- **WHEN** a confirmation is refused and the order would no longer offer "Đã nhận được hàng"
+- **THEN** the message stays in the dialog, and the order is read again only when the dialog is left
+- **VERIFIED BY**: `apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx` `keeps a refusal readable and reads the order again only when the dialog is left`
+
 ### Requirement: Lifecycle notifications open real pages
 
 The notification shown to a seller for a new order SHALL be in the inbox of the seller app and open `/seller/orders/{id}` of the seller's own order there, and the pay reminder shown to a buyer SHALL open `/checkout/pay/{id}` on that buyer's own unpaid order. The notifications page of the buyer app SHALL ask for the notices of the audience BUYER only and SHALL render every `link_url` unchanged; the inbox of the seller app SHALL render only a path that starts with `/chat` as an absolute link to the buyer app.
@@ -220,7 +230,7 @@ The notification shown to a seller for a new order SHALL be in the inbox of the 
 
 ### Requirement: The seller dashboard shows what to ship and by when
 
-The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts` of PENDING plus PAID, SHALL show "Quá hạn: N" with the cell highlighted when N > 0 orders that are PAID, or PENDING with payment method COD, have `ship_by` strictly before now, and SHALL omit the KPI when the order list cannot be loaded. The seller order list and detail SHALL show "Hạn gửi: <date>" from `ship_by`, with a danger "Quá hạn" tag for a still-shippable order past it.
+The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts` of PENDING plus PAID, SHALL show "Quá hạn: N" with the cell highlighted when N > 0 orders that are PAID, or PENDING with payment method COD, have `ship_by` strictly before now, and SHALL omit the KPI when the order list cannot be loaded. The seller order detail SHALL show "Hạn gửi: <date>" from `ship_by`, and the seller order list SHALL show it only for an order that still waits (PENDING, or PAID), with a danger "Quá hạn" tag for a still-shippable order past it.
 
 #### Scenario: Order lifecycle: the to-ship count is pending plus paid
 - **WHEN** `ListSellerOrders` answers `status_counts` of 7 PENDING, 5 PAID, 100 SHIPPED and 900 COMPLETED
@@ -235,7 +245,7 @@ The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts`
 #### Scenario: Order lifecycle: the to-ship KPI is omitted when orders fail to load
 - **WHEN** `ListSellerOrders` fails
 - **THEN** the dashboard shows no "Cần gửi" cell and the existing "Không tải được danh sách đơn hàng." alert
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `orders failure keeps the product table and listing KPIs`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `orders failure keeps the listing KPIs`
 
 #### Scenario: Order lifecycle: seller orders show the ship-by deadline
 - **WHEN** the seller order list and detail are rendered for a PAID order with `ship_by` in the past, one with `ship_by` in the future, and a PENDING online order with no `ship_by`
@@ -251,3 +261,22 @@ The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts`
 - **WHEN** the stack runs with the short ship-by of the lifecycle overlay and a seller has a paid order left unshipped past it
 - **THEN** the seller dashboard shows "Cần gửi" with "Quá hạn: 1" and the seller order detail shows "Hạn gửi" with the "Quá hạn" tag
 - **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Order lifecycle: overdue shipments are highlighted] counts overdue orders of the to-ship page`
+
+#### Scenario: Order lifecycle: a finished order names no deadline
+- **WHEN** the seller order list holds a shipped, a completed and a cancelled order with a `ship_by`
+- **THEN** none of the rows shows "Hạn gửi"
+- **VERIFIED BY**: `apps/seller/src/features/seller/ShipByLabel.test.tsx` `names no deadline on a %s order`
+
+### Requirement: The server accepts a wrong address as a reason of the buyer
+
+`CancelOrder` SHALL accept `CANCEL_REASON_WRONG_ADDRESS` from the buyer of the order and store it like the other reasons of a buyer.
+
+#### Scenario: A buyer cancels for a wrong address
+- **WHEN** the buyer cancels a pending order with `CANCEL_REASON_WRONG_ADDRESS`
+- **THEN** the order and its `OrderCancelled` fact carry that reason
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderStoresAWrongAddress`
+
+#### Scenario: A wrong address from somebody else is not stored
+- **WHEN** a user who is not the buyer of the order cancels it with a reason of the buyer
+- **THEN** the call is refused with `PERMISSION_DENIED` and the order is unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderOtherUserWithReasonDenied`

@@ -27,8 +27,8 @@ const (
 	typeRejected       = "platform.referral.v1.ReferralRejected"
 	typeRewardReleased = "platform.referral.v1.ReferralRewardReleased"
 
-	verdictAttributed = "attributed"
-	verdictRejected   = "rejected"
+	verdictAttributed = store.NewUserVerdictAttributed
+	verdictRejected   = store.NewUserVerdictRejected
 
 	defaultSweepInterval = time.Minute
 )

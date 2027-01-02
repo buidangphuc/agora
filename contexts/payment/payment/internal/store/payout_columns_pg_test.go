@@ -15,7 +15,7 @@ func TestAPayoutCarriesTheColumnsOfTheSellersMoney(t *testing.T) {
 	if err := storetest.Released(t.Context(), pool, "o1", "S", 1000); err != nil {
 		t.Fatal(err)
 	}
-	asked, err := repo.RequestPayoutTx(t.Context(), store.PayoutRequest{ID: "p1", SellerID: "S", Amount: 400, IdempotencyKey: "k"})
+	asked, err := repo.RequestPayoutTx(t.Context(), store.PayoutRequest{ID: "p1", SellerID: "S", Amount: 400, BankCode: "VCB", IdempotencyKey: "k"})
 	if err != nil {
 		t.Fatal(err)
 	}

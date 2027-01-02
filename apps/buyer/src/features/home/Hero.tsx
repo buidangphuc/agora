@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { BoxLink as NextLink } from "@fe-platform/ui/adapters/BoxLink";
 
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
@@ -13,7 +13,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="home-hero-title"
-      className="relative flex min-h-72 flex-col justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-primary-500 to-primary-700 px-6 py-10 text-text-inverse shadow-card sm:min-h-80 sm:px-10 lg:px-14"
+      className="relative flex min-h-72 flex-col justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-accent-brand to-action-primary-hover px-6 py-10 text-text-inverse shadow-card sm:min-h-80 sm:px-10 lg:px-14"
     >
       <div className="max-w-2xl space-y-5">
         <h1
@@ -22,7 +22,7 @@ export function Hero() {
         >
           Mua sắm trực tuyến từ các shop trên Marketplace
         </h1>
-        <p className="text-base text-primary-100 sm:text-lg">
+        <p className="text-base text-text-inverse-brand sm:text-lg">
           Tìm sản phẩm, so sánh giá và đặt hàng chỉ trong vài bước.
         </p>
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">

@@ -1,5 +1,5 @@
+import { ReadFailure } from "@/components/ReadFailure";
 import { AccountShell } from "@/features/account/AccountShell";
-import { RetryButton } from "@/features/account/RetryButton";
 import {
   PAGE_SIZE,
   paginate,
@@ -15,10 +15,9 @@ import { getDeletionStatus, listConsents } from "@/lib/gateway/privacy";
 import { getPrincipal } from "@/lib/gateway/session";
 import { getMyXu } from "@/lib/gateway/xu";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
-import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -35,13 +34,7 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 function ReadError({ what }: { what: string }) {
-  return (
-    <Alert
-      type="error"
-      description={`Không thể tải ${what}.`}
-      action={<RetryButton />}
-    />
-  );
+  return <ReadFailure message={`Không thể tải ${what}.`} />;
 }
 
 export default async function PrivacyPage(props: {

@@ -20,6 +20,7 @@ from tests.e2e.support.world import World
 SPONSORED = "/platform.promotion.v1.SponsoredService/"
 SEARCH = "/platform.search.v1.SearchService/SearchListings"
 CLICK_PATH = "/api/ads/click"
+CATEGORY = "cat-food"
 
 
 def state(world: World) -> dict[str, Any]:
@@ -42,11 +43,12 @@ def seed(world: World) -> None:
         fake.unique_username("bss_seller"), get_settings().seed_password, "seller"
     )
     world.service_factory.set_token(token)
-    category = f"cat-bss-{uuid.uuid4().hex[:10]}"
+    category = CATEGORY
+    run = uuid.uuid4().hex[:8]
     ids = []
     for label in ("sponsored", "organic"):
         listing = Listing(
-            title=f"[E2E][Bss] {label} {uuid.uuid4().hex[:8]}",
+            title=f"[E2E][Bss] {label} {run}",
             category_id=category,
             price=5_000_000,
             stock=100,
@@ -55,7 +57,7 @@ def seed(world: World) -> None:
         )
         world.service_factory.listing.create_listing(listing)
         ids.append(listing.listing_id)
-    st.update(seller=token, category=category, sponsored=ids[0], organic=ids[1])
+    st.update(seller=token, category=category, run=run, sponsored=ids[0], organic=ids[1])
 
 
 def create_campaign(world: World, bid: int, budget: int) -> None:
@@ -69,13 +71,16 @@ def create_campaign(world: World, bid: int, budget: int) -> None:
     assert campaign.get("id"), data
     assert campaign.get("status") == "AD_CAMPAIGN_STATUS_ACTIVE", campaign
     st["campaign"] = campaign["id"]
+    world.add_cleanup(
+        lambda: post(st["seller"], SPONSORED + "PauseAdCampaign", {"campaignId": campaign["id"]})
+    )
 
 
 def wait_searchable(world: World) -> None:
     st = state(world)
 
     def both() -> bool:
-        data = post(None, SEARCH, {"categoryId": st["category"]})
+        data = post(None, SEARCH, {"categoryId": st["category"], "query": st["run"]})
         found = {h.get("listingId") for h in data.get("hits") or []}
         return {st["sponsored"], st["organic"]} <= found
 

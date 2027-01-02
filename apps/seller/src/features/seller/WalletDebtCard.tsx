@@ -1,7 +1,7 @@
-import { formatPrice } from "@/components/ui/format";
 import type { ViewWalletDebt } from "@/lib/gateway/payment";
 import { SellerDebtCause } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
+import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { OrderLink } from "./WalletEntryTable";
 
@@ -18,7 +18,7 @@ export function WalletDebtCard({
     <Alert
       type="warning"
       data-testid="wallet-debt"
-      title={`Đang nợ ${formatPrice(-balance)}${since}`}
+      title={`Đang nợ ${formatMoney(-balance)}${since}`}
       description={
         <div className="space-y-1">
           {debt ? (

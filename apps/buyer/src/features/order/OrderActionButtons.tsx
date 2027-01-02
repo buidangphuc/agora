@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
@@ -17,19 +19,21 @@ function useReorder(orderId: string) {
   const toast = useToast();
   const router = useRouter();
   const { isRunning: pending, run } = useAsyncAction();
+  const [failure, setFailure] = useState("");
   function reorder() {
     if (pending) return;
+    setFailure("");
     void run(async () => {
       const res = await reorderAction(orderId);
       if (res.ok) {
         toast.success("Đã thêm lại sản phẩm vào giỏ hàng.");
         router.push("/cart");
       } else {
-        toast.error(res.error);
+        setFailure(res.error);
       }
     });
   }
-  return { pending, reorder };
+  return { pending, reorder, failure };
 }
 
 /** "Mua lại" on its own (used by the timeline failure alert). */
@@ -42,11 +46,19 @@ export function ReorderButton({
   variant?: ButtonVariant;
   size?: "xs" | "sm" | "md";
 }) {
-  const { pending, reorder } = useReorder(orderId);
+  const { pending, reorder, failure } = useReorder(orderId);
   return (
-    <Button variant={variant} size={size} isLoading={pending} onClick={reorder}>
-      Mua lại
-    </Button>
+    <span className="inline-flex flex-col items-start gap-1">
+      <Button
+        variant={variant}
+        size={size}
+        isLoading={pending}
+        onClick={reorder}
+      >
+        Mua lại
+      </Button>
+      <ActionError message={failure} />
+    </span>
   );
 }
 
@@ -139,6 +151,8 @@ export function OrderActions({
           Hủy đơn
         </Button>
       )}
+
+      <ActionError message={reorder.failure} />
 
       <CancelDialog
         isOpen={cancelOpen}

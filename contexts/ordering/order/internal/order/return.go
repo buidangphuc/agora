@@ -49,7 +49,7 @@ func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID
 			store.ErrInvalidClaim, store.ErrClaimedWithoutGoods, store.ErrReturnUnitsTaken, store.ErrRequestKeyTaken,
 		} {
 			if errors.Is(err, known) {
-				return store.OrderReturn{}, claimError(err)
+				return store.OrderReturn{}, s.claimRefusal(claimError(err), order)
 			}
 		}
 		return store.OrderReturn{}, fmt.Errorf("create return in repo: %w", err)

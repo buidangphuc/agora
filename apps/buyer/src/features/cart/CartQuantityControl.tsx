@@ -1,5 +1,9 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
+import { ActionError } from "@/components/ActionError";
+
 import { useState } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -7,7 +11,7 @@ import { QuantityPicker } from "@fe-platform/ui/adapters/QuantityPicker";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { removeFromCartAction, updateCartItemAction } from "./actions";
 
-const BUNDLE_DROPPED_NOTICE = "Combo đã bị huỷ, các sản phẩm tính giá thường";
+const BUNDLE_DROPPED_NOTICE = "Combo đã bị hủy, các sản phẩm tính giá thường";
 
 /**
  * Quantity stepper + remove for one cart row. The quantity shown is always the
@@ -29,12 +33,15 @@ export function CartQuantityControl({
   const [pending, setPending] = useState<"update" | "remove" | null>(null);
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   async function run(
     kind: "update" | "remove",
     call: () => ReturnType<typeof updateCartItemAction>,
     successMessage?: string,
   ) {
     setPending(kind);
+    setFailure("");
     try {
       const res = await call();
       if (res.ok) {
@@ -42,10 +49,12 @@ export function CartQuantityControl({
           toast.info(BUNDLE_DROPPED_NOTICE);
         } else if (successMessage) toast.info(successMessage);
       } else {
-        toast.error(res.error);
+        setFailure(res.error);
       }
-    } catch {
-      toast.error("Không thể cập nhật giỏ hàng. Vui lòng thử lại.");
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
+      setFailure("Không thể cập nhật giỏ hàng. Vui lòng thử lại.");
     } finally {
       setPending(null);
     }
@@ -53,7 +62,7 @@ export function CartQuantityControl({
 
   return (
     <div
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       aria-busy={pending ? "true" : undefined}
     >
       <QuantityPicker
@@ -90,6 +99,7 @@ export function CartQuantityControl({
       >
         Xóa
       </Button>
+      <ActionError message={failure} />
     </div>
   );
 }

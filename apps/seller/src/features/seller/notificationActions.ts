@@ -1,5 +1,6 @@
 "use server";
 
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import { type ActionResult, fail, ok } from "@/lib/action-result";
@@ -11,8 +12,11 @@ import {
 async function mark(call: () => Promise<void>): Promise<ActionResult> {
   try {
     await call();
-  } catch {
-    return fail("Không đánh dấu được thông báo. Vui lòng thử lại.");
+  } catch (err) {
+    return fail(
+      refusalText(err, "seller") ??
+        "Không đánh dấu được thông báo. Vui lòng thử lại.",
+    );
   }
   revalidatePath("/seller", "layout");
   return ok();

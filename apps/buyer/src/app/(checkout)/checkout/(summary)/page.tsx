@@ -14,7 +14,11 @@ import {
 } from "@/features/order/domain/checkoutParams";
 import { offeredMethods } from "@/features/order/domain/paymentOptions";
 import type { ShippingFee } from "@/features/order/domain/shippingCopy";
-import { flashLimitRefusal } from "@/features/order/refusals";
+import {
+  buyerOrderError,
+  flashLimitRefusal,
+  goneLine,
+} from "@/features/order/refusals";
 import { isCheckoutEnabled } from "@/lib/flags";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { getCart } from "@/lib/gateway/cart";
@@ -34,10 +38,13 @@ import { orderErrorReason } from "@fe-platform/contract/order-errors";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+const heading = <PageHeader app="buyer" title="Thanh toán đơn hàng" />;
 
 export default async function CheckoutPage(props: {
   searchParams: Promise<RawSearchParams>;
@@ -53,6 +60,7 @@ export default async function CheckoutPage(props: {
   if (!checkoutEnabled) {
     return (
       <section className="mx-auto w-full max-w-xl py-6 md:py-10">
+        {heading}
         <Result
           status="info"
           title="Thanh toán tạm thời không khả dụng"
@@ -114,10 +122,32 @@ export default async function CheckoutPage(props: {
     });
   } catch (e) {
     if (orderErrorReason(e) === "CART_EMPTY") redirect("/cart");
+    const gone = goneLine(e);
+    if (gone) {
+      return (
+        <section className="mx-auto w-full max-w-xl py-6 md:py-10">
+          {heading}
+          <Result
+            status="warning"
+            title="Có sản phẩm không còn bán phân loại đã chọn"
+            subTitle={buyerOrderError(e)}
+            extra={
+              <Link
+                href={`/cart?gone=${encodeURIComponent(gone)}`}
+                variant="primary"
+              >
+                Quay lại giỏ hàng
+              </Link>
+            }
+          />
+        </section>
+      );
+    }
     const limit = flashLimitRefusal(e);
     if (!limit) throw e;
     return (
       <section className="mx-auto w-full max-w-xl py-6 md:py-10">
+        {heading}
         <Result
           status="warning"
           title="Vượt quá giới hạn flash sale"
@@ -234,8 +264,9 @@ export default async function CheckoutPage(props: {
   } as const;
 
   return (
-    <section className="pb-28 lg:pb-0">
+    <section className="space-y-4 md:space-y-6">
       <BeginCheckoutBeacon value={subtotal} items={trackItems} />
+      {heading}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
         <div className="min-w-0 lg:col-span-2">{steps[state.step]}</div>
         <div className="min-w-0">

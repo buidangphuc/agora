@@ -1,3 +1,4 @@
+import { CaseCloseReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   act,
   cleanup,
@@ -104,9 +105,12 @@ const quote = {
   asked: 10000,
   money: 10000,
   xu: 2000,
+  goods: 0,
+  shipping: 0,
+  platformVoucher: 0,
+  channel: UndoChannel.UNSPECIFIED,
   goodsLeft: 10000,
   shippingLeft: 0,
-  cash: false,
 };
 
 describe("ReturnQueueView", () => {
@@ -129,7 +133,7 @@ describe("ReturnQueueView", () => {
         name: new RegExp(`stage${stage}-`),
       });
       expect(within(found).getByTestId("undo-badge").textContent).toBe(
-        undoBadge(stage),
+        undoBadge(stage, "vi", "staff"),
       );
       expect(within(found).getByTestId("undo-sentence").textContent).toBe(
         undoSentence(undo, "staff", PaymentMethod.UNSPECIFIED),
@@ -242,14 +246,22 @@ describe("ReturnQueueView", () => {
     await user.click(screen.getByRole("button", { name: CLOSE }));
     const dialog = screen.getByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: "Xác nhận" });
-    await user.click(confirm);
-    expect(dialog).toHaveTextContent("Vui lòng nhập ghi chú.");
+    expect(confirm).toBeDisabled();
+    await user.selectOptions(
+      within(dialog).getByRole("combobox"),
+      String(CaseCloseReason.OTHER),
+    );
+    expect(confirm).toBeDisabled();
     expect(closeCashClaimAction).not.toHaveBeenCalled();
-    await user.type(within(dialog).getByLabelText("Ghi chú"), "không liên lạc");
+    await user.type(
+      within(dialog).getByLabelText(/^Ghi chú/),
+      "không liên lạc",
+    );
     await user.click(confirm);
     await waitFor(() =>
       expect(closeCashClaimAction).toHaveBeenCalledWith(
         "r-cash",
+        CaseCloseReason.OTHER,
         "không liên lạc",
       ),
     );
@@ -278,9 +290,7 @@ describe("ReturnQueueView", () => {
     expect(dialog).not.toHaveTextContent("đ cho người mua");
     await user.click(within(dialog).getByRole("button", { name: "Thử lại" }));
     await waitFor(() =>
-      expect(dialog).toHaveTextContent(
-        "Hoàn 10.000đ và 2.000 xu cho người mua.",
-      ),
+      expect(dialog).toHaveTextContent("Người mua nhận lại10.000đ và 2.000 xu"),
     );
     expect(quoteUndoAction).toHaveBeenLastCalledWith({
       orderId: "online",

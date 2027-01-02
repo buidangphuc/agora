@@ -24,6 +24,40 @@ features:
     covered_by: "ai/assistant_grounding.feature::A published in-stock listing becomes a card"
     notes: "ai-assistant-grounding: e2e ai/assistant_grounding.feature::A published in-stock listing becomes a card passed on env docs-ai-data (2026-11-16)"
 
+  - id: ai.assistant-limits-a-long-question-is-refused
+    title: "Assistant limits A long question is refused"
+    persona: buyer
+    priority: P2
+    summary: A long question is refused.
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - When a question of 1001 characters is sent
+      - Then it is refused with the reason ASSISTANT_MESSAGE_LENGTH and the limit
+    tags: [ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/test_assistant_limits.py::test_a_long_question_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.assistant-limits-only-the-last-turns-are-kept
+    title: "Assistant limits Only the last turns are kept"
+    persona: buyer
+    priority: P2
+    summary: Only the last turns are kept.
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - When 15 earlier turns are sent
+      - Then 10 are kept
+    tags: [ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/test_assistant_limits.py::test_only_the_last_turns_are_kept"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.magic-listing
     title: "Seller generates a listing description"
     persona: seller

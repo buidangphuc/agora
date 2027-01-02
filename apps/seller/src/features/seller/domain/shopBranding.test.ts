@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FEATURED_MAX,
   TAGLINE_MAX,
   THEMES,
   addFeatured,
@@ -54,13 +53,12 @@ describe("Seller shop UI: featured cap", () => {
   const ids = (n: number) => Array.from({ length: n }, (_, i) => `l${i}`);
 
   it("Seller shop UI: The sixth featured listing is accepted - sixth accepted", () => {
-    expect(FEATURED_MAX).toBe(6);
-    const res = addFeatured(ids(5), "l5");
+    const res = addFeatured(ids(5), "l5", 6);
     expect(res).toEqual({ ok: true, ids: ids(6) });
   });
 
   it("Seller shop UI: The seventh featured listing is refused - cap of six", () => {
-    const res = addFeatured(ids(6), "x");
+    const res = addFeatured(ids(6), "x", 6);
     expect(res).toEqual({ ok: false, error: "Tối đa 6 sản phẩm nổi bật." });
   });
 

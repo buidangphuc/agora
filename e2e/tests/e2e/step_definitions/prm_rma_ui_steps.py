@@ -70,7 +70,10 @@ def reload_page(world: World) -> None:
 
 @when(parsers.parse('the seller clicks "{label}" on the return "{name}"'))
 def click_action(world: World, prm, label, name) -> None:  # noqa: F811
-    _returns_page(world).click_action(_rid(prm, name), _ACTIONS[label])
+    page = _returns_page(world)
+    page.click_action(_rid(prm, name), _ACTIONS[label])
+    if _ACTIONS[label] == "approve":
+        page.confirm_approve()
 
 
 @when(parsers.parse('the seller clicks "Hoàn tiền" on the return "{name}" and confirms'))

@@ -1,10 +1,17 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { uploadPicture } from "@/lib/upload/pictures";
+import { pickPng } from "@/test/pickFile";
 import { setupUser } from "@/test/user";
 import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
 import { ReviewModal } from "./ReviewModal";
 import { createReviewAction } from "./actions";
+
+vi.mock("@/lib/upload/pictures", async (original) => ({
+  ...(await original<typeof import("@/lib/upload/pictures")>()),
+  uploadPicture: vi.fn(),
+}));
 
 vi.mock("./actions", () => ({
   createReviewAction: vi.fn(),
@@ -115,7 +122,7 @@ describe("ReviewModal", () => {
     await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
     await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Có lỗi xảy ra khi gửi đánh giá.",
+      "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
     );
   });
 
@@ -158,5 +165,63 @@ describe("ReviewModal", () => {
     await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
     await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
     expect(vi.mocked(createReviewAction).mock.calls[0][3]).toBe("o-77");
+  });
+
+  it("sends the keys of the uploaded pictures", async () => {
+    const user = setupUser();
+    vi.mocked(uploadPicture).mockResolvedValue("review/k1");
+    vi.mocked(createReviewAction).mockResolvedValue({ ok: true });
+    renderModal();
+    pickPng(screen.getByLabelText("Ảnh đánh giá (tùy chọn)"));
+    await screen.findByRole("button", { name: "Xóa a.png" });
+    await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
+    await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
+    expect(uploadPicture).toHaveBeenCalledWith(
+      "REVIEW",
+      expect.any(File),
+      expect.any(Function),
+    );
+    expect(vi.mocked(createReviewAction).mock.calls[0][4]).toEqual([
+      "review/k1",
+    ]);
+  });
+
+  it("does not send while a picture has failed to upload", async () => {
+    const user = setupUser();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(uploadPicture).mockRejectedValue(new Error("store"));
+    vi.mocked(createReviewAction).mockResolvedValue({ ok: false, error: "x" });
+    renderModal();
+    pickPng(screen.getByLabelText("Ảnh đánh giá (tùy chọn)"));
+    await screen.findByRole("button", { name: "Thử lại a.png" });
+    await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
+    await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
+    expect(
+      screen.getByText(
+        "Có ảnh chưa tải lên được. Hãy thử lại hoặc xóa ảnh đó.",
+      ),
+    ).toBeInTheDocument();
+    expect(createReviewAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Xóa a.png" }));
+    await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
+    expect(createReviewAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not send while a picture is still uploading", async () => {
+    const user = setupUser();
+    vi.mocked(uploadPicture).mockReturnValue(new Promise(() => {}));
+    renderModal();
+    pickPng(screen.getByLabelText("Ảnh đánh giá (tùy chọn)"));
+    await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
+    await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
+    expect(await screen.findByText("Đang tải tệp lên.")).toBeInTheDocument();
+    expect(createReviewAction).not.toHaveBeenCalled();
+  });
+
+  it("holds a comment of at most 2000 characters", () => {
+    renderModal();
+    const box = screen.getByLabelText("Nhận xét chi tiết");
+    fireEvent.change(box, { target: { value: "a".repeat(2001) } });
+    expect(box).toHaveValue("a".repeat(2000));
   });
 });

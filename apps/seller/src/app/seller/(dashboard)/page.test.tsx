@@ -164,9 +164,7 @@ describe("/seller Workplace", () => {
     expect(cell("Tổng sản phẩm")).toHaveTextContent("2.000");
     expect(cell("Đang bán")).toHaveTextContent("1.200");
     expect(cell("Cần gửi")).toHaveTextContent("12");
-    expect(
-      screen.getAllByRole("link", { name: /^Sản phẩm \d+$/ }),
-    ).toHaveLength(20);
+    expect(screen.queryByRole("link", { name: /^Sản phẩm \d+$/ })).toBeNull();
   });
 
   it("[KPIs of a large catalogue] makes one 5-row recent call, one bounded to-ship call and walks no cursor", async () => {
@@ -181,18 +179,13 @@ describe("/seller Workplace", () => {
     }
   });
 
-  it("[KPI row reflects the seller's data] low stock describes the unfiltered first page whatever the filter", async () => {
-    vi.mocked(listMyListings).mockImplementation((async (opts?: {
-      statuses?: ListingStatus[];
-    }) =>
-      opts?.statuses?.length
-        ? { items: [listing(9)], nextCursor: "", total: 1 }
-        : {
-            items: [listing(1, { stock: 2 }), listing(2)],
-            nextCursor: "n1",
-            total: 45,
-          }) as never);
-    await renderPage({ status: "draft" });
+  it("[KPI row reflects the seller's data] low stock describes the first page of the listings", async () => {
+    vi.mocked(listMyListings).mockResolvedValue({
+      items: [listing(1, { stock: 2 }), listing(2)],
+      nextCursor: "n1",
+      total: 45,
+    } as never);
+    await renderPage();
     const cell = within(kpiRow())
       .getByText("Sắp hết hàng (≤ 5)")
       .closest("div") as HTMLElement;
@@ -245,99 +238,7 @@ describe("/seller Workplace", () => {
     expect(screen.queryByText(/tính trên/)).toBeNull();
   });
 
-  it("[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows", async () => {
-    givenListings([
-      listing(1, { status: "draft" }),
-      listing(2, { status: "draft" }),
-    ]);
-    await renderPage({ status: "draft" });
-    expect(listMyListings).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pageSize: 20,
-        statuses: [ListingStatus.DRAFT],
-      }),
-    );
-    expect(
-      screen.getByRole("link", { name: "Sản phẩm 1" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Sản phẩm 2" }),
-    ).toBeInTheDocument();
-  });
-
-  it.each([
-    ["published", ListingStatus.PUBLISHED, "Đang bán"],
-    ["draft", ListingStatus.DRAFT, "Bản nháp"],
-    ["pending_review", ListingStatus.PENDING_REVIEW, "Chờ duyệt"],
-    ["rejected", ListingStatus.REJECTED, "Bị từ chối"],
-    ["held", ListingStatus.HELD, "Tạm ẩn"],
-    ["banned", ListingStatus.BANNED, "Bị khóa"],
-  ])(
-    "[Every listing status can be filtered] status=%s is offered and sent",
-    async (value, status, label) => {
-      givenListings([listing(1, { status: value })]);
-      await renderPage({ status: value });
-      expect(listMyListings).toHaveBeenCalledWith(
-        expect.objectContaining({ pageSize: 20, statuses: [status] }),
-      );
-      expect(screen.getByRole("option", { name: label })).toHaveValue(value);
-      expect(screen.getByRole("option", { name: label })).toHaveProperty(
-        "selected",
-        true,
-      );
-    },
-  );
-
-  it("[Title search runs in listing] q is sent as query and rows are not filtered again in the app", async () => {
-    givenListings([listing(1, { title: "Quần jean" })]);
-    await renderPage({ q: "áo thun" });
-    expect(listMyListings).toHaveBeenCalledWith(
-      expect.objectContaining({ pageSize: 20, query: "áo thun" }),
-    );
-    expect(screen.getByRole("link", { name: "Quần jean" })).toBeInTheDocument();
-  });
-
-  it("[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2", async () => {
-    vi.mocked(listMyListings).mockResolvedValue({
-      items: [listing(1)],
-      nextCursor: "cur-2",
-      total: 45,
-    } as never);
-    await renderPage();
-    const nav = screen.getByRole("navigation", { name: "Phân trang" });
-    const href = within(nav)
-      .getByRole("link", { name: "Trang sau" })
-      .getAttribute("href") as string;
-    const url = new URL(href, "http://x");
-    expect(url.pathname).toBe("/seller");
-    expect(url.searchParams.get("cursor")).toBe("cur-2");
-    expect(url.searchParams.get("page")).toBe("2");
-  });
-
-  it("[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows", async () => {
-    vi.mocked(listMyListings).mockResolvedValue({
-      items: [listing(21)],
-      nextCursor: "",
-      total: 45,
-    } as never);
-    await renderPage({ cursor: "cur-2", page: "2" });
-    expect(listMyListings).toHaveBeenCalledWith(
-      expect.objectContaining({ cursor: "cur-2", pageSize: 20 }),
-    );
-    expect(
-      vi
-        .mocked(listMyListings)
-        .mock.calls.filter(([o]) => (o?.cursor ?? "") !== ""),
-    ).toHaveLength(1);
-    expect(
-      screen.getByRole("link", { name: "Sản phẩm 21" }),
-    ).toBeInTheDocument();
-    const nav = screen.getByRole("navigation", { name: "Phân trang" });
-    expect(within(nav).getByText("Trang 2")).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: "Trang sau" })).toBeNull();
-  });
-
-  it("[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs", async () => {
+  it("[Orders source down degrades only its blocks] orders failure keeps the listing KPIs", async () => {
     givenListings([listing(1)], 1);
     vi.mocked(listSellerOrdersPage).mockRejectedValue(new Error("down"));
     await renderPage();
@@ -350,51 +251,17 @@ describe("/seller Workplace", () => {
     expect(
       screen.getAllByRole("link", { name: "Thử lại" }).length,
     ).toBeGreaterThan(0);
-    expect(
-      screen.getByRole("link", { name: "Sản phẩm 1" }),
-    ).toBeInTheDocument();
   });
 
-  it("[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks", async () => {
-    vi.mocked(listMyListings).mockImplementation((async (opts?: {
-      pageSize?: number;
-    }) => {
-      if (opts?.pageSize === 20) throw new Error("boom");
-      return { items: [], nextCursor: "", total: 0 };
-    }) as never);
+  it("[Listings source down shows the retry state] a listing failure keeps the order blocks", async () => {
+    vi.mocked(listMyListings).mockRejectedValue(new Error("boom"));
     givenOrders([orderRow("order-abc12345", OrderStatus.PENDING)], {
       [OrderStatus.PENDING]: 1,
     });
     await renderPage();
-    expect(
-      screen.getByText("Không tải được danh sách sản phẩm"),
-    ).toBeInTheDocument();
     expect(screen.queryByText(/boom/)).toBeNull();
-    expect(
-      screen
-        .getAllByRole("link", { name: "Thử lại" })
-        .some((a) => a.getAttribute("href") === "/seller"),
-    ).toBe(true);
     expect(screen.getByRole("link", { name: "#order-ab" })).toBeInTheDocument();
     expect(within(kpiRow()).getByText("Cần gửi")).toBeInTheDocument();
-  });
-
-  it("[An unknown product cursor shows the retry state] retry link goes to /seller without cursor", async () => {
-    vi.mocked(listMyListings).mockImplementation((async (opts?: {
-      cursor?: string;
-    }) => {
-      if (opts?.cursor === "not-a-cursor") throw new Error("bad cursor");
-      return { items: [], nextCursor: "", total: 0 };
-    }) as never);
-    await renderPage({ cursor: "not-a-cursor" });
-    expect(
-      screen.getByText("Không tải được danh sách sản phẩm"),
-    ).toBeInTheDocument();
-    const retry = screen
-      .getAllByRole("link", { name: "Thử lại" })
-      .map((a) => a.getAttribute("href"));
-    expect(retry).toContain("/seller");
-    expect(retry.some((h) => h?.includes("cursor"))).toBe(false);
   });
 
   it("[A principal without the seller scope is denied] no rows and no listing or order call", async () => {
@@ -463,83 +330,17 @@ describe("/seller Workplace", () => {
     );
   });
 
-  it("shows the empty product state with a call to action", async () => {
-    await renderPage();
-    const empty = screen.getByText("Shop chưa có sản phẩm").closest("div");
-    expect(
-      within(empty as HTMLElement).getByRole("link", { name: "Thêm sản phẩm" }),
-    ).toHaveAttribute("href", "/seller/new");
-  });
-
   it("puts the four KPI cells in one row on desktop", async () => {
     await renderPage();
     expect(kpiRow()).toHaveClass("lg:grid-cols-4");
     expect(kpiRow().children).toHaveLength(4);
   });
 
-  it("writes the product search into the URL without a page parameter", async () => {
+  it("leaves the product list to its own page", async () => {
     givenListings([listing(1)]);
-    await renderPage({ page: "2" });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Tìm sản phẩm" }), {
-      target: { value: "iphone" },
-    });
-    await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith("/seller?q=iphone"),
-    );
-  });
-
-  it("offers clearing the filter when a search matches no product", async () => {
-    await renderPage({ q: "zzz-no-such-product" });
-    expect(screen.getByText("Không có kết quả")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xoá bộ lọc" })).toHaveAttribute(
-      "href",
-      "/seller",
-    );
-  });
-
-  it("an Alert with retry replaces the table when the list read fails", async () => {
-    vi.mocked(listMyListings).mockRejectedValue(new Error("boom"));
     await renderPage();
-    expect(
-      screen.getByText("Không tải được danh sách sản phẩm"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/boom/)).toBeNull();
-    const retry = screen.getAllByRole("link", { name: "Thử lại" });
-    expect(retry.some((a) => a.getAttribute("href") === "/seller")).toBe(true);
-  });
-
-  it("falls back to defaults for invalid page and status", async () => {
-    givenListings([listing(1)]);
-    await renderPage({ page: "abc", status: "bogus" });
-    expect(listMyListings).toHaveBeenCalledWith(
-      expect.objectContaining({ cursor: "", pageSize: 20, statuses: [] }),
-    );
-    expect(screen.getByRole("link", { name: "Sản phẩm 1" })).toHaveAttribute(
-      "href",
-      "http://localhost:3000/listing/listing-001",
-    );
-  });
-
-  it("keeps thumbnails 1:1 and lazy after the first screen", async () => {
-    givenListings(Array.from({ length: 8 }, (_, i) => listing(i + 1)));
-    await renderPage();
-    const imgs = screen.getAllByRole("img", { name: /^Sản phẩm \d$/ });
-    expect(imgs).toHaveLength(8);
-    expect(imgs[0]).toHaveAttribute("loading", "eager");
-    expect(imgs[7]).toHaveAttribute("loading", "lazy");
-    for (const img of imgs) {
-      expect(img.parentElement).toHaveClass("aspect-square");
-    }
-  });
-
-  it("never uses the native confirm() for delete", async () => {
-    givenListings([listing(1)]);
-    const confirm = vi.spyOn(window, "confirm");
-    await renderPage();
-    expect(
-      screen.getByRole("button", { name: "Xoá Sản phẩm 1" }),
-    ).toBeInTheDocument();
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sản phẩm 1" })).toBeNull();
   });
 });
 
@@ -631,9 +432,6 @@ describe("/seller getting started card", () => {
       within(step as HTMLElement).getByRole("link", { name: "Thực hiện" }),
     ).toHaveAttribute("href", "/seller/new");
     expect(screen.getByTestId("kpi-row")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Sản phẩm 1" }),
-    ).toBeInTheDocument();
   });
 
   it("a hanging source does not block the dashboard and the card sits above the KPI row", async () => {

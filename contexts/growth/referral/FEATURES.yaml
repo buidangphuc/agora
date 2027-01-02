@@ -323,6 +323,39 @@ features:
     integration:
     - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRejectsSelfAndUnknown` and `contexts/growth/referral/internal/referral` `TestRedeemRejectsSecondRedeem`, both asserting no reward and one referral. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral.growth-refusal-causes.each-redeem-refusal-names-its-cause
+  title: "Refusal causes: Each redeem refusal names its cause"
+  persona: buyer
+  priority: P2
+  summary: "Refusal causes: Each redeem refusal names its cause (change growth-causes-and-codes)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When an old account, a buyer with an order and an unknown account redeem a code"
+    - "Then each gets its own reason, the old one with the age limit"
+  tags: [growth-refusal-causes]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/refusal_causes_test.go::TestEachRedeemRefusalNamesItsCause"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.growth-refusal-causes.the-summary-sends-the-age-limit
+  title: "Refusal causes: The summary sends the age limit"
+  persona: buyer
+  priority: P2
+  summary: "Refusal causes: The summary sends the age limit (change growth-causes-and-codes)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a user reads the referral summary"
+    - "Then it holds `redeem_max_account_age_seconds`"
+  tags: [growth-refusal-causes]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/refusal_causes_test.go::TestMyReferralSendsTheAgeLimit"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-runtime.the-second-redeem-is-refused-by-the-database-too
   title: The second redeem is refused by the database too
   persona: buyer
@@ -1442,6 +1475,23 @@ features:
     unit:
       - "contexts/growth/referral/internal/rpc/review_test.go::TestADecisionIsAuditedFirst"
   notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: erase-staff-notes.referral-names-accounts
+  title: "Audit notes: A referral decision names its accounts"
+  persona: admin
+  priority: P1
+  summary: "Audit notes: A referral decision names its accounts (change erase-staff-notes)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When staff resolve a held reward"
+    - "Then the audit event names referrer, referee and seller"
+  tags: [user-erasure]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/review_test.go::TestADecisionIsAuditedFirst"
+  notes: "VERIFIED BY the test above; no e2e scenario."
+
 - id: referral-review.an-invalid-decision-is-refused
   title: "Referral review: An invalid decision is refused"
   persona: admin
@@ -3279,4 +3329,21 @@ features:
   tests:
     unit:
       - "contexts/growth/referral/internal/rpc/staff_right_test.go::TestEachHeldRewardCallNeedsItsPermission"
+  notes: "VERIFIED BY the test above; no e2e scenario."
+
+- id: erase-staff-notes.referral
+  title: "Staff notes: Referral review"
+  persona: admin
+  priority: P1
+  summary: "Staff notes: Referral review (change erase-staff-notes)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When an account that is referrer, referee or seller of reviewed rewards is erased"
+    - "Then their notes are empty, the decision and its actor stay and another reward keeps its note"
+  tags: [user-erasure]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/erasure_note_pg_test.go::TestEraseUserEmptiesTheReviewNotesAboutThem"
   notes: "VERIFIED BY the test above; no e2e scenario."

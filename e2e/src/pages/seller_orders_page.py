@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Locator
 
 from src.constants import routes
@@ -40,6 +42,26 @@ class SellerOrdersPage(BasePage):
     @property
     def detail_links(self) -> Locator:
         return self.page.get_by_role("link", name="Chi tiết")
+
+    def row(self, order_id: str) -> Locator:
+        return self.page.get_by_role("row").filter(
+            has=self.page.get_by_role("link", name=f"#{order_id[:8]}", exact=True)
+        )
+
+    def ship_button(self, order_id: str) -> Locator:
+        return self.row(order_id).get_by_role("button", name="Giao cho Chuồn Chuồn", exact=True)
+
+    @property
+    def confirm_dialog(self) -> Locator:
+        return self.page.get_by_role("dialog")
+
+    @property
+    def confirm_ship(self) -> Locator:
+        return self.confirm_dialog.get_by_role("button", name="Xác nhận bàn giao")
+
+    @property
+    def shipped_toast(self) -> Locator:
+        return self.page.get_by_role("status").filter(has_text=re.compile(r"CC[0-9]{10}"))
 
     def is_displayed(self) -> bool:
         return "/seller/orders" in self.page.url

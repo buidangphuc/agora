@@ -3,6 +3,13 @@
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorReason } from "@fe-platform/contract/errors";
+import {
+  ACCOUNT_LOCKED,
+  LOGIN_INCOMPLETE,
+  NO_AUTH_CONNECTION,
+  NO_SESSION,
+} from "@fe-platform/contract/views/access";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { isUsableToken } from "@fe-platform/session";
 import {
   AUTH_EVENT_COOKIE,
@@ -66,11 +73,7 @@ export async function loginAction(
 
   const missing = validateLogin({ identifier, password });
   if (Object.keys(missing).length > 0) {
-    return credentialFailure(
-      { identifier },
-      "Vui lòng nhập đầy đủ thông tin đăng nhập.",
-      missing,
-    );
+    return credentialFailure({ identifier }, LOGIN_INCOMPLETE, missing);
   }
 
   let token = "";
@@ -90,12 +93,15 @@ export async function loginAction(
         return credentialFailure({ identifier }, WRONG_CREDENTIALS);
       }
       if (err.code === Code.ResourceExhausted) {
-        return credentialFailure({ identifier }, LOGIN_BACKOFF);
+        return credentialFailure(
+          { identifier },
+          refusalText(err, "buyer") ?? LOGIN_BACKOFF,
+        );
       }
       if (err.code === Code.PermissionDenied) {
         return credentialFailure(
           { identifier },
-          "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
+          refusalText(err, "buyer") ?? ACCOUNT_LOCKED,
         );
       }
       return credentialFailure(
@@ -103,16 +109,9 @@ export async function loginAction(
         `Đăng nhập không thành công: ${GENERIC_ERROR_MESSAGE}`,
       );
     }
-    return credentialFailure(
-      { identifier },
-      "Không thể kết nối đến máy chủ xác thực.",
-    );
+    return credentialFailure({ identifier }, NO_AUTH_CONNECTION);
   }
-  if (!token)
-    return credentialFailure(
-      { identifier },
-      "Không nhận được phiên đăng nhập.",
-    );
+  if (!token) return credentialFailure({ identifier }, NO_SESSION);
   await setSession(token, refreshToken);
   (await cookies()).set(
     AUTH_EVENT_COOKIE,
@@ -175,25 +174,19 @@ export async function registerAction(
       return registerFailure(PHONE_TAKEN, { phone: PHONE_TAKEN });
     }
     const reason = errorReason(err, "identity");
-    if (reason === "TERMS_OUTDATED" || reason === "PRIVACY_POLICY_OUTDATED") {
-      return registerFailure(
-        "Điều khoản đã được cập nhật. Vui lòng tải lại trang và đồng ý lại.",
-      );
-    }
+    const text = errorText(err, "buyer");
     if (reason === "EMAIL_INVALID") {
-      return registerFailure(INVALID_EMAIL, { email: INVALID_EMAIL });
+      return registerFailure(text, { email: text });
     }
     if (reason === "PHONE_INVALID") {
-      return registerFailure(INVALID_PHONE, { phone: INVALID_PHONE });
+      return registerFailure(text, { phone: text });
     }
     if (reason === "DISPLAY_NAME_INVALID") {
-      return registerFailure(INVALID_DISPLAY_NAME, {
-        displayName: INVALID_DISPLAY_NAME,
-      });
+      return registerFailure(text, { displayName: text });
     }
-    return registerFailure(GENERIC_ERROR_MESSAGE);
+    return registerFailure(text);
   }
-  if (!token) return registerFailure("Không nhận được phiên đăng nhập.");
+  if (!token) return registerFailure(NO_SESSION);
   await setSession(token, refreshToken);
   (await cookies()).set(
     AUTH_EVENT_COOKIE,

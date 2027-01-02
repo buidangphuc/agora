@@ -79,6 +79,10 @@ const WHOLE =
   " Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết.";
 const SETTLED = "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại.";
 const AMOUNT = "Số tiền người mua được nhận";
+const REFUSE =
+  "Từ chối khiếu nại này? Khiếu nại sẽ đóng và người mua đọc được ghi chú xử lý.";
+const SELLER_WINS =
+  "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận thêm tiền.";
 
 const opened = (over: Partial<ViewDispute> = {}, settled = false) =>
   render(
@@ -155,7 +159,7 @@ describe("DisputeCasesPanel", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/disputes?status=open&cursor=c2",
+      "/admin/disputes?status=open&cursor=c2&page=2",
     );
     rerender(
       <DisputeCasesPanel canDecide {...base} status="open" nextCursor="" />,
@@ -331,7 +335,7 @@ describe("DisputeCasesPanel", () => {
       expect(
         screen.getByText("Số tiền phải từ 1đ đến 200.000đ."),
       ).toBeInTheDocument();
-      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.getByLabelText(AMOUNT)).toHaveValue(value);
     }
     expect(resolveDisputeAction).not.toHaveBeenCalled();
@@ -376,6 +380,9 @@ describe("DisputeCasesPanel", () => {
     }
     type("Ghi chú xử lý", "Đã nhận tiền");
     click("Từ chối");
+    expect(screen.getByRole("dialog", { description: REFUSE })).toBeVisible();
+    expect(resolveDisputeAction).not.toHaveBeenCalled();
+    click("Xác nhận");
     await waitFor(() => expect(resolveDisputeAction).toHaveBeenCalledTimes(1));
     expect(resolveDisputeAction).toHaveBeenCalledWith({
       disputeId: "d-1",
@@ -383,6 +390,110 @@ describe("DisputeCasesPanel", () => {
       resolution: "Đã nhận tiền",
       awardedValue: 0,
     });
+  });
+
+  it("asks before refusing, from the list and from the detail (Admin disputes: Dispute decision: A refusal asks first)", async () => {
+    resolved();
+    for (const draw of [
+      () => render(<DisputeCasesPanel canDecide {...base} />),
+      () => opened(),
+    ]) {
+      vi.clearAllMocks();
+      draw();
+      type("Ghi chú xử lý", "Không đủ bằng chứng");
+      const refuse = screen.getByRole("button", { name: "Từ chối" });
+      refuse.focus();
+      fireEvent.click(refuse);
+      const dialog = screen.getByRole("dialog", { description: REFUSE });
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      expect(resolveDisputeAction).not.toHaveBeenCalled();
+      click("Hủy");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await waitFor(() => expect(refuse).toHaveFocus());
+      expect(resolveDisputeAction).not.toHaveBeenCalled();
+      fireEvent.click(refuse);
+      click("Xác nhận");
+      await waitFor(() =>
+        expect(resolveDisputeAction).toHaveBeenCalledTimes(1),
+      );
+      expect(resolveDisputeAction).toHaveBeenCalledWith({
+        disputeId: "d-1",
+        status: "REJECTED",
+        resolution: "Không đủ bằng chứng",
+        awardedValue: 0,
+      });
+      await waitFor(() => expect(nav.push).toHaveBeenCalledTimes(1));
+      cleanup();
+    }
+  });
+
+  it("asks before ruling for the seller (Admin disputes: Dispute decision: A ruling for the seller asks first)", async () => {
+    resolved();
+    opened();
+    pickRuling("SELLER_FAVOUR");
+    const resolve = screen.getByRole("button", { name: "Giải quyết" });
+    resolve.focus();
+    fireEvent.click(resolve);
+    expect(
+      screen.getByRole("dialog", { description: SELLER_WINS }),
+    ).toContainElement(document.activeElement as HTMLElement);
+    click("Hủy");
+    await waitFor(() => expect(resolve).toHaveFocus());
+    expect(resolveDisputeAction).not.toHaveBeenCalled();
+    fireEvent.click(resolve);
+    click("Xác nhận");
+    await waitFor(() => expect(resolveDisputeAction).toHaveBeenCalledTimes(1));
+    expect(resolveDisputeAction).toHaveBeenCalledWith({
+      disputeId: "d-1",
+      status: "RESOLVED",
+      resolution: "",
+      ruling: "SELLER_FAVOUR",
+      awardedValue: 0,
+    });
+  });
+
+  it("closes an open confirmation when the ruling, note or amount changes (Admin disputes: Dispute decision: A change closes the confirmation)", () => {
+    opened();
+    const changes: [string, string, () => void][] = [
+      ["BUYER_FAVOUR", "Giải quyết", () => type(AMOUNT, "1000")],
+      ["BUYER_FAVOUR", "Giải quyết", () => pickRuling("SELLER_FAVOUR")],
+      ["SELLER_FAVOUR", "Giải quyết", () => type("Ghi chú xử lý", "a")],
+      ["SELLER_FAVOUR", "Từ chối", () => type("Ghi chú xử lý", "b")],
+      ["SELLER_FAVOUR", "Từ chối", () => pickRuling("BUYER_FAVOUR")],
+    ];
+    for (const [ruling, button, change] of changes) {
+      pickRuling(ruling);
+      click(button);
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("combobox")).toBeNull();
+      click("Hủy");
+      change();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    }
+    pickRuling("");
+    click("Từ chối");
+    click("Hủy");
+    click("Giải quyết");
+    expect(screen.getByText("Vui lòng chọn phán quyết.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(resolveDisputeAction).not.toHaveBeenCalled();
+  });
+
+  it("updates the note without a confirmation and drops an open one (Admin disputes: Dispute decision: Investigating and the note do not ask)", async () => {
+    resolved();
+    opened();
+    click("Từ chối");
+    expect(
+      screen.queryByRole("button", { name: "Cập nhật ghi chú" }),
+    ).toBeNull();
+    click("Hủy");
+    click("Cập nhật ghi chú");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(resolveDisputeAction).toHaveBeenCalledTimes(1));
+    expect(resolveDisputeAction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "INVESTIGATING" }),
+    );
   });
 
   it("opens the dispute to rule on it (Admin disputes: Dispute detail: A ruling is given below the card)", () => {
@@ -479,6 +590,12 @@ describe("DisputeCasesPanel accessibility", () => {
     click("Giải quyết");
     expect(
       screen.getByText(confirmText("200.000đ") + WHOLE),
+    ).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
+    click("Hủy");
+    fireEvent.click(screen.getAllByRole("button", { name: "Từ chối" })[0]);
+    expect(
+      screen.getByRole("dialog", { description: REFUSE }),
     ).toBeInTheDocument();
     expect(await violations(document.body)).toEqual([]);
   });

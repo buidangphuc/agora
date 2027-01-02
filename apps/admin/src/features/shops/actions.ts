@@ -1,7 +1,12 @@
 "use server";
 
+import { read } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
+import { isReason, noteError } from "@/domain/reasonCodes";
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import { ShopSuspensionReason } from "@fe-platform/contract/platform/shop/v1/shop_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { requirePermission } from "@/lib/gateway/permission";
@@ -10,13 +15,13 @@ import {
   setShopSuspension,
 } from "@/lib/gateway/shops";
 
-import { SHOPS_PATH, shopReasonError } from "./domain/shopParams";
+import { SHOPS_PATH } from "./domain/shopParams";
 
 export type ShopActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
 
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ; cửa hàng không thay đổi.";
 
 const FAILED: Record<
@@ -34,7 +39,8 @@ const FAILED: Record<
 export async function setShopSuspensionAction(
   shopId: string,
   suspended: boolean,
-  reason: string,
+  code: ShopSuspensionReason,
+  note: string,
 ): Promise<ShopActionResult> {
   const { principal, allowed } = requirePermission("shop.suspend");
   if (!principal) return redirectGuestToLogin(SHOPS_PATH, {});
@@ -43,20 +49,30 @@ export async function setShopSuspensionAction(
     typeof shopId !== "string" ||
     !shopId ||
     typeof suspended !== "boolean" ||
-    typeof reason !== "string"
+    typeof note !== "string" ||
+    (suspended && !isReason(ShopSuspensionReason, code))
   ) {
     return { ok: false, error: INVALID };
   }
-  const invalid = suspended ? shopReasonError(reason) : null;
+  const invalid = suspended
+    ? noteError(
+        note,
+        code === ShopSuspensionReason.OTHER,
+        FIELD_LIMITS["shop.suspend_note"].max,
+      )
+    : null;
   if (invalid) return { ok: false, error: invalid };
 
-  const status = await setShopSuspension(
-    shopId,
-    suspended,
-    suspended ? reason.trim() : "",
+  const { status, words } = read(
+    await setShopSuspension(
+      shopId,
+      suspended,
+      suspended ? code : ShopSuspensionReason.UNSPECIFIED,
+      suspended ? note.trim() : "",
+    ),
   );
   if (status === "unauthenticated") return redirectGuestToLogin(SHOPS_PATH, {});
-  if (status !== "ok") return { ok: false, error: FAILED[status] };
+  if (status !== "ok") return { ok: false, error: words ?? FAILED[status] };
   revalidatePath(SHOPS_PATH);
   return {
     ok: true,

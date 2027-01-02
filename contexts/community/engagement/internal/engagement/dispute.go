@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -22,12 +23,12 @@ var (
 	ErrEmptyDisputeID       = errors.New("dispute_id is required")
 	ErrEmptyOrderID         = errors.New("order_id is required")
 	ErrEmptyClaimantID      = errors.New("claimant_id is required")
-	ErrEmptyReason          = errors.New("reason is required")
 	ErrInvalidDisputeStatus = errors.New("invalid dispute status")
 	ErrDisputeClosed        = errors.New("dispute is already closed")
 	ErrInvalidTransition    = errors.New("invalid dispute status transition")
 	ErrRulingRequired       = errors.New("ruling is required to resolve a return-linked dispute")
 	ErrRulingNotAllowed     = errors.New("ruling is only allowed when resolving")
+	ErrResolutionTooLong    = errors.New("resolution must be at most 1000 characters")
 	ErrAwardInvalid         = errors.New("awarded_value is outside what can be awarded")
 )
 
@@ -57,10 +58,16 @@ type DisputeHolds interface {
 const disputeWriteTimeout = 2 * time.Second
 
 type DisputeService struct {
-	repo   store.DisputeRepository
-	holds  DisputeHolds
-	gate   *auditx.Gate
-	logger *slog.Logger
+	pictures *Pictures
+	repo     store.DisputeRepository
+	holds    DisputeHolds
+	gate     *auditx.Gate
+	logger   *slog.Logger
+}
+
+func (s *DisputeService) WithPictures(p *Pictures) *DisputeService {
+	s.pictures = p
+	return s
 }
 
 func NewDisputeService(repo store.DisputeRepository, holds DisputeHolds, gate *auditx.Gate, logger *slog.Logger) *DisputeService {
@@ -86,6 +93,10 @@ func (s *DisputeService) CreateDispute(ctx context.Context, in DisputeInput) (st
 		return store.Dispute{}, store.ErrOpenDisputeExists
 	}
 
+	if err := s.pictures.Check(ctx, in.BuyerID, store.UploadPurposeEvidence, in.EvidenceURLs); err != nil {
+		return store.Dispute{}, err
+	}
+
 	id := uuid.NewString()
 	own := context.WithoutCancel(ctx)
 	sellerID, limit, fixed, err := s.holds.OpenDisputeHold(own, in.ReturnID, in.OrderID, id, in.BuyerID)
@@ -100,6 +111,7 @@ func (s *DisputeService) CreateDispute(ctx context.Context, in DisputeInput) (st
 		OrderID:      in.OrderID,
 		ClaimantID:   in.BuyerID,
 		DefendantID:  sellerID,
+		ReasonCode:   code(in.ReasonCode),
 		Reason:       in.Reason,
 		ReturnID:     in.ReturnID,
 		EvidenceURLs: in.EvidenceURLs,
@@ -185,6 +197,11 @@ func (s *DisputeService) ResolveDispute(
 		return store.Dispute{}, ErrInvalidDisputeStatus
 	}
 
+	resolution = strings.TrimSpace(resolution)
+	if utf8.RuneCountInString(resolution) > MaxResolutionRunes {
+		return store.Dispute{}, ErrResolutionTooLong
+	}
+
 	existing, err := s.repo.GetDispute(ctx, id)
 	if err != nil {
 		return store.Dispute{}, err
@@ -207,7 +224,7 @@ func (s *DisputeService) ResolveDispute(
 
 	prev := existing.Status
 	existing.Status = status
-	existing.Resolution = strings.TrimSpace(resolution)
+	existing.Resolution = resolution
 	existing.Ruling = ruling
 	if !awardAccepted(existing, awardedValue) {
 		return store.Dispute{}, &AwardError{Limit: existing.AwardLimit, Fixed: existing.AwardFixed}
@@ -225,12 +242,13 @@ func (s *DisputeService) ResolveDispute(
 		TargetType: auditx.TargetDispute,
 		TargetID:   id,
 		Metadata: map[string]string{
-			"resolution":    existing.Resolution,
-			"order_id":      existing.OrderID,
-			"status":        strings.ToLower(string(status)),
-			"ruling":        rulingLabel(ruling),
-			"return_id":     existing.ReturnID,
-			"awarded_value": awarded,
+			"resolution":     existing.Resolution,
+			"order_id":       existing.OrderID,
+			"status":         strings.ToLower(string(status)),
+			"ruling":         rulingLabel(ruling),
+			"return_id":      existing.ReturnID,
+			"awarded_value":  awarded,
+			"about_user_ids": existing.ClaimantID + "," + existing.DefendantID,
 		},
 	}
 

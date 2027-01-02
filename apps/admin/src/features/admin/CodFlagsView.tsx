@@ -1,9 +1,13 @@
+import type { Trail } from "@/domain/cursorTrail";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { labelOf } from "@/domain/labels";
 import { formatMoney } from "@/features/finance/domain/amounts";
 import type { CodFlagRow } from "@/lib/gateway/codFlags";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { CodFlagRowControls } from "./CodFlagRowControls";
@@ -95,31 +99,29 @@ export function CodFlagsView({
   status,
   canDecide,
   linkSeller,
+  cursor = "",
+  trail,
 }: {
   rows: CodFlagRow[];
   nextCursor: string;
   status: CodFlagFilter;
   canDecide: boolean;
   linkSeller: boolean;
+  cursor?: string;
+  trail?: Trail;
 }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <nav
-        aria-label="Lọc cảnh báo hoàn tiền COD"
-        className="flex gap-3 text-sm"
-      >
-        {COD_FLAG_FILTERS.map((f) => (
-          <Link
-            key={f.status}
-            href={codFlagsHref(f.status)}
-            variant="secondary"
-            size="sm"
-            aria-current={f.status === status ? "true" : undefined}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+    <div className="space-y-4">
+      <PageHeader app="work" title="Cờ COD" />
+      <FilterBar
+        label="Lọc cảnh báo hoàn tiền COD"
+        filters={COD_FLAG_FILTERS.map((f) => ({
+          id: f.status,
+          label: f.label,
+        }))}
+        current={status}
+        hrefFor={(id) => codFlagsHref(id as CodFlagFilter)}
+      />
       <Card>
         <Table<CodFlagRow>
           caption="Người bán có tỷ lệ hoàn tiền COD ngoài hệ thống bất thường"
@@ -133,18 +135,11 @@ export function CodFlagsView({
           emptyText="Không có cảnh báo nào."
         />
       </Card>
-      {nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={codFlagsHref(status, nextCursor)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname={"/admin/cod-flags"}
+        params={{ status: status.toLowerCase(), cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

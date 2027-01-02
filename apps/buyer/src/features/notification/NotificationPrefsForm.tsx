@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import type { ViewNotificationPrefs } from "@/lib/gateway/notification";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -31,13 +33,16 @@ export function NotificationPrefsForm({
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
+  const [failure, setFailure] = useState("");
+
   // On failure the toggles keep the unsaved values; nothing is reset here.
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setFailure("");
     void run(async () => {
       const res = await updateNotificationPrefsAction(enabled);
       if (res.ok) toast.success("Đã lưu tùy chọn thông báo.");
-      else toast.error(res.error);
+      else setFailure(res.error);
     });
   }
 
@@ -75,6 +80,8 @@ export function NotificationPrefsForm({
           <p className="text-sm text-text-secondary">
             Thông báo về tiền, hoàn và trả luôn được gửi.
           </p>
+
+          <ActionError message={failure} />
 
           <Button type="submit" isLoading={pending} fullWidth="mobile">
             Lưu tùy chọn

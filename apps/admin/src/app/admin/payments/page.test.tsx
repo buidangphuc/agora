@@ -1,3 +1,5 @@
+import { GoodwillReason } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   act,
   cleanup,
@@ -50,9 +52,12 @@ vi.mock("@/features/undos/actions", () => ({
       asked: 1000,
       money: 1000,
       xu: 0,
+      goods: 0,
+      shipping: 0,
+      platformVoucher: 0,
+      channel: UndoChannel.UNSPECIFIED,
       goodsLeft: 420000,
       shippingLeft: 0,
-      cash: false,
     },
   })),
 }));
@@ -121,9 +126,12 @@ beforeEach(() => {
       asked: 0,
       money: 0,
       xu: 0,
+      goods: 0,
+      shipping: 0,
+      platformVoucher: 0,
+      channel: UndoChannel.UNSPECIFIED,
       goodsLeft: 420000,
       shippingLeft: 0,
-      cash: false,
     },
   });
 });
@@ -152,7 +160,10 @@ describe("PaymentsPage", () => {
     fireEvent.change(screen.getByLabelText(/Tiền hàng/), {
       target: { value: "1000" },
     });
-    fireEvent.change(screen.getByLabelText(/Lý do/), {
+    fireEvent.change(screen.getByRole("combobox", { hidden: true }), {
+      target: { value: String(GoodwillReason.LATE_DELIVERY) },
+    });
+    fireEvent.change(screen.getByLabelText(/^Ghi chú/), {
       target: { value: "Hàng lỗi" },
     });
     fireEvent.click(
@@ -165,6 +176,7 @@ describe("PaymentsPage", () => {
       expect.any(String),
       1000,
       0,
+      GoodwillReason.LATE_DELIVERY,
       "Hàng lỗi",
       "seller",
     );
@@ -188,7 +200,10 @@ describe("PaymentsPage", () => {
       fireEvent.change(screen.getByLabelText(/Tiền hàng/), {
         target: { value: "1000" },
       });
-      fireEvent.change(screen.getByLabelText(/Lý do/), {
+      fireEvent.change(screen.getByRole("combobox", { hidden: true }), {
+        target: { value: String(GoodwillReason.LATE_DELIVERY) },
+      });
+      fireEvent.change(screen.getByLabelText(/^Ghi chú/), {
         target: { value: "Hàng lỗi" },
       });
       fireEvent.click(
@@ -237,8 +252,8 @@ describe("PaymentsPage", () => {
       "o-1",
       "Chuyển khoản Ngân hàng (Demo)",
       "Đã chấp nhận hoàn một phần",
-      "₫500.000",
-      "₫20.000",
+      "500.000đ",
+      "20.000đ",
       "100.000đ",
       "Hoàn tiền thiện chí",
       "2026-12-02 00:30",
@@ -290,7 +305,7 @@ describe("PaymentsPage", () => {
     expect(screen.getByText("Đã chấp nhận hoàn một phần")).toBeInTheDocument();
     expect(getOrderStatement).toHaveBeenCalledWith("o-1");
     expect(screen.getByText("Quyết toán đơn hàng")).toBeInTheDocument();
-    expect(screen.getByText("₫380.000")).toBeInTheDocument();
+    expect(screen.getByText("380.000đ")).toBeInTheDocument();
     expect(screen.getByText("seller-1")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "seller-1" })).toBeNull();
     expect(screen.queryByRole("link", { name: "buyer-1" })).toBeNull();
@@ -305,9 +320,10 @@ describe("PaymentsPage", () => {
 
   const NO_PAYMENT = "Đơn này không có thanh toán qua Agora.";
   const NOT_FOUND = "Không tìm thấy thanh toán.";
-  const NO_STATEMENT = "Đơn chưa được quyết toán.";
+  const NO_STATEMENT = "Đơn chưa được đối soát vào ví.";
   const FAILED_PAYMENT = "Không tải được thanh toán. Vui lòng thử lại sau.";
-  const FAILED_STATEMENT = "Chưa tải được quyết toán. Vui lòng thử lại sau.";
+  const FAILED_STATEMENT =
+    "Chưa tải được đối soát thanh toán. Vui lòng thử lại sau.";
   const NET = "Người bán thực nhận";
   const PAID = "Đã chấp nhận hoàn một phần";
 

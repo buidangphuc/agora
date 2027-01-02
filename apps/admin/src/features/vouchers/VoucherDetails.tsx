@@ -1,4 +1,4 @@
-import { formatPrice } from "@/components/ui/format";
+import { voucherMeaning } from "@/domain/statusMeaning";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import {
@@ -6,18 +6,11 @@ import {
   voucherState,
   voucherStateText,
 } from "@fe-platform/contract/views/vouchers";
-import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
+import { formatMoney } from "@fe-platform/ui";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 
 import { describeUsage, formatVnDateTime } from "./domain/voucherFormat";
-
-const STATE_VARIANT: Record<VoucherState, BadgeVariant> = {
-  upcoming: "neutral",
-  active: "success",
-  ended: "neutral",
-  exhausted: "warning",
-  stopped: "neutral",
-};
 
 export function describeDiscount(
   v: Pick<VoucherView, "discountType" | "discountValue" | "maxDiscount">,
@@ -25,18 +18,18 @@ export function describeDiscount(
   if (v.discountType === "percent") {
     const cap =
       v.maxDiscount > 0
-        ? `, tối đa ${formatPrice(v.maxDiscount)}`
+        ? `, tối đa ${formatMoney(v.maxDiscount)}`
         : ", không giới hạn mức giảm";
     return `Giảm ${v.discountValue}%${cap}`;
   }
   if (v.discountType === "fixed") {
-    return `Giảm ${formatPrice(v.discountValue)}`;
+    return `Giảm ${formatMoney(v.discountValue)}`;
   }
   return labelOf("discountType", v.discountType);
 }
 
 export function describeMinSpend(minSpend: number): string {
-  return minSpend > 0 ? formatPrice(minSpend) : "Không yêu cầu";
+  return minSpend > 0 ? formatMoney(minSpend) : "Không yêu cầu";
 }
 
 export function VoucherStateBadge({
@@ -48,9 +41,9 @@ export function VoucherStateBadge({
 }) {
   const state = voucherState(voucher, now);
   return (
-    <Badge variant={STATE_VARIANT[state]} data-testid="voucher-state">
+    <StatusTag meaning={voucherMeaning(state)} data-testid="voucher-state">
       {voucherStateText(state)}
-    </Badge>
+    </StatusTag>
   );
 }
 

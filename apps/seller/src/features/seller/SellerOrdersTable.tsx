@@ -7,7 +7,7 @@ import { OrderSelectCheckbox } from "./BulkShipSelection";
 import { ShipByLabel } from "./ShipByLabel";
 import { ShipOrderButton } from "./ShipOrderButton";
 import { OrderStatusTag } from "./StatusTag";
-import { isShippable, isToShip } from "./domain/orderStatus";
+import { awaitsShipment, isToShip } from "./domain/orderStatus";
 
 function itemsSummary(o: ViewOrder): string {
   const first = o.items[0]?.title ?? "";
@@ -33,28 +33,13 @@ const columns: TableColumn<ViewOrder>[] = [
             #{o.id.slice(0, 8)}
           </Link>
         </span>
-        <p className="text-xs text-text-disabled">{o.createdAt}</p>
-        <p className="text-xs text-text-disabled">
-          Hạn gửi: <ShipByLabel order={o} />
-        </p>
+        <p className="text-xs text-text-secondary">{o.createdAt}</p>
+        {awaitsShipment(o) && (
+          <p className="text-xs text-text-secondary">
+            Hạn gửi: <ShipByLabel order={o} />
+          </p>
+        )}
       </div>
-    ),
-  },
-  {
-    key: "buyer",
-    title: "Người nhận",
-    render: (o) => (
-      <div>
-        <p>{o.recipientName}</p>
-        <p className="text-xs text-text-disabled">{o.phone}</p>
-      </div>
-    ),
-  },
-  {
-    key: "items",
-    title: "Sản phẩm",
-    render: (o) => (
-      <span className="line-clamp-2 min-w-48">{itemsSummary(o)}</span>
     ),
   },
   {
@@ -70,15 +55,33 @@ const columns: TableColumn<ViewOrder>[] = [
     ),
   },
   {
+    key: "buyer",
+    title: "Người nhận",
+    render: (o) => (
+      <div>
+        <p>{o.recipientName}</p>
+        <p className="text-xs text-text-secondary">{o.phone}</p>
+      </div>
+    ),
+  },
+  {
+    key: "items",
+    title: "Sản phẩm",
+    render: (o) => (
+      <span className="line-clamp-2 min-w-24">{itemsSummary(o)}</span>
+    ),
+  },
+  {
     key: "actions",
     title: "Thao tác",
+    action: true,
     align: "right",
     render: (o) => (
-      <div className="flex items-center justify-end gap-2">
+      <div className="ml-auto flex flex-col items-end gap-2 md:w-36">
         <Link href={`/seller/orders/${o.id}`} variant="ghost" size="xs">
           Chi tiết
         </Link>
-        {isShippable(o.status) && <ShipOrderButton orderId={o.id} />}
+        {isToShip(o) && <ShipOrderButton orderId={o.id} />}
       </div>
     ),
   },
@@ -92,6 +95,7 @@ export function SellerOrdersTable({ orders }: { orders: ViewOrder[] }) {
       columns={columns}
       dataSource={orders}
       rowKey="id"
+      stack
     />
   );
 }

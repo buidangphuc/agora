@@ -56,7 +56,7 @@ func (r *undoRig) cashIn(state string) store.OrderReturn {
 	case "done":
 		_, err = r.returns.ConfirmCash(r.t.Context(), made.ID, store.By{})
 	case "closed":
-		_, err = r.returns.CloseCash(r.t.Context(), made.ID, "note", byStaff)
+		_, err = r.returns.CloseCash(r.t.Context(), made.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "note", byStaff)
 	}
 	if err != nil {
 		r.t.Fatal(err)

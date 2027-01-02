@@ -64,7 +64,7 @@ describe("CartQuantityControl", () => {
     render(<CartQuantityControl itemId="ci1" quantity={2} title="Áo" />);
     await user.click(screen.getByRole("button", { name: "Tăng số lượng" }));
 
-    expect(toast.error).toHaveBeenCalledWith("Không đủ tồn kho");
+    expect(screen.getByText("Không đủ tồn kho")).toBeInTheDocument();
     expect(screen.getByRole("spinbutton")).toHaveValue("2");
     expect(screen.getByRole("button", { name: "Tăng số lượng" })).toBeEnabled();
   });
@@ -92,13 +92,13 @@ describe("CartQuantityControl", () => {
     vi.mocked(updateCartItemAction).mockRejectedValue(new Error("network"));
     render(<CartQuantityControl itemId="ci1" quantity={2} title="Áo" />);
     await user.click(screen.getByRole("button", { name: "Tăng số lượng" }));
-    expect(toast.error).toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tăng số lượng" })).toBeEnabled();
   });
 });
 
 describe("CartQuantityControl bundle drop", () => {
-  const notice = "Combo đã bị huỷ, các sản phẩm tính giá thường";
+  const notice = "Combo đã bị hủy, các sản phẩm tính giá thường";
 
   it("C10 removing a bundled line passes its bundle id and shows the cancellation notice", async () => {
     const user = setupUser();

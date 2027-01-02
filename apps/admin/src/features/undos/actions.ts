@@ -1,10 +1,14 @@
 "use server";
 
+import { wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
+import { CaseCloseReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
-import { cashNoteError } from "@/features/orders/domain/orderRules";
+import { isReason, noteError } from "@/domain/reasonCodes";
+import { CASH_NOTE_MAX } from "@/features/orders/domain/orderRules";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
 import { requirePermission } from "@/lib/gateway/permission";
 import {
@@ -29,14 +33,14 @@ export type RetryActionResult =
   | { ok: false; error: string };
 
 const UNDOS = "/admin/undos";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ.";
 
 const FAILED: Record<
   Exclude<RetryResult["status"], "ok" | "unauthenticated">,
   string
 > = {
-  not_repeatable: "Không gửi lại được khoản hoàn này. Hãy báo kỹ thuật.",
+  not_repeatable: wordsFor("order/UNDO_NOT_REPEATABLE"),
   forbidden: PERM,
   not_found: "Không tìm thấy khoản hoàn này.",
   unavailable:
@@ -51,8 +55,7 @@ const NOT_CLOSED: Record<
   Exclude<CloseHoldResult["status"], "ok" | "unauthenticated">,
   string
 > = {
-  not_closable:
-    "Chỉ đóng được khoản giữ chưa có khiếu nại sau 24 giờ. Hãy tải lại trang.",
+  not_closable: wordsFor("order/DISPUTE_HOLD_NOT_CLOSABLE"),
   forbidden: PERM,
   not_found: "Không tìm thấy khoản giữ này.",
   unavailable: FAILED.unavailable,
@@ -81,7 +84,7 @@ export async function retryUndoBookingAction(
   revalidatePath(UNDOS);
   revalidatePath("/admin/orders/[orderId]", "page");
   if (result.status !== "ok") {
-    return { ok: false, error: FAILED[result.status] };
+    return { ok: false, error: result.words ?? FAILED[result.status] };
   }
   return {
     ok: true,
@@ -124,6 +127,7 @@ function readHoldListsAgain() {
 export async function closeDisputeHoldAction(
   orderId: string,
   returnId: string,
+  reason: CaseCloseReason,
   note: string,
 ): Promise<RetryActionResult> {
   const { principal, allowed } = requirePermission("dispute.decide");
@@ -132,8 +136,9 @@ export async function closeDisputeHoldAction(
   if (
     !isId(orderId) ||
     !isId(returnId) ||
+    !isReason(CaseCloseReason, reason) ||
     typeof note !== "string" ||
-    cashNoteError(note)
+    noteError(note, reason === CaseCloseReason.OTHER, CASH_NOTE_MAX)
   )
     return { ok: false, error: INVALID };
   const held = await heldDispute(orderId, returnId);
@@ -141,12 +146,12 @@ export async function closeDisputeHoldAction(
     readHoldListsAgain();
     return { ok: false, error: held.status === "open" ? STORED : UNCHECKED };
   }
-  const result = await closeDisputeHold(returnId, note.trim());
+  const result = await closeDisputeHold(returnId, reason, note.trim());
   if (result.status === "unauthenticated")
     return redirectGuestToLogin(UNDOS, {});
   readHoldListsAgain();
   if (result.status !== "ok") {
-    return { ok: false, error: NOT_CLOSED[result.status] };
+    return { ok: false, error: result.words ?? NOT_CLOSED[result.status] };
   }
   return { ok: true, data: { message: "Đã đóng khoản giữ." } };
 }
@@ -170,7 +175,9 @@ export async function quoteUndoAction(ask: QuoteAsk): Promise<QuoteResult> {
     case "refused":
       return {
         status: "refused",
-        error: refusedQuoteText(res.reason, res.goodsLeft, res.shippingLeft),
+        error:
+          res.words ??
+          refusedQuoteText(res.reason, res.goodsLeft, res.shippingLeft),
       };
     default:
       return res.status === "ok" ? res : { status: "unavailable" };

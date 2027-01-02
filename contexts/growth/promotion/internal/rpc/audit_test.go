@@ -90,9 +90,9 @@ func TestCreateVoucherAuditDownUnavailable(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			vc := startRig(t, rigOpts{audit: audit}).vc
-			_, err := vc.CreateVoucher(adminCtx(t), platformVoucher("PLAT-DOWN", platform))
+			_, err := vc.CreateVoucher(adminCtx(t), platformVoucher("PLATDOWN", platform))
 			requireAuditUnavailable(t, err)
-			if _, err := vc.GetVoucher(adminCtx(t), &promotionv1.GetVoucherRequest{Code: "PLAT-DOWN"}); code(err) != codes.NotFound {
+			if _, err := vc.GetVoucher(adminCtx(t), &promotionv1.GetVoucherRequest{Code: "PLATDOWN"}); code(err) != codes.NotFound {
 				t.Fatalf("voucher must not exist, GetVoucher = %v", code(err))
 			}
 		})
@@ -228,7 +228,7 @@ func TestSellerPathsIgnoreAuditAvailability(t *testing.T) {
 	rec := &recordingAudit{err: errors.New("audit down")}
 	r := startRig(t, rigOpts{audit: rec})
 	vc, fc, ads := r.vc, r.fc, r.ads
-	if _, err := vc.CreateVoucher(sellerCtx(t), platformVoucher("SHOP-NIL", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
+	if _, err := vc.CreateVoucher(sellerCtx(t), platformVoucher("SHOPNIL", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
 		t.Errorf("shop voucher: %v", err)
 	}
 	if _, err := fc.CreateCampaign(sellerCtx(t), newCreateReq("l1")); err != nil {
@@ -245,7 +245,7 @@ func TestSellerPathsIgnoreAuditAvailability(t *testing.T) {
 func TestCreateVoucherShopAdminAudited(t *testing.T) {
 	rec := &recordingAudit{}
 	vc := startRig(t, rigOpts{audit: rec}).vc
-	if _, err := vc.CreateVoucher(adminCtx(t), platformVoucher("SHOP-ADM10", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
+	if _, err := vc.CreateVoucher(adminCtx(t), platformVoucher("SHOPADM10", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
 		t.Fatalf("CreateVoucher: %v", err)
 	}
 	evs := rec.got()
@@ -253,7 +253,7 @@ func TestCreateVoucherShopAdminAudited(t *testing.T) {
 		t.Fatalf("want 1 audit event, got %d: %+v", len(evs), evs)
 	}
 	ev := evs[0]
-	if ev.Action != "voucher.admin_create" || ev.TargetType != "voucher" || ev.TargetID != "SHOP-ADM10" || ev.ActorID != "admin-1" {
+	if ev.Action != "voucher.admin_create" || ev.TargetType != "voucher" || ev.TargetID != "SHOPADM10" || ev.ActorID != "admin-1" {
 		t.Errorf("event = %+v", ev)
 	}
 	if ev.Metadata["discount_type"] != "DISCOUNT_TYPE_PERCENT" || ev.Metadata["value"] != "10" || ev.Metadata["seller_id"] != "admin-1" {
@@ -267,9 +267,9 @@ func TestCreateVoucherShopAdminAuditDownUnavailable(t *testing.T) {
 	for name, audit := range map[string]auditx.Writer{"failing": &recordingAudit{err: errors.New("down")}} {
 		t.Run(name, func(t *testing.T) {
 			vc := startRig(t, rigOpts{audit: audit}).vc
-			_, err := vc.CreateVoucher(adminCtx(t), platformVoucher("SHOP-DOWN", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP))
+			_, err := vc.CreateVoucher(adminCtx(t), platformVoucher("SHOPDOWN", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP))
 			requireAuditUnavailable(t, err)
-			if _, err := vc.GetVoucher(adminCtx(t), &promotionv1.GetVoucherRequest{Code: "SHOP-DOWN"}); code(err) != codes.NotFound {
+			if _, err := vc.GetVoucher(adminCtx(t), &promotionv1.GetVoucherRequest{Code: "SHOPDOWN"}); code(err) != codes.NotFound {
 				t.Fatalf("voucher must not exist, GetVoucher = %v", code(err))
 			}
 		})
@@ -281,7 +281,7 @@ func TestCreateVoucherShopSellerWritesNoAudit(t *testing.T) {
 	shop := promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP
 	rec := &recordingAudit{err: errors.New("audit down")}
 	vc := startRig(t, rigOpts{audit: rec}).vc
-	if _, err := vc.CreateVoucher(sellerCtx(t), platformVoucher("SHOP-SELL10", shop)); err != nil {
+	if _, err := vc.CreateVoucher(sellerCtx(t), platformVoucher("SHOPSELL10", shop)); err != nil {
 		t.Fatalf("seller shop voucher: %v", err)
 	}
 	rec.requireNone(t, "seller shop voucher")

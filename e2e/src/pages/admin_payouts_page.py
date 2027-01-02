@@ -31,9 +31,9 @@ SEARCH_BUTTON = "Tìm"
 SEARCH_TABLE = "Kết quả tìm"
 MONEY_IS_BACK_TEXT = "Khoản này đã được ghi là không thành công. Tiền đã trở lại ví người bán"
 MAX_PAGES = 50
-BANNED_BADGE = "Người bán bị khoá"
-BANNED_DIALOG_TEXT = "Tài khoản người bán đã bị khoá"
-CONFIRM_RELEASE = "Giải ngân cho người bị khoá"
+BANNED_BADGE = "Người bán bị khóa"
+BANNED_DIALOG_TEXT = "Tài khoản người bán đã bị khóa"
+CONFIRM_RELEASE = "Giải ngân cho người bị khóa"
 
 
 class AdminPayoutsPage(BasePage):
@@ -59,7 +59,7 @@ class AdminPayoutsPage(BasePage):
     @property
     def dialog(self) -> Locator:
         return self.page.get_by_role("dialog").filter(
-            has=self.page.get_by_role("button", name="Huỷ", exact=True)
+            has=self.page.get_by_role("button", name="Hủy", exact=True)
         )
 
     def row(self, account_name: str) -> Locator:

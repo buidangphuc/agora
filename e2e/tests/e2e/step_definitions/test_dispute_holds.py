@@ -43,7 +43,8 @@ def dispute_in_browser(world: World, dh: OicWorld) -> None:
     button = card.get_by_test_id("undo-action-dispute")
     world.get_page(PageName.ORDER_DETAIL).wait_until_interactive(button)
     button.click()
-    world.page.get_by_test_id("dispute-reason").fill("Hàng không đúng mô tả")
+    world.page.get_by_label("Lý do khiếu nại").select_option("NOT_AS_DESCRIBED")
+    world.page.get_by_label("Mô tả").fill("Hàng không đúng mô tả")
     world.page.get_by_test_id("dispute-submit").click()
     (dispute,) = d.remember_order_disputes(dh, dh.actors["buyer"], dh.orders["order"])
     dh.data["dispute_id"] = dispute["id"]
@@ -59,6 +60,8 @@ def read_before_ruling(world: World, dh: OicWorld) -> None:
         expect(card.get_by_test_id("undo-badge")).to_have_text("Đang khiếu nại")
         expect(card.get_by_test_id("undo-action-dispute")).to_have_count(0)
     expect(card).to_contain_text(HELD_SENTENCE)
+    record = world.page.get_by_test_id("seller-dispute").filter(visible=True)
+    expect(record).to_contain_text("Hàng không đúng mô tả")
     h.notice_once(dh, "seller", "DISPUTE_OPENED_SELLER")
 
 
@@ -84,7 +87,7 @@ def staff_award(world: World, dh: OicWorld, amount: int) -> None:
     choose_ruling(card, "Người mua thắng")
     card.get_by_label(AWARD_LABEL).fill(str(amount))
     resolve.click()
-    dialog = card.get_by_role("alertdialog")
+    dialog = card.page.get_by_role("dialog")
     expect(dialog).to_contain_text(h.money(amount))
     expect(dialog).not_to_contain_text("toàn bộ")
     dialog.get_by_role("button", name="Xác nhận", exact=True).click()

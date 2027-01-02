@@ -306,3 +306,5 @@ func (r *PostgresFlashHoldRepository) PurgeReleasedAndExpiredHolds(ctx context.C
 	}
 	return tag.RowsAffected(), nil
 }
+
+var FlashHoldStatuses = []string{FlashHoldReserved, FlashHoldCommitted, FlashHoldReleased}

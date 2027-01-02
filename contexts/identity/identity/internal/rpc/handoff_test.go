@@ -219,6 +219,7 @@ func TestHandoffRPCAuthz(t *testing.T) {
 		}
 		_, err := e.client.CreateHandoffCode(e.userCtx(), &identityv1.CreateHandoffCodeRequest{TargetApp: hsSeller})
 		hsWantCode(t, err, codes.ResourceExhausted)
+		wantCause(t, err, codes.ResourceExhausted, "HANDOFF_LIMIT", map[string]string{"limit": "10"})
 		if n := len(e.repo.snapshot()); n != 10 {
 			t.Fatalf("rows = %d, want 10", n)
 		}

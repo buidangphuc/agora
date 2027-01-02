@@ -4,11 +4,15 @@ import type {
   TrackingIssue,
 } from "../../generated/platform/analytics/v1/analytics_pb";
 import type { QuickReply } from "../../generated/platform/chat/v1/chat_pb";
+import type { HideReviewReason } from "../../generated/platform/engagement/v1/engagement_pb";
+import type { UnhideReviewReason } from "../../generated/platform/engagement/v1/engagement_pb";
+import type { DisputeReason } from "../../generated/platform/engagement/v1/engagement_pb";
 import type {
   DisputeRuling,
   DisputeStatus,
   ReportStatus,
 } from "../../generated/platform/engagement/v1/engagement_pb";
+import type { ReviewRejectReason } from "../../generated/platform/eval/v1/eval_pb";
 import type {
   ConsentPurpose,
   UserStatus,
@@ -23,6 +27,10 @@ import type {
   AlertType,
   NotificationCode,
 } from "../../generated/platform/notification/v1/notification_pb";
+import type { GoodwillReason } from "../../generated/platform/order/v1/order_pb";
+import type { CaseCloseReason } from "../../generated/platform/order/v1/order_pb";
+import type { SagaStepDetail } from "../../generated/platform/order/v1/order_pb";
+import type { ShippingZone } from "../../generated/platform/order/v1/order_pb";
 import type {
   OrderStatus,
   ReturnKind,
@@ -38,6 +46,7 @@ import type {
   UndoQueue,
   UndoStage,
 } from "../../generated/platform/order/v1/order_pb";
+import type { RefundByHandReason } from "../../generated/platform/payment/v1/payment_pb";
 import type {
   AdjustmentReason,
   PaymentMethod,
@@ -71,6 +80,7 @@ import type {
   ReferralRewardStatus,
 } from "../../generated/platform/referral/v1/referral_pb";
 import type { ShareTargetType } from "../../generated/platform/sharing/v1/sharing_pb";
+import type { ShopSuspensionReason } from "../../generated/platform/shop/v1/shop_pb";
 import type {
   ShopStatus,
   ShopTheme,
@@ -104,6 +114,7 @@ export interface Labels {
   screenFlagSource: Record<keyof typeof ScreenFlagSource, string>;
   disputeStatus: Record<keyof typeof DisputeStatus, string>;
   disputeRuling: Record<keyof typeof DisputeRuling, string>;
+  disputeRulingBuyer: Record<keyof typeof DisputeRuling, string>;
   voucherRefusal: Record<keyof typeof VoucherRefusal, string>;
   discountType: Record<keyof typeof DiscountType, string>;
   voucherScope: Record<keyof typeof VoucherScope, string>;
@@ -216,12 +227,14 @@ export interface Labels {
     string
   >;
   phrase: Record<
+    | "VOUCHER_MIN_SPEND"
     | "BEFORE"
     | "AT"
     | "AT_NONE"
     | "LATEST"
     | "DISPUTE_BEFORE"
     | "DISPUTE_FROM"
+    | "SETTLES_AT"
     | "OBJECT_BEFORE"
     | "EXPECTED"
     | "OF_AMOUNT"
@@ -265,6 +278,17 @@ export interface Labels {
   >;
   orderStatus: Record<keyof typeof OrderStatus, string>;
   returnStatus: Record<keyof typeof ReturnStatus, string>;
+  hideReviewReason: Record<keyof typeof HideReviewReason, string>;
+  unhideReviewReason: Record<keyof typeof UnhideReviewReason, string>;
+  disputeReason: Record<keyof typeof DisputeReason, string>;
+  shopSuspensionReason: Record<keyof typeof ShopSuspensionReason, string>;
+  goodwillReason: Record<keyof typeof GoodwillReason, string>;
+  caseCloseReason: Record<keyof typeof CaseCloseReason, string>;
+  refundByHandReason: Record<keyof typeof RefundByHandReason, string>;
+  reviewRejectReason: Record<keyof typeof ReviewRejectReason, string>;
+  sagaStepDetail: Record<keyof typeof SagaStepDetail, string>;
+  shippingZone: Record<keyof typeof ShippingZone, string>;
+  listingAttribute: Record<"BRAND" | "ORIGIN" | "WEIGHT", string>;
   sagaStepKind: Record<keyof typeof SagaStepKind, string>;
   sagaStepStatus: Record<keyof typeof SagaStepStatus, string>;
   sellerCodFlagStatus: Record<keyof typeof SellerCodFlagStatus, string>;

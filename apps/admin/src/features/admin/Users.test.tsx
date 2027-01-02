@@ -10,6 +10,19 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+const confirmStatus = () =>
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Xác nhận",
+    }),
+  );
+const submitStatus = () => {
+  fireEvent.submit(screen.getByTestId("users-status-form"));
+  confirmStatus();
+};
 // The row form posts to the server action; keep the server-only gateway out.
 vi.mock("./userActions", () => ({
   setUserStatusAction: vi.fn(async () => ({ ok: true, message: "" })),
@@ -206,6 +219,7 @@ describe("UsersView", () => {
 
   it("row form offers the reason list and status choices (Users UI: Rows show the user columns)", () => {
     render(<Users {...base} users={[user({ id: "u-3", roles: ["buyer"] })]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Đổi trạng thái" }));
     const form = screen.getByTestId("users-status-form");
     const reason = within(form).getByLabelText("Mã lý do");
     const values = Array.from(reason.querySelectorAll("option"))
@@ -250,6 +264,27 @@ describe("UsersView", () => {
     expect(form.querySelector('input[name="userId"]')).toHaveValue("u-3");
   });
 
+  it("folds the status form of each row until it is opened (Users UI: The status form of a row starts folded)", () => {
+    render(
+      <Users {...base} users={[user({ id: "u-3" }), user({ id: "u-4" })]} />,
+    );
+    const rows = screen.getAllByTestId("users-row");
+    const toggle = within(rows[0]).getByRole("button", {
+      name: "Đổi trạng thái",
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    for (const form of screen.getAllByTestId("users-status-form"))
+      expect(form).not.toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(rows[0]).getByTestId("users-status-form")).toBeVisible();
+    expect(within(rows[1]).getByTestId("users-status-form")).not.toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(within(rows[0]).getByTestId("users-status-form")).not.toBeVisible();
+  });
+
   it("warns that a ban cancels orders (Seller ban: The ban form warns about unshipped orders)", async () => {
     const warning =
       "Cấm sẽ hủy mọi đơn chưa giao của người bán này và hoàn tiền các đơn đã thanh toán. Bỏ cấm không khôi phục đơn đã hủy.";
@@ -266,7 +301,10 @@ describe("UsersView", () => {
     expect(select).not.toHaveAccessibleDescription();
 
     fireEvent.change(select, { target: { value: "banned" } });
-    fireEvent.submit(screen.getByTestId("users-status-form"));
+    fireEvent.change(screen.getByLabelText("Mã lý do"), {
+      target: { value: String(UserStatusReason.FRAUD) },
+    });
+    submitStatus();
     await waitFor(() => expect(screen.queryByText(warning)).toBeNull());
     expect(select).toHaveValue("active");
   });
@@ -284,7 +322,7 @@ describe("UsersView", () => {
     fireEvent.change(screen.getByLabelText("Mã lý do"), {
       target: { value: String(UserStatusReason.FRAUD) },
     });
-    fireEvent.submit(screen.getByTestId("users-status-form"));
+    submitStatus();
 
     expect(await within(flash).findByRole("status")).toHaveTextContent(message);
     const sent = vi.mocked(setUserStatusAction).mock.lastCall?.[0];
@@ -303,10 +341,17 @@ describe("UsersView", () => {
     const flash = screen.getByTestId("users-flash");
     const form = screen.getByTestId("users-status-form");
 
-    fireEvent.submit(form);
+    const send = () => {
+      fireEvent.change(within(form).getByLabelText("Mã lý do"), {
+        target: { value: String(UserStatusReason.FRAUD) },
+      });
+      submitStatus();
+    };
+    send();
     expect(await within(flash).findByRole("status")).toHaveTextContent(message);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    fireEvent.submit(form);
+    send();
     expect(await within(flash).findByRole("alert")).toHaveTextContent(error);
     expect(within(flash).queryByRole("status")).toBeNull();
     expect(flash).not.toHaveTextContent(message);

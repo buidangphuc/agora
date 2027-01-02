@@ -47,3 +47,6 @@ fd7c6f2f2f445e8737d45c087c9f83f5c81b6cd0:platform-core/infra/docker-compose.yaml
 # Reviewed 2026-12-24: the committed local development signing key, same value as before #152 (compared by hash);
 # the line only changed from list to map form. identity refuses this key in strict environments.
 3fefbcf04d139897ec261dd5f5434ca500f54ba9:infra/compose/services.yaml:private-key:164
+0d09bc9979fb1e96dd3cd4c21202a79d87a747c2:contexts/community/engagement/internal/engagement/dispute_input_test.go:generic-api-key:13
+60d607e6f754e2efa70b9858187bf982a6cb8b40:contexts/community/engagement/internal/store/limits_codes_pg_test.go:generic-api-key:20
+60d607e6f754e2efa70b9858187bf982a6cb8b40:contexts/community/engagement/internal/rpc/limits_codes_test.go:generic-api-key:16

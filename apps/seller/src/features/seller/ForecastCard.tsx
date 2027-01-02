@@ -57,6 +57,7 @@ function Body({
         columns={columns}
         dataSource={f.dailyForecasts}
         rowKey="date"
+        stack
       />
       <p className="text-sm text-text-primary">
         {`Điểm đặt hàng lại: ${Math.ceil(f.suggestedReorderPoint)} đơn vị`}

@@ -3,6 +3,7 @@
  * server-only; never throws and never returns an error message (it could carry
  * upstream addresses).
  */
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import "server-only";
 
 import {
@@ -24,7 +25,7 @@ import { getToken } from "./session.js";
 
 export type CreateReportResult =
   | { status: "ok"; report: ReportView }
-  | { status: ReportErrorStatus };
+  | { status: ReportErrorStatus; message?: string };
 
 const TIMEOUT_MS = 5000;
 
@@ -47,6 +48,6 @@ export async function createReport(
     if (!res.report) return { status: "unavailable" };
     return { status: "ok", report: mapReport(res.report) };
   } catch (err) {
-    return reportErrorStatus(err);
+    return { ...reportErrorStatus(err), message: refusalText(err, "buyer") };
   }
 }

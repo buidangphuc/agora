@@ -29,6 +29,8 @@ Identity comes from gateway-forwarded metadata (`x-principal-id`, `x-principal-t
 | `GetPublicBadges` | 1..50 `user_ids` -> badges | Any caller, including anonymous | `InvalidArgument` |
 | `ReviewKyc` | `id`, `review_decision`, `reject_reason` -> `status` | User with the staff permission `kyc.decide`, and a reviewer cannot review their own submission. | `Unauthenticated`, `PermissionDenied` (missing scope / own submission), `InvalidArgument` (empty id, unset or unknown `review_decision`, `reject_reason` missing or unknown on reject, or set on approve), `NotFound`, `FailedPrecondition` (already reviewed; on approve also reason `DOCUMENT_CHANGED`) |
 
+A refusal for a state or a limit carries an `ErrorInfo` of the domain `verification`, one reason per cause, with `limit` as metadata for the size, the document count and the open grants. The list is `contracts/testdata/refusal-reasons.json`.
+
 Behavior notes:
 
 - `review_decision` `APPROVE` -> `VERIFIED` and `REJECT` -> `REJECTED`; the text `decision` is not read.

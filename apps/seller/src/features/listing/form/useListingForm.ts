@@ -1,5 +1,8 @@
+import { GENERIC_ERROR_MESSAGE } from "@fe-platform/contract/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
-import { useRef, useState } from "react";
+import { focusFirstError } from "@fe-platform/ui/adapters/focusFirstError";
+import { useLeaveGuard } from "@fe-platform/ui/adapters/useLeaveGuard";
+import { useEffect, useRef, useState } from "react";
 
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
@@ -7,8 +10,23 @@ import type { MagicApply } from "../MagicListingAssist";
 import { type SellState, saveListingAction } from "../actions";
 import { type SellField, validateListingFields } from "../domain/validation";
 import { optionsOfCategory } from "../domain/variantOptions";
-import { type VariantRow, deltaError, isSent, toDelta, toNumber } from "./rows";
+import {
+  type VariantRow,
+  deltaError,
+  holdsInput,
+  isSent,
+  toDelta,
+  toNumber,
+} from "./rows";
 import type { FormVariant, ListingDefaults } from "./types";
+
+export const OTHER_BRAND = "__other";
+
+const toWeight = (typed: string) => {
+  const digits = typed.trim();
+  if (digits === "") return undefined;
+  return /^\d+$/.test(digits) ? Number(digits) : Number.NaN;
+};
 
 const initialSellState: SellState = { ok: false, message: "" };
 
@@ -18,10 +36,24 @@ export function useListingForm(
   listingId: string | undefined,
   defaults: ListingDefaults,
   uploading: boolean,
+  imageKeys: string[],
+  readOnly: boolean,
 ) {
   const [title, setTitle] = useState(defaults.title ?? "");
   const [categoryId, setCategoryId] = useState(defaults.categoryId ?? "");
   const [description, setDescription] = useState(defaults.description ?? "");
+  const [brand, setBrand] = useState(
+    defaults.brandCode || (defaults.brandOther ? OTHER_BRAND : ""),
+  );
+  const [brandOther, setBrandOther] = useState(defaults.brandOther ?? "");
+  const [originCountry, setOriginCountry] = useState(
+    defaults.originCountry ?? "",
+  );
+  const [weight, setWeight] = useState(
+    defaults.weightGrams ? String(defaults.weightGrams) : "",
+  );
+  const sentBrandCode = brand === OTHER_BRAND ? "" : brand;
+  const sentBrandOther = brand === OTHER_BRAND ? brandOther : "";
   const [price, setPrice] = useState(
     defaults.price !== undefined ? String(defaults.price) : "",
   );
@@ -62,8 +94,44 @@ export function useListingForm(
     stock: toNumber(stock),
     stockDelta: isEdit ? toDelta(stockDelta) : undefined,
     categoryId,
+    brandOther: sentBrandOther,
+    brandOtherRequired: brand === OTHER_BRAND,
+    weightGrams: toWeight(weight),
     variants: sentVariants,
   });
+  const snapshotOf = (kept: VariantRow[]) =>
+    JSON.stringify([
+      title,
+      categoryId,
+      description,
+      price,
+      stock,
+      stockDelta,
+      currency,
+      status,
+      sentBrandCode,
+      sentBrandOther,
+      originCountry,
+      weight,
+      imageKeys,
+      kept.map((r) => r.value),
+      variantDeltas,
+    ]);
+  const snapshot = snapshotOf(rows);
+  const [saved, setSaved] = useState<string | null>(snapshot);
+  if (saved === null) {
+    setSaved(snapshotOf(rows.filter((r) => isSent(r) || !holdsInput(r))));
+  }
+  const created = state.ok && !id;
+  useLeaveGuard(!readOnly && !created && saved !== null && snapshot !== saved);
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  const [failures, setFailures] = useState(0);
+  useEffect(() => {
+    if (failures === 0 || !formRef.current) return;
+    if (!focusFirstError(formRef.current)) alertRef.current?.focus();
+  }, [failures]);
   const existingRows = rows.filter((r) => isEdit && r.value.id);
   const variantDeltaErrors: Record<string, string> = {};
   const variantStockDeltas: { variantId: string; delta: number }[] = [];
@@ -134,8 +202,12 @@ export function useListingForm(
         variantOptions: true,
         variantPrice: true,
         variantStock: true,
+        variantSku: true,
+        brandOther: true,
+        weightGrams: true,
       });
       setVariantDeltaTouched(true);
+      setFailures((n) => n + 1);
       return;
     }
     const formData = new FormData(e.currentTarget);
@@ -145,8 +217,13 @@ export function useListingForm(
       setStatus("draft");
     }
     const ran = await run(() => saveListingAction(state, formData));
-    if (!ran.ok) return;
-    const next = ran.value;
+    const next: SellState = ran.ok
+      ? ran.value
+      : {
+          ok: false,
+          message: GENERIC_ERROR_MESSAGE,
+          error: GENERIC_ERROR_MESSAGE,
+        };
     setState(next);
     setEdited({});
     if (next.ok && id) {
@@ -159,8 +236,12 @@ export function useListingForm(
       setVariantDeltas({});
       setVariantDeltaTouched(false);
     }
-    if (next.ok) toast.success("Đã lưu");
-    else toast.error(next.error ?? next.message);
+    if (!next.ok) {
+      setFailures((n) => n + 1);
+      return;
+    }
+    setSaved(null);
+    if (!next.inReview) toast.success("Đã lưu");
   }
 
   function patchVariant(key: string, patch: Partial<FormVariant>) {
@@ -192,6 +273,18 @@ export function useListingForm(
   }
 
   return {
+    formRef,
+    alertRef,
+    brand,
+    setBrand,
+    brandOther,
+    setBrandOther,
+    sentBrandCode,
+    sentBrandOther,
+    originCountry,
+    setOriginCountry,
+    weight,
+    setWeight,
     id,
     isEdit,
     title,
@@ -226,6 +319,7 @@ export function useListingForm(
     touch,
     change,
     errorOf,
+    edited,
     clientErrors,
     noteEdit,
     startDraft,

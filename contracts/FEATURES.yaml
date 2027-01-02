@@ -11355,6 +11355,262 @@ features:
         - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
     notes: "seller-money-contract: no user journey; verified by the named tests."
 
+  - id: contracts.refusal-words-has-words-for-each-reader
+    title: "Refusal words: Has words for each reader"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a row of refusal-reasons.json names an app"
+      - "Then refusalText gives words for that app in both languages, with and without the metadata"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::%s has words for each of its readers"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-the-tables-follow-the-contract
+    title: "Refusal words: The tables follow the contract"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a word table names a reason, a reader or a metadata key that the shared table lacks"
+      - "Then the test fails"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::the %s table names only rows, readers and metadata of the contract"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-listing-and-search-rows-are-read
+    title: "Refusal words: Listing and search rows are read"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a screen can receive a refusal of listing or search"
+      - "Then the row names that app"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::includes the refusals of listing and search that a screen shows"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-numbers-and-dates
+    title: "Refusal words: Numbers and dates"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a refusal carries a limit, an amount or a date"
+      - "Then the words name it"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::carry the number and the date of the metadata"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-an-unreadable-value
+    title: "Refusal words: An unreadable value"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a metadata value cannot be read"
+      - "Then the words without that value are shown"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::drop a value that cannot be read"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-voucher-refusal
+    title: "Refusal words: Voucher refusal"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When order refuses a voucher with its cause"
+      - "Then the words name the cause"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::name why a voucher is refused"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-fixed-or-limited-award
+    title: "Refusal words: Fixed or limited award"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When engagement refuses an award"
+      - "Then the words say whether the amount is fixed or a maximum"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::say whether an award is fixed or a limit"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-reader-variants
+    title: "Refusal words: Reader variants"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the advice differs between buyer, seller and staff"
+      - "Then each reads its own words"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::differ by reader where the advice differs"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-staff-words-stay-with-staff
+    title: "Refusal words: Staff words stay with staff"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a reason that only staff read reaches another app"
+      - "Then it gives no words for that reader"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::%s gives no words to a reader other than staff"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-the-real-rule
+    title: "Refusal words: The real rule"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a screen shows a refusal"
+      - "Then its words name the cause that the service checks and no step that the reader cannot take"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::state the real rule of %s with %j"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-nothing-is-left
+    title: "Refusal words: Nothing is left"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a refusal says that zero units, bundles or flash sale items are left"
+      - "Then the words say what is left to do and do not ask to lower the quantity"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::do not ask to lower the quantity when %s has none left"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-unknown-stays-generic
+    title: "Refusal words: Unknown stays generic"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When an error has no reason with words"
+      - "Then errorText gives the generic text and never the server text"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::are the generic text for %s"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-codes
+    title: "Refusal words: Codes"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a code of the contract is shown"
+      - "Then it has its own words"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-country-of-origin
+    title: "Refusal words: Country of origin"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a listing names its origin"
+      - "Then the country is written in the language of the reader"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/attributes.test.ts::name the country of origin"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-weight
+    title: "Refusal words: Weight"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a listing names its weight"
+      - "Then it is written in grams or kilograms"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/attributes.test.ts::write a weight in grams or kilograms"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-a-code-that-is-not-known
+    title: "Refusal words: A code that is not known"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a code that this build does not know is shown"
+      - "Then it is not shown as another code but as unknown"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/labels.test.ts::shows a value that this build does not know as unknown"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
   - id: contracts.seller-money-nobody-reads-too-early-that-a-payout-was-transferred
     title: "Seller money contract: Nobody reads too early that a payout was transferred"
     persona: guest
@@ -12596,6 +12852,58 @@ features:
       unit:
         - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.refusal-contract-a-refusal-without-a-reason-is-found
+    title: "Refusal contract: A refusal without a reason is found"
+    persona: admin
+    priority: P2
+    summary: "Refusal contract: A refusal without a reason is found (change comms-causes-and-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a service returns a state or limit status without ErrorInfo that is not listed"
+      - "Then the contract test fails"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/refusal_reasons_contract_test.go::TestTheReasonsOfThePythonServicesAreInTheTableTheAppsRead"
+        - "contracts/refusal_without_reason_contract_test.go::TestEveryStateOrLimitRefusalHasAReason"
+    notes: "comms-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.refusal-contract-every-shape-of-a-bare-refusal-is-found
+    title: "Refusal contract: Every shape of a bare refusal is found"
+    persona: admin
+    priority: P2
+    summary: "Refusal contract: Every shape of a bare refusal is found (change comms-causes-and-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a bare refusal stands beside an explained one, takes a variable code, stands in a table rule or is the fallback of a helper"
+      - "Then the scan reports each, and not the explained ones"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/refusal_without_reason_contract_test.go::TestTheScanFindsEveryShapeOfABareRefusal"
+    notes: "comms-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.refusal-contract-each-row-names-the-metadata-of-its-service
+    title: "Refusal contract: Each row names the metadata of its service"
+    persona: admin
+    priority: P2
+    summary: "Refusal contract: Each row names the metadata of its service (change refusal-facts-and-limits)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a service sends a metadata key that the row does not name, or the row names a key that the service does not send"
+      - "Then the contract test fails"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/refusal_metadata_contract_test.go::TestEveryRefusalRowNamesTheMetadataTheServiceSends"
+    notes: "refusal-facts-and-limits: VERIFIED BY the tests above; no e2e scenario."
 
   - id: contracts.typed-audit-constants
     title: "Typed values: No service writes a literal audit name"

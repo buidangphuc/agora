@@ -45,4 +45,4 @@ Feature: Checkout wizard - shell, URL state, address, shipping, payment and summ
     Examples:
       | voucher       | text                                                 |
       | expired       | Mã giảm giá đã hết hạn.                              |
-      | below-minimum | Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá. |
+      | below-minimum | Đơn hàng chưa đạt giá trị tối thiểu 999.000.000đ của mã giảm giá. |

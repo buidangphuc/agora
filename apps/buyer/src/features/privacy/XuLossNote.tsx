@@ -1,5 +1,3 @@
-import { formatXu } from "@/components/ui/format";
-
 export function XuLossNote({ balance }: { balance: number | null }) {
   if (balance === 0) return null;
   return (
@@ -10,3 +8,4 @@ export function XuLossNote({ balance }: { balance: number | null }) {
     </p>
   );
 }
+import { formatXu } from "@fe-platform/ui";

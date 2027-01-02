@@ -1,21 +1,26 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
+import { CaseCloseReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { type Reason, ReasonField } from "@fe-platform/ui/adapters/ReasonField";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useState } from "react";
 
-import {
-  CASH_NOTE_MAX,
-  cashNoteError,
-} from "@/features/orders/domain/orderRules";
+import { reasonOptions } from "@/domain/reasonCodes";
+import { CASH_NOTE_MAX } from "@/features/orders/domain/orderRules";
 
 import { closeDisputeHoldAction } from "./actions";
 import { disputeHref } from "./domain/queues";
 import { useHeldDispute } from "./useHeldDispute";
+
+const CODES = reasonOptions(CaseCloseReason, "caseCloseReason");
+const NONE: Reason = { code: "", note: "" };
+const STORED =
+  "Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng khoản giữ.";
+const UNCHECKED = "Chưa kiểm tra được khiếu nại. Hãy thử lại.";
 
 export function CloseHoldControl({
   orderId,
@@ -27,139 +32,94 @@ export function CloseHoldControl({
   label: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState("");
-  const [fieldError, setFieldError] = useState("");
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
+  const [reason, setReason] = useState(NONE);
+  const [refused, setRefused] = useState("");
   const { result, again } = useHeldDispute(orderId, returnId, open);
   const toast = useToast();
-  const id = `hold-close-${returnId}`;
   const free = result?.status === "none";
-
-  function show() {
-    setNote("");
-    setFieldError("");
-    setError("");
-    setOpen(true);
-  }
-
-  function close() {
-    if (!pending) setOpen(false);
-  }
-
-  async function submit() {
-    if (pending) return;
-    const invalid = cashNoteError(note);
-    setFieldError(invalid ?? "");
-    setError("");
-    if (invalid) return;
-    const ran = await run(() =>
-      closeDisputeHoldAction(orderId, returnId, note),
-    );
-    if (!ran.ok) return;
-    const res = ran.value;
-    if (!res.ok) {
-      setError(res.error);
-      toast.error(res.error);
-      again();
-      return;
-    }
-    setOpen(false);
-    toast.success(res.data.message);
-  }
+  const complete =
+    reason.code !== "" &&
+    (Number(reason.code) !== CaseCloseReason.OTHER ||
+      reason.note.trim() !== "");
 
   return (
     <>
       <Button
         type="button"
         variant="secondary"
-        onClick={show}
+        onClick={() => {
+          setReason(NONE);
+          setRefused("");
+          setOpen(true);
+        }}
         data-testid="undo-action-close-hold"
       >
         {label}
       </Button>
-      {open ? (
-        <Modal
-          isOpen
-          onClose={close}
-          size="sm"
-          title={label}
-          description={
-            free
-              ? "Chưa thấy khiếu nại nào đang mở cho yêu cầu này. Tiền của người bán không còn bị giữ vì khoản này, và người mua có lại thời gian khiếu nại còn dư."
-              : undefined
+      <ConfirmDialog
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title={label}
+        consequence={
+          free
+            ? "Chưa thấy khiếu nại nào đang mở cho yêu cầu này. Tiền của người bán không còn bị giữ vì khoản này, và người mua có lại thời gian khiếu nại còn dư."
+            : "Chỉ đóng được khoản giữ khi yêu cầu này không có khiếu nại đang mở."
+        }
+        confirmText="Xác nhận"
+        disabled={!free || !complete}
+        onConfirm={async () => {
+          const res = await closeDisputeHoldAction(
+            orderId,
+            returnId,
+            Number(reason.code),
+            reason.note,
+          );
+          if (res.ok) toast.success(res.data.message);
+          else {
+            setRefused(res.error);
+            toast.error(res.error);
+            again();
           }
-          footer={
-            <>
-              <Button variant="outline" onClick={close} disabled={pending}>
-                Huỷ
-              </Button>
-              {free ? (
-                <Button onClick={submit} isLoading={pending} disabled={pending}>
-                  Xác nhận
-                </Button>
-              ) : null}
-            </>
-          }
-        >
-          <div className="space-y-3">
-            {result === null ? (
-              <output className="block text-sm text-text-secondary">
-                Đang kiểm tra khiếu nại của đơn này.
-              </output>
-            ) : null}
-            {result?.status === "open" ? (
-              <>
-                <p className="text-sm">
-                  Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng
-                  khoản giữ.
-                </p>
-                <Link
-                  href={disputeHref(result.disputeId)}
-                  variant="secondary"
-                  size="sm"
-                >
-                  Xem khiếu nại
-                </Link>
-              </>
-            ) : null}
-            {result?.status === "unknown" ? (
-              <>
-                <Alert
-                  type="error"
-                  description="Chưa kiểm tra được khiếu nại. Hãy thử lại."
-                />
-                <Button type="button" variant="secondary" onClick={again}>
-                  Thử lại
-                </Button>
-              </>
-            ) : null}
-            {free ? (
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${id}-note`} className="text-xs">
-                  Ghi chú
-                </label>
-                <textarea
-                  id={`${id}-note`}
-                  value={note}
-                  maxLength={CASH_NOTE_MAX}
-                  required
-                  aria-invalid={fieldError ? true : undefined}
-                  aria-describedby={fieldError ? `${id}-error` : undefined}
-                  onChange={(e) => setNote(e.target.value)}
-                  className="w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary"
-                />
-              </div>
-            ) : null}
-            {fieldError ? (
-              <p id={`${id}-error`} className="text-sm text-danger">
-                {fieldError}
-              </p>
-            ) : null}
-            {free && error ? <Alert type="error" description={error} /> : null}
-          </div>
-        </Modal>
-      ) : null}
+          return res;
+        }}
+      >
+        {result === null ? (
+          <output className="block text-sm text-text-secondary">
+            Đang kiểm tra khiếu nại của đơn này.
+          </output>
+        ) : null}
+        {result?.status === "open" ? (
+          <>
+            {refused === STORED ? null : <p className="text-sm">{STORED}</p>}
+            <Link
+              href={disputeHref(result.disputeId)}
+              variant="secondary"
+              size="sm"
+            >
+              Xem khiếu nại
+            </Link>
+          </>
+        ) : null}
+        {result?.status === "unknown" ? (
+          <>
+            {refused === UNCHECKED ? null : (
+              <Alert type="error" description={UNCHECKED} />
+            )}
+            <Button type="button" variant="secondary" onClick={again}>
+              Thử lại
+            </Button>
+          </>
+        ) : null}
+        {free ? (
+          <ReasonField
+            codes={CODES}
+            otherValue={String(CaseCloseReason.OTHER)}
+            noteLimit={CASH_NOTE_MAX}
+            value={reason}
+            onValueChange={setReason}
+          />
+        ) : null}
+      </ConfirmDialog>
     </>
   );
 }

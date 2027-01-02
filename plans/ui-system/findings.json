@@ -1,0 +1,2309 @@
+[
+ {
+  "id": "buyer-assistant-buy-wrong-item",
+  "severity": "high",
+  "claim": "The assistant's 'Mua Ngay' on a suggested product links to plain /checkout and never adds that product.",
+  "evidence": "apps/buyer/src/features/assistant/AssistantChatView.tsx:148-162: href \"/checkout\", and onClick only calls onProductOpen. apps/buyer/src/app/(checkout)/checkout/(summary)/page.tsx: without items in the URL it uses all cart items, and an empty cart redirects to /cart. AssistantChat.test.tsx:201 fixes this href in a test.",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "buyer-chat-bubble-covers-cart-cta",
+  "severity": "high",
+  "claim": "On mobile the floating chat bubble sits on top of the cart's 'Mua hàng' button.",
+  "evidence": "apps/buyer/src/components/ui/FloatingChatBubble.tsx:16: bottom-5 right-5 z-40, raised only when data-testid=buy-bar exists. The cart bar is data-testid=mobile-summary-bar, bottom-0 z-40, with the action last on the right (apps/buyer/src/features/order/MobileSummaryBar.tsx:29-39). The bubble comes after main in the DOM (ConsumerShell.tsx:303-310), so it paints on top at equal z-index. Derived from classes, not rendered.",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "buyer-mobile-cart-hides-reason",
+  "severity": "high",
+  "claim": "Below lg, the cart's notices are never rendered, including 'Thanh toán tạm thời không khả dụng'.",
+  "evidence": "apps/buyer/src/features/order/OrderSummary.tsx:141-154 renders notice only inside the 'hidden lg:block' card; MobileSummaryBar at 155-161 gets no notice. The notices are built in apps/buyer/src/features/cart/CartSelection.tsx:90-104.",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "buyer-favorite-state-wrong",
+  "severity": "high",
+  "claim": "Every product card starts with an empty heart, even on the Favourites page, and guests get a success message before the call fails.",
+  "evidence": "apps/buyer/src/features/listing/ListingCard.tsx:116 passes initial={false}; apps/buyer/src/app/(shop)/favorites/page.tsx:146 renders the same cards through ListingGrid. apps/buyer/src/features/engagement/FavoriteButton.tsx:20-36 toasts success before the server call and has no login branch. The guest failure is inferred: addFavorite (lib/gateway/engagement.ts:42) has no guest handling.",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "buyer-consent-covers-buy-bars",
+  "severity": "high",
+  "claim": "The cookie banner is fixed to the bottom at z-50, above the product buy bar (z-20) and the checkout bar (z-40), on every route.",
+  "evidence": "apps/buyer/src/features/consent/ConsentBanner.tsx:75 and 84-133; mounted in the root layout, apps/buyer/src/app/layout.tsx:33; apps/buyer/src/features/cart/BuyBar.tsx:24; apps/buyer/src/features/order/MobileSummaryBar.tsx:30. Its buttons are px-3 py-1.5, below the 44px rule.",
+  "correction": "",
+  "packages": [
+   "LEGAL"
+  ]
+ },
+ {
+  "id": "buyer-chat-fake-online",
+  "severity": "medium",
+  "claim": "Chat shows 'Trực tuyến' and a green dot for every partner as fixed markup.",
+  "evidence": "apps/buyer/src/features/chat/ChatView.tsx:213, 274 and 283-286 have no condition. grep for 'Trực tuyến|isOnline|online' in features/chat and lib (tests excluded) finds only ChatView.tsx:285. The floating bubble also pulses at all times (FloatingChatBubble.tsx:24-28), with no unread count.",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "buyer-header-mobile-overload",
+  "severity": "medium",
+  "claim": "The sticky header keeps the full desktop utility row on mobile, above the logo, cart and a full-width search row.",
+  "evidence": "apps/buyer/src/components/shell/ConsumerShell.tsx:104 (sticky), 106-221 (utility row, flex-wrap), 38-90 (five account links, name, logout), 244 (search goes to its own row). Links have no min-h-touch. Only the social, help and language items hide below md. Exact height was not measured.",
+  "correction": "",
+  "packages": [
+   "BUYER-SHELL"
+  ]
+ },
+ {
+  "id": "buyer-dead-and-misleading-links",
+  "severity": "medium",
+  "claim": "Several visible controls do nothing or lead somewhere other than their label says.",
+  "evidence": "apps/buyer/src/components/shell/ConsumerShell.tsx:193-216: 'Hỗ Trợ' and 'Tiếng Việt' are spans with cursor-pointer and no action. Lines 324-331: 'Trung Tâm Trợ Giúp' and 'Hướng Dẫn Mua Hàng' go to /search. Line 344: '24/7' care goes to /chat. apps/buyer/src/features/voucher/VoucherCard.tsx:92: href \"/search\" without the code.",
+  "correction": "The dead spans and misleading footer links stand (apps/buyer/src/components/shell/ConsumerShell.tsx:193-216, hidden below md; 324-331; 344). 'Dùng ngay' goes to /search without the code (apps/buyer/src/features/voucher/VoucherCard.tsx:92), so the voucher is not applied. It is not always lost: a saved voucher that fits the shop is offered again in the cart picker (apps/buyer/src/app/(shop)/cart/page.tsx:61-65 and the VoucherModal myVouchers prop) and in the checkout picker (apps/buyer/src/features/order/VoucherModal.tsx:119-135). The user must pick it again, not hunt for the code.",
+  "packages": [
+   "BUYER-SHELL"
+  ]
+ },
+ {
+  "id": "buyer-small-touch-targets",
+  "severity": "medium",
+  "claim": "Hand-built controls are far below the 44px rule that the shared components already meet.",
+  "evidence": "apps/buyer/src/features/engagement/FavoriteButton.tsx:46 (28px, next to the product link). ChatView.tsx:263 (32px back button) and 450 (py-1 text-xs). AssistantChatView.tsx:190 (py-1). apps/buyer/src/features/shop/AddBundleButton.tsx:62 (py-1). LoyaltyWidget.tsx:80 (py-1.5). FollowSellerButton.tsx:49 (py-1.5). Rule: docs/frontend/agents/frontend.md, Cross-device.",
+  "correction": "",
+  "packages": [
+   "BUYER-SHELL",
+   "BUYER-SCREENS"
+  ]
+ },
+ {
+  "id": "buyer-checkout-duplicate-primary",
+  "severity": "medium",
+  "claim": "On mobile every checkout step shows two primary buttons for the same action: one in the page and one in the bottom bar.",
+  "evidence": "In-page actions have no lg-only class: apps/buyer/src/features/order/CheckoutSteps.tsx:45-66 and apps/buyer/src/features/order/PlaceOrderForm.tsx:239-247. The bar adds the same action: apps/buyer/src/app/(checkout)/checkout/(summary)/page.tsx:180-191 and 265. The product page avoids this by hiding its inline row below lg (apps/buyer/src/features/cart/PurchasePanel.tsx:53).",
+  "correction": "",
+  "packages": [
+   "BUYER-SHELL"
+  ]
+ },
+ {
+  "id": "buyer-chat-tiny-text",
+  "severity": "medium",
+  "claim": "Chat messages, the composer and thread names are all text-xs, and the assistant composer and search box are text-sm.",
+  "evidence": "apps/buyer/src/features/chat/ChatView.tsx:391 (message), 469 (composer), 134 (search), 217 (name); AssistantChatView.tsx:241; apps/buyer/src/features/search/SearchBar.tsx:150. The shared input uses text-base (packages/web/tokens/src/tokens.mjs:211). The zoom is known browser behaviour, not tested here.",
+  "correction": "",
+  "packages": [
+   "BUYER-SCREENS"
+  ]
+ },
+ {
+  "id": "buyer-money-and-wording-drift",
+  "severity": "low",
+  "claim": "Money appears in at least four forms, and some labels are English or developer language.",
+  "evidence": "Money: leading sign in packages/web/ui/src/format.ts; 'VND' in BundleCard.tsx:33; 'đ' in XuSwitch.tsx:10; trailing sign in FilterSidebar.tsx:23. AssistantChatView.tsx:119 calls toLocaleString() with no locale. Wording: 'Order #' in OrderDetailView.tsx:216 against 'Mã đơn: #' in OrderList.tsx:56; 'RAG AI COPILOT' and 'phân tích vector' in AssistantChatView.tsx:58 and 223; a microservices column in the footer, ConsumerShell.tsx:435-446.",
+  "correction": "",
+  "packages": [
+   "UI-A",
+   "BUYER-SCREENS"
+  ]
+ },
+ {
+  "id": "seller-print-leaks-settlement",
+  "severity": "high",
+  "claim": "Printing one order from its detail page also prints the settlement card with the seller's commission, net received and wallet entries.",
+  "evidence": "app/seller/orders/[id]/page.tsx:71-73 renders OrderStatementCard outside the packing slip, with no data-print-hidden. features/seller/PrintStyles.tsx:7 hides only header, footer, [data-print-hidden] and the toast stack, and the shared Card renders a div (packages/web/ui/src/Card.tsx:7). Commission and net rows: features/seller/OrderStatementCard.tsx:30 and :70-74. The 'Về trang mua sắm' link also has no print rule (app/seller/layout.tsx:46). The bulk print page does not include the card. Read from code; I did not print.",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "seller-return-error-vanishes",
+  "severity": "high",
+  "claim": "When approving, rejecting, refunding or reporting cash paid fails, the dialog closes and the reason appears only in a toast.",
+  "evidence": "features/seller/SellerReturns.tsx:85-87 calls setAsking(null) before checking the result, then toast.error. Default toast time is 3500 ms (packages/web/ui/src/adapters/ToastProvider.tsx:27). The goods-back dialog in the same file stays open with an inline error (SellerReturns.tsx:116-122). CancelSubscriptionButton.tsx:44-46 has the same flaw.",
+  "correction": "Rejecting, refunding and reporting cash paid: the dialog closes before the result is checked, and the error is only a toast (apps/seller/src/features/seller/SellerReturns.tsx:85-87; default 3500 ms, packages/web/ui/src/adapters/ToastProvider.tsx:27). Approving has no dialog at all: press() calls the action directly (SellerReturns.tsx, press(), APPROVE branch), so there only the toast-only error applies. The rest stands, including CancelSubscriptionButton and the goods-back dialog that stays open with an inline error.",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "seller-ship-one-tap",
+  "severity": "high",
+  "claim": "The order list ships an order on one tap without confirmation, while the detail page and bulk ship ask first. The button also shows on unpaid online orders, which the bulk checkbox leaves out.",
+  "evidence": "features/seller/SellerOrdersTable.tsx:81 renders ShipOrderButton without withConfirm; features/seller/ShipOrderButton.tsx:58 then ships at once, and its inline error exists only inside the modal (:62-80). Detail page uses withConfirm (app/seller/orders/[id]/page.tsx:61-66). isShippable accepts any PENDING order, isToShip requires PAID or COD (features/seller/domain/orderStatus.ts:5-17). The backend singles out unpaid online orders at contexts/ordering/order/internal/order/handover.go:50-53; I did not trace the full refusal.",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "seller-unsaved-work-lost",
+  "severity": "high",
+  "claim": "Only quick edit warns about unsaved changes. The listing form, shop profile, voucher, flash sale, ad and combo forms do not.",
+  "evidence": "`grep -rn 'useLeaveGuard' . | grep -v test` finds the hook and one user, features/seller/QuickEditTable.tsx:86. Listing form cancel is a plain link (features/listing/ListingForm.tsx:135-137), next to Save in the bar that is sticky on mobile (:134). The hook itself does not cover the back button (features/seller/useLeaveGuard.ts:7).",
+  "correction": "",
+  "packages": [
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "seller-no-focus-on-error",
+  "severity": "high",
+  "claim": "A failed submit never moves focus or scrolls to the first wrong field. The listing form shows no summary either.",
+  "evidence": "features/listing/form/useListingForm.ts:124-139 marks fields as touched and returns. `grep -rn 'scrollIntoView\\|\\.focus()' --include='*.ts*' . | grep -v test` finds only features/listing/DeleteListingModal.tsx:27. Marketing forms add a general line 'Vui lòng kiểm tra lại các trường được đánh dấu' (marketing/FlashSaleForm.tsx:146-150, ShopVoucherForm.tsx:158-162) with no link to a field.",
+  "correction": "",
+  "packages": [
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "seller-tables-on-phone",
+  "severity": "high",
+  "claim": "Seller tables have no phone layout. They scroll sideways, and the action column comes last.",
+  "evidence": "Wrap is overflow-x-auto (packages/web/tokens/src/tokens.mjs:290). `grep '<Table$|<Table '` = 14 tables. hideBelow appears once, features/seller/ProductTable.tsx:53. Orders: 7 columns, actions last (SellerOrdersTable.tsx:18-85). Ads: 9 columns, none sticky (AdCampaignTable.tsx:66-158). Stock: 8 columns, none sticky (StockCard.tsx:33-72). Quick edit puts inputs in the same scrolling table (QuickEditTable.tsx:154-238). frontend.md says no layout may scroll horizontally at 375 px. Not viewed on a device.",
+  "correction": "",
+  "packages": [
+   "SELLER-SHELL"
+  ]
+ },
+ {
+  "id": "seller-money-input-no-format",
+  "severity": "medium",
+  "claim": "All ten money fields are plain number inputs with no thousands separators and no read-back of the amount.",
+  "evidence": "features/listing/form/PriceStockSection.tsx:27-42, features/seller/PayoutButton.tsx:153-162, features/seller/AdCampaignForm.tsx:104-121, features/seller/BundleManager.tsx:122-130, features/seller/marketing/FlashSaleForm.tsx:101-109, features/seller/QuickEditTable.tsx:176-189. The payout dialog shows the formatted withdrawable maximum (PayoutButton.tsx:136), not the amount typed.",
+  "correction": "Every money field in apps/seller/src is a plain type=number input without separators, but the count is 10 always-money fields plus 1 conditional one. Ten: apps/seller/src/features/listing/form/PriceStockSection.tsx:33, form/VariantsSection.tsx:55, features/seller/QuickEditTable.tsx:179, AdCampaignForm.tsx:108 and :117, BundleManager.tsx:126, marketing/FlashSaleForm.tsx:104, marketing/ShopVoucherForm.tsx:128 and :135, PayoutButton.tsx:155. Eleventh: marketing/ShopVoucherForm.tsx:111 ('Giá trị giảm'), which is money only when the type is FIXED. None of them echoes the typed amount in formatted form. Impact nuance: the payout field is prefilled with the withdrawable amount and capped by validation (PayoutButton.tsx:65-67, :80).",
+  "packages": [
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "seller-three-listing-pickers",
+  "severity": "medium",
+  "claim": "Choosing a product works in three different ways, and the one on the shop profile uses raw, unstyled controls.",
+  "evidence": "features/seller/ListingPicker.tsx:17, features/seller/marketing/ListingPicker.tsx:15, features/seller/FeaturedListingsPicker.tsx:12. Raw arrows and × with no class: FeaturedListingsPicker.tsx:103-125. Its add button repeats the whole title as its label (:86-92). The flash sale picker shows nothing when a search has no match (marketing/ListingPicker.tsx:59). frontend.md asks for 44 px controls and shared components.",
+  "correction": "",
+  "packages": [
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "seller-feedback-inconsistent",
+  "severity": "medium",
+  "claim": "Result messages follow no rule: nine handlers show the same error twice, while creating a voucher or flash sale succeeds silently.",
+  "evidence": "Double error: `grep -A1 'set(Server|GoodsBack)?Error\\((res|ran\\.value)\\.error\\)' | grep toast.error` = 9 lines, for example features/seller/PayoutButton.tsx:114-115 and ShopProfileForm.tsx:95-96. Silent success: marketing/ShopVoucherForm.tsx:80-82, marketing/FlashSaleForm.tsx:77-81, marketing/VoucherTab.tsx:44-46. Ads and combos do show a success toast (AdCampaignForm.tsx:73, BundleManager.tsx:99).",
+  "correction": "The 9 double-error handlers are confirmed by rerunning the grep in apps/seller/src. Creating a voucher or flash sale shows no success message, but it is not without any effect: the form empties and router.refresh() reloads the server data, so the new row should appear in the list on the same tab (apps/seller/src/features/seller/marketing/ShopVoucherForm.tsx:80-82, FlashSaleForm.tsx:77-81; voucher list below the form at marketing/VoucherTab.tsx:52-66). The accurate impact is 'no explicit confirmation; the seller must notice the new row', not 'the form just empties'. Deactivating a voucher is also without a message (VoucherTab.tsx:44-46).",
+  "packages": [
+   "SELLER-FORMS",
+   "SELLER-MONEY"
+  ]
+ },
+ {
+  "id": "seller-paging-dead-ends",
+  "severity": "medium",
+  "claim": "Long lists cannot be paged backwards one step, and marketing lists offer only 'Sau', with no page number or way back.",
+  "evidence": "features/seller/SellerPagination.tsx:36-52 renders only 'Trang đầu' and 'Trang sau' in cursor mode, used by ProductList.tsx:118, app/seller/orders/(list)/page.tsx:150 and WalletLedgerCard.tsx:51. Marketing: app/seller/marketing/page.tsx:78-87 and :121-134. Notifications uses a third pager (app/seller/notifications/page.tsx:50-59).",
+  "correction": "Cursor lists (orders, products, wallet entries) offer only 'Trang đầu' and 'Trang sau' (apps/seller/src/features/seller/SellerPagination.tsx:31-58). Marketing lists offer only 'Sau' with no page number and no labelled way back (apps/seller/src/app/seller/marketing/page.tsx:78-87, 121-134). There is a hidden way back to page one: the marketing tab and status-filter links carry no cursor (same file, :107-119 and :146-158), but nothing tells the user so. Ads, reviews and payout history use the offset mode and can go back one page.",
+  "packages": [
+   "SELLER-SHELL"
+  ]
+ },
+ {
+  "id": "seller-nav-flat-and-mislabelled",
+  "severity": "medium",
+  "claim": "The menu is a flat list of 13 links with no groups, and its names do not match the pages. The product list has no page of its own; it sits at the bottom of the dashboard.",
+  "evidence": "features/seller/nav.tsx:30-44 (13 items, one icon shared by ads and marketing at :36-37, one by verification and shop at :40 and :42). Title: app/seller/(dashboard)/page.tsx:100; ProductList is last at :156. 'Xác minh danh tính' opens 'Xác minh người bán' (app/seller/verification/page.tsx:35). The reviews page marks no menu item as active, because isNavActive matches only /edit (nav.tsx:90-95).",
+  "correction": "",
+  "packages": [
+   "SELLER-SHELL"
+  ]
+ },
+ {
+  "id": "seller-status-and-tabs-uneven",
+  "severity": "medium",
+  "claim": "Status looks different by screen, and the same filter job uses Tabs on some pages and button-styled links on marketing. Orders has no cancelled tab.",
+  "evidence": "Uncoloured tags: features/seller/marketing/FlashSaleTab.tsx:84, VoucherTab.tsx:81; coloured: AdCampaignTable.tsx:17-22. Plain-text status: WalletEntryTable.tsx:34, verification/VerificationPanel.tsx:27-29. Marketing tabs and filters as button links: app/seller/marketing/page.tsx:107-119 and :146-158; shared Tabs: app/seller/orders/(list)/page.tsx:117, app/seller/analytics/page.tsx. Order tabs omit CANCELLED although it counts in 'all' (features/seller/domain/ordersList.ts:3 and :21-28).",
+  "correction": "",
+  "packages": [
+   "SELLER-SHELL"
+  ]
+ },
+ {
+  "id": "admin-1",
+  "severity": "high",
+  "claim": "Banning a user has no confirmation step and sits in an inline form repeated on every eligible row.",
+  "evidence": "apps/admin/src/features/admin/UsersView.tsx:49-115 (form; only an inline warning at 73-78 stating the cancellation; no defaultValue on the select at 60-72), rendered per row at 260-268; action runs directly in apps/admin/src/features/admin/userActions.ts:63-69 once a reason is chosen.",
+  "correction": "There is no confirmation step, and the form is repeated on every eligible row (apps/admin/src/features/admin/UsersView.tsx:49-115, :260-268). But one click alone cannot ban: the form starts on 'active' (:12-17, :60-72), so staff must pick 'banned', which shows the inline cancellation warning (:73-78), and pick a reason, which the action requires (apps/admin/src/features/admin/userActions.ts, 'Vui lòng chọn mã lý do.'). Then the submit runs at once with no second check and without naming the user. The form not starting on the user's current status is correct.",
+  "packages": [
+   "ADMIN-DECISIONS"
+  ]
+ },
+ {
+  "id": "admin-2",
+  "severity": "high",
+  "claim": "Rejecting a dispute, and ruling for the seller, are sent at once; only a ruling for the buyer asks for confirmation.",
+  "evidence": "apps/admin/src/features/admin/DisputeCasesPanel.tsx:124-142 (only BUYER_FAVOUR sets confirming; everything else calls send), 284-301 (buttons size xs), 258-283 (inline alertdialog); apps/admin/src/features/dispute/domain/allowedActions.ts:14-16 (reject offered for OPEN and INVESTIGATING).",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "admin-3",
+  "severity": "high",
+  "claim": "Listing moderation shows no image, no description and no link to the listing, yet approve acts on one click.",
+  "evidence": "apps/admin/src/features/admin/ModerationQueueView.tsx:18-25 (QueueItem fields) and 57-111 (columns); apps/admin/src/features/admin/ModerationRowControls.tsx:19-40 (approve without dialog). Reports have the same gap: listing id is plain text at apps/admin/src/features/admin/ReportRow.tsx:33.",
+  "correction": "",
+  "packages": [
+   "ADMIN-DECISIONS"
+  ]
+ },
+ {
+  "id": "admin-4",
+  "severity": "high",
+  "claim": "Admin navigation is one horizontal scroll strip of up to 28 entries with no current-page mark and no visible group names.",
+  "evidence": "apps/admin/src/components/shell/AdminShell.tsx:48-64 (overflow-x-auto; area only as aria-label; Link has no aria-current); apps/admin/src/domain/areas.ts:19-106 (36 pages, 8 with menu=false, 13 areas; the menu is filtered by permission at 166-175); apps/shipping/src/components/shell/Shell.tsx:39-49.",
+  "correction": "",
+  "packages": [
+   "ADMIN-SHELL"
+  ]
+ },
+ {
+  "id": "admin-5",
+  "severity": "high",
+  "claim": "A failed status update on the users page probably clears what the staff member typed.",
+  "evidence": "apps/admin/src/features/admin/UsersView.tsx:50-55 (uncontrolled form with a function action and an onReset handler), 207-216 (message above the table); apps/admin/src/features/admin/Users.tsx setStatus returns normally on failure; React ^19.3.0 in apps/admin/package.json:30 resets uncontrolled forms after such an action. Inferred from code, not reproduced in a browser.",
+  "correction": "",
+  "packages": [
+   "ADMIN-DECISIONS"
+  ]
+ },
+ {
+  "id": "admin-6",
+  "severity": "high",
+  "claim": "KYC can be approved in one click without any document having been opened, and opening one takes two steps into a new tab.",
+  "evidence": "apps/admin/src/features/admin/KycRowControls.tsx:26-46 (approve calls the action directly; only a changed document hides it); apps/admin/src/features/admin/KycDocuments.tsx:61-74 and 93-107.",
+  "correction": "",
+  "packages": [
+   "ADMIN-DECISIONS"
+  ]
+ },
+ {
+  "id": "admin-7",
+  "severity": "medium",
+  "claim": "Dispute evidence is shown as raw URLs in unstyled links.",
+  "evidence": "apps/admin/src/features/admin/DisputeCasesPanel.tsx:171-185 (<a> with no class, text is the URL). docs/frontend/agents/frontend.md, Hierarchy section, forbids a bare <a> for this reason.",
+  "correction": "",
+  "packages": [
+   "ADMIN-DECISIONS"
+  ]
+ },
+ {
+  "id": "admin-8",
+  "severity": "medium",
+  "claim": "Six filter bars do not show which filter is active; the state is announced to screen readers only.",
+  "evidence": "Same 'secondary' variant for every option: apps/admin/src/features/admin/PayoutsView.tsx:52-57, KycQueueView.tsx:110-115, RefundsView.tsx:120-125, CodFlagsView.tsx:112-117, ReferralRewardsView.tsx:143-148 (same folder), apps/admin/src/features/orders/ReturnQueueView.tsx:54-59. No aria-current styling found by grep in tokens, tailwind config, ui or app css/mjs/ts files.",
+  "correction": "",
+  "packages": [
+   "ADMIN-LISTS"
+  ]
+ },
+ {
+  "id": "admin-9",
+  "severity": "medium",
+  "claim": "The cockpit, which is the 'Tổng quan' page and first in the menu, mixes English engineering terms with Vietnamese, links to localhost tools and ends in unstyled reports.",
+  "evidence": "apps/admin/src/features/admin/CockpitView.tsx:17-19, 73, 139-145, 179-205, 221-265, 283-370; apps/admin/src/features/admin/TrackingQualityPanel.tsx:42, 62-101; apps/admin/src/features/admin/insights/PlacementsPanel.tsx:17-29 and 88-98, ExperimentsPanel.tsx:16-24 and 67-81, RetentionPanel.tsx:28-52 (separate GET forms, no hidden fields for the other parameters).",
+  "correction": "",
+  "packages": [
+   "ADMIN-SHELL"
+  ]
+ },
+ {
+  "id": "admin-10",
+  "severity": "medium",
+  "claim": "Dialogs for the same kind of decision differ in wording, danger colour and detail.",
+  "evidence": "apps/admin/src/features/admin/ModerateDialog.tsx:82-96 versus apps/admin/src/features/admin/PayoutDialogs.tsx:23-38 and 199-221; apps/admin/src/features/admin/KycRejectDialog.tsx:68-76 (primary 'Xác nhận'); apps/admin/src/features/staff/ConfirmAction.tsx:78; apps/admin/src/features/admin/DisputeCasesPanel.tsx:279; apps/shipping/src/features/parcels/MoveDialog.tsx:104.",
+  "correction": "",
+  "packages": [
+   "ADMIN-DECISIONS"
+  ]
+ },
+ {
+  "id": "admin-11",
+  "severity": "medium",
+  "claim": "Users, audit, reports and campaigns tables are hand-made, without horizontal scroll wrapper, and audit and campaigns cells have no padding classes.",
+  "evidence": "apps/admin/src/features/admin/UsersView.tsx:230-272 (8 columns), AuditLogView.tsx:198-229 (bare th and td), ReportsView.tsx:69 (same folder), apps/admin/src/features/campaigns/CampaignListView.tsx:110-127 with CampaignRow.tsx:118-133; the shared wrapper is packages/web/ui/src/Table.tsx:114. Visual effect inferred from classes, not seen rendered.",
+  "correction": "All four tables are hand-made and have no horizontal scroll wrapper; audit cells (apps/admin/src/features/admin/AuditLogView.tsx:198-229) and campaign cells (apps/admin/src/features/campaigns/CampaignListView.tsx:110-127, CampaignRow.tsx:118-133) have no padding classes, while users and reports cells do have p-2 (UsersView.tsx:230-272, ReportsView.tsx:69, ReportRow.tsx:33). The effect differs: users, audit and reports can push the page sideways, but the campaigns table sits in a Card whose base class is overflow-hidden (packages/web/tokens/src/tokens.mjs:569), so wide rows are cut off there and the last columns, including 'Thao tác', can become unreachable. Inferred from classes, not rendered.",
+  "packages": [
+   "ADMIN-LISTS"
+  ]
+ },
+ {
+  "id": "admin-12",
+  "severity": "medium",
+  "claim": "Long queues go forward only on most lists, and many pages have no loading state.",
+  "evidence": "'Trang sau' or its variant in 21 files, 'Trang đầu' in 6 (grep -rlE --include='*.tsx' --exclude='*.test.tsx'); e.g. apps/admin/src/features/admin/PayoutsView.tsx:91-102, apps/shipping/src/features/parcels/ParcelsView.tsx:93-97. loading.tsx: 18 for 41 admin pages, 0 for 8 shipping pages (find apps/<app>/src/app -name page.tsx, -name loading.tsx | wc -l).",
+  "correction": "Counts hold: 'Trang sau' in 21 files, 'Trang đầu' in 6; loading.tsx 18 for 41 admin pages and 0 for 8 shipping pages. No list has a labelled 'back to start' on payouts, refunds, KYC, moderation, users, audit, reports or parcels, but 'no in-page way back' is too strong. The status filter links drop the cursor and so return to page one: apps/admin/src/features/admin/PayoutsView.tsx:54, KycQueueView.tsx:112, RefundsView.tsx:122, ReportsView.tsx:58, and the parcel Tabs reset pageToken (apps/shipping/src/features/parcels/ParcelsView.tsx, hrefFor). Users and audit can resubmit the filter form or use its clear link (UsersView.tsx:202, AuditLogView.tsx:180). I found no such link in ModerationQueueView.tsx. One shipping page has a Suspense fallback for a section: apps/shipping/src/app/(shipping)/parcels/[code]/page.tsx:36.",
+  "packages": [
+   "ADMIN-LISTS",
+   "SHIPPING"
+  ]
+ },
+ {
+  "id": "library-01",
+  "severity": "high",
+  "claim": "A disabled Button looks the same as an enabled one in every variant.",
+  "evidence": "packages/web/tokens/src/tokens.mjs:194 sets disabled to only `text-text-disabled`; packages/web/ui/src/Button.tsx:37-45 adds it beside the variant's `text-text-inverse` or `text-text-primary`. I compiled these classes with Tailwind 3.4.19 and the admin config in the sibling checkout /Users/phuc.buidang/Documents/agora-m8, output to the scratchpad: .text-text-disabled is emitted at line 45, .text-text-inverse at 50, .text-text-primary at 55, so the variant colour wins. The hover background is not switched off either. Example: apps/seller/src/features/seller/PayoutButton.tsx:145. The docs promise this state at docs/architecture/UI_SYSTEM_DESIGN.md:140. Not viewed in a browser.",
+  "correction": "",
+  "packages": [
+   "UI-A"
+  ]
+ },
+ {
+  "id": "library-02",
+  "severity": "high",
+  "claim": "An invalid Input or Select keeps its normal grey border.",
+  "evidence": "packages/web/tokens/src/tokens.mjs:211-212: base has `border-border-strong`, invalid adds `border-border-danger`. In the same compile, .border-border-danger is at line 5 and .border-border-strong at line 10, so grey wins. Used by Input.tsx:48-52, NativeSelect.tsx:71-75 and Select.tsx:55-59. The disabled text colour of fields loses in the same way, though their muted background does apply. Not viewed in a browser.",
+  "correction": "",
+  "packages": [
+   "UI-A"
+  ]
+ },
+ {
+  "id": "library-03",
+  "severity": "high",
+  "claim": "The library has no Textarea and no compact field, so admin decision forms use hand-made controls that are too small and differ from each other.",
+  "evidence": "24 raw textareas, 18 raw selects and 16 copies of one class string (commands in patterns). That string is `px-3 py-1.5 text-sm` with no min-h-touch: 20 + 12 + 2 = 34 px, against the 44 px rule in docs/frontend/agents/frontend.md:23. Near unstyled: apps/admin/src/features/admin/DisputeCasesPanel.tsx:199,214,245 (`rounded border p-1`) and apps/admin/src/features/eval/LabelTask.tsx:137,145 (`border`).",
+  "correction": "Confirmed: the library has no Textarea and no compact field; counts are 24 raw textareas, 18 raw selects and 16 copies of the class string, all 16 in apps/admin. Wrong: the 34 px height applies only to the single-line inputs and selects with that string (20 + 12 + 2). A textarea with no rows attribute defaults to two rows, so it is about 54 px (2 x 20 + 12 + 2), above 44 px; its problem is 14 px text and a different look. Also, a shared Select and Input already exist (packages/web/ui/src/adapters/Select.tsx, Input.tsx), so the 18 raw selects bypass existing components; only Textarea and a compact size are missing. Near-unstyled fields: apps/admin/src/features/admin/DisputeCasesPanel.tsx:199, :214, :245 (`rounded border p-1`) and apps/admin/src/features/eval/LabelTask.tsx:137, :145 (`mt-1 w-full border`).",
+  "packages": [
+   "UI-A",
+   "BUYER-FORMS",
+   "SELLER-FORMS",
+   "ADMIN-DECISIONS",
+   "SHIPPING"
+  ]
+ },
+ {
+  "id": "library-04",
+  "severity": "high",
+  "claim": "There is no shared confirm dialog, so risky actions are confirmed in several different ways.",
+  "evidence": "Native popup: apps/buyer/src/features/cart/ClearCartButton.tsx:13. Inline alertdialog with no modal: apps/admin/src/features/admin/DisputeCasesPanel.tsx:258-275. apps/seller/src/features/seller/marketing/ConfirmDialog.tsx:30-35 uses 'Huỷ bỏ' and a primary confirm even for turning off a voucher (VoucherTab.tsx). apps/admin/src/features/staff/ConfirmAction.tsx:72-88 uses 'Quay lại', an optional danger variant and an inline error. 50 files build a Modal footer by hand (command in patterns).",
+  "correction": "The substance stands: no confirm component in packages/web/ui/src or its adapters, and window.confirm at apps/buyer/src/features/cart/ClearCartButton.tsx:13. My count is 51 files, not 50, that contain both '<Modal' and 'footer=' (git grep -lE 'footer=' -- 'apps/*.tsx' ':!*.test.tsx', then grep -l '<Modal' on each). The browser popup is also used for leaving quick edit: apps/seller/src/features/seller/useLeaveGuard.ts (window.confirm(QUESTION)). The window.confirm match in apps/buyer/src/features/address/AddressActions.tsx:44 is only a comment.",
+  "packages": [
+   "UI-A",
+   "BUYER-SCREENS",
+   "SELLER-MONEY",
+   "ADMIN-DECISIONS"
+  ]
+ },
+ {
+  "id": "library-05",
+  "severity": "high",
+  "claim": "There is no cursor pager, and many cursor lists offer only 'next'.",
+  "evidence": "Next only: apps/admin/src/features/admin/PayoutsView.tsx:91-102 and apps/shipping/src/features/parcels/ParcelsView.tsx:93-97 (a plain text link). First and next: apps/admin/src/features/orders/OrderListView.tsx:105-121. First, page number and next: apps/seller/src/features/seller/SellerPagination.tsx:28-54. 26 files contain 'Trang sau'; only 10 files contain 'Trang trước', 'Trang đầu' or 'Về trang đầu' (git grep -lE 'Trang trước|Về trang đầu|Trang đầu' -- 'apps/*.tsx' ':!*.test.tsx').",
+  "correction": "",
+  "packages": [
+   "UI-B",
+   "SELLER-SHELL",
+   "ADMIN-LISTS",
+   "SHIPPING"
+  ]
+ },
+ {
+  "id": "library-06",
+  "severity": "high",
+  "claim": "There is no shared app shell, and the admin and shipping shells do not mark the current page.",
+  "evidence": "apps/admin/src/components/shell/AdminShell.tsx:48-64 and apps/shipping/src/components/shell/Shell.tsx:39-49 render every item as the same ghost Link with no aria-current. `git grep -n aria-current` over both shell folders and apps/admin/src/domain returned nothing. Seller does mark it: apps/seller/src/features/seller/SellerNavList.tsx:34.",
+  "correction": "",
+  "packages": [
+   "UI-B",
+   "ADMIN-SHELL",
+   "SHIPPING"
+  ]
+ },
+ {
+  "id": "library-07",
+  "severity": "medium",
+  "claim": "The disabled text colour is used for information people need to read, inside the library and in the apps.",
+  "evidence": "neutral-400 gives 2.56:1 on white and 2.45:1 on the page colour (computed from tokens.mjs hex values; 4.5 is required, packages/web/tokens/src/contrast.mjs:2). Library: tokens.mjs:485 timeline time, 492 original price, 447 upcoming step. Apps: apps/seller/src/features/seller/SellerOrdersTable.tsx:36,37,49, apps/buyer/src/features/chat/ChatView.tsx:298,402, apps/buyer/src/features/notification/NotificationsView.tsx:111. 30 app lines use it outside placeholder styling (git grep -nE 'text-text-disabled' -- 'apps/*.tsx' ':!*.test.tsx' | grep -vc placeholder); a few of those are true disabled states. The token tests use this pair as their failing example (tokens.test.mjs:71), and pairs.mjs does not declare it.",
+  "correction": "",
+  "packages": [
+   "UI-A"
+  ]
+ },
+ {
+  "id": "library-08",
+  "severity": "medium",
+  "claim": "Money, date and file entry have no component, so the riskiest inputs are bare browser controls.",
+  "evidence": "Money: apps/seller/src/features/seller/PayoutButton.tsx:153-162 (type=number), apps/admin/src/features/finance/AdjustmentDesk.tsx:459-466, apps/admin/src/features/finance/GoodwillRefundForm.tsx:216-229. Files: the limit is shown at apps/seller/src/features/listing/form/ImagesSection.tsx:57-59 but not in ShopBannerField.tsx:75-85 or verification/KycUploadForm.tsx:100-117, where 5 MiB is enforced (domain/verificationStatus.ts:8,39). Counts in patterns.",
+  "correction": "There is no shared money, date or file component, and no thousands separators while typing. But not all are bare browser controls: the payout amount (apps/seller/src/features/seller/PayoutButton.tsx:153-162, type=number) and the wallet adjustment (apps/admin/src/features/finance/AdjustmentDesk.tsx:459-466) use the shared Input. Only GoodwillRefundForm.tsx:216-229 is a raw input, and it shows the formatted amount in its confirm step (:200-201). Upload limits: shown only at apps/seller/src/features/listing/form/ImagesSection.tsx:57-59; the KYC form enforces 5 MiB (domain/verificationStatus.ts:8,39) and the shop banner 10 MB (features/listing/domain/image.ts:1-5). In both the limit appears as a client-side error after the file is picked, before any upload starts.",
+  "packages": [
+   "UI-A",
+   "BUYER-FORMS",
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "library-09",
+  "severity": "medium",
+  "claim": "Form labels, page titles and body text follow different scales depending on the component or app.",
+  "evidence": "Input label is `text-sm font-semibold` (tokens.mjs field.label); FormItem is `text-xs font-medium` (packages/web/ui/src/adapters/FormItem.tsx:70); the Radio legend is text-xs (Radio.tsx:102). There are 16 distinct h1 class strings (command in patterns): seller is text-xl (SellerPageHeader.tsx:35), most admin pages are text-2xl, while the rule says text-3xl (frontend.md:18). The rule says body is text-base, but the app body is 14 px (packages/web/config/src/shop.css:22, apps/admin/src/app/globals.css). UI_SYSTEM_DESIGN.md:16 gives a third version (12/14/16 baseline).",
+  "correction": "Substance confirmed, two details wrong. (1) The Radio legend is in packages/web/ui/src/adapters/Radio.tsx:102; there is no packages/web/ui/src/Radio.tsx. (2) 16 distinct h1 class strings counts only h1 tags written on one line (git grep -hoE '<h1[^>]*className=\"[^\"]*\"' -- 'apps/*.tsx' ':!*.test.tsx' | sort -u | wc -l = 16). Two multi-line h1 tags add two more strings, so there are 18: apps/buyer/src/features/home/Hero.tsx:21 and apps/buyer/src/features/shop/ShopHeaderCard.tsx:97. The other citations hold: FormItem.tsx:70, apps/seller/src/features/seller/SellerPageHeader.tsx:35, docs/frontend/agents/frontend.md:18, packages/web/config/src/shop.css:22, apps/admin/src/app/globals.css:17, docs/architecture/UI_SYSTEM_DESIGN.md:16.",
+  "packages": [
+   "UI-A",
+   "BUYER-SCREENS",
+   "SELLER-SHELL",
+   "ADMIN-SHELL"
+  ]
+ },
+ {
+  "id": "library-10",
+  "severity": "medium",
+  "claim": "The automated checks stop raw colours and bad imports, but none of the drift listed here.",
+  "evidence": "fe-checks tokens matches only hex, colour functions, `-[...]` and inline colours, and only in .tsx (packages/web/checks/src/tokens.mjs:18-24,72). It passes `text-red-600` (KycUploadForm.tsx:114,123), `rounded-md`, raw controls and next/link, which 30 app files import against frontend.md:9. Buyer has 87 raw-palette classes in 27 files and seller 6 in 4 (git grep -ohP over text/bg/border/ring/from/to/via with palette names). axe runs with color-contrast off (packages/web/ui/src/testing/axe.ts:3). app-css.test.mjs checks that a class exists, not which one wins. I found no Storybook or visual test files for the UI.",
+  "correction": "The gaps in the checks stand (packages/web/checks/src/tokens.mjs:18-24; packages/web/ui/src/testing/axe.ts:3; 30 non-test app files import next/link; no screenshot tests or Storybook found). The palette counts did not reproduce and depend on the definition. With git grep -ohP over text|bg|border|ring|from|to|via and a numeric step, tests excluded: buyer has 91 uses in 25 files when the brand scale primary-* is included, and 32 in 12 files without it; seller has 5 in 4 files and 3 in 2. Most buyer hits are therefore the brand scale primary-*, which the shared Tailwind config itself declares, not foreign colours.",
+  "packages": [
+   "CHECKS"
+  ]
+ },
+ {
+  "id": "library-11",
+  "severity": "medium",
+  "claim": "The catalog describes the root components, while the apps are told to use the facades, which have other names and props.",
+  "evidence": "packages/web/scripts/catalog.mjs:8 reads only ui/src/index.ts. catalog.json has no entry for Modal, FormItem, Radio, RadioGroup, Spin, QuantityPicker, ErrorState, LinkButton, UndoCard, AddressUnitFields or LineQuantityList (grep -c for each name returned 0). frontend.md:3 sends readers to the catalog and frontend.md:35 tells them to import adapters. The same idea is `tone`, `type`, `color` or `variant` (adapters Alert.tsx:10, Tag.tsx:11, Badge.tsx:20). The dev catalogue exists only in buyer and is a 404 in production builds (apps/buyer/src/app/(shop)/dev/ui/page.tsx:15).",
+  "correction": "Substance confirmed: packages/web/scripts/catalog.mjs:8 reads only ui/src/index.ts, and docs/frontend/agents/catalog.json has no entry for any of the 11 facades. But grep -c does not return 0 for every name: 'Modal' returns 1, because the word is in the purpose text of Dialog (docs/frontend/agents/catalog.json:426). So a reader who searches for Modal finds the root component Dialog, not the Modal facade that docs/frontend/agents/frontend.md:35 tells the apps to import. The other 10 names return 0.",
+  "packages": [
+   "UI-B",
+   "CHECKS"
+  ]
+ },
+ {
+  "id": "library-12",
+  "severity": "low",
+  "claim": "Variant names promise differences that do not exist, and the button rule contradicts the code.",
+  "evidence": "outline, white and secondary all render as secondary (packages/web/ui/src/adapters/Button.tsx:20-27, Link.tsx:14-23). Apps still mix them: 157 outline, 70 secondary, 2 white (git grep -ohE 'variant=\"(white|outline|secondary|ghost|danger|primary|subtle|inline)\"' -- 'apps/*.tsx' ':!*.test.tsx' | sort | uniq -c; includes Link and Button). frontend.md:9 says navigation is never a button-styled link, yet Link offers every Button variant (packages/web/ui/src/Link.tsx:13) and LinkButton exists for that purpose, with its own size scale (adapters/LinkButton.tsx:6).",
+  "correction": "",
+  "packages": [
+   "UI-A"
+  ]
+ },
+ {
+  "id": "money-1",
+  "severity": "high",
+  "claim": "In the admin dispute panel a ruling for the seller, and a rejection of the dispute, are sent with one click and no confirmation. Only a ruling for the buyer asks first, and it asks with inline text marked role=alertdialog, not with the shared Modal.",
+  "evidence": "apps/admin/src/features/admin/DisputeCasesPanel.tsx:124-142 (only BUYER_FAVOUR sets confirming; all else reaches send), :258-283 (inline alertdialog, no focus code). Compare closing a cash claim, which uses a Modal with a required note: apps/admin/src/features/orders/CloseCashControl.tsx:64-95.",
+  "correction": "",
+  "packages": [
+   "wave 0"
+  ]
+ },
+ {
+  "id": "money-2",
+  "severity": "high",
+  "claim": "After a ruling on a cash order the seller's wallet is held, but the seller's card offers no cash action and no next step. 'Đã trả' exists before a ruling only.",
+  "evidence": "contexts/ordering/order/internal/store/cash_claim.go:22-26 (REPORT_CASH_PAID only from SELLER_OWES), :27-34 (CONFIRM_CASH also from SELLER_OWES_RULED); sentence in packages/web/contract/src/views/labels/vi.ts SELLER_OWES_RULED under undoStageSeller (490-512); buttons come only from undo.actions, apps/seller/src/features/seller/SellerReturns.tsx:141-143. The missing action is a backend rule, so a fix may need a product decision.",
+  "correction": "After a ruling the seller has no cash button: REPORT_CASH_PAID is allowed only from SELLER_OWES (contexts/ordering/order/internal/store/cash_claim.go:22-26) and the buttons come only from undo.actions (apps/seller/src/features/seller/SellerReturns.tsx:141-143). The card does give the first step: the SELLER_OWES_RULED sentence in undoStageSeller (packages/web/contract/src/views/labels/vi.ts:490-512) tells the seller to pay {money} in cash and that the wallet is held until the buyer confirms. What is missing is a way to report the payment and what to do if the buyer stays silent.",
+  "packages": [
+   "SELLER-MONEY",
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "money-3",
+  "severity": "high",
+  "claim": "Two currency formats appear on the same screen: '₫100.000' from formatPrice and '100.000đ' from formatMoney.",
+  "evidence": "packages/web/ui/src/format.ts:1-9 against packages/web/contract/src/views/money.ts:9-14. Seller wallet: page.tsx:99 (formatMoney) above PayoutHistoryCard.tsx:28 and WalletDebtCard.tsx:21 (formatPrice). Buyer order: OrderDetailView.tsx:180 (formatPrice) with UndoCard.tsx:84 below. Admin payment: PaymentView.tsx:113 and :123 in one list. Admin order: OrderDetailView.tsx:131 and :146.",
+  "correction": "",
+  "packages": [
+   "UI-A"
+  ]
+ },
+ {
+  "id": "money-4",
+  "severity": "high",
+  "claim": "The seller app shows no dispute record: not the buyer's reason, not the ruling, not the staff note. The seller sees only the undo badge, one sentence and, if money was awarded, the amount.",
+  "evidence": "grep -rniE 'dispute|khiếu nại' apps/seller/src --include='*.ts*' without tests gives one hit, wallet/page.tsx:119. ViewUndo carries disputeId and awarded but no ruling or reason (packages/web/contract/src/views/undos.ts:38-78). The buyer has them: apps/buyer/src/features/dispute/OrderDisputeList.tsx:29-40. Notifications do tell the seller the result (labels/vi.ts:311-313, 427-428).",
+  "correction": "The seller app shows no dispute record: no buyer's dispute reason, no explicit ruling and no staff note (one grep hit, apps/seller/src/app/seller/wallet/page.tsx:119). But the card shows more than badge, sentence and award. undoFacts (packages/web/contract/src/views/undos.ts:290-293) also gives the seller 'Tiền của đơn này được giữ đến khi có kết quả' (ORDER_MONEY_HELD), the cash-reported fact and 'theo phán quyết' with the awarded amount (labels/vi.ts:684-687), and the IN_DISPUTE sentence says the buyer disputes {disputed}. So the seller can read that money is held for a dispute, but not the buyer's argument, the staff reasoning, or that a claim was rejected.",
+  "packages": [
+   "SELLER-MONEY",
+   "BE-COMMUNITY"
+  ]
+ },
+ {
+  "id": "money-5",
+  "severity": "high",
+  "claim": "The same refund is explained with different facts to seller and staff before they confirm it. The seller reads the shipping part and the platform voucher taken back; staff do not.",
+  "evidence": "apps/seller/src/features/seller/RefundConfirmDialog.tsx:24-69 (voucher and shipping lines) against apps/admin/src/features/undos/RefundNowControl.tsx:18-38 and :117-119. The admin ViewQuote has no shipping or platformVoucher field: apps/admin/src/lib/gateway/undos.ts:27-34.",
+  "correction": "The confirm dialogs do differ: the seller dialog names the shipping part and the platform voucher taken back (apps/seller/src/features/seller/RefundConfirmDialog.tsx:24-69), the admin dialog names neither (apps/admin/src/features/undos/RefundNowControl.tsx:18-38, :117-119; ViewQuote at apps/admin/src/lib/gateway/undos.ts:27-34). But staff are not left without the shipping fee everywhere: on the order page the UndoCard that holds the button renders the SHIPPING fact for reader=staff (apps/admin/src/features/undos/OrderUndoSection.tsx:37-39; packages/web/contract/src/views/undos.ts:268-275, not limited by reader), and the backend fills ShippingValue for undecided returns too (contexts/ordering/order/internal/rpc/undo_list.go:97). Accurate statement: the shipping part is missing from the staff confirm dialog, though shown on the card behind it; the platform voucher taken back from the seller is shown to staff neither in the dialog nor in the card facts (no such fact in undos.ts:274-328).",
+  "packages": [
+   "UI-A",
+   "ADMIN-DECISIONS",
+   "BE-PAYMENT"
+  ]
+ },
+ {
+  "id": "money-6",
+  "severity": "medium",
+  "claim": "The undo badge has one text for all readers, and for staff it contradicts the sentence, the queue name and sometimes the tone.",
+  "evidence": "undoBadge takes no reader: packages/web/contract/src/views/undos.ts:141-146. Labels in labels/vi.ts: undoStage 444-463, undoQueue 622-632, undoStageStaff 513-533. Tone: packages/web/ui/src/adapters/UndoCard.tsx:41 (REFUND_REFUSED info) and :50-53 (only MONEY_STUCK becomes danger for staff).",
+  "correction": "",
+  "packages": [
+   "UI-B"
+  ]
+ },
+ {
+  "id": "money-7",
+  "severity": "medium",
+  "claim": "The undo card does not say when the current state began. Only the opening time has a row; stageAt is mapped and never rendered.",
+  "evidence": "packages/web/ui/src/adapters/UndoCard.tsx:111-117 (only 'Gửi lúc'). grep -rnE '\\bstageAt\\b' apps packages/web (no tests, generated or fixtures) finds only packages/web/contract/src/views/undos.ts:49 and :92. Deadlines do appear inside some sentences (undos.ts:244-250).",
+  "correction": "",
+  "packages": [
+   "UI-B"
+  ]
+ },
+ {
+  "id": "money-8",
+  "severity": "medium",
+  "claim": "On the buyer's order the dispute is a separate list below all refund cards, with no link to the refund it concerns. Its state is plain text, and the ruling is written for a third party ('Người mua thắng').",
+  "evidence": "apps/buyer/src/features/order/UndoSection.tsx:157-167 (plain div per card, then OrderDisputeList); apps/buyer/src/features/dispute/OrderDisputeList.tsx:22-43 (no return, amount or Tag); labels/vi.ts:44-48. The seller card has a border: apps/seller/src/features/seller/SellerReturns.tsx:149.",
+  "correction": "The separate list stands: each item shows plain-text status, a third-person ruling, and no return or amount, although ViewDispute carries returnId (packages/web/contract/src/views/disputes.ts:22; apps/buyer/src/features/dispute/OrderDisputeList.tsx:22-43). But while a dispute is open the refund card itself identifies it: badge 'Đang khiếu nại' and the sentence 'Agora đang xem xét khiếu nại của bạn về khoản {disputed}' (labels/vi.ts, undoStage and undoStageBuyer IN_DISPUTE), and after an award it says 'theo phán quyết' (vi.ts:686-687). The link is missing in the list, and is hardest to infer once a dispute closes without an award. The buyer's undo cards have no frame (apps/buyer/src/features/order/UndoSection.tsx:157-163; UndoCard root is a plain flex div); the dispute items do have a border.",
+  "packages": [
+   "BUYER-SCREENS"
+  ]
+ },
+ {
+  "id": "money-9",
+  "severity": "medium",
+  "claim": "The seller approves a return with one click, while staff get a confirm dialog for the same action. Reject is an outline button for the seller and a red one for staff.",
+  "evidence": "apps/seller/src/features/seller/SellerReturns.tsx:90-95 (act runs at once) and :157-159; apps/admin/src/features/undos/ApproveControl.tsx:17-27 (ConfirmAction); apps/admin/src/features/undos/RejectReturnControl.tsx:70 (danger). Effect of approval: labels/vi.ts undoStageSeller.REFUND_SCHEDULED, 'Hệ thống tự chốt khoản hoàn'.",
+  "correction": "",
+  "packages": [
+   "SELLER-MONEY"
+  ]
+ },
+ {
+  "id": "money-10",
+  "severity": "medium",
+  "claim": "Payout, provider refund and dispute states have no shared look. The seller sees a coloured tag for a payout, staff see plain text, and the words differ for the same state.",
+  "evidence": "apps/seller/src/features/seller/PayoutHistoryCard.tsx:45 and domain/payout.ts:27-37 against apps/admin/src/features/admin/PayoutsTable.tsx:117; apps/admin/src/features/admin/RefundsView.tsx:66; DisputeCasesPanel.tsx:158-165. Labels: labels/vi.ts payoutStatus 822-829, payoutStatusStaff 916-923.",
+  "correction": "",
+  "packages": [
+   "SELLER-MONEY",
+   "ADMIN-LISTS"
+  ]
+ },
+ {
+  "id": "money-11",
+  "severity": "medium",
+  "claim": "A failed read looks different on each money screen. Several admin screens show it in grey secondary text with no retry, next to screens that use an error alert with a button.",
+  "evidence": "No retry: apps/admin/src/features/finance/StatementView.tsx:83-85, WalletView.tsx:131-135, apps/admin/src/features/admin/RefundsView.tsx:140, apps/admin/src/features/orders/ReturnQueueView.tsx:67, apps/admin/src/app/admin/disputes/page.tsx:70. With retry: apps/admin/src/features/undos/ReadFailure.tsx:5-12. Seller uses type=warning for the undo list (SellerReturns.tsx:132), buyer type=error (UndoSection.tsx:149).",
+  "correction": "Confirmed for the missing retry on all five admin screens, and for grey secondary text on four of them: apps/admin/src/features/finance/StatementView.tsx:83-85, WalletView.tsx:131-135, apps/admin/src/features/admin/RefundsView.tsx:140, apps/admin/src/app/admin/disputes/page.tsx:70. ReturnQueueView.tsx:67 is not grey: it uses text-text-primary. All five carry role=\"alert\" and say that loading failed, so the risk is a low-key message with no button, not a missing message. With retry: apps/admin/src/features/undos/ReadFailure.tsx:5-12. Seller uses type=warning with a retry link (apps/seller/src/features/seller/SellerReturns.tsx:132), buyer type=error with a retry button (UndoSection.tsx:149).",
+  "packages": [
+   "UI-B",
+   "BUYER-SCREENS",
+   "SELLER-MONEY",
+   "ADMIN-LISTS"
+  ]
+ },
+ {
+  "id": "money-12",
+  "severity": "low",
+  "claim": "The order statement and the cancel button are worded differently from screen to screen.",
+  "evidence": "apps/seller/src/features/seller/OrderStatementCard.tsx:110, :116, :72 against apps/admin/src/features/finance/StatementView.tsx:58, :81. Cancel words in apps/*.tsx without tests, each word alone on a line or between tags (grep -rnE '^\\s*WORD\\s*$|>WORD<'): Huỷ 31, Hủy 8, Quay lại 13, Đóng 7; not every hit is a dialog button. e2e/src/pages/admin_payouts_page.py:62 depends on 'Huỷ'.",
+  "correction": "",
+  "packages": [
+   "SELLER-MONEY",
+   "ADMIN-LISTS"
+  ]
+ },
+ {
+  "id": "msgweb-01",
+  "severity": "high",
+  "claim": "Return window typed as '15 ngày' in the buyer's refusal text, while the backend value is an environment setting that already differs in dev and staging.",
+  "evidence": "apps/buyer/src/features/order/refusals.ts:58 '(15 ngày kể từ khi đơn hoàn thành)'; apps/buyer/src/domain/returnWindow.ts:1 RETURN_WINDOW_DAYS = 15. Backend: contexts/ordering/order/internal/config/config.go:77 env RETURN_WINDOW default 360h; infra/gitops/envs/dev/services/order.yaml:8 and infra/gitops/envs/staging/services/order.yaml:8 set 20s. apps/buyer/src/domain/returnWindow.contract.test.ts compares the constant with the code default only, and does not read refusals.ts. Order already returns ReturnWindowEndsAt (contexts/ordering/order/internal/rpc/order.go:285). Command: grep -rnE 'RETURN_WINDOW' --include='*.yaml' .",
+  "better": "The backend's value: the order's return window end for an order, and the window length sent with RETURN_WINDOW_CLOSED as metadata, as FLASH_BUYER_LIMIT already does with 'allowed' (contexts/ordering/order/internal/rpc/errors.go:50).",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "msgweb-02",
+  "severity": "high",
+  "claim": "Shipping fee range and free-shipping threshold typed in the buyer app and shown on the product page.",
+  "evidence": "apps/buyer/src/features/order/domain/shippingCopy.ts:2 (500000) and :5 (20000 to 35000), rendered at apps/buyer/src/features/listing/ShippingInfo.tsx:27-29 and :88. Backend holds the same numbers in contexts/ordering/order/internal/order/province_fee.go:10,13,17.",
+  "better": "Values read from the order service (fee range and free-shipping threshold); the app keeps only the sentence.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "msgweb-03",
+  "severity": "high",
+  "claim": "Minimum ad bid '₫500' typed twice in the seller app while the backend reads it from the environment.",
+  "evidence": "apps/seller/src/features/seller/AdCampaignForm.tsx:35 and apps/seller/src/features/seller/actions.ts:315. Backend: contexts/growth/promotion/internal/config/config.go:99 env MIN_AD_BID default 500; checked at contexts/growth/promotion/internal/sponsored/sponsored.go:84, which also enforces a maximum bid and budget. All of them fall under one rule without a Reason (contexts/growth/promotion/internal/rpc/common.go:55), and the action answers with the generic text (actions.ts:324-325).",
+  "better": "Minimum and maximum from promotion, plus a separate reason for each refusal.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-GROWTH"
+  ]
+ },
+ {
+  "id": "msgweb-04",
+  "severity": "medium",
+  "claim": "Referral redeem rule '7 ngày' typed in two buyer texts while the backend reads it from the environment.",
+  "evidence": "apps/buyer/src/features/account/referral/RedeemReferralForm.tsx:13 and apps/buyer/src/features/account/referral/actions.ts:29. Backend: contexts/growth/referral/internal/config/config.go:19 env REFERRAL_REDEEM_MAX_ACCOUNT_AGE default 168h.",
+  "better": "The age limit from the referral service, for the hint and for the NOT_ELIGIBLE refusal.",
+  "correction": "'7 ngày' is always visible only as the form hint (apps/buyer/src/features/account/referral/RedeemReferralForm.tsx:13). The second text (apps/buyer/src/features/account/referral/actions.ts:29) is a fallback, used only when FailedPrecondition carries no known reason. The backend does send NOT_ELIGIBLE (contexts/growth/referral/internal/rpc/referral.go:41), and its text (actions.ts:22-25) does not mention the age limit. The backend value is env REFERRAL_REDEEM_MAX_ACCOUNT_AGE, default 168h (contexts/growth/referral/internal/config/config.go:19).",
+  "state": "corrected",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-GROWTH"
+  ]
+ },
+ {
+  "id": "msgweb-05",
+  "severity": "low",
+  "claim": "Other limits typed inside sentences: note, reason and comment lengths, 50 orders, 50 offers, 6 featured products, 100 saved vouchers, 10MB image, 5 MiB document, 15 minutes, 24 hours. The ones compared below match the backend now.",
+  "evidence": "Pairs compared: apps/buyer/src/features/voucher/actions.ts:19 (100) = contexts/growth/promotion/internal/voucher/voucher.go:30; apps/admin/src/features/undos/actions.ts:55 (24h) = contexts/ordering/order/internal/store/dispute_hold.go:28; apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.tsx:22 (15 minutes) = contexts/identity/identity/internal/identity/password_reset.go:14; apps/seller/src/features/seller/domain/shopBranding.ts:15 (120) = contexts/shop/shop/internal/shop/rules.go:86; apps/buyer/src/features/dispute/EscalateDisputeModal.tsx:49 (1000) = contexts/community/engagement/internal/engagement/dispute_input.go:12; apps/seller/src/features/listing/domain/image.ts:5 (10MB) = contexts/catalog/listing/internal/objects/storage.go:19. In several places the number in the sentence is separate from the app's own constant, e.g. apps/seller/src/features/seller/domain/bulkShip.ts:3 and :8, and apps/seller/src/features/order/actions.ts:52. 'Ghi chú tối đa 500 ký tự.' is written 5 times in admin and buyer. Count = the 12 limits named here, not a full list. Command for candidates: grep -rnE '(tối đa|tối thiểu|ít nhất|trong vòng|đến) ₫?[0-9]' apps --include='*.ts' --include='*.tsx'.",
+  "better": "Limits declared once in the contract (or returned by the service), and sentences that take the number as a value.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "WORDS"
+  ]
+ },
+ {
+  "id": "msgweb-06",
+  "severity": "medium",
+  "claim": "Pausing an ad campaign can show the refusal text that belongs to resuming it.",
+  "evidence": "apps/seller/src/features/seller/actions.ts:341-344 maps every FailedPrecondition to 'Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy.' and is used for pause (:354) and resume (:360). Backend: Pause refuses only when the campaign is not active, paused or budget-paused (contexts/growth/promotion/internal/store/sponsored.go:62-64). Resume also refuses budget-paused and ended campaigns whatever the remaining budget (sponsored.go:67-69; sponsored_campaign_mgmt_test.go:117-127). Both return ErrAdCampaignState, which has no Reason (contexts/growth/promotion/internal/rpc/common.go:57).",
+  "better": "A reason per case from promotion (campaign ended, budget below bid), with its words in the shared labels.",
+  "correction": "The coarse mapping exists (apps/seller/src/features/seller/actions.ts:341-344), but no false text was found that a live seller can reach. Pause accepts active, paused and budget-paused (contexts/growth/promotion/internal/store/sponsored.go:62-64), so it is refused only for ENDED, and the only non-test writer of ENDED is account erasure (contexts/growth/promotion/internal/store/erasure.go:68-69). PAUSED_BUDGET is set exactly when the remaining budget is below the bid (sponsored.go:347-348), so the budget text is right for resume. The table also disables resume for PAUSED_BUDGET and shows no button for ENDED (apps/seller/src/features/seller/AdCampaignTable.tsx:136-156). What remains is a low-severity latent gap: ErrAdCampaignState has no reason (contexts/growth/promotion/internal/rpc/common.go:57).",
+  "state": "refuted",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "msgweb-07",
+  "severity": "medium",
+  "claim": "Two seller image uploads show err.message, so a browser network exception reaches the user; an HTTP status is also shown.",
+  "evidence": "apps/seller/src/features/seller/ShopBannerField.tsx:57 and apps/seller/src/features/listing/form/useImageUpload.ts:46 display err.message for anything thrown, and the fetch() PUT is inside the same try. ShopBannerField.tsx:53 and useImageUpload.ts:39 build 'Upload thất bại: HTTP ${status}'. The KYC upload handles the same step with one fixed sentence (apps/seller/src/features/seller/verification/KycUploadForm.tsx:58-73).",
+  "better": "One shared 'upload failed' label, as the KYC form does. No backend reason exists for a direct upload to storage.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "msgweb-08",
+  "severity": "medium",
+  "claim": "Six maps from backend reason to words live in buyer and seller files instead of the shared labels: 50 entries.",
+  "evidence": "apps/buyer/src/features/order/refusals.ts:17 BUYER_REFUSALS (26) and :102 PAYMENT_REFUSALS (4); apps/buyer/src/features/privacy/actions.ts:20 DELETION_BLOCKERS (6); apps/buyer/src/features/account/referral/actions.ts:19 REFERRAL_REFUSALS (4); apps/seller/src/features/order/refusals.ts:6 SELLER_REFUSALS (4); apps/seller/src/features/seller/actions.ts:94 PAYOUT_REFUSALS (6). Entries counted with a Python regex on '[\"REASON\"' inside each map. Further single reasons are handled inline, e.g. apps/buyer/src/features/auth/actions.ts:178-189 and apps/seller/src/features/seller/domain/shopRefusal.ts:5-15.",
+  "better": "packages/web/contract views labels keyed by reason (vi and en), as voucherRefusal already is, with an audience variant where seller and buyer need different advice.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "WORDS"
+  ]
+ },
+ {
+  "id": "msgweb-09",
+  "severity": "medium",
+  "claim": "Admin translates backend reasons twice: reason to a local status in lib/gateway, then status to words in the feature. 11 word maps.",
+  "evidence": "Word maps: apps/admin/src/features/admin/payoutActions.ts:59, apps/admin/src/features/admin/refundActions.ts:28, apps/admin/src/features/admin/codFlagActions.ts:28, apps/admin/src/features/finance/goodwillActions.ts:60, apps/admin/src/features/finance/adjustmentActions.ts:43, apps/admin/src/features/orders/actions.ts:35, apps/admin/src/features/undos/actions.ts:35 and :50, apps/admin/src/features/shops/actions.ts:22, apps/admin/src/features/vouchers/domain/voucherMessages.ts:1, apps/admin/src/features/campaigns/domain/campaignMessages.ts:12. First step, e.g. apps/admin/src/lib/gateway/payouts.ts:82 and apps/admin/src/lib/gateway/adjustments.ts:33. Command: grep -rnE 'const [A-Z_]*(FAILED|REFUSALS|MESSAGES|ERROR_TEXT|NOT_CLOSED)' apps/admin.",
+  "better": "Shared labels keyed by the backend reason; the app keeps only what it does after a refusal (reload, close).",
+  "correction": "There are 11 word maps, but not all translate a backend reason. The shop suspension map (apps/admin/src/features/shops/actions.ts:22) has no reason behind it: no errorReason call exists in the shops gateway. In the other 10, only some entries come from a reason (e.g. apps/admin/src/lib/gateway/payouts.ts:82-90, adjustments.ts:33-43, codFlags.ts:72, undos.ts:189 and :229, orders.ts:88 and :267). Entries such as forbidden, not_found and unavailable come from the gRPC code. So the double translation applies to 10 maps, and partly.",
+  "state": "corrected",
+  "packages": [
+   "WORDS"
+  ]
+ },
+ {
+  "id": "msgweb-10",
+  "severity": "low",
+  "claim": "The same reason is worded differently across apps, and across two screens of one app.",
+  "evidence": "SHIP_FROM_UNKNOWN: apps/seller/src/features/order/refusals.ts:13 'Vui lòng liên hệ Agora', apps/admin/src/features/orders/actions.ts:41 'Vui lòng liên hệ kỹ thuật', apps/buyer/src/features/order/refusals.ts:70 (different cause for the buyer). ORDER_STATUS_NOT_ALLOWED inside seller: refusals.ts:9 versus apps/seller/src/features/seller/domain/bulkShip.ts:52. Wrong current password: 'Mật khẩu không đúng.' apps/buyer/src/features/account/actions.ts:27 versus 'Mật khẩu hiện tại không đúng' apps/admin/src/features/auth/changePasswordActions.ts:90. Permission denied: 'Không có quyền' (17 admin, 5 shipping) versus 'Bạn không có quyền thực hiện thao tác này.' (20 admin, 2 buyer, 2 seller). Session expired: 'Vui lòng đăng nhập lại' 5 times versus 'Hãy đăng nhập lại' once (apps/buyer/src/features/voucher/actions.ts). Command: grep -rn for each exact string in apps, tests excluded.",
+  "better": "One shared label per reason, and one shared text each for permission denied and session expired.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "WORDS"
+  ]
+ },
+ {
+  "id": "msgweb-11",
+  "severity": "low",
+  "claim": "Login and change-password messages are copied into each app and keyed on the gRPC code, not on the reason identity sends.",
+  "evidence": "Account locked text in 4 apps, e.g. apps/buyer/src/features/auth/actions.ts:95-98, apps/admin/src/features/auth/actions.ts:93, apps/shipping/src/features/auth/actions.ts:45-46; backend reason ACCOUNT_LOCKED at contexts/identity/identity/internal/rpc/errors.go:20 is read by no app source (only contract tests know it). 'Không thể kết nối đến máy chủ xác thực.' and 'Vui lòng nhập đầy đủ thông tin đăng nhập.' also appear in 4 apps. Seven change-password texts are identical in admin and shipping. WRONG_CREDENTIALS and LOGIN_BACKOFF are already shared (packages/web/session/src/credentials.ts:53-56). refusal-reasons.json lists no reason for a shipping audience.",
+  "better": "Words next to WRONG_CREDENTIALS in packages/web/session, chosen by the reason ACCOUNT_LOCKED.",
+  "correction": "Nine change-password texts, not seven, are identical in admin and shipping (compared string by string: apps/admin/src/features/auth/changePasswordActions.ts and apps/shipping/src/features/auth/changePasswordActions.ts). With the 3 login texts present in 4 apps the count is 12, not 10. Change-password is not keyed only on the gRPC code: both apps read the reason CURRENT_PASSWORD_WRONG (admin :89, shipping :81). The login part is right: ACCOUNT_LOCKED is read by no app source.",
+  "state": "corrected",
+  "packages": [
+   "WORDS",
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "msgweb-12",
+  "severity": "high",
+  "claim": "The app guesses the cause from a bare gRPC code because the backend rule carries no reason.",
+  "evidence": "Seller: FailedPrecondition on subscribe is always 'Số dư ví không đủ' (apps/seller/src/features/seller/actions.ts:263-264), and promotion itself turns every FailedPrecondition of payment into 'insufficient withdrawable balance' (contexts/growth/promotion/internal/upstream/payment.go:61-62). Listing edit: 'Tin đăng đang bị khóa hoặc tạm ẩn' or a stock conflict is chosen from what the seller changed (apps/seller/src/features/listing/actions.ts:195-201), while contexts/catalog/listing/internal/rpc/errors.go maps several different causes to that code without a reason. Buyer email: FailedPrecondition is always 'Không có email nào đang chờ xác nhận' (apps/buyer/src/features/account/actions.ts:31), though identity also uses it for ErrMailNotDeliverable (contexts/identity/identity/internal/rpc/errors.go:53-54). Rules without a Reason on the same line, over FailedPrecondition, InvalidArgument, AlreadyExists, ResourceExhausted and PermissionDenied: listing 33 of 33, engagement 44 of 49, promotion 16 of 19, verification 18 of 19, chat 10 of 10, identity 13 of 30, payment 11 of 42. Regex on 'Target: .*Code: codes\\.' lines; order's refusal() helper rules are not in it.",
+  "better": "An ErrorInfo reason for each refusal a user can trigger, starting with listing, promotion (ads, subscription) and verification. Count = the 4 wrong-cause cases found, including msgweb-06.",
+  "correction": "The table counts without a reason are right (listing 33/33, engagement 44/49, promotion 16/19, verification 18/19, chat 10/10, identity 13/30, payment 11/42), but listing also sends 4 reasons outside its table (contexts/catalog/listing/internal/rpc/errors.go:92-120). Only 1 wrong-cause case holds, not 4: listing edit (apps/seller/src/features/listing/actions.ts:195-201). Subscribe is right today: the only FailedPrecondition of ChargeFee is ErrInsufficientBalance (contexts/payment/payment/internal/store/ledger.go:111-157; reused reference is AlreadyExists, internal/rpc/payment.go:82), and ErrNoPaidPlan comes only from Cancel (contexts/growth/promotion/internal/subscription/billing.go:185-199). Buyer email is right today: ErrMailNotDeliverable is returned only by IssueAccountMail (contexts/identity/identity/internal/store/account_mail.go:106-129), not by set or resend email. The ad case is refuted under msgweb-06. These are latent gaps, except the listing edit.",
+  "state": "corrected",
+  "packages": [
+   "WORDS",
+   "BE-CATALOG",
+   "BE-GROWTH",
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "msgweb-13",
+  "severity": "medium",
+  "claim": "Generic 'Có lỗi xảy ra' or a vague failure where the backend tells the cases apart, at least by code.",
+  "evidence": "Seller flash sale and voucher creation: everything except one code is generic (apps/seller/src/features/seller/actions.ts:603-606 and :632-636), while promotion separates invalid, not owner and lookup failed (contexts/growth/promotion/internal/rpc/common.go). Buyer chat: 6 catches that ignore the error (apps/buyer/src/features/chat/actions.ts:38,55,78,87,99,114), while chat has separate rules such as 'content too long' (contexts/messaging/chat/internal/rpc/chat.go:53-65). Buyer address: 4 catches (apps/buyer/src/features/address/actions.ts:59,76,86,98). Seller KYC: InvalidArgument and PermissionDenied share one text (apps/seller/src/features/seller/verification/actions.ts:51-55). In these cases only a code or an English message is sent, not a reason. Count = 2 seller create actions + 6 + 4 + 1.",
+  "better": "Reasons from promotion, chat, identity (address) and verification, then shared labels. 'Có lỗi xảy ra' stays only for unknown failures.",
+  "correction": "Count is 10, not 13. In apps/buyer/src/features/chat/actions.ts only 3 of the 6 catches show the generic text (:38, :55, :87). :78 is a retry that opens the thread and sends again, :99 is a deliberately silent read receipt, :114 returns { ok: false } without text. The rest holds: 2 seller create actions, 4 address catches, 1 KYC submit.",
+  "state": "corrected",
+  "packages": [
+   "WORDS",
+   "BE-GROWTH",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "msgweb-14",
+  "severity": "low",
+  "claim": "Several buyer components type their own generic sentence instead of the shared GENERIC_ERROR_MESSAGE.",
+  "evidence": "apps/buyer/src/features/search/SavedSearches.tsx:46,49,64,68; apps/buyer/src/features/engagement/FollowSellerButton.tsx:39; apps/buyer/src/features/engagement/FavoriteButton.tsx:35; apps/buyer/src/features/engagement/LoyaltyWidget.tsx:25; apps/buyer/src/features/review/ReviewModal.tsx:86; apps/buyer/src/features/cart/PurchaseContext.tsx:155; apps/buyer/src/features/listing/ShareButton.tsx:48; apps/buyer/src/features/payment/PaymentSimulator.tsx:18; apps/buyer/src/features/payment/PayButton.tsx:14. Shared text: packages/web/contract/src/action-result.ts:13. Command: grep -rn '\"Có lỗi[^\"]*\"' apps/buyer/src, /dev and tests excluded.",
+  "better": "The shared generic message.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-SCREENS",
+   "WORDS"
+  ]
+ },
+ {
+  "id": "msgweb-15",
+  "severity": "low",
+  "claim": "The admin eval form finds the wrong field by parsing the English text of the backend error.",
+  "evidence": "apps/admin/src/lib/gateway/eval.ts:67 FIELD_MESSAGE = /^([a-z][a-z0-9_]*):\\s/ applied to err.rawMessage at :94. The raw text is not displayed.",
+  "better": "The field name as structured error detail (ErrorInfo metadata or field violations).",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "msgweb-16",
+  "severity": "low",
+  "claim": "Seller gateway helpers still carry the raw English backend message in their result, although no screen was found showing it.",
+  "evidence": "apps/seller/src/lib/gateway/promotion-marketing.ts:57 'message: e.rawMessage' and apps/seller/src/lib/gateway/promotion-subscription.ts:107. Callers use only res.code or a fixed text (apps/seller/src/features/seller/actions.ts:257, :617-655). Command: grep -rnE '(res|result|r)\\.(message|error)\\b' apps/seller/src/features/seller apps/seller/src/app.",
+  "better": "Only the code or reason in the result.",
+  "correction": "Only 1 helper carries the raw backend message: apps/seller/src/lib/gateway/promotion-marketing.ts:57. In apps/seller/src/lib/gateway/promotion-subscription.ts a ConnectError is rethrown first (:103), so :107 holds only the message of a non-gRPC exception, and the caller ignores it (apps/seller/src/features/seller/actions.ts:257).",
+  "state": "corrected",
+  "packages": [
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "msgweb-17",
+  "severity": "low",
+  "claim": "Order builds a finished Vietnamese sentence for the shipping fee, the opposite of the 'code plus lookup' rule.",
+  "evidence": "contexts/ordering/order/internal/order/province_fee.go:12-25 returns e.g. 'Phí vận chuyển cùng tỉnh (20.000 VND)' with the amount typed inside the text, next to the numeric fee. A grep for '.message' in buyer, admin and shipping showed no screen using it; I did not trace the proto field to every reader.",
+  "better": "A fee-zone enum plus the numeric fee, with words in the shared labels. The owner should confirm that 'from the backend' means reason and values, not sentences; that is the reading that fits the existing rule.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "WORDS",
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "msgweb-18",
+  "severity": "low",
+  "claim": "English text left on admin screens.",
+  "evidence": "apps/admin/src/app/admin/cockpit/page.tsx:13 'Admin Operations Cockpit'; apps/admin/src/features/admin/TrackingQualityPanel.tsx:65 'Event type', :82 'Missing listing id', :142 'Last ingested', :157 'Decode failures', :162 'Duplicates skipped'; apps/admin/src/features/admin/CockpitView.tsx:302 'Service Name', :369 'Error Rate'. Seller error text mixes in 'URL upload' (apps/seller/src/features/seller/actions.ts:545). Found with a regex for capitalised ASCII titles and labels, so single words may be missed.",
+  "better": "App UI words in Vietnamese; the backend is not involved.",
+  "correction": "",
+  "state": "unverified",
+  "packages": [
+   "ADMIN-SHELL"
+  ]
+ },
+ {
+  "id": "msgback-01",
+  "severity": "high",
+  "claim": "58 state or limit refusals (FailedPrecondition, AlreadyExists, ResourceExhausted, Aborted) are sent with no reason code: 45 error-table rules and 13 direct status errors.",
+  "evidence": "Python regex over contexts/**/*.go without _test.go and upstreamtest: `{...Target:...codes.(FailedPrecondition|AlreadyExists|ResourceExhausted|Aborted)...}` lacking `Reason:` = 45 (listing 11, engagement 9, promotion 9, identity 6, verification 5, referral 2, shop 2, order 1); `status.Errorf?(codes.<same four>` = 13 (identity 6, promotion 4, eval 2, listing 1). Examples: contexts/community/engagement/internal/rpc/engagement.go:90, 92, 96; contexts/growth/promotion/internal/rpc/common.go:44, 48, 50-52, 57, 59, 61; contexts/identity/verification/internal/rpc/verification.go:59-62, 65; contexts/shop/shop/internal/rpc/shop.go:50-51.",
+  "better": "An ErrorInfo reason per cause, listed in contracts/testdata/refusal-reasons.json, with its words in packages/web/contract.",
+  "correction": "56, not 58: 45 table rules plus 11 direct errors. Two of the 13 direct hits do not count: contexts/growth/promotion/internal/rpc/xu_hold.go:133 is only the fallback when attaching the reason fails (the normal path at :131 sends one), and contexts/growth/promotion/internal/upstream/payment.go:62 is an internal client error remapped through ErrInsufficientBalance (subscription/billing.go:54-56), whose rule (rpc/common.go:59) is already among the 45. Several others are service to service, e.g. contexts/catalog/listing/internal/rpc/listing_stock.go:50 and promotion rpc/voucher.go:316. Severity high is overstated: of the wrong-cause texts checked, only the listing edit is reachable today.",
+  "state": "corrected",
+  "packages": [
+   "BE-ORDER",
+   "BE-PAYMENT",
+   "BE-CATALOG",
+   "BE-COMMUNITY",
+   "BE-GROWTH",
+   "BE-IDENTITY",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "msgback-02",
+  "severity": "high",
+  "claim": "Seller edits a listing and removes a variant that a buyer has reserved: the screen says the listing is locked or hidden, which is the wrong cause.",
+  "evidence": "contexts/catalog/listing/internal/store/listing_write_pg.go:222-228 returns ErrVariantReserved; contexts/catalog/listing/internal/rpc/errors.go sends it as FailedPrecondition without a reason, the same code as ErrStatusLocked; apps/seller/src/features/listing/actions.ts:195-202 shows \"Tin đăng đang bị khóa hoặc tạm ẩn nên không thể chỉnh sửa.\" when no stock delta was sent.",
+  "better": "Separate reasons of the listing service for a locked listing, a reserved variant and stock below zero.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "msgback-03",
+  "severity": "medium",
+  "claim": "Pausing or resuming an ad campaign that is in the wrong state is explained as \"budget lower than the bid\".",
+  "evidence": "contexts/growth/promotion/internal/rpc/common.go:57 sends ErrAdCampaignState (\"ad campaign state forbids this transition\") as FailedPrecondition without a reason; moveCampaign in apps/seller/src/features/seller/actions.ts:341-345 turns every FailedPrecondition into \"Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy.\" and is used for both pause and resume.",
+  "better": "Reasons of the promotion service that separate a state conflict from a budget that is too low.",
+  "correction": "Pausing a campaign that has already changed state succeeds: Pause accepts active, paused and budget-paused (contexts/growth/promotion/internal/store/sponsored.go:62-64). It is refused only for ENDED, which only account erasure sets (contexts/growth/promotion/internal/store/erasure.go:68-69). A refused resume of a live seller means PAUSED_BUDGET or a remaining budget below the bid, and PAUSED_BUDGET is set exactly in that case (sponsored.go:347-348), so the budget text is correct. Same item as msgweb-06; only the missing reason at contexts/growth/promotion/internal/rpc/common.go:57 remains, low severity.",
+  "state": "refuted",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "msgback-04",
+  "severity": "high",
+  "claim": "The words for refusal reasons are hand-written in the apps. The contract package has shared words for VoucherRefusal, but none for the ErrorInfo reasons.",
+  "evidence": "Python scan of refusal-reasons.json against packages/web/contract/src (no tests, no generated): only NOT_ELIGIBLE matched, and that hit is the voucherRefusal label set (packages/web/contract/src/views/labels/vi.ts:59), not the referral reason. 101 of 110 rows name an app (9 rows have audience none). App maps: apps/buyer/src/features/order/refusals.ts:20-88 and 99-107, apps/seller/src/features/order/refusals.ts:30, apps/seller/src/features/seller/actions.ts:121, apps/buyer/src/features/account/referral/actions.ts:60.",
+  "better": "One label set per refusal domain in packages/web/contract/src/views/labels, with a variant per audience where the words must differ.",
+  "correction": "101 is the number of reasons with an app audience, not of hand-written texts. 94 of the 101 are named in non-test app source; 7 are not: DISPUTE_NOT_ALLOWED, DISPUTE_OPEN, ACCOUNT_LOCKED, ADDRESS_UNAVAILABLE, BUNDLE_NOT_FOUND, BUNDLE_UNAVAILABLE, VOUCHER_NOT_SAVABLE. The contract package has no words for them, but the login backoff text is already shared in packages/web/session/src/credentials.ts:55-56. Overlaps msgweb-08 and msgweb-09.",
+  "state": "corrected",
+  "packages": [
+   "WORDS"
+  ]
+ },
+ {
+  "id": "msgback-05",
+  "severity": "medium",
+  "claim": "Only 4 refusal reasons carry parameters. The other reasons about a limit, a remaining amount or a date send none.",
+  "evidence": "`rg -n \"rule\\.Metadata\" contexts -g '*.go'` outside tests: contexts/ordering/order/internal/rpc/errors.go:50 (allowed), :59 (goods_left, shipping_left), :68 (order_item_id, quantity_left); contexts/community/engagement/internal/rpc/engagement.go:165 (award_limit, award_fixed). Without numbers: LOGIN_BACKOFF, although the time is known at contexts/identity/identity/internal/identity/login_backoff.go:33-45; VOUCHER_SAVE_LIMIT (limit 100, contexts/growth/promotion/internal/voucher/voucher.go:30); PLAN_LISTING_LIMIT and PLAN_FEATURED_LIMIT (contexts/catalog/listing/internal/rpc/errors.go:95, 116); RETURN_WINDOW_CLOSED (contexts/ordering/order/internal/rpc/errors.go:107). VoucherRefusal BELOW_MIN_SPEND has no amount field next to it (contracts/platform/promotion/v1/promotion.proto:486-495).",
+  "better": "The ErrorInfo metadata or typed fields of the answer: limit, remaining, until.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BE-ORDER",
+   "BE-PAYMENT",
+   "BE-CATALOG",
+   "BE-COMMUNITY",
+   "BE-GROWTH",
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "msgback-06",
+  "severity": "low",
+  "claim": "RETURN_UNITS_TAKEN sends the item and the quantity left, but the buyer app ignores both.",
+  "evidence": "Sent at contexts/ordering/order/internal/rpc/errors.go:64-71. `rg -n \"RETURN_UNITS_TAKEN|quantity_left\" apps packages/web` finds only the fixed sentence at apps/buyer/src/features/order/refusals.ts:78 and a test; no reader of quantity_left.",
+  "better": "The metadata the service already sends.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "WORDS"
+  ]
+ },
+ {
+  "id": "msgback-07",
+  "severity": "medium",
+  "claim": "Business numbers are written by hand into web text although the backend owns them.",
+  "evidence": "\"15 ngày\" at apps/buyer/src/features/order/refusals.ts:58, while the window is the setting RETURN_WINDOW (default 360h) at contexts/ordering/order/internal/config/config.go:77. FREE_SHIPPING_THRESHOLD = 500000 at apps/buyer/src/features/order/domain/shippingCopy.ts:2, shown at apps/buyer/src/features/listing/ShippingInfo.tsx:29 and :88, while the rule is freeShippingFrom at contexts/ordering/order/internal/order/province_fee.go:10.",
+  "better": "Values sent by the order service, filled into a shared phrase.",
+  "correction": "The facts hold and duplicate msgweb-01 and msgweb-02, but one check exists: apps/buyer/src/domain/returnWindow.contract.test.ts:30 fails when the code default of RETURN_WINDOW changes. It does not read refusals.ts:58 and does not see environment values, which are already 20s in infra/gitops/envs/dev/services/order.yaml:8 and staging. No test outside province_fee.go names the free-shipping constant.",
+  "state": "corrected",
+  "packages": [
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "msgback-08",
+  "severity": "medium",
+  "claim": "The order saga view is built from Vietnamese and mixed-language sentences in Go and is shown as it is to staff.",
+  "evidence": "contexts/ordering/order/internal/order/sagaview.go:60-156, for example \"Đã Hoàn Tác (Compensated)\" (:136) and \"Đang Giao Hàng (Shipped)\" (:154). Fields: contracts/platform/order/v1/order.proto:1035 (detail), 1046 (current_step), 1049 (compensation_reason). Shown at apps/admin/src/features/orders/OrderDetailView.tsx:214 through apps/admin/src/lib/gateway/orders.ts:204. fixed_sets_contract_test.go lists two fields of this answer, current_step and compensation_reason, as waiting to be typed; `detail` does not match its name pattern.",
+  "better": "The existing SagaStepKind and SagaStepStatus plus a detail enum, with words in the contract package.",
+  "correction": "Only 1 of the 3 fields is shown: detail, mapped in getOrderSaga (apps/admin/src/lib/gateway/orders.ts:195-210) and rendered in apps/admin/src/features/orders/OrderDetailView.tsx. current_step and compensation_reason are sent but not mapped or read by any app, so 'Đã Hoàn Tác (Compensated)' and 'Đang Giao Hàng (Shipped)' (contexts/ordering/order/internal/order/sagaview.go:136, :154) never reach staff. Step kind and status already use enum labels on that screen.",
+  "state": "corrected",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "WORDS",
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "msgback-09",
+  "severity": "low",
+  "claim": "The shipping fee answer carries a finished Vietnamese sentence with the prices written inside it. The buyer gateway maps it, but the one caller I found does not show it.",
+  "evidence": "contexts/ordering/order/internal/order/province_fee.go:13, 17, 19, 23; field message at contracts/platform/order/v1/order.proto:1266; mapped at apps/buyer/src/lib/gateway/orders-checkout.ts:32; the caller apps/buyer/src/features/listing/ShippingInfo.tsx:69-90 uses only the fee and the date.",
+  "better": "No sentence: the fee, the free-shipping flag and the date are already typed fields.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "WORDS",
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "msgback-10",
+  "severity": "medium",
+  "claim": "The refusal contract test does not see a refusal without a reason, and 8 Go services are outside its list.",
+  "evidence": "contracts/refusal_reasons_contract_test.go:216-226 lists engagement, identity, listing, order, payment, promotion, referral, verification. Not listed: chat, shop, logistics, notification, search, analytics, audit, eval. The test compares only emitted reasons with the table (:228-257); nothing in it fails on a status without ErrorInfo.",
+  "better": "A contract check that every state or limit refusal has a reason or stands in a list of exceptions with a cause.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BE-ORDER",
+   "BE-PAYMENT",
+   "BE-CATALOG",
+   "BE-COMMUNITY",
+   "BE-GROWTH",
+   "BE-IDENTITY",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "msgback-11",
+  "severity": "medium",
+  "claim": "Chat, shop and notification refuse with plain text only; no refusal of theirs has a reason.",
+  "evidence": "contexts/messaging/chat/internal/rpc/chat.go:52-65 (13 rules, for example own shop, content too long, not the owner); contexts/shop/shop/internal/rpc/shop.go:48-51 (4 rules) and its fail(), which sends err.Error() for shop.ErrInvalid, built at contexts/shop/shop/internal/shop/rules.go:70; contexts/messaging/notification/internal/rpc/notification.go:54-61 (7 rules). The Python count of rules with a Reason gives 0 for all three.",
+  "better": "A reason per rule a user can hit, with the field and the limit as parameters.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "msgback-12",
+  "severity": "low",
+  "claim": "The staff service sends two causes under one code: account already exists and group name already used.",
+  "evidence": "contexts/identity/identity/internal/rpc/staff.go:36 and :38, both AlreadyExists without a reason; apps/admin/src/lib/gateway/staff.ts:89-90 maps both to already_exists; apps/admin/src/features/staff/actions.ts:109, 142, 187 then write a text per action.",
+  "better": "Two reasons of the identity service.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "msgback-13",
+  "severity": "low",
+  "claim": "The admin evaluation screen reads the name of the wrong field out of the English backend message with a regular expression.",
+  "evidence": "apps/admin/src/lib/gateway/eval.ts:67 (FIELD_MESSAGE) and :94 (exec on err.rawMessage). The eval service has no ErrorInfo: the grep for WithDetails or ErrorInfo in contexts/ai/eval gives 0.",
+  "better": "A reason with the field name as a parameter.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "msgback-14",
+  "severity": "low",
+  "claim": "The seller marketing gateway passes the raw backend message up in its failure object.",
+  "evidence": "apps/seller/src/lib/gateway/promotion-marketing.ts:57 returns message: e.rawMessage. The callers seen in apps/seller/src/features/seller/actions.ts:618, 633, 648, 651 read only res.code; I found no screen that shows the message.",
+  "better": "The reason code only.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "msgback-15",
+  "severity": "low",
+  "claim": "Account e-mails are Vietnamese templates inside Go code, in one language, and no real sender exists.",
+  "evidence": "contexts/messaging/notification/internal/mail/template.go:23-54 (2 purposes, defaultLanguage only, :57); sender.go:14 and :27-33 (ErrNoSender unless the mock is on). The event carries only mail_id and purpose (contracts/platform/identity/v1/identity.proto:195-198).",
+  "better": "Stay in the notification service; move to staff-edited templates when the trigger of N-44 happens (BACKLOG.md:39).",
+  "correction": "",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "msgback-16",
+  "severity": "low",
+  "claim": "The mock mail table stores the finished Vietnamese subject and body, including the link with its token.",
+  "evidence": "contexts/messaging/migrations/notification/0001_init.up.sql, table mock_mails (subject, body); written at contexts/messaging/notification/internal/store/mock_mails.go:18; the body holds the link with #token= (mail/template.go, Render). Old rows are deleted at mock_mails.go:26 and on erasure at erase_pg.go:50.",
+  "better": "Acceptable for a mock; a real sender should store the purpose and the parameters, not the body.",
+  "correction": "",
+  "state": "confirmed",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "msgback-17",
+  "severity": "medium",
+  "claim": "Erasing a user writes the Vietnamese words \"Đã xóa\" into the address fields of orders and into the return reason.",
+  "evidence": "contexts/ordering/order/internal/store/user_erasure.go:42 (erasedMask), :51-60 (recipient_name, phone, street, ward_name, province_name), :66 (order_returns.reason). delivery_details.go:4 then detects an erased address by comparing street with that text. Orders also get buyer_erased = true (:58), and payment now keeps an erased_accounts table (contexts/payment/migrations/payment/0013_payout_states.up.sql:1).",
+  "better": "Empty values plus the existing buyer_erased flag, with the word from the contract package.",
+  "correction": "9 fields, not 6. Besides the 5 address fields and order_returns.reason (contexts/ordering/order/internal/store/user_erasure.go:51-66), the same text is written to order_undos.cash_close_note (:69-70), order_undos.note (:73-74) and order_dispute_holds.close_note (:77-78), when they are not empty. Detection in delivery_details.go:3-5 also requires province 0 and an empty ward code, but it still depends on the text.",
+  "state": "corrected",
+  "packages": [
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "msgback-18",
+  "severity": "low",
+  "claim": "Good model to copy: notifications are stored and sent as a code plus typed parameters, and the words are in the contract package.",
+  "evidence": "contracts/platform/notification/v1/notification.proto:196-243 (30 numbered params or values in the message, title and body reserved); contexts/messaging/notification/internal/store/notifications.go:31-33 stores code and params; contexts/messaging/migrations/notification/0005_drop_sentences.up.sql drops title and body; words in packages/web/contract/src/views/notifications.ts and labels. Tests: contexts/messaging/notification/internal/events/order_build_test.go:100, audience_test.go:33, contracts/texts_as_codes_contract_test.go.",
+  "better": "Already right.",
+  "correction": "The model is right, but NotificationParams has 28 fields, not 30 (contracts/platform/notification/v1/notification.proto, message NotificationParams: numbers 1-5, 7-22, 25, 26, 30-34; 6 is reserved). One of them, message_excerpt (14), is text a person typed. title and body are reserved in Notification and dropped by contexts/messaging/migrations/notification/0005_drop_sentences.up.sql.",
+  "state": "corrected",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "msgback-19",
+  "severity": "low",
+  "claim": "AI replies come from the backend as finished Vietnamese text.",
+  "evidence": "contexts/ai/ai/app/modules/business/ai_assistant/texts/vi.py (TEXTS and REPLIES, looked up by TextKey and ReplyKey); reply_text and suggested_followups in ShoppingAssistantResponse, contracts/platform/ai/v1/ai.proto:72-76.",
+  "better": "Keep generated text; send a code for the fixed fallback answers if a second language is needed.",
+  "correction": "The replies are finished Vietnamese text, but a fixed reply is partly distinguishable: 'search unavailable' and 'no product' are built with MOCK_BACKEND (contexts/ai/ai/app/modules/business/ai_assistant/shopping.py:288-291), and model_version starts with the backend name (:321), so with an LLM backend they arrive as 'mock:...'. There is no explicit code, and when the service itself runs on the mock backend they cannot be told apart.",
+  "state": "corrected",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "buyer-address-phone",
+  "severity": "high",
+  "claim": "The delivery phone is free text. Only 'not empty' is checked, and the value is stored as typed.",
+  "evidence": "apps/buyer/src/features/address/domain/validation.ts:18-26 checks required only. apps/buyer/src/features/address/actions.ts:23 only trims. contexts/identity/identity/internal/rpc/address.go:130-139 checks only that phone is not empty, and :54 and :81 store it raw. The same service already has NormalizePhone at contexts/identity/identity/internal/identity/login_id.go:22-39, and the web has validatePhone at packages/web/session/src/credentials.ts:82-86.",
+  "better": "Apply the login phone rule in the form and in the service, and store E.164. Decide first whether a landline is allowed for delivery: the login rule accepts mobile numbers only.",
+  "correction": "",
+  "field": "Address: Số điện thoại",
+  "wire": "CreateAddressRequest.phone = 2, UpdateAddressRequest.phone = 3, string (contracts/platform/identity/v1/identity.proto:411, 427)",
+  "column": "user_addresses.phone TEXT NOT NULL, no CHECK (contexts/identity/migrations/identity/0001_init.up.sql:34). Copied into orders.shipping_address JSONB (contexts/ordering/migrations/order/0001_initial.up.sql:28)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "buyer-review-media-urls",
+  "severity": "high",
+  "claim": "Review photos are pasted links in a textarea, split by newline or comma. Nothing checks them.",
+  "evidence": "apps/buyer/src/features/review/ReviewModal.tsx:54-59 splits the text, :165-173 is the textarea. contexts/community/engagement/internal/engagement/review.go:63-75 checks listing, rating, order and comment but not mediaURLs, and :92 stores them. Dispute links in the same package are checked: http(s), at most 10, at most 500 characters (contexts/community/engagement/internal/engagement/dispute_input.go:58-67).",
+  "better": "Target: a photo upload that stores our own media ids or URLs. Until then, apply at least the dispute link rule plus a list of allowed hosts.",
+  "correction": "",
+  "field": "Review: Ảnh đánh giá",
+  "wire": "CreateReviewRequest.media_urls = 5, repeated string (contracts/platform/engagement/v1/engagement.proto:240)",
+  "column": "reviews.media_urls TEXT[] NOT NULL DEFAULT '{}', no CHECK (contexts/community/migrations/engagement/0001_init.up.sql:24)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMUNITY"
+  ]
+ },
+ {
+  "id": "buyer-voucher-code",
+  "severity": "high",
+  "claim": "A typed voucher code is stored on the order as typed, while promotion looks it up in upper case.",
+  "evidence": "apps/buyer/src/features/voucher/VoucherModal.tsx:81 and :103 only trim. contexts/ordering/order/internal/order/redemption.go:151 keeps the caller's code in the outcome, contexts/ordering/order/internal/order/checkout.go:355 and :470-474 write it to the order. Promotion upper-cases only its own copy (contexts/growth/promotion/internal/voucher/voucher_reserve.go:121, voucher.go:91-93). `grep -rnE 'ToUpper|TrimSpace\\(.*[Vv]oucher' contexts/ordering/order/internal --include='*.go' | grep -v _test` prints nothing.",
+  "better": "Keep the typed field. Store the canonical code that promotion matched, and give the order columns the same upper-case rule as vouchers.code. Send the canonical code in the events too.",
+  "correction": "Also: the 'same code used twice' check compares the raw text (contexts/ordering/order/internal/rpc/checkout.go:99-111), so 'save10' and 'SAVE10' pass it as two codes.",
+  "field": "Voucher code (cart and checkout)",
+  "wire": "Shop voucher code = 2, platform_voucher_code = 4 (contracts/platform/order/v1/order.proto:149, 156), legacy voucher_code = 4 (:1146), string",
+  "column": "orders.voucher_code and orders.platform_voucher_code TEXT NOT NULL DEFAULT '', no CHECK (contexts/ordering/migrations/order/0001_initial.up.sql:35, 47). vouchers.code has CHECK code = upper(btrim(code)) (contexts/growth/migrations/promotion/0001_initial.up.sql:24)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "buyer-qa-question-answer",
+  "severity": "high",
+  "claim": "Product questions and answers are public prose without a length limit or contact screening.",
+  "evidence": "contexts/community/engagement/internal/engagement/qa.go:44-47 and :75-78 check only 'not empty'. textcheck.Refused is called only in review.go:73 and :161 (`grep -rn textcheck contexts --include='*.go' | grep -v _test`). Erasure changes only user_id and keeps the text (contexts/community/engagement/internal/store/erase_pg.go:31-32).",
+  "better": "Keep free prose. Add a limit in form, service and table, reuse the review text check, and decide what erasure does with the text.",
+  "correction": "",
+  "field": "Q&A: question and answer text",
+  "wire": "AskQuestionRequest.question_text = 2, AnswerQuestionRequest.answer_text = 2, string (contracts/platform/engagement/v1/engagement.proto:388, 397)",
+  "column": "product_questions.question_text TEXT NOT NULL, product_answers.answer_text TEXT NOT NULL, no CHECK (contexts/community/migrations/engagement/0001_init.up.sql:43, 54)",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMUNITY",
+   "ERASE"
+  ]
+ },
+ {
+  "id": "buyer-dispute-reason",
+  "severity": "medium",
+  "claim": "The dispute 'reason' is one text field. No code says what the buyer objects to.",
+  "evidence": "apps/buyer/src/features/dispute/EscalateDisputeModal.tsx:43-58 sends text only. contexts/community/engagement/internal/engagement/dispute_input.go:47-50 checks 1 to 1000 characters. The return behind it has its own code (contexts/ordering/migrations/order/0006_order_undos.up.sql:17), but that says why the goods go back, not why the seller's decision is contested.",
+  "better": "A short list of dispute reasons as an enum, with the text kept as the explanation.",
+  "correction": "",
+  "field": "Dispute: Lý do khiếu nại",
+  "wire": "CreateDisputeRequest.reason = 3, string; no code field (contracts/platform/engagement/v1/engagement.proto:452-459)",
+  "column": "disputes.reason TEXT NOT NULL, no CHECK (contexts/community/migrations/engagement/0001_init.up.sql:66)",
+  "verdict": "add-code-plus-note",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMUNITY"
+  ]
+ },
+ {
+  "id": "buyer-review-comment",
+  "severity": "medium",
+  "claim": "The review comment is natural prose and is screened, but has no length limit.",
+  "evidence": "contexts/community/engagement/internal/engagement/review.go:73 screens for phone, link, email and bad words. No rune count exists for the comment, while the seller reply is limited to 500 (:34, :159). apps/buyer/src/features/review/ReviewModal.tsx:147-155 has no maxLength.",
+  "better": "Keep free and screened. Add one limit in form, service and table. Optional later: topic chips such as quality, packaging and delivery, if reports by topic are wanted.",
+  "correction": "",
+  "field": "Review: Nhận xét chi tiết",
+  "wire": "CreateReviewRequest.comment = 3, string; rating = 2, int32 (contracts/platform/engagement/v1/engagement.proto:232-235)",
+  "column": "reviews.comment TEXT NOT NULL DEFAULT '', no CHECK (contexts/community/migrations/engagement/0001_init.up.sql:22)",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMUNITY"
+  ]
+ },
+ {
+  "id": "buyer-address-street",
+  "severity": "medium",
+  "claim": "House number and street is free text without a length limit. Nothing stops the buyer from repeating ward and city in it.",
+  "evidence": "contexts/identity/identity/internal/rpc/address.go:132 checks only 'not empty'. apps/buyer/src/features/address/actions.ts:24 only trims. Province and ward are codes beside it.",
+  "better": "Keep free. Add a limit that fits a shipping label, refuse control characters, and tell the buyer not to repeat ward and city.",
+  "correction": "",
+  "field": "Address: Địa chỉ chi tiết",
+  "wire": "CreateAddressRequest.street = 3, UpdateAddressRequest.street = 4, string (contracts/platform/identity/v1/identity.proto:412, 428)",
+  "column": "user_addresses.street TEXT NOT NULL, no CHECK (contexts/identity/migrations/identity/0001_init.up.sql:35). Copied into orders.shipping_address JSONB",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "buyer-address-recipient-name",
+  "severity": "low",
+  "claim": "Recipient name is free text with only a 'not empty' check.",
+  "evidence": "contexts/identity/identity/internal/rpc/address.go:132 and :53. The display name in the same service is limited to 40 characters and refuses control characters (contexts/identity/identity/internal/identity/login_id.go:56-63).",
+  "better": "Keep free. Use the same kind of rule as the display name, with a limit that fits a label.",
+  "correction": "",
+  "field": "Address: Họ và tên",
+  "wire": "CreateAddressRequest.recipient_name = 1, UpdateAddressRequest.recipient_name = 2, string (contracts/platform/identity/v1/identity.proto:410, 426)",
+  "column": "user_addresses.recipient_name TEXT NOT NULL, no CHECK (contexts/identity/migrations/identity/0001_init.up.sql:33)",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "buyer-address-units",
+  "severity": "low",
+  "claim": "Province and ward are pickers with codes. This field is fine.",
+  "evidence": "apps/buyer/src/features/address/AddressModal.tsx:129 uses AddressUnitFields, which renders UnitCombobox (packages/web/ui/src/adapters/AddressUnitFields.tsx:144, 157). The service checks province and that the ward belongs to it (contexts/identity/identity/internal/rpc/address.go:134-137). The old ward, district and city text fields are reserved (contracts/platform/identity/v1/identity.proto:413-414).",
+  "better": "Nothing to do. It is already a picker; 'keep-free' here means no change.",
+  "correction": "",
+  "field": "Address: province and ward",
+  "wire": "Province province = 8 (enum), string ward_code = 9 (contracts/platform/identity/v1/identity.proto:416-417)",
+  "column": "user_addresses.province_code INTEGER CHECK > 0, ward_code TEXT CHECK 5 digits (contexts/identity/migrations/identity/0001_init.up.sql:39-40)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "buyer-chat-message",
+  "severity": "low",
+  "claim": "Chat is natural prose with a length limit in the service. It has no contact screening and no limit in the input.",
+  "evidence": "contexts/messaging/chat/internal/chat/service.go:18 and :175 limit 4000 characters. A grep for textcheck or Refused under contexts/messaging/chat/internal finds no text check. The input has no maxLength, and every failure shows the generic text (apps/buyer/src/features/chat/actions.ts:73-96).",
+  "better": "Keep free. Show the 4000 limit in the input. Whether chat should warn about contact details is an owner decision.",
+  "correction": "",
+  "field": "Chat message",
+  "wire": "SendMessageRequest.content = 2, string; message_type = 3, enum (contracts/platform/chat/v1/chat.proto:111-112)",
+  "column": "chat_messages.content TEXT NOT NULL, no CHECK (contexts/messaging/migrations/chat/0001_init.up.sql:24)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "buyer-assistant-message",
+  "severity": "medium",
+  "claim": "The assistant question is natural prose without a length limit. The whole conversation is sent again each time, and nothing seems to read it.",
+  "evidence": "apps/buyer/src/features/assistant/AssistantChat.tsx:116 and :131 send every earlier message. contexts/ai/ai/app/modules/business/ai_assistant/schemas.py:20-24 sets no max length. `grep -rn previous_context contexts/ai/ai/app` finds only the schema and the gRPC mapping (servicers/ai.py:85). The model prompt cuts a field at 8000 characters (contexts/ai/ai/app/modules/business/ai_assistant/untrusted.py:21, listing_screen/ports.py:6).",
+  "better": "Keep free with one limit in the input and the schema. Either use the earlier turns with a cap, or stop sending them.",
+  "correction": "No length limit, and previous_context is sent but never read: both hold (contexts/ai/ai/app/modules/business/ai_assistant/schemas.py:20-24; only other use is the mapping at contexts/ai/ai/app/transport/grpc/servicers/ai.py:85). The redaction is real: contexts/ai/ai/app/modules/business/ai_assistant/shopping.py:265 calls self._redaction.redact_text(query), and the log (:266), the composer (:293) and the later question fields (:305, :311, :326) use the redacted text. I did not test which patterns it removes. The question is also stored: contexts/ai/eval/internal/review/stub.go:110-112 inserts tr.Question into eval_review_items.question, with user_hmac. eval_items.question is a second store, and its path was not traced.",
+  "field": "Assistant question",
+  "wire": "ShoppingAssistantRequest.message = 2, string; previous_context = 3, repeated string (contracts/platform/ai/v1/ai.proto:66-70)",
+  "column": "No buyer table found for it. eval_items.question TEXT can hold evaluation questions (contexts/ai/migrations/eval/0001_init.up.sql:44); the path from live questions was not traced",
+  "verdict": "limit-length",
+  "state": "corrected",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "buyer-saved-search",
+  "severity": "medium",
+  "claim": "A saved search stores the typed words without limit or duplicate check, and the buyer page drops the chosen filters.",
+  "evidence": "apps/buyer/src/app/(shop)/search/page.tsx:110 does not pass currentFiltersJson, so the default empty text is saved (apps/buyer/src/features/search/SavedSearches.tsx:22, 37). contexts/catalog/search/internal/rpc/saved_search.go:34-44 checks only that something is present and that filters parse. The insert is plain (contexts/catalog/search/internal/store/savedsearch.go:48-51).",
+  "better": "Limit and trim the words, treat the same words plus filters as one row per user, and send the chosen filters as their codes.",
+  "correction": "Lost filters, no length limit and no duplicate rule: confirmed (apps/buyer/src/app/(shop)/search/page.tsx:110; contexts/catalog/search/internal/store/savedsearch.go:48-51). Two details are wrong. (1) The buyer search has no brand filter. The lost state is category, seller, min and max price, min rating, sort and variant attributes (apps/buyer/src/features/search/domain/url.ts:89-103). (2) The search box trims the words (apps/buyer/src/features/search/SearchBar.tsx:46, 52, 64), so 'áo thun ' with a trailing space comes only from an edited URL or another client; the save action and the service do not trim (apps/buyer/src/features/search/actions.ts:26-31). Repeated saves and case variants do create separate rows.",
+  "field": "Saved search",
+  "wire": "SaveSearchRequest.query = 1, filters_json = 2, string holding JSON (contracts/platform/search/v1/search.proto:149-150)",
+  "column": "saved_searches.query TEXT, filters JSONB DEFAULT '{}', only an index on user_id, no unique rule (contexts/catalog/migrations/search/0001_init.up.sql:4-8)",
+  "verdict": "limit-length",
+  "state": "corrected",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "buyer-search-term-analytics",
+  "severity": "low",
+  "claim": "The typed search words can reach the warehouse as free text. This is normal for search and is already bounded at the edge.",
+  "evidence": "edge/gateway/internal/edge/collector.go:86 and :165 limit 256 characters, :277 masks emails, phones and long numbers. packages/web/analytics/src/data-layer.ts:79 masks the GA4 value too. I did not confirm which buyer event fills the field.",
+  "better": "Keep free. Normalise case and spaces in the report, and keep the raw words.",
+  "correction": "",
+  "field": "Search box words in tracking events",
+  "wire": "Collector JSON field query, string (edge/gateway/internal/edge/collector.go:43)",
+  "column": "Warehouse search_query VARCHAR (contexts/analytics/analytics/internal/warehouse/warehouse.go:82)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "buyer-collection-name",
+  "severity": "low",
+  "claim": "A collection name is a personal label. The column holds 128 characters, but the form and the service do not check that.",
+  "evidence": "contexts/community/engagement/internal/rpc/wishlist.go:21 and contexts/community/engagement/internal/engagement/wishlist.go:31 check only 'not empty'. The insert is plain (contexts/community/engagement/internal/store/wishlist.go:54-58). The forms trim (apps/buyer/src/features/engagement/CollectionsManager.tsx:36, AddToCollectionButton.tsx:47).",
+  "better": "Keep free. Check the limit in form and service, and decide if one user may repeat a name.",
+  "correction": "",
+  "field": "Collection name",
+  "wire": "CreateCollectionRequest.name = 1, string (contracts/platform/engagement/v1/engagement.proto:329)",
+  "column": "collections.name VARCHAR(128) NOT NULL, no unique rule per user (contexts/community/migrations/engagement/0001_init.up.sql:87)",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMUNITY"
+  ]
+ },
+ {
+  "id": "buyer-display-name",
+  "severity": "low",
+  "claim": "The display name is free, normalised and limited to 40 characters. It is not screened for contact details.",
+  "evidence": "contexts/identity/identity/internal/identity/login_id.go:56-63 checks length, control and direction characters only. A review copies the name at writing time (contexts/community/engagement/internal/rpc/reviews.go:33-34).",
+  "better": "Keep free with the present limit. Consider the review text check for this name too.",
+  "correction": "",
+  "field": "Register and profile: Tên hiển thị",
+  "wire": "UpdateMyProfileRequest.display_name = 1, RegisterRequest.display_name = 9, string (contracts/platform/identity/v1/identity.proto:143)",
+  "column": "users.display_name TEXT, no CHECK (contexts/identity/migrations/identity/0001_init.up.sql:19). Copied to reviews.user_name VARCHAR(128) (contexts/community/migrations/engagement/0001_init.up.sql:19)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "buyer-register-phone-email",
+  "severity": "low",
+  "claim": "Register phone and email have a known format and are checked and normalised. These fields are fine.",
+  "evidence": "Phone becomes +84 and 9 digits (contexts/identity/identity/internal/identity/login_id.go:20-39). Email is checked and its domain lower-cased (contexts/identity/identity/internal/identity/account_email.go:63-76). The web checks the same kind of rule (packages/web/session/src/credentials.ts:68-86).",
+  "better": "Nothing to do. 'keep-free' here means no change.",
+  "correction": "",
+  "field": "Register: Số điện thoại, Email; account: Email mới",
+  "wire": "RegisterRequest.phone = 8, email = 7, SetMyEmailRequest.email = 1, string (contracts/platform/identity/v1/identity.proto:151-156, 245 onward)",
+  "column": "users.phone TEXT, users.email TEXT with unique index on lower(email) (contexts/identity/migrations/identity/0001_init.up.sql:15-18, 25)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "buyer-cancel-reason",
+  "severity": "low",
+  "claim": "Cancel uses a select with a code. Two details weaken the data: one label mixes two reasons, and the Vietnamese label is sent as text that the service ignores.",
+  "evidence": "apps/buyer/src/features/order/domain/cancelReasons.ts:11-15 maps 'Tôi muốn thay đổi địa chỉ hoặc đổi ý' to CHANGED_MIND. apps/buyer/src/features/order/actions.ts:146 sends label and code. contexts/ordering/order/internal/rpc/order.go:228-239 reads only the code, and also accepts UNSPECIFIED and OTHER.",
+  "better": "Keep the select. Split address change from changed mind into two codes, and stop sending the label.",
+  "correction": "",
+  "field": "Cancel: Lý do hủy đơn",
+  "wire": "CancelOrderRequest.reason = 2, string; reason_code = 3, CancelReason (contracts/platform/order/v1/order.proto:1241-1249)",
+  "column": "orders.cancel_reason INT NOT NULL DEFAULT 0 (contexts/ordering/migrations/order/0001_initial.up.sql:40)",
+  "verdict": "make-select",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "buyer-return-reason",
+  "severity": "low",
+  "claim": "A return sends a reason code plus an optional note. This is the good pattern for the other forms.",
+  "evidence": "apps/buyer/src/features/order/ReturnRequestModal.tsx:363-379 is the select, :442-464 the note. contexts/ordering/order/internal/store/claim.go:71 checks that the reason fits the kind, :98-101 limits the note to 500 and requires it for OTHER. Erasure masks the note (contexts/ordering/order/internal/store/user_erasure.go:66).",
+  "better": "Keep the code plus note. Rename the text column to note while there is no production data.",
+  "correction": "",
+  "field": "Return: Lý do and Mô tả thêm",
+  "wire": "CreateReturnRequestRequest.reason_code = 4, ReturnReason; reason = 2, string note (contracts/platform/order/v1/order.proto:898-906)",
+  "column": "order_returns.reason_code TEXT DEFAULT '' (contexts/ordering/migrations/order/0006_order_undos.up.sql:17), order_returns.reason TEXT NOT NULL (0001_initial.up.sql:95), no CHECK on either",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "buyer-return-amount",
+  "severity": "low",
+  "claim": "The refund amount is typed as a number and checked by the service. This field is fine.",
+  "evidence": "apps/buyer/src/lib/gateway/undos.ts:127 sends an integer. contexts/ordering/order/internal/store/claim.go:75 requires 1 or more, and a wrong amount is refused as REFUND_AMOUNT_INVALID (contexts/ordering/order/internal/rpc/errors.go:110).",
+  "better": "Nothing to do. 'keep-free' here means no change.",
+  "correction": "",
+  "field": "Return: Số tiền hoàn",
+  "wire": "CreateReturnRequestRequest.refund_amount = 3, int64 (contracts/platform/order/v1/order.proto:901)",
+  "column": "order_returns.refund_amount BIGINT with a CHECK that the parts add up (contexts/ordering/migrations/order/0006_order_undos.up.sql:23-24)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "buyer-report-listing",
+  "severity": "low",
+  "claim": "Reporting a listing sends a reason code plus an optional note. This field is fine apart from 'other' without a note.",
+  "evidence": "apps/buyer/src/features/listing/ReportListingButton.tsx:104-123. apps/buyer/src/features/listing/reportActions.ts:26-27 checks reason and 500 characters. contexts/community/engagement/internal/engagement/report.go:59-65 checks both again. None of the three asks for a note when the reason is 'other'.",
+  "better": "Keep the code plus note. Require the note for 'other', as the return form does.",
+  "correction": "",
+  "field": "Report: Lý do and Chi tiết",
+  "wire": "CreateReportRequest.reason = 5, ModerationReason; note = 4, string (contracts/platform/engagement/v1/engagement.proto:509-516)",
+  "column": "reports.reason_code VARCHAR(32) with CHECK on 6 values, reports.note TEXT (contexts/community/migrations/engagement/0001_init.up.sql:168-178)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMUNITY"
+  ]
+ },
+ {
+  "id": "buyer-referral-code",
+  "severity": "low",
+  "claim": "A friend's referral code is typed, then normalised and looked up. This field is fine.",
+  "evidence": "contexts/growth/referral/internal/referral/referral.go:89 normalises, contexts/growth/referral/internal/store/store.go:172-173 trims and upper-cases, and an unknown code is refused. At register the format is checked first (apps/buyer/src/features/auth/actions.ts:43-49).",
+  "better": "Nothing to do. 'keep-free' here means no change.",
+  "correction": "",
+  "field": "Referral: Mã của bạn bè",
+  "wire": "RedeemReferralRequest.code = 1, string (contracts/platform/referral/v1/referral.proto:142), RegisterRequest.referral_code = 4",
+  "column": "referrals.code VARCHAR(32) NOT NULL (contexts/growth/migrations/referral/0001_init.up.sql:11). referral_codes.code is unique with CHECK upper case (:3-5)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "seller-variant-size-other",
+  "severity": "high",
+  "claim": "Size is a list only for fashion and sports. In the other 6 categories the seller can only type size through 'Khác'. Food has no colour list either, so every food variant is free text.",
+  "evidence": "contracts/variant-options/options.json:61,76,92 are the only size sets, all cat-fashion or cat-sports; colour sets at :10,:38,:46 omit cat-food. 'Khác' opens a text input: apps/seller/src/features/listing/VariantOptionFields.tsx:61-74. A variant must have a colour or a size: contexts/catalog/listing/internal/listing/variant_options.go:35-37. Search drops custom text from filters: contexts/catalog/search/internal/events/listing.go:181-184. The form says so: VariantOptionFields.tsx:67.",
+  "better": "Add listed values for capacity, volume, weight and dimensions for the 6 missing categories, and colour or flavour for food. Keep 'Khác' as the exception and review its texts regularly to grow the list.",
+  "correction": "",
+  "field": "Variant option 'Kích cỡ khác' (and 'Màu sắc khác')",
+  "wire": "listing.v1 VariantOption.custom_text string (listing.proto:351-357)",
+  "column": "listing_variants.options JSONB, CHECK array only (contexts/catalog/migrations/listing/0001_init.up.sql:56-57); copied to listing_variants.name TEXT (:49) and order_items.variant_name TEXT (contexts/ordering/migrations/order/0001_initial.up.sql:80)",
+  "verdict": "make-select",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-listing-missing-attributes",
+  "severity": "high",
+  "claim": "Brand, origin, material, weight, package size and warranty have no field. The form tells the seller to write them in prose.",
+  "evidence": "Description placeholder 'Thông số kỹ thuật, chất liệu, kích thước, xuất xứ, chính sách bảo hành...': apps/seller/src/features/listing/form/BasicsSection.tsx:72. Title placeholder puts brand, model and capacity in one line: :42. The Listing message has no such field: contracts/platform/listing/v1/listing.proto:465-491. Option groups are only colour and size: listing.proto:342-346. The AI facet groups have material and capacity but no brand and no origin: contexts/ai/ai/app/modules/business/tag_classifier/schemas.py:16-27.",
+  "better": "Separate attributes per category: brand from a managed list with a request path for new ones, origin as a country code, material as a list, weight in grams and package size in millimetres as integers.",
+  "correction": "",
+  "field": "Brand, origin, material, weight, package size (hidden in title and description)",
+  "wire": "None",
+  "column": "None; text sits in listings.title and listings.description TEXT (contexts/catalog/migrations/listing/0001_init.up.sql:3-4)",
+  "verdict": "make-picker",
+  "state": "confirmed",
+  "packages": [
+   "BUYER-FORMS",
+   "SELLER-FORMS",
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-sku",
+  "severity": "medium",
+  "claim": "SKU is unchecked text at every layer.",
+  "evidence": "Input without limit or error: apps/seller/src/features/listing/form/VariantsSection.tsx:48-52. Sent as typed, no trim: apps/seller/src/lib/gateway/listings.ts:107. Go maps it and never validates it: contexts/catalog/listing/internal/rpc/listing_wire.go:25; validateListing checks only title and prices (contexts/catalog/listing/internal/listing/listing.go:50-64).",
+  "better": "Trim, one letter case, a limited character set and length, and unique per shop when not empty. Checked in Go and in the DB.",
+  "correction": "",
+  "field": "SKU",
+  "wire": "listing.v1 Variant.sku string (listing.proto:364)",
+  "column": "listing_variants.sku TEXT NOT NULL DEFAULT '', no CHECK, no unique index (contexts/catalog/migrations/listing/0001_init.up.sql:50)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-listing-description",
+  "severity": "medium",
+  "claim": "Description is natural prose and should stay free, but it has no length limit at any layer.",
+  "evidence": "textarea without maxLength: apps/seller/src/features/listing/form/BasicsSection.tsx:62-73. No rule in apps/seller/src/features/listing/domain/validation.ts:80-112. Go checks only the title length: contexts/catalog/listing/internal/listing/listing.go:50-64. Screening exists: 7 keyword terms plus AI on title and description (listing.go:506-519, contexts/catalog/listing/internal/screen/terms.txt).",
+  "better": "Keep free text. One character limit shared by the form, Go and a DB CHECK, and the same contact-detail check as review replies.",
+  "correction": "",
+  "field": "Mô tả chi tiết",
+  "wire": "listing.v1 Listing.description string (listing.proto:468)",
+  "column": "listings.description TEXT NOT NULL DEFAULT '', no CHECK (contexts/catalog/migrations/listing/0001_init.up.sql:4)",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-payout-account-number",
+  "severity": "medium",
+  "claim": "The digits rule for the bank account number exists only in the web app.",
+  "evidence": "Web rule 6 to 19 digits: apps/seller/src/features/seller/domain/payout.ts:59-63, run in the server action via actions.ts:138. Go only refuses an empty value: contexts/payment/payment/internal/rpc/payout.go:32-34 and contexts/payment/payment/internal/payment/payout.go:81-83. Typed again for each payout: apps/seller/src/features/seller/PayoutButton.tsx:171-181.",
+  "better": "Same digit rule in Go and as a DB CHECK that still allows the empty value of erased accounts. Consider one saved payout account per seller that payouts refer to.",
+  "correction": "",
+  "field": "Số tài khoản",
+  "wire": "payment.v1 RequestPayoutRequest.account_number string (payment.proto:699)",
+  "column": "payout_requests.account_number VARCHAR(64) NOT NULL, no format CHECK (contexts/payment/migrations/payment/0001_init.up.sql:169)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-MONEY",
+   "BE-PAYMENT"
+  ]
+ },
+ {
+  "id": "seller-payout-account-name",
+  "severity": "medium",
+  "claim": "The account holder name is free text, typed again for each payout, in any case and with or without accents.",
+  "evidence": "Input: apps/seller/src/features/seller/PayoutButton.tsx:182-189. Web rule is only 1 to 128 characters: apps/seller/src/features/seller/domain/payout.ts:65-71. Go refuses only the empty value: contexts/payment/payment/internal/payment/payout.go:81-83.",
+  "better": "Store one normal form (capital letters without accents, single spaces), checked in Go, and keep it with a saved payout account instead of typing it each time.",
+  "correction": "",
+  "field": "Tên chủ tài khoản",
+  "wire": "payment.v1 RequestPayoutRequest.account_name string (payment.proto:700)",
+  "column": "payout_requests.account_name VARCHAR(128) NOT NULL (contexts/payment/migrations/payment/0001_init.up.sql:170)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-MONEY",
+   "BE-PAYMENT"
+  ]
+ },
+ {
+  "id": "seller-voucher-code",
+  "severity": "medium",
+  "claim": "Voucher code has no rule for characters or length. It is a code that buyers type and that is unique for the whole platform.",
+  "evidence": "Form checks only 'not empty': apps/seller/src/features/seller/marketing/ShopVoucherForm.tsx:43,92-98. Go trims and uppercases, nothing more: contexts/growth/promotion/internal/voucher/voucher.go:91-93, voucher_lifecycle.go:84-87. Handler checks only empty: contexts/growth/promotion/internal/rpc/voucher.go:36-38.",
+  "better": "Letters A-Z and digits only, with a minimum and maximum length, in the form, in Go and in the existing DB CHECK.",
+  "correction": "",
+  "field": "Mã voucher",
+  "wire": "promotion.v1 CreateVoucherRequest.code string (promotion.proto:441)",
+  "column": "vouchers.code TEXT, UNIQUE, CHECK code = upper(btrim(code)) (contexts/growth/migrations/promotion/0001_initial.up.sql:3,23-24)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-GROWTH"
+  ]
+ },
+ {
+  "id": "seller-bundle-title",
+  "severity": "medium",
+  "claim": "Bundle title is a name and may stay free, but it has no length limit and no screening.",
+  "evidence": "Input without limit: apps/seller/src/features/seller/BundleManager.tsx:115-121. Action checks only empty: apps/seller/src/features/seller/actions.ts:289. Go checks only empty, without trim: contexts/catalog/listing/internal/listing/bundle.go:50-52.",
+  "better": "Same rule as the listing title (trim, 1 to 200 characters) and the same screening.",
+  "correction": "",
+  "field": "Tên combo",
+  "wire": "listing.v1 CreateBundleRequest.title string (listing.proto:296-297)",
+  "column": "bundles.title TEXT NOT NULL, no CHECK (contexts/catalog/migrations/listing/0001_init.up.sql:127)",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-unscreened-public-text",
+  "severity": "medium",
+  "claim": "Variant custom text and SKU are public, but the listing screen never reads them, and changing them does not trigger a new screen.",
+  "evidence": "Screen input is title and description only: contexts/catalog/listing/internal/listing/listing.go:508,519. contentChanged compares title, description and category only: listing.go:475-477. Custom text is checked only for length and control characters: variant_options.go:46-51.",
+  "better": "Include both in the screened text and in the 'content changed' test. Fewer custom texts (see seller-variant-size-other) also reduces the risk.",
+  "correction": "",
+  "field": "Variant custom text and SKU (screening gap)",
+  "wire": "VariantOption.custom_text and Variant.sku strings (listing.proto:355,364)",
+  "column": "listing_variants.options JSONB and listing_variants.sku TEXT (contexts/catalog/migrations/listing/0001_init.up.sql:50,56)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-category-id-server",
+  "severity": "medium",
+  "claim": "Category is a proper picker in the form, but the service and the DB accept any string, including empty.",
+  "evidence": "Select from ListCategories: apps/seller/src/features/listing/form/BasicsSection.tsx:44-60. Web checks only non-empty: apps/seller/src/features/listing/domain/validation.ts:100. validateListing has no category check: contexts/catalog/listing/internal/listing/listing.go:50-64. The category is used only to check listed variant options: variant_options.go:52.",
+  "better": "Keep the picker. Add the missing check in Go that the category exists, and a foreign key.",
+  "correction": "",
+  "field": "Ngành hàng",
+  "wire": "listing.v1 Listing.category_id string (listing.proto:481)",
+  "column": "listings.category_id TEXT NOT NULL DEFAULT '', index but no foreign key to categories (contexts/catalog/migrations/listing/0001_init.up.sql:12,21,33)",
+  "verdict": "make-picker",
+  "state": "confirmed",
+  "packages": [
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-shop-name",
+  "severity": "low",
+  "claim": "Shop name is natural text with good limits at every layer. Missing: screening, and a warning that the suggested value is the person's own name.",
+  "evidence": "Limit 1 to 80 characters in web (apps/seller/src/features/seller/domain/shopName.ts:7-21) and Go (contexts/shop/shop/internal/shop/rules.go:73-84). `grep -rn 'textcheck\\|screen\\.' contexts/shop` finds no use. Onboarding pre-fills 'Shop <account name>': apps/seller/src/app/seller/layout.tsx:27.",
+  "better": "Keep free. Add the contact and word check used for review replies, and a reserved-brand check.",
+  "correction": "",
+  "field": "Tên gian hàng / Tên shop",
+  "wire": "shop.v1 CreateShopRequest.name, UpdateShopRequest.name string (shop.proto:97,113)",
+  "column": "shops.name TEXT, CHECK 1 to 80 characters (contexts/shop/migrations/shop/0001_init.up.sql:4,17)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "seller-shop-tagline",
+  "severity": "low",
+  "claim": "Tagline is natural prose with a limit at every layer. Only screening is missing.",
+  "evidence": "Web 120 characters, no control characters: apps/seller/src/features/seller/domain/shopBranding.ts:10-17. Go: contexts/shop/shop/internal/shop/rules.go:86. The Input has no maxLength, so the seller sees the limit only as an error: ShopProfileForm.tsx:131-140.",
+  "better": "Keep free. Add the same contact and word check as review replies.",
+  "correction": "",
+  "field": "Tagline",
+  "wire": "shop.v1 UpdateShopRequest.tagline optional string (shop.proto:119)",
+  "column": "shops.tagline TEXT, CHECK <= 120 (contexts/shop/migrations/shop/0001_init.up.sql:11,18)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "seller-listing-title",
+  "severity": "low",
+  "claim": "Title is natural text and is screened. The 200 character limit exists only in Go, so the form neither shows nor explains it.",
+  "evidence": "Form checks only 'not empty': apps/seller/src/features/listing/domain/validation.ts:82. Go 1 to 200: contexts/catalog/listing/internal/listing/listing.go:46-54. An InvalidArgument ends in the generic error: apps/seller/src/features/listing/actions.ts:203. No DB CHECK: contexts/catalog/migrations/listing/0001_init.up.sql:3.",
+  "better": "Show the 200 limit in the form and add the DB CHECK. Keep the text free.",
+  "correction": "",
+  "field": "Tên sản phẩm",
+  "wire": "listing.v1 Listing.title string (listing.proto:467)",
+  "column": "listings.title TEXT NOT NULL, no CHECK (contexts/catalog/migrations/listing/0001_init.up.sql:3); copied to order_items.title TEXT (contexts/ordering/migrations/order/0001_initial.up.sql:79)",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "SELLER-FORMS",
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-currency",
+  "severity": "low",
+  "claim": "Currency is a select with one value, but the service stores any string.",
+  "evidence": "One option VND: apps/seller/src/features/listing/form/PriceStockSection.tsx:83-90. Action passes the form value on: apps/seller/src/features/listing/actions.ts:86. No check in validateListing (contexts/catalog/listing/internal/listing/listing.go:50-64).",
+  "better": "The service sets or checks VND; a DB CHECK. The seller does not need the control.",
+  "correction": "",
+  "field": "Đơn vị tiền tệ",
+  "wire": "listing.v1 Listing.currency string (listing.proto:470)",
+  "column": "listings.currency TEXT NOT NULL, no CHECK (contexts/catalog/migrations/listing/0001_init.up.sql:6)",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "seller-money-and-count-inputs",
+  "severity": "low",
+  "claim": "Price, stock, payout, voucher, flash sale and ad amounts are number inputs stored as integers. Good types, but voucher, flash sale and payout amounts are silently rounded instead of refused.",
+  "evidence": "Listing price and stock are checked as whole numbers: apps/seller/src/features/listing/domain/validation.ts:69-77. Voucher form accepts 10.5: apps/seller/src/features/seller/marketing/ShopVoucherForm.tsx:44-47, then Math.round in apps/seller/src/lib/gateway/promotion.ts:112-115. Flash sale price the same: FlashSaleForm.tsx:38 and apps/seller/src/lib/gateway/promotion-marketing.ts:212. Payout: apps/seller/src/lib/gateway/payment.ts:116. A negative minimum spend becomes 0: promotion.ts:113.",
+  "better": "Refuse fractions and negatives in these forms with the same whole-number message that bundles and ads already use (actions.ts:292,316-319).",
+  "correction": "Silent rounding applies to voucher discount value, minimum spend and maximum discount (apps/seller/src/features/seller/marketing/ShopVoucherForm.tsx:44-47, apps/seller/src/lib/gateway/promotion.ts:112-114) and to the flash sale price (apps/seller/src/features/seller/marketing/FlashSaleForm.tsx:38, apps/seller/src/lib/gateway/promotion-marketing.ts:212). It does not apply to payouts typed in the form: apps/seller/src/features/seller/PayoutButton.tsx:39 refuses a fraction ('Số tiền phải là số nguyên.'). The Math.round at apps/seller/src/lib/gateway/payment.ts:116 is reachable only by calling the server action directly, because that action checks only finite and above 0 (apps/seller/src/features/seller/actions.ts, requestPayoutAction). Voucher quota and flash sale quantity and limit are also refused when not whole.",
+  "field": "Giá, kho, số tiền rút, voucher, flash sale, ngân sách, giá thầu",
+  "wire": "int64 and int32 fields, Timestamp for times (listing.proto:469,484; promotion.proto:444-449,542-547,709-710; payment.proto:697)",
+  "column": "BIGINT or INT; stock CHECK >= 0 (contexts/catalog/migrations/listing/0001_init.up.sql:5,13,30-31,51-52,60-61); vouchers, flash_sale_campaigns, ad_campaigns BIGINT (contexts/growth/migrations/promotion/0001_initial.up.sql:7-10,78-79,180-181); payout amount CHECK > 0 (contexts/payment/migrations/payment/0013_payout_states.up.sql:8)",
+  "verdict": "validate-format",
+  "state": "corrected",
+  "packages": [
+   "SELLER-FORMS"
+  ]
+ },
+ {
+  "id": "seller-review-reply",
+  "severity": "low",
+  "claim": "Review reply is natural prose and is the model to copy: limited at every layer and checked for contact details and bad words.",
+  "evidence": "maxLength 500: apps/seller/src/features/reviews/ReviewReplyForm.tsx:54. Action: apps/seller/src/features/reviews/actions.ts:37-39. Go length and textcheck.Refused: contexts/community/engagement/internal/engagement/review.go:159-162.",
+  "better": "Keep as is. Reuse its check for shop name, tagline, bundle title, listing description and custom option text.",
+  "correction": "",
+  "field": "Phản hồi của shop",
+  "wire": "engagement.v1 ReplyToReviewRequest.body string (engagement.proto:215)",
+  "column": "review_replies.body TEXT, CHECK 1 to 500 characters (contexts/community/migrations/engagement/0001_init.up.sql:110)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "seller-already-coded",
+  "severity": "low",
+  "claim": "Fields that look risky but already use codes: payout bank, pickup place, return rejection reason, KYC document type, shop theme.",
+  "evidence": "Bank: Select of 10 codes (apps/seller/src/features/seller/PayoutButton.tsx:163-170), KnownBank in Go (contexts/payment/payment/internal/payment/bank.go:5-9), and a test that both lists agree (bank_test.go:14). Place: province and ward pickers (apps/seller/src/features/seller/ShopPlaceFields.tsx:24), ward checked against its province (contexts/shop/shop/internal/shop/rules.go:108-116). Return rejection: enum Select (apps/seller/src/features/seller/RejectReturnDialog.tsx:10-19). KYC: type Select and files only (apps/seller/src/features/seller/verification/KycUploadForm.tsx:92-112).",
+  "better": "No change needed for data quality (the verdict value means 'leave as is'; these are not free text). Decide separately on more banks and on a short note for OTHER.",
+  "correction": "",
+  "field": "Ngân hàng, Nơi gửi hàng, Lý do từ chối trả hàng, Loại giấy tờ, Giao diện",
+  "wire": "bank_code string (payment.proto:698); Province enum and ward_code string (shop.proto:101-102); ReturnRejectReason enum (order.proto:923); ShopTheme enum (shop.proto:122)",
+  "column": "payout_requests.bank_code VARCHAR(32), no CHECK (contexts/payment/migrations/payment/0001_init.up.sql:168); shops.province_code INTEGER, ward_code TEXT, theme CHECK (contexts/shop/migrations/shop/0001_init.up.sql:9-10,20); kyc_submissions.doc_type CHECK (contexts/identity/migrations/verification/0001_init.up.sql:12-13)",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "data-ops-1",
+  "severity": "high",
+  "claim": "Reason for hiding or unhiding a product review is prose only, no reason code",
+  "evidence": "apps/admin/src/features/admin/ReviewVisibilityControl.tsx:115 textarea; contexts/community/engagement/internal/engagement/review.go:188-213 checks only non-empty and 500 characters; contexts/community/migrations/engagement/0001_init.up.sql:30",
+  "better": "A reason enum as listings and reports already have (ModerationReason), with the note optional except for OTHER",
+  "correction": "",
+  "field": "Review hide / unhide reason",
+  "wire": "engagement.v1 HideReviewRequest.reason = 2 string (engagement.proto:290); UnhideReviewRequest.reason = 2 string (:297)",
+  "column": "reviews.hide_reason TEXT NOT NULL DEFAULT '', no CHECK, no length; contexts/community/migrations/engagement/0001_init.up.sql:30",
+  "verdict": "add-code-plus-note",
+  "state": "confirmed",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-COMMUNITY"
+  ]
+ },
+ {
+  "id": "data-ops-2",
+  "severity": "high",
+  "claim": "Reason for suspending a shop is prose only, and the seller reads it as written",
+  "evidence": "apps/admin/src/features/shops/ShopRowControls.tsx:95 textarea; contexts/shop/shop/internal/shop/rules.go:88 SuspendReason is text 1-500; contracts/platform/shop/v1/shop.proto:202; apps/seller/src/features/seller/ShopStatusCard.tsx:48 prints 'Lý do: ...'",
+  "better": "Enum reason shown to the seller through the label catalogue; staff note kept apart and not shown",
+  "correction": "Prose-only reason shown to the seller: confirmed. Two details differ. (1) The shop event does not carry the reason. contexts/shop/shop/internal/rpc/message.go:46 builds the API response, for the owner or staff with shop.view only; the event package has no suspend reason (grep -rn 'suspend' -i contexts/shop/shop/internal/events finds only the status mapping at events.go:32 and a test). (2) The text is lost already when the suspension is lifted, not only at a later suspension: contexts/shop/shop/internal/rpc/shop.go:357-364 writes an empty reason when suspended is false. Audit keeps only reason_length (:372).",
+  "field": "Shop suspension reason",
+  "wire": "shop.v1 SetShopSuspensionRequest.reason = 3 string; Shop.suspend_reason = 13 string",
+  "column": "shops.suspend_reason TEXT, CHECK char_length <= 500; contexts/shop/migrations/shop/0001_init.up.sql:8,19",
+  "verdict": "add-code-plus-note",
+  "state": "corrected",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "data-ops-3",
+  "severity": "high",
+  "claim": "Goodwill refund: who pays is coded, why it is paid is prose only",
+  "evidence": "apps/admin/src/features/finance/GoodwillRefundForm.tsx:282 textarea labelled 'Lý do'; contexts/ordering/order/internal/rpc/goodwill.go:53 checks 1-200 characters; contracts/platform/order/v1/order.proto:978",
+  "better": "Goodwill reason enum beside borne_by; note stays as detail",
+  "correction": "",
+  "field": "Goodwill refund reason",
+  "wire": "order.v1 CreateGoodwillRefundRequest.note = 5 string; borne_by = 6 enum",
+  "column": "order_undos.note TEXT NOT NULL DEFAULT '', no length limit in the DB; contexts/ordering/migrations/order/0008_goodwill_refunds.up.sql:13",
+  "verdict": "add-code-plus-note",
+  "state": "confirmed",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "data-ops-4",
+  "severity": "medium",
+  "claim": "Moderator reject of an AI answer stores only a free reason",
+  "evidence": "apps/admin/src/features/admin/ReviewItemControls.tsx:72 textarea without maxLength; apps/admin/src/features/admin/reviewItemActions.ts:14 and contexts/ai/eval/internal/rpc/review.go:27,112-117 limit it to 2000 and require it on FAIL",
+  "better": "Reuse the four existing criteria (contexts/ai/eval/internal/rpc/createbatch.go:36) as a failed-criterion code, plus the note",
+  "correction": "The reject reason is free text without a defect code: confirmed. The later readers exist. The same transaction copies the reason to eval_labels.critique with the one fixed criterion CriterionModeration (contexts/ai/eval/internal/store/review.go:76-79), and the writeback worker can send a label's critique on as the score comment (contexts/ai/eval/internal/writeback/worker.go:46, 78). I did not check that moderator labels are queued for writeback. So a criterion is stored for this queue, but it is always 'moderation' and does not name the defect.",
+  "field": "AI review item reject reason",
+  "wire": "eval.v1 ResolveReviewItemRequest.reason = 3 string (eval.proto:189)",
+  "column": "eval_review_items.reason TEXT NOT NULL DEFAULT '', no CHECK; contexts/ai/migrations/eval/0001_init.up.sql:118",
+  "verdict": "add-code-plus-note",
+  "state": "corrected",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "data-ops-5",
+  "severity": "low",
+  "claim": "Labeler critique and edited answer are prose beside a coded verdict and criterion",
+  "evidence": "apps/admin/src/features/eval/LabelTask.tsx:136,144; apps/admin/src/features/eval/labelActions.ts:25-26; contexts/ai/eval/internal/rpc/labeling.go:25-26,98-108",
+  "better": "Keep. Show the limit in the form and repeat it in the DB",
+  "correction": "",
+  "field": "Label critique, edited answer",
+  "wire": "eval.v1 SubmitLabelRequest.critique = 3 string (eval.proto:87) and edited_answer string",
+  "column": "eval_labels.critique, eval_labels.edited_answer TEXT, no length; contexts/ai/migrations/eval/0001_init.up.sql:88-89",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "data-ops-6",
+  "severity": "high",
+  "claim": "Dispute resolution note has no length limit anywhere and survives user erasure",
+  "evidence": "apps/admin/src/features/admin/DisputeCasesPanel.tsx:196 textarea without maxLength; contexts/community/engagement/internal/engagement/dispute.go:210 only trims; contexts/community/engagement/internal/rpc/disputes.go:75-95 no check; no length check found in apps/admin/src/features/dispute/actions.ts",
+  "better": "Same 500 limit as the other staff notes, and clear it on erasure",
+  "correction": "",
+  "field": "Dispute resolution note",
+  "wire": "engagement.v1 ResolveDisputeRequest.resolution = 3 string; ruling = 4 enum (engagement.proto:555-561)",
+  "column": "disputes.resolution TEXT NOT NULL DEFAULT '', no CHECK; contexts/community/migrations/engagement/0001_init.up.sql:69",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "BE-COMMUNITY",
+   "ERASE"
+  ]
+ },
+ {
+  "id": "data-ops-7",
+  "severity": "high",
+  "claim": "Flash sale: listing id and variant id are typed by hand, and the variant id is never checked",
+  "evidence": "apps/admin/src/features/campaigns/CreateCampaignForm.tsx:42-49 type text; apps/admin/src/features/admin/domain/campaignForm.ts:32 only 200 bytes; contexts/growth/promotion/internal/flashsale/flashsale.go:98-115 validateFields has no variant rule, :122-124 stores VariantID as sent (not trimmed), :150-170 loads the listing but compares only its price",
+  "better": "Search and pick a listing, then pick one of its variants; the service refuses a variant that is not of the listing",
+  "correction": "Both ids are typed by hand and no layer checks that the variant belongs to the listing: confirmed (contexts/growth/promotion/internal/flashsale/flashsale.go, validateFields and CreateCampaign). A trailing space cannot come from the admin form: apps/admin/src/features/admin/domain/campaignForm.ts trims listingId and variantId in parseCampaignDraft. Only another client can store it, because the service trims listing_id but not variant_id. For an admin call with an idempotency key the service loads the listing, refuses an unknown id, compares the price and copies seller_id. For an admin call without a key it does not require the listing to exist. A wrong variant id gives a campaign that never applies: the order service skips it (contexts/ordering/order/internal/order/cart.go:242, flashprice.go:110) and the reserve refuses it (flashsale.go:359).",
+  "field": "Campaign listing id, variant id",
+  "wire": "promotion.v1 CreateCampaignRequest.listing_id and variant_id, string",
+  "column": "flash_sale_campaigns.listing_id and variant_id TEXT, no FK (other database), no CHECK; contexts/growth/migrations/promotion/0001_initial.up.sql:76-77",
+  "verdict": "make-picker",
+  "state": "corrected",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-GROWTH"
+  ]
+ },
+ {
+  "id": "data-ops-8",
+  "severity": "medium",
+  "claim": "Voucher code format is enforced only by the admin app",
+  "evidence": "apps/admin/src/features/vouchers/domain/voucherForm.ts:37 /^[A-Z0-9_-]{3,32}$/; contexts/growth/promotion/internal/voucher/voucher_lifecycle.go:83-98 checks only non-empty and duplicate; contexts/growth/promotion/internal/voucher/voucher.go:91 upper+trim; contexts/growth/promotion/internal/rpc/voucher.go:36",
+  "better": "Same pattern in the service and in the CHECK. Amounts, quota and dates are typed but parsed to integers and timestamps: fine",
+  "correction": "The CHECK is at contexts/growth/migrations/promotion/0001_initial.up.sql:24; line 3 is the column. The 'other caller' exists in this repository: the seller voucher form has no pattern (apps/seller/src/features/seller/marketing/ShopVoucherForm.tsx:43).",
+  "field": "Platform voucher code",
+  "wire": "promotion.v1 CreateVoucherRequest.code string",
+  "column": "vouchers.code TEXT, CHECK code = upper(btrim(code)) only; contexts/growth/migrations/promotion/0001_initial.up.sql:3. Copies: orders.voucher_code, orders.platform_voucher_code, contexts/ordering/migrations/order/0001_initial.up.sql:35,47",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-GROWTH"
+  ]
+ },
+ {
+  "id": "data-ops-9",
+  "severity": "medium",
+  "claim": "Bank reference of a refund paid by hand accepts any text, also a reference used before",
+  "evidence": "apps/admin/src/features/admin/RefundRowControls.tsx:120 input; contexts/payment/payment/internal/payment/provider_refund.go:212-217 trim and 1-64 only; grep for a unique index on bank_reference in contexts/payment/migrations finds none",
+  "better": "One normal form (upper case, no spaces, letters and digits) and a warning or refusal on reuse. The note beside it (VARCHAR 200) is fine",
+  "correction": "",
+  "field": "Bank transfer reference",
+  "wire": "payment.v1 bank_reference = 4 string (payment.proto:680)",
+  "column": "provider_refunds.bank_reference VARCHAR(64), CHECK non-empty when paid_by_hand; contexts/payment/migrations/payment/0007_books.up.sql:98, 0008_refund_by_hand.up.sql:2",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-PAYMENT"
+  ]
+ },
+ {
+  "id": "data-ops-10",
+  "severity": "medium",
+  "claim": "Parcel move: reason is coded and fine, but the note is kept after user erasure",
+  "evidence": "apps/shipping/src/features/parcels/MoveDialog.tsx:128-155 Select for reason, Input for note; contexts/logistics/logistics/internal/rpc/handler.go:162-180; contexts/logistics/logistics/internal/store/store.go:343-367 Erase changes buyer_id, seller_id and actor_id only",
+  "better": "Keep the field; clear the note on erasure, as the order service does for its notes",
+  "correction": "",
+  "field": "Parcel move note",
+  "wire": "logistics.v1 MoveParcelRequest.note = 5 string (logistics.proto:151); reason is enum ParcelReason",
+  "column": "parcel_events.note TEXT CHECK <= 200, parcel_events.reason CHECK list; contexts/logistics/migrations/logistics/0001_init.up.sql:30-50",
+  "verdict": "keep-free",
+  "state": "confirmed",
+  "packages": [
+   "ERASE"
+  ]
+ },
+ {
+  "id": "data-ops-11",
+  "severity": "medium",
+  "claim": "Staff notes are copied into audit metadata, which has no erase path",
+  "evidence": "Review reason contexts/community/engagement/internal/engagement/review.go:211; dispute resolution dispute.go:228; report resolution_note report.go:125; listing note contexts/catalog/listing/internal/listing/moderation.go:103; referral note contexts/growth/referral/internal/referral/review.go:85; user status note contexts/identity/identity/internal/identity/enforcement.go:131. grep -rlniE 'erase' contexts/audit --include='*.go' returns nothing",
+  "better": "Store the code and the length or a reference, as the shop service does (contexts/shop/shop/internal/rpc/shop.go:372), not the prose. Whether audit must keep the prose is an owner or DPO decision",
+  "correction": "",
+  "field": "Notes inside audit metadata",
+  "wire": "audit.v1 event metadata, map of strings",
+  "column": "audit_events.metadata JSONB NOT NULL DEFAULT '{}', no size limit; contexts/audit/migrations/audit/0001_init.up.sql:7",
+  "verdict": "limit-length",
+  "state": "confirmed",
+  "packages": [
+   "ERASE"
+  ]
+ },
+ {
+  "id": "data-ops-12",
+  "severity": "low",
+  "claim": "User status change: code plus note, already right",
+  "evidence": "apps/admin/src/features/admin/UsersView.tsx:82-106; apps/admin/src/features/admin/userActions.ts:47-52; contexts/identity/identity/internal/rpc/accountadmin.go:144-148",
+  "better": "None for the form; CHECK for status_reason in ops-20",
+  "correction": "",
+  "field": "User status reason, note, until",
+  "wire": "identity.v1 SetUserStatusRequest.reason enum, note = 4 string (identity.proto:903)",
+  "column": "users.status_reason TEXT, no CHECK; contexts/identity/migrations/identity/0001_init.up.sql:7. The note goes to audit metadata only",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "data-ops-13",
+  "severity": "low",
+  "claim": "Other decisions that already have a code beside the note",
+  "evidence": "Listing moderation apps/admin/src/features/admin/ModerateDialog.tsx:119-146 and contexts/catalog/listing/internal/rpc/moderation.go:19,64; report close apps/admin/src/features/admin/CloseReportDialog.tsx:82-108 and contexts/community/engagement/internal/engagement/report.go:98-112; COD flag apps/admin/src/features/admin/CodFlagRowControls.tsx:104 and contexts/ordering/order/internal/rpc/cod_flag.go:58-67; referral reward ReferralRewardControls.tsx:114 and contexts/growth/referral/internal/referral/review.go:66; KYC reject KycRejectDialog.tsx:86-92 (select only); payout reject or fail PayoutDialogs.tsx:222-231 (radio only)",
+  "better": "None for the forms; repeat the Go length limit in the DB",
+  "correction": "",
+  "field": "Moderation, report, COD flag, referral, KYC and payout decisions",
+  "wire": "enum for reason or outcome, plus string note: listing.proto:245, engagement.proto:536, order.proto:447, referral.proto:192",
+  "column": "listings.moderation_note, reports.resolution_note, seller_cod_flags.note, referral_rewards.note: TEXT without a DB length limit; limits are in Go only",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "data-ops-14",
+  "severity": "medium",
+  "claim": "Closing a cash claim or a dispute hold by staff stores one fixed meaning plus prose",
+  "evidence": "apps/admin/src/features/orders/CloseCashControl.tsx:86, contexts/ordering/order/internal/rpc/return.go:226-232; apps/admin/src/features/undos/CloseHoldControl.tsx:142, contexts/ordering/order/internal/rpc/dispute_hold.go:50-53; contexts/ordering/migrations/order/0014_dispute_holds.up.sql:9-22",
+  "better": "A short close-reason enum for the cash claim. For the hold, decide first whether staff closes really have several causes",
+  "correction": "",
+  "field": "Cash claim close note, dispute hold close note",
+  "wire": "order.v1 CloseCashClaimRequest.note = 2, CloseDisputeHoldRequest.note = 2, string",
+  "column": "order_undos.cash_close_note TEXT, contexts/ordering/migrations/order/0006_order_undos.up.sql:45; order_dispute_holds.close_note TEXT, 0014_dispute_holds.up.sql:10; no DB length",
+  "verdict": "add-code-plus-note",
+  "state": "confirmed",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-ORDER",
+   "ERASE"
+  ]
+ },
+ {
+  "id": "data-ops-15",
+  "severity": "low",
+  "claim": "Staff group name and description, staff display name, permissions",
+  "evidence": "apps/admin/src/features/staff/CreateGroupForm.tsx:48-60, CreateStaffForm.tsx:49-60; contexts/identity/identity/internal/staff/service.go:25-29,77,211-228,238; unique lower(name) index in contexts/identity/migrations/identity/0002_staff_groups.up.sql:10",
+  "better": "None needed",
+  "correction": "",
+  "field": "Group name, group description, staff display name, permission list",
+  "wire": "identity.v1 name and description string (identity.proto:758-759); permissions as a string list",
+  "column": "staff_groups.name and description TEXT, 0002_staff_groups.up.sql:3-4; staff_group_permissions.permission TEXT without CHECK, :14",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "data-ops-16",
+  "severity": "low",
+  "claim": "Experiment flag key is typed by hand with no list of known flags",
+  "evidence": "apps/admin/src/features/admin/insights/ExperimentsPanel.tsx:70; apps/admin/src/lib/gateway/insights.ts:25,44-48; contexts/analytics/analytics/internal/rpc/reports.go:123-126; contexts/analytics/analytics/internal/query/reports.go:162",
+  "better": "Select filled from flags that have exposures in the period",
+  "correction": "",
+  "field": "Experiment flag key (search)",
+  "wire": "analytics.v1 GetExperimentReadoutRequest.flag = 1 string",
+  "column": "none; compared with properties.$.flag of the event in DuckDB",
+  "verdict": "make-select",
+  "state": "confirmed",
+  "packages": [
+   "ADMIN-DECISIONS"
+  ]
+ },
+ {
+  "id": "data-ops-17",
+  "severity": "low",
+  "claim": "Search boxes that take raw order, buyer, seller, shop, listing and actor ids",
+  "evidence": "apps/admin/src/features/orders/FilterForm.tsx:23-33; apps/admin/src/app/admin/payments/page.tsx:112; apps/admin/src/app/admin/wallets/page.tsx:64; apps/admin/src/features/shops/ShopsView.tsx:40-45; apps/admin/src/features/admin/ReviewsView.tsx:161; apps/admin/src/features/admin/AuditLogView.tsx:72 with fields target_id and actor_id; apps/admin/src/features/admin/UsersView.tsx:165; apps/shipping/src/features/parcels/ParcelsView.tsx:26,43",
+  "better": "Links from rows already carry ids; a person or shop picker would be comfort, not data quality",
+  "correction": "",
+  "field": "Id filters",
+  "wire": "string id filters of the list calls",
+  "column": "none",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "data-ops-18",
+  "severity": "low",
+  "claim": "Payout transfer code, wallet adjustment and eval batch forms are well formed",
+  "evidence": "Transfer code: apps/admin/src/features/admin/payoutActions.ts:172-179 checks and upper-cases; a Go test shows the form ^AGR[0-9A-HJKMNP-TV-Z]{12}$. Adjustment: apps/admin/src/features/finance/AdjustmentDesk.tsx:400-480 has a fixed reason, radio direction, amount and ticked items; CHECK on reason in contexts/payment/migrations/payment/0012_seller_money.up.sql:51. Batch: apps/admin/src/features/eval/CreateBatchForm.tsx:103-190 and contexts/ai/eval/internal/rpc/createbatch.go:36,50",
+  "better": "None for the forms",
+  "correction": "",
+  "field": "Payout code search, wallet adjustment, eval batch",
+  "wire": "payment.v1 transfer_code = 20 string (search); eval.v1 criterion string, audience enum",
+  "column": "wallet_adjustments.reason has a CHECK; eval_batches.criterion, audience and features have none, see ops-22",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "data-ops-19",
+  "severity": "low",
+  "claim": "Plans page has no text entry",
+  "evidence": "grep -nE '<(textarea|input|Input)' apps/admin/src/features/admin/PlansView.tsx returns nothing. I saw no incident-note form in the admin input list",
+  "better": "None",
+  "correction": "",
+  "field": "Plan forms, incident notes",
+  "wire": "none",
+  "column": "subscription_plans.limits JSONB has a CHECK on its keys; contexts/growth/migrations/promotion/0001_initial.up.sql:129 and the constraint after it",
+  "verdict": "keep-free",
+  "state": "unverified",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "data-ops-20",
+  "severity": "medium",
+  "claim": "Sweep: status and reason columns of core tables with no CHECK (catalog, community, identity)",
+  "evidence": "contexts/catalog/migrations/listing/0001_init.up.sql:7,14,16,19; 0002_shops.up.sql:4; contexts/community/migrations/engagement/0001_init.up.sql:166,171; contexts/identity/migrations/identity/0001_init.up.sql:4,7. Sibling columns do have one: reports.reason_code, disputes.status, users.status",
+  "better": "CHECK with the enum words, as the neighbouring columns have",
+  "correction": "",
+  "field": "Listing status, moderation reason code, screen flags, held prior status, shop copy status, report status and target type, user roles, user status reason",
+  "wire": "enums on the wire; the old string fields are deprecated (listing.proto:243, engagement.proto:498)",
+  "column": "listings.status, moderation_reason_code, screen_flags TEXT[], held_prior_status; shops_copy.status; reports.status VARCHAR(16), target_type VARCHAR(32); users.roles TEXT[], status_reason TEXT",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BE-CATALOG",
+   "BE-COMMUNITY",
+   "BE-IDENTITY"
+  ]
+ },
+ {
+  "id": "data-ops-21",
+  "severity": "medium",
+  "claim": "Sweep: order reason and reject codes, currency and reconciliation rule with no CHECK",
+  "evidence": "contexts/ordering/migrations/order/0006_order_undos.up.sql:17; 0011_undo_stages.up.sql:5; 0001_initial.up.sql:27,237; contexts/ordering/order/internal/rpc/return.go:33 checks reason_code against the enum",
+  "better": "CHECK lists; one shared currency CHECK",
+  "correction": "No CHECK on order_returns.reason_code, reject_code, orders.currency and reconciliation_items.rule: confirmed. The Go guard is stronger than stated. contexts/ordering/order/internal/rpc/return.go:33 only refuses unknown enum numbers, but contexts/ordering/order/internal/store/claim.go:51-60 and CheckContent (:66-73) require a reason that fits the return kind, so a new request without a reason is refused. A reject also needs a reason (contexts/ordering/order/internal/rpc/return.go:116). An empty reason_code therefore means an old row or a write outside this path.",
+  "field": "Return reason code, reject code, order currency, reconciliation rule",
+  "wire": "order.v1 reason_code enum",
+  "column": "order_returns.reason_code TEXT DEFAULT '', order_returns.reject_code TEXT DEFAULT '', orders.currency TEXT, reconciliation_items.rule TEXT",
+  "verdict": "validate-format",
+  "state": "corrected",
+  "packages": [
+   "BE-ORDER"
+  ]
+ },
+ {
+  "id": "data-ops-22",
+  "severity": "medium",
+  "claim": "Sweep: the eval schema stores nearly every category as free TEXT",
+  "evidence": "contexts/ai/migrations/eval/0001_init.up.sql:11-21 (tags, feature, arm, guard_verdict, gold_verdict, gold_criterion), :29-31 (criterion, audience, features), :43,48 (kind, expected_verdict), :58-60 (judge, criterion, verdict), :73, :86-87, :105, :116-117, :155, :161, :178-180. Only eval_labels.source, eval_labels.mode and eval_pending_feedback.verdict have a CHECK",
+  "better": "CHECK for verdict, criterion, audience, kind and status; a known list for feature and arm",
+  "correction": "",
+  "field": "Eval verdict, criterion, audience, feature, arm, kind, status, judge, label, suite",
+  "wire": "verdict and audience are enums; criterion is a string (eval.proto:98) checked in Go (createbatch.go:36,50)",
+  "column": "TEXT or TEXT[] without CHECK, in the lines listed",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "data-ops-23",
+  "severity": "medium",
+  "claim": "Sweep: promotion and payment states, provider and bank code with no CHECK",
+  "evidence": "contexts/growth/migrations/promotion/0001_initial.up.sql:38,64,100,160; 0002_account_status.up.sql:3; 0003_shop_status.up.sql:4; contexts/payment/migrations/payment/0001_init.up.sql:2,21,58,61,129,168; 0003_account_status.up.sql:3; 0012_seller_money.up.sql:8-9 (failure and reject_reason are only required to be non-empty)",
+  "better": "CHECK lists for the states and payout reasons; a bank table or CHECK for bank_code",
+  "correction": "",
+  "field": "Voucher reservation, flash hold, subscription and account status, new-user verdict, payout bank code, failure, reject reason, provider, last error code",
+  "wire": "bank_code = 3 string (payment.proto:698); payout reject reason enum",
+  "column": "payout_requests.bank_code VARCHAR(32), failure and reject_reason TEXT, payment_attempts.provider VARCHAR(32), and the status columns listed",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BE-PAYMENT",
+   "BE-GROWTH"
+  ]
+ },
+ {
+  "id": "data-ops-24",
+  "severity": "low",
+  "claim": "Sweep: reconciliation rule is an unconstrained join key in four payment tables",
+  "evidence": "contexts/payment/migrations/payment/0001_init.up.sql:244; 0012_seller_money.up.sql:53,73,82; joins USING (rule, subject_id) in contexts/payment/payment/internal/store/reconciliation_items.go:41 and adjustment_target.go:39; rule names defined twice, contexts/payment/payment/internal/reconcile/money.go:23-37 and contexts/payment/payment/internal/store/adjustment.go:84-88",
+  "better": "One source of rule words and a CHECK",
+  "correction": "",
+  "field": "Reconciliation rule",
+  "wire": "payment.v1 ReconciliationRule enum (covers the five rules in adjustment.go)",
+  "column": "reconciliation_items.rule, wallet_adjustments.reconciliation_rule, wallet_adjustment_items.rule, reconciliation_amounts.rule, all TEXT",
+  "verdict": "validate-format",
+  "state": "confirmed",
+  "packages": [
+   "BE-PAYMENT"
+  ]
+ },
+ {
+  "id": "data-ops-25",
+  "severity": "low",
+  "claim": "Sweep: province has two types, and the shop ward code has no format CHECK",
+  "evidence": "shops_copy.province TEXT in contexts/catalog/migrations/listing/0002_shops.up.sql:5; INTEGER in contexts/shop/migrations/shop/0001_init.up.sql:9, contexts/identity/migrations/identity/0001_init.up.sql:39, contexts/logistics/migrations/logistics/0001_init.up.sql:12-13 and contexts/ordering/migrations/order/0005_ship_from.up.sql:1. user_addresses.ward_code has CHECK '^[0-9]{5}$' (identity 0001_init.up.sql:40), shops.ward_code has none (shop 0001_init.up.sql:10)",
+  "better": "Same integer type and the same ward CHECK everywhere",
+  "correction": "Two province types and no CHECK on shops.ward_code: confirmed. shops_copy.province holds the lower-case word of the identity.v1 Province enum: contexts/catalog/listing/internal/events/shop.go:52 writes enumtext.Of(ev.GetProvince()). It is read to fill the ship-from province of a listing (contexts/catalog/listing/internal/store/listing_pg.go:47, contexts/catalog/listing/internal/rpc/listing_wire.go:70, 84), and an unknown word is silently read as unspecified. I found no place filter that reads this column in the listing service.",
+  "field": "Province, ward",
+  "wire": "identity.v1 Province enum",
+  "column": "shops_copy.province TEXT; shops.ward_code TEXT",
+  "verdict": "validate-format",
+  "state": "corrected",
+  "packages": [
+   "BE-CATALOG",
+   "BE-IDENTITY",
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "data-ops-26",
+  "severity": "medium",
+  "claim": "Sweep: lists and free values in JSON or arrays, and a mix of smaller columns",
+  "evidence": "listing_variants.options JSONB (only checked to be an array) and the derived name, contexts/catalog/migrations/listing/0001_init.up.sql:49,56, with custom colour or size text of 50 characters allowed by contexts/catalog/listing/internal/listing/variant_options.go:45-52; bundles.listing_ids TEXT[] :128; saved_searches.filters JSONB, contexts/catalog/migrations/search/0001_init.up.sql:5; share_links.utm JSONB, contexts/growth/migrations/referral/0001_init.up.sql:102 (size limited in Go, sharelink.go:33-36); consents.purpose and source, handoff_codes.target_app, account_mails.purpose, contexts/identity/migrations/identity/0001_init.up.sql:60,122,134,137; audit_events.action and target_type, contexts/audit/migrations/audit/0001_init.up.sql:4-5 (checked in Go by KnownAction and KnownTargetType)",
+  "better": "Review custom option texts regularly and promote frequent ones to contracts/variant-options/options.json; CHECK lists for consent purpose, source and target app",
+  "correction": "The listed JSON, array and text columns are as described, and nothing removes a deleted listing from bundles.listing_ids (the only bundle delete is by seller, contexts/catalog/listing/internal/store/seller_erasure.go:58). The outbox count is wrong: the 10 outbox tables have 86 TEXT or VARCHAR columns, not 47 (awk over every *.up.sql in contexts, counting TEXT/VARCHAR columns inside each 'CREATE TABLE *outbox*' block: 9 tables with 9 columns and community 'outbox' with 5). The figure 47 may use a narrower rule that the item does not state. The UTM limits are at contexts/growth/referral/internal/sharelink/sharelink.go:33-36.",
+  "field": "Variant options, bundle listing ids, saved filters, UTM, consent purpose, audit action",
+  "wire": "various",
+  "column": "as listed in the evidence",
+  "verdict": "validate-format",
+  "state": "corrected",
+  "packages": [
+   "BE-CATALOG",
+   "BE-GROWTH"
+  ]
+ },
+ {
+  "id": "critic-1",
+  "severity": "medium",
+  "claim": "The note on a refund paid by hand is a required prose field and is not listed. ops-9 covers only the bank reference in the same dialog.",
+  "evidence": "Textarea 'Ghi chú', required: apps/admin/src/features/admin/RefundRowControls.tsx:140-152. Limit 200: apps/admin/src/features/admin/domain/refundParams.ts:16. Required on the server: contexts/payment/payment/internal/rpc/provider_refund.go:57-59. Written at contexts/payment/payment/internal/store/provider_refund.go:208. The payment erasure code empties only account_number and account_name of payout_requests: contexts/payment/payment/internal/store/obligations.go:45. A grep for provider_refunds in non-test Go of contexts/payment shows no statement that clears the note.",
+  "better": "A short list of causes as an enum, with the note optional except for 'other', and the note covered by the erasure path.",
+  "correction": "",
+  "field": "Refund paid by hand: Ghi chú",
+  "wire": "ResolveProviderRefundRequest.note, string (contracts/platform/payment/v1/payment.proto:679)",
+  "column": "provider_refunds.note VARCHAR(200) NOT NULL DEFAULT '', no CHECK (contexts/payment/migrations/payment/0001_init.up.sql:131)",
+  "verdict": "add-code-plus-note",
+  "state": "",
+  "packages": [
+   "ADMIN-DECISIONS",
+   "BE-PAYMENT",
+   "ERASE"
+  ]
+ },
+ {
+  "id": "critic-2",
+  "severity": "low",
+  "claim": "The variant image address is accepted as any string by the listing service. No input fills it today.",
+  "evidence": "Copied from the request without a check: contexts/catalog/listing/internal/rpc/listing_wire.go:28. Stored: contexts/catalog/listing/internal/store/listing_write_pg.go:44-46, 246-248. A grep for ImageURL in non-test Go of the listing service shows only mapping and storing. The seller gateway sends v.imageUrl or an empty string: apps/seller/src/lib/gateway/listings.ts:109; no control under apps/seller/src/features/listing sets it. Order copies it into the cart item: contexts/ordering/order/internal/order/cart.go:124-125.",
+  "better": "Accept only an object key issued by the upload service, before a variant image control is added.",
+  "correction": "",
+  "field": "Variant image (no input today)",
+  "wire": "Variant image_url, string (read by GetImageUrl in listing_wire.go:28)",
+  "column": "listing_variants.image_url TEXT NOT NULL DEFAULT '', no CHECK (contexts/catalog/migrations/listing/0001_init.up.sql:53); copies in cart_items.image_url and order_items.image_url (contexts/ordering/migrations/order/0001_initial.up.sql:10, 83)",
+  "verdict": "validate-format",
+  "state": "",
+  "packages": [
+   "BE-CATALOG"
+  ]
+ },
+ {
+  "id": "critic-3",
+  "severity": "low",
+  "claim": "Dispute evidence is a list of pasted addresses in the contract, but the buyer form has no evidence control at all.",
+  "evidence": "The buyer gateway sends only orderId, returnId and reason: apps/buyer/src/lib/gateway/disputes.ts:45-50. The form has one textarea: apps/buyer/src/features/dispute/EscalateDisputeModal.tsx:91-104. The service accepts up to 10 http or https addresses of 500 characters on any host: contexts/community/engagement/internal/engagement/dispute_input.go:12-15, 54-68. Staff see them: apps/admin/src/features/admin/DisputeCasesPanel.tsx:171-173.",
+  "better": "A file upload that stores object keys, not addresses.",
+  "correction": "",
+  "field": "Dispute evidence (no input today)",
+  "wire": "CreateDisputeRequest.evidence_urls, repeated string (contracts/platform/engagement/v1/engagement.proto:457)",
+  "column": "disputes.evidence_urls TEXT[] NOT NULL DEFAULT '{}', no CHECK (contexts/community/migrations/engagement/0001_init.up.sql:67)",
+  "verdict": "make-picker",
+  "state": "",
+  "packages": [
+   "BUYER-FORMS",
+   "BE-COMMUNITY"
+  ]
+ },
+ {
+  "id": "critic-4",
+  "severity": "low",
+  "claim": "A chat message carries a free JSON payload that is checked only for valid JSON and size, not for shape.",
+  "evidence": "contexts/messaging/chat/internal/chat/service.go:203-217 checks the message type, a listing id for a card, and payload as valid JSON of at most 4096 bytes. Stored: contexts/messaging/chat/internal/store/chat.go:219. The buyer action passes only thread id and content: apps/buyer/src/features/chat/actions.ts:74, 83.",
+  "better": "One typed message per message type, or refuse the field until something uses it.",
+  "correction": "",
+  "field": "Chat payload (no input today)",
+  "wire": "SendMessageRequest.payload, string (contracts/platform/chat/v1/chat.proto:114)",
+  "column": "chat_messages.payload TEXT NOT NULL DEFAULT '', no CHECK (contexts/messaging/migrations/chat/0001_init.up.sql:28)",
+  "verdict": "validate-format",
+  "state": "",
+  "packages": [
+   "BE-COMMS"
+  ]
+ },
+ {
+  "id": "critic-5",
+  "severity": "low",
+  "claim": "The login name of a new staff member and of a new labeler is typed text and not listed. ops-15 names only the display name. Both are fine.",
+  "evidence": "Inputs 'Số điện thoại hoặc email': apps/admin/src/features/staff/CreateStaffForm.tsx:49-55 and apps/admin/src/features/eval/CreateLabelerForm.tsx:52-58. Web check: apps/admin/src/features/staff/actions.ts:90, apps/admin/src/features/eval/labelerActions.ts:34. Server parse into phone or email: contexts/identity/identity/internal/staff/service.go:74-79, contexts/identity/identity/internal/identity/create_labeler.go:16-19.",
+  "better": "No change.",
+  "correction": "",
+  "field": "Staff and labeler login: Số điện thoại hoặc email",
+  "wire": "CreateStaffRequest.identifier, CreateLabelerRequest.identifier, string (contracts/platform/identity/v1/identity.proto:789, 624)",
+  "column": "users.phone TEXT, users.email TEXT (contexts/identity/migrations/identity/0001_init.up.sql:15, 18)",
+  "verdict": "keep-free",
+  "state": "",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "critic-6",
+  "severity": "low",
+  "claim": "The parcel list of the shipping app has two typed filters that are not named in the list: parcel or order code, and shop id. ops-17 covers this kind of field in general.",
+  "evidence": "apps/shipping/src/features/parcels/ParcelsView.tsx:26-30 (Mã kiện hoặc mã đơn) and :43 (Mã shop). The province filter between them is already a select (:31-42). Values go only into the list request: apps/shipping/src/features/parcels/domain/filters.ts:74-87.",
+  "better": "Keep the code search free; choose the shop by name.",
+  "correction": "",
+  "field": "Parcel filters: Mã kiện hoặc mã đơn, Mã shop",
+  "wire": "ListParcelsRequest.search, string (contracts/platform/logistics/v1/logistics.proto:112), and the shop id filter",
+  "column": "none written; compared with parcels.shop_id (contexts/logistics/logistics/internal/store/store.go:289)",
+  "verdict": "make-picker",
+  "state": "",
+  "packages": [
+   "SHIPPING"
+  ]
+ },
+ {
+  "id": "critic-7",
+  "severity": "low",
+  "claim": "Date and time inputs of vouchers, flash sales and account suspension are missing from the list as a group. Those I read use a date control, so they are fine.",
+  "evidence": "apps/seller/src/features/seller/marketing/ShopVoucherForm.tsx:133-150, apps/admin/src/features/vouchers/VoucherActions.tsx:110-120, apps/admin/src/features/admin/UsersView.tsx:93-98, all type datetime-local. The order and parcel filters use type date: apps/admin/src/features/orders/FilterForm.tsx:52-63, apps/shipping/src/features/parcels/ParcelsView.tsx:44-55. The flash sale and admin campaign date controls were not read line by line.",
+  "better": "No change.",
+  "correction": "",
+  "field": "Start, end and until dates",
+  "wire": "Not traced for each form",
+  "column": "Not traced for each form",
+  "verdict": "keep-free",
+  "state": "",
+  "packages": [
+   "none"
+  ]
+ },
+ {
+  "id": "critic-8",
+  "severity": "low",
+  "claim": "The remaining unlisted inputs are login, password, and search boxes. None of them was found to need a code.",
+  "evidence": "Login identifiers: apps/buyer/src/features/auth/LoginForm.tsx:35 and the LoginForm.tsx of seller, admin and shipping. Passwords: ChangePasswordForm.tsx in admin and shipping, apps/buyer/src/features/privacy/DeleteAccountModal.tsx:68. Search boxes: apps/buyer/src/features/chat/ChatView.tsx:129, apps/seller/src/features/seller/SellerFilterBar.tsx:69, apps/admin/src/features/admin/UsersView.tsx:165. The admin user search is a GET form, so a typed phone or email goes into the page address (UsersView.tsx:155-171).",
+  "better": "No change for the database; keep contact details out of the admin address.",
+  "correction": "",
+  "field": "Login, password and search boxes",
+  "wire": "LoginRequest.identifier, ListUsersRequest.query, string (contracts/platform/identity/v1/identity.proto:296, 889)",
+  "column": "none written by the search boxes",
+  "verdict": "keep-free",
+  "state": "",
+  "packages": [
+   "none"
+  ]
+ }
+]

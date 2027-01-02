@@ -3,12 +3,19 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import type { ViewDispute } from "@/lib/gateway/disputes";
+import { pickPng } from "@/test/pickFile";
 import { setupUser } from "@/test/user";
 
+import { uploadPicture } from "@/lib/upload/pictures";
 import { EscalateDisputeModal } from "./EscalateDisputeModal";
 import { createDisputeAction } from "./actions";
 
+vi.mock("@/lib/upload/pictures", async (original) => ({
+  ...(await original<typeof import("@/lib/upload/pictures")>()),
+  uploadPicture: vi.fn(),
+}));
 vi.mock("./actions", () => ({
   createDisputeAction: vi.fn(),
   resolveDisputeAction: vi.fn(),
@@ -20,7 +27,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 
 // Contract under test (implementer creates EscalateDisputeModal.tsx):
 //   <EscalateDisputeModal isOpen onClose orderId returnId />
-//   textarea data-testid="dispute-reason", submit button data-testid="dispute-submit"
+//   select "Lý do khiếu nại", textarea "Mô tả", button data-testid="dispute-submit"
 //   (label "Gửi khiếu nại"); validation / refusal text rendered as plain text.
 // On success: onClose(); on refusal: message shown, reason kept.
 
@@ -54,10 +61,17 @@ function setup() {
   return { onClose };
 }
 
-function typeReason(value: string) {
-  fireEvent.change(screen.getByTestId("dispute-reason"), {
-    target: { value },
+const noteBox = () => screen.getByLabelText(/^Mô tả/);
+
+function choose(code: string) {
+  fireEvent.change(screen.getByLabelText(/^Lý do khiếu nại/), {
+    target: { value: code },
   });
+}
+
+function typeReason(value: string, code = "OTHER") {
+  choose(code);
+  fireEvent.change(noteBox(), { target: { value } });
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -77,7 +91,9 @@ describe("EscalateDisputeModal", () => {
     expect(createDisputeAction).toHaveBeenCalledWith({
       orderId: "o1",
       returnId: "r1",
+      reasonCode: "OTHER",
       reason: "Người bán từ chối vô lý",
+      evidenceKeys: [],
     });
   });
 
@@ -88,32 +104,105 @@ describe("EscalateDisputeModal", () => {
       typeReason(value);
       await setupUser().click(screen.getByTestId("dispute-submit"));
       expect(
-        screen.getByText("Vui lòng nhập lý do khiếu nại."),
+        screen.getByText("Nhập mô tả khi chọn lý do khác."),
       ).toBeInTheDocument();
       expect(createDisputeAction).not.toHaveBeenCalled();
       expect(await violations(document.body)).toEqual([]);
     },
   );
 
-  it("[Reason at the length limit] accepts 1000 characters and refuses 1001", async () => {
+  it("[Reason at the length limit] accepts 1000 characters and holds no more", async () => {
     vi.mocked(createDisputeAction).mockResolvedValue({
       ok: true,
       data: created,
     });
-    const user = setupUser();
-    const first = setup();
+    setup();
     typeReason("a".repeat(1001));
-    await user.click(screen.getByTestId("dispute-submit"));
-    expect(screen.getByText("Lý do tối đa 1000 ký tự.")).toBeInTheDocument();
-    expect(createDisputeAction).not.toHaveBeenCalled();
-    expect(first.onClose).not.toHaveBeenCalled();
-
-    typeReason("a".repeat(1000));
-    await user.click(screen.getByTestId("dispute-submit"));
+    expect(noteBox()).toHaveValue("a".repeat(1000));
+    await setupUser().click(screen.getByTestId("dispute-submit"));
     await waitFor(() => expect(createDisputeAction).toHaveBeenCalledTimes(1));
     expect(vi.mocked(createDisputeAction).mock.calls[0][0].reason).toBe(
       "a".repeat(1000),
     );
+  });
+
+  it("offers the eight reasons and asks for one", async () => {
+    setup();
+    expect(
+      [...screen.getByLabelText(/^Lý do khiếu nại/).querySelectorAll("option")]
+        .map((o) => o.textContent)
+        .slice(1),
+    ).toEqual([
+      "Chưa nhận được hàng",
+      "Không đúng mô tả",
+      "Hàng hư hỏng",
+      "Giao sai hàng",
+      "Thiếu hàng",
+      "Nghi là hàng giả",
+      "Người bán từ chối hoặc chưa hoàn tiền",
+      "Khác",
+    ]);
+    await setupUser().click(screen.getByTestId("dispute-submit"));
+    expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
+    expect(createDisputeAction).not.toHaveBeenCalled();
+  });
+
+  it("sends a code without a note and the keys of the evidence", async () => {
+    vi.mocked(uploadPicture).mockResolvedValue("dispute/k1");
+    vi.mocked(createDisputeAction).mockResolvedValue({
+      ok: true,
+      data: created,
+    });
+    setup();
+    const user = setupUser();
+    pickPng(screen.getByLabelText("Ảnh bằng chứng (tùy chọn)"));
+    await screen.findByRole("button", { name: "Xóa a.png" });
+    choose("DAMAGED");
+    await user.click(screen.getByTestId("dispute-submit"));
+    expect(uploadPicture).toHaveBeenCalledWith(
+      "DISPUTE_EVIDENCE",
+      expect.any(File),
+      expect.any(Function),
+    );
+    expect(createDisputeAction).toHaveBeenCalledWith({
+      orderId: "o1",
+      returnId: "r1",
+      reasonCode: "DAMAGED",
+      reason: "",
+      evidenceKeys: ["dispute/k1"],
+    });
+  });
+
+  it("does not send while a picture has failed to upload", async () => {
+    const user = setupUser();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(uploadPicture).mockRejectedValue(new Error("store"));
+    vi.mocked(createDisputeAction).mockResolvedValue({ ok: false, error: "x" });
+    setup();
+    pickPng(screen.getByLabelText("Ảnh bằng chứng (tùy chọn)"));
+    await screen.findByRole("button", { name: "Thử lại a.png" });
+    choose("DAMAGED");
+    await user.click(screen.getByTestId("dispute-submit"));
+    expect(
+      screen.getByText(
+        "Có ảnh chưa tải lên được. Hãy thử lại hoặc xóa ảnh đó.",
+      ),
+    ).toBeInTheDocument();
+    expect(createDisputeAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Xóa a.png" }));
+    await user.click(screen.getByTestId("dispute-submit"));
+    expect(createDisputeAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not send while evidence is still uploading", async () => {
+    vi.mocked(uploadPicture).mockReturnValue(new Promise(() => {}));
+    setup();
+    const user = setupUser();
+    pickPng(screen.getByLabelText("Ảnh bằng chứng (tùy chọn)"));
+    choose("DAMAGED");
+    await user.click(screen.getByTestId("dispute-submit"));
+    expect(screen.getByText("Đang tải tệp lên.")).toBeInTheDocument();
+    expect(createDisputeAction).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -135,9 +224,7 @@ describe("EscalateDisputeModal", () => {
 
       expect(await screen.findByText(message)).toBeInTheDocument();
       expect(await violations(document.body)).toEqual([]);
-      expect(screen.getByTestId("dispute-reason")).toHaveValue(
-        "Người bán từ chối vô lý",
-      );
+      expect(noteBox()).toHaveValue("Người bán từ chối vô lý");
       expect(onClose).not.toHaveBeenCalled();
       expect(screen.getByTestId("dispute-submit")).toBeEnabled();
     },
@@ -165,5 +252,29 @@ describe("EscalateDisputeModal", () => {
     resolve({ ok: true, data: created });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(createDisputeAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in place that no answer came when the action throws", async () => {
+    vi.mocked(createDisputeAction).mockRejectedValue(new Error("offline"));
+    const { onClose } = setup();
+    choose("DAMAGED");
+    await setupUser().click(screen.getByTestId("dispute-submit"));
+    expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("lets a redirect of the action pass without a message", async () => {
+    const thrown = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/login;307;",
+    });
+    vi.mocked(createDisputeAction).mockRejectedValue(thrown);
+    const { onClose } = setup();
+    choose("DAMAGED");
+    await setupUser().click(screen.getByTestId("dispute-submit"));
+    await waitFor(() =>
+      expect(screen.getByTestId("dispute-submit")).toBeEnabled(),
+    );
+    expect(screen.queryByText(GENERIC_ERROR_MESSAGE)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

@@ -63,7 +63,7 @@ The words of a stage and of a notice SHALL say that money arrived ("đã về", 
 
 ### Requirement: One formatter writes money and xu
 
-`packages/web/contract/src/views/money.ts` SHALL write an amount of money as `75.290đ`, xu as `7.106 xu` and both as `75.290đ và 7.106 xu`, leaving out a part that is 0. Every text about a refund, a return, a cancel, a wallet or a notice SHALL use it. Prices of products and the amounts of an order, a payment, a settlement, a wallet balance or ledger and a payout MAY keep `formatPrice`, and so MAY every row of a settlement, also what was deducted for a refund (`Hoàn tiền cho người mua`, `Trừ do hoàn tiền`). An amount that is refunded and written anywhere else SHALL NOT. The formatter SHALL take amounts above 2^53 without a loss.
+`packages/web/contract/src/views/money.ts` SHALL write an amount of money as `75.290đ`, xu as `7.106 xu` and both as `75.290đ và 7.106 xu`, leaving out a part that is 0. Every text about a refund, a return, a cancel, a wallet or a notice SHALL use it. Prices of products and the amounts of an order, a payment, a settlement, a wallet balance or ledger and a payout SHALL use it too: there is no second money formatter. The formatter SHALL take amounts above 2^53 without a loss.
 
 #### Scenario: Undo words: One refund is written in one way
 

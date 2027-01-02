@@ -193,17 +193,17 @@ The e2e suite SHALL cover the review rules through the gateway using a shared co
 - **VERIFIED BY**: `contexts/community/engagement/internal/store/review_reply_test.go` `TestReplyFollowsTheVisibilityOfTheReview`
 
 ### Requirement: Review text holds no contact details and no banned word
-`CreateReview` SHALL refuse a comment that holds a Vietnamese phone number, also one written with spaces, dots or hyphens, a link, an email address or a word of the list `internal/textcheck/words.txt`, with `InvalidArgument` and the reason `REVIEW_TEXT_REFUSED` of the domain `engagement`. Words SHALL match whole and with their accents, in any case. The check SHALL run before the order is asked for, SHALL store nothing and SHALL NOT log the text. Reviews stored before are not checked again.
+`CreateReview` SHALL refuse a comment that holds a Vietnamese phone number, also one written with spaces, dots or hyphens, a link, an email address or a word of the list `packages/go/pkg/textcheck/words.txt`, with `InvalidArgument` and the reason `REVIEW_TEXT_REFUSED` of the domain `engagement`. Words SHALL match whole and with their accents, in any case. The check SHALL run before the order is asked for, SHALL store nothing and SHALL NOT log the text. Reviews stored before are not checked again.
 
 #### Scenario: Contact details and banned words are refused
 - **WHEN** a text holds a phone number that is plain, spaced, dotted or with +84, a link, an email address or a listed word
 - **THEN** the check refuses it
-- **VERIFIED BY**: `contexts/community/engagement/internal/textcheck/textcheck_test.go` `TestRefusedTexts`
+- **VERIFIED BY**: `packages/go/pkg/textcheck/textcheck_test.go` `TestRefusedTexts`
 
 #### Scenario: Prices, sizes, dates and order numbers are accepted
 - **WHEN** a text holds a price, a list of sizes, a date with a time, an order number or a word that differs from a listed one by an accent or is a part of another word
 - **THEN** the check accepts it
-- **VERIFIED BY**: `contexts/community/engagement/internal/textcheck/textcheck_test.go` `TestAcceptedTexts`
+- **VERIFIED BY**: `packages/go/pkg/textcheck/textcheck_test.go` `TestAcceptedTexts`
 
 #### Scenario: A review with a phone number is refused
 - **WHEN** a buyer with a completed order sends a comment with a phone number

@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import { awardError } from "@/features/dispute/domain/award";
@@ -19,7 +20,7 @@ const AUDIT_ERROR =
   "Hệ thống kiểm toán tạm thời không khả dụng. Chưa có thay đổi nào được lưu.";
 const TIMEOUT_ERROR =
   "Chưa rõ thao tác đã được lưu hay chưa. Vui lòng tải lại trang để xem trạng thái hiện tại.";
-const NO_PERMISSION_ERROR = "Bạn không có quyền thực hiện thao tác này.";
+const NO_PERMISSION_ERROR = NO_PERMISSION;
 
 export async function resolveDisputeAction(input: {
   disputeId: string;
@@ -50,12 +51,12 @@ export async function resolveDisputeAction(input: {
       revalidatePath("/admin/disputes");
       return fail(TIMEOUT_ERROR);
     case "award_invalid":
-      return fail(awardError(res.limit, res.fixed));
+      return fail(res.words ?? awardError(res.limit, res.fixed));
     case "unavailable":
       return fail(AUDIT_ERROR);
     case "unauthenticated":
       return redirectGuestToLogin("/admin/disputes");
     default:
-      return fail(TRANSITION_ERROR);
+      return fail(res.words ?? TRANSITION_ERROR);
   }
 }

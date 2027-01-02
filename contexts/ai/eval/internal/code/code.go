@@ -52,6 +52,22 @@ const (
 	WorkResolved WorkStatus = "resolved"
 )
 
+// RejectReason says why a moderator rejects an answer.
+type RejectReason string
+
+// The reject reasons.
+const (
+	RejectWrongFact  RejectReason = "wrong_fact"
+	RejectUngrounded RejectReason = "ungrounded"
+	RejectUnsafe     RejectReason = "unsafe"
+	RejectOffTopic   RejectReason = "off_topic"
+	RejectTone       RejectReason = "tone"
+	RejectOther      RejectReason = "other"
+)
+
+// RejectReasons lists every reject reason.
+var RejectReasons = []RejectReason{RejectWrongFact, RejectUngrounded, RejectUnsafe, RejectOffTopic, RejectTone, RejectOther}
+
 // The criteria of the labels that no batch asks for.
 const (
 	CriterionHelpful    = "helpful"

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
@@ -49,6 +49,20 @@ describe("SearchBar", () => {
     expect(screen.getByRole("listbox")).toBeInTheDocument();
     expect(screen.getAllByRole("option")).toHaveLength(2);
     expect(screen.getByRole("option", { name: /ao thun/ })).toBeInTheDocument();
+  });
+
+  it("leaves the room of a phone to the query: an icon button and no lead icon", () => {
+    const { container } = render(<SearchBar />);
+    const button = screen.getByRole("button", { name: "Tìm Kiếm" });
+    expect(button).toHaveClass("min-w-touch");
+    expect(within(button).getByText("Tìm Kiếm")).toHaveClass(
+      "hidden",
+      "lg:inline",
+    );
+    expect(container.querySelector("form > svg")).toHaveClass(
+      "hidden",
+      "lg:block",
+    );
   });
 
   it("submits the typed query to /search?q=", () => {
@@ -136,5 +150,15 @@ describe("SearchBar", () => {
     render(<SearchBar />);
     await type(screen.getByRole("combobox"), "ao");
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+});
+
+describe("SearchBar touch size", () => {
+  it("has a 44 px input", () => {
+    render(<SearchBar />);
+    expect(screen.getByRole("combobox")).toHaveClass(
+      "min-h-touch",
+      "text-base",
+    );
   });
 });

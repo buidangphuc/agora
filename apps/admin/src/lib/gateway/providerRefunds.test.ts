@@ -1,6 +1,7 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { read } from "./words";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
@@ -140,6 +141,8 @@ describe("resolveProviderRefund", () => {
     [new Error("socket closed"), "unknown"],
   ])("maps %s to %s", async (err, status) => {
     stub({ resolveProviderRefund: vi.fn().mockRejectedValue(err) });
-    expect(await resolveProviderRefund("r1", "RETRY", "", "")).toBe(status);
+    expect(
+      read(await resolveProviderRefund("r1", "RETRY", "", "")).status,
+    ).toBe(status);
   });
 });

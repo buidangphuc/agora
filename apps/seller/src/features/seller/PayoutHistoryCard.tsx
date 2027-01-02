@@ -1,7 +1,7 @@
-import { formatPrice } from "@/components/ui/format";
 import type { ViewPayout } from "@/lib/gateway/payment";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
+import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,
@@ -9,12 +9,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@fe-platform/ui/adapters/Card";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
-import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { LinkButton } from "./LinkButton";
 import { SellerPagination } from "./SellerPagination";
 import { slicePage } from "./domain/listParams";
-import { PAYOUT_STATUS_COLORS, payoutReason } from "./domain/payout";
+import { PAYOUT_STATUS_MEANINGS, payoutReason } from "./domain/payout";
 
 const PAGE_SIZE = 10;
 
@@ -25,7 +25,7 @@ const columns: TableColumn<ViewPayout>[] = [
     align: "right",
     render: (p) => (
       <span className="font-semibold tabular-nums">
-        {formatPrice(p.amount)}
+        {formatMoney(p.amount)}
       </span>
     ),
   },
@@ -42,9 +42,9 @@ const columns: TableColumn<ViewPayout>[] = [
       const reason = payoutReason(p.status, p.failure, p.rejectReason);
       return (
         <div className="space-y-1">
-          <Tag color={PAYOUT_STATUS_COLORS[p.status]}>
+          <StatusTag meaning={PAYOUT_STATUS_MEANINGS[p.status]}>
             {labelOf("payoutStatus", p.status)}
-          </Tag>
+          </StatusTag>
           {reason ? (
             <p className="text-sm text-text-secondary">Lý do: {reason}.</p>
           ) : null}
@@ -104,6 +104,7 @@ export function PayoutHistoryCard({
               dataSource={slicePage(payouts, page, PAGE_SIZE)}
               rowKey="id"
               emptyText="Chưa có yêu cầu rút tiền nào"
+              stack
             />
             <SellerPagination
               current={page}

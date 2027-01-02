@@ -1,4 +1,8 @@
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+
+const MAX_IMAGE_BYTES = FIELD_LIMITS["listing.image_size"].max;
+
+export const UPLOAD_FAILED = "Tải tệp thất bại, vui lòng thử lại.";
 
 export function imageSizeError(sizeBytes: number): string | undefined {
   if (sizeBytes > MAX_IMAGE_BYTES)

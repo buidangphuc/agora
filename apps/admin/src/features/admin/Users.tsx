@@ -13,6 +13,7 @@ export function Users(props: Omit<UsersViewProps, "flash" | "onSetStatus">) {
     setFlash(
       res.ok ? { ok: true, text: res.message } : { ok: false, text: res.error },
     );
+    return res.ok ? { ok: true as const } : res;
   }
 
   return <UsersView {...props} flash={flash} onSetStatus={setStatus} />;

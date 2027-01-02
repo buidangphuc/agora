@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -13,12 +14,13 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
 	maxRefundIDBytes     = 64
-	maxGoodwillNoteChars = 200
+	maxGoodwillNoteChars = 500
 )
 
 func validRefundID(id string) bool {
@@ -39,9 +41,10 @@ func validRefundID(id string) bool {
 func goodwillFromRequest(req *orderv1.CreateGoodwillRefundRequest) (store.Goodwill, error) {
 	g := store.Goodwill{
 		RefundID: req.GetRefundId(), Goods: req.GetGoodsAmount(), Shipping: req.GetShippingAmount(),
-		Note: strings.TrimSpace(req.GetNote()), BorneBy: req.GetBorneBy(),
+		Reason: req.GetReasonCode(), Note: strings.TrimSpace(req.GetNote()), BorneBy: req.GetBorneBy(),
 	}
 	_, knownBearer := orderv1.UndoBearer_name[int32(g.BorneBy)]
+	_, knownReason := orderv1.GoodwillReason_name[int32(g.Reason)]
 	var message string
 	switch {
 	case req.GetOrderId() == "":
@@ -50,8 +53,12 @@ func goodwillFromRequest(req *orderv1.CreateGoodwillRefundRequest) (store.Goodwi
 		message = "refund_id is required: 1-64 characters of [A-Za-z0-9._:-]"
 	case g.Goods < 0 || g.Shipping < 0 || g.Goods == 0 && g.Shipping == 0:
 		message = "the amounts must not be negative and their sum must be above 0"
-	case g.Note == "" || utf8.RuneCountInString(g.Note) > maxGoodwillNoteChars:
-		message = "note must have 1 to 200 characters"
+	case utf8.RuneCountInString(g.Note) > maxGoodwillNoteChars:
+		return store.Goodwill{}, errNoteTooLong
+	case !knownReason || g.Reason == orderv1.GoodwillReason_GOODWILL_REASON_UNSPECIFIED:
+		message = "reason_code is required"
+	case g.Reason == orderv1.GoodwillReason_GOODWILL_REASON_OTHER && g.Note == "":
+		message = "a note is required for OTHER"
 	case !knownBearer:
 		message = "unknown borne_by"
 	default:
@@ -66,6 +73,9 @@ func (h *OrderHandler) CreateGoodwillRefund(ctx context.Context, req *orderv1.Cr
 		return nil, err
 	}
 	g, err := goodwillFromRequest(req)
+	if errors.Is(err, errNoteTooLong) {
+		return nil, h.fail(ctx, err, noteTooLongRefusal("note takes at most 500 characters", maxGoodwillNoteChars))
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +98,7 @@ func (h *OrderHandler) CreateGoodwillRefund(ctx context.Context, req *orderv1.Cr
 	err = h.audited(ctx, a == asStaff, auditx.Event{
 		ActorID: principal.ID, Action: auditx.ActionOrderGoodwillRefund, TargetType: auditx.TargetOrder, TargetID: o.ID,
 		Metadata: map[string]string{
-			"refund_id": g.RefundID, "goods_amount": strconv.FormatInt(g.Goods, 10),
+			"refund_id": g.RefundID, "reason": enumtext.Of(g.Reason), "goods_amount": strconv.FormatInt(g.Goods, 10),
 			"shipping_amount": strconv.FormatInt(g.Shipping, 10), "borne_by": g.Bearer().String(),
 		},
 	}, func(ctx context.Context) error {

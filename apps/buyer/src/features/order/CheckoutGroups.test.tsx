@@ -121,8 +121,8 @@ describe("CheckoutGroups", () => {
     );
     const a = screen.getByTestId("checkout-group-sA");
     expect(a).toHaveTextContent("123.456");
-    expect(a).toHaveTextContent("-₫10.000");
-    expect(a).toHaveTextContent("-₫5.000");
+    expect(a).toHaveTextContent("-10.000đ");
+    expect(a).toHaveTextContent("-5.000đ");
     expect(a).not.toHaveTextContent("320.000");
   });
 
@@ -143,7 +143,7 @@ describe("CheckoutGroups", () => {
       />,
     );
     const rows = within(screen.getByTestId("checkout-group-sA"));
-    expect(rows.getByText("Xu").parentElement).toHaveTextContent("-₫30.000");
+    expect(rows.getByText("Xu").parentElement).toHaveTextContent("-30.000đ");
     expect(rows.getByText("Còn phải trả").parentElement).toHaveTextContent(
       "300.000",
     );

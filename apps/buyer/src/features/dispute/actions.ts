@@ -21,6 +21,8 @@ export async function createDisputeAction(input: {
   orderId: string;
   returnId: string;
   reason: string;
+  reasonCode: string;
+  evidenceKeys: string[];
 }): Promise<ActionResult<ViewDispute>> {
   const orderPath = `/account/orders/${input.orderId}`;
   let res: Awaited<ReturnType<typeof createDispute>>;
@@ -36,5 +38,5 @@ export async function createDisputeAction(input: {
   }
   if (res.status === "unauthenticated") return redirectGuestToLogin(orderPath);
   revalidatePath(orderPath);
-  return fail(CREATE_ERRORS[res.status]);
+  return fail(res.message ?? CREATE_ERRORS[res.status]);
 }

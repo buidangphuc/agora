@@ -32,6 +32,7 @@ export function SortBar({
     q: "",
     category: "",
     seller: "",
+    brand: "",
     sort: "relevance",
     attrs: {},
     page: 1,

@@ -24,7 +24,10 @@ var ErrStatusPrecondition = errors.New("status precondition failed")
 // ErrErasedTarget is the ErrStatusPrecondition of an erased account.
 var ErrErasedTarget = fmt.Errorf("%w: account is erased", ErrStatusPrecondition)
 
-var errWorkTarget = fmt.Errorf("%w: staff and owners are managed on the staff pages", ErrStatusPrecondition)
+var (
+	ErrOwnStatus  = fmt.Errorf("%w: cannot change own status", ErrStatusPrecondition)
+	ErrWorkTarget = fmt.Errorf("%w: staff and owners are managed on the staff pages", ErrStatusPrecondition)
+)
 
 // statusWriter is the optional repository surface for enforcement.
 type statusWriter interface {
@@ -114,13 +117,13 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 		return store.StatusResult{}, err
 	}
 	if actorID == target.ID {
-		return store.StatusResult{}, fmt.Errorf("%w: cannot change own status", ErrStatusPrecondition)
+		return store.StatusResult{}, ErrOwnStatus
 	}
 	if target.Status == store.StatusDeleted {
 		return store.StatusResult{}, ErrErasedTarget
 	}
 	if target.IsWorkAccount() {
-		return store.StatusResult{}, errWorkTarget
+		return store.StatusResult{}, ErrWorkTarget
 	}
 	var untilT time.Time
 	if until != nil {
@@ -144,7 +147,7 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 		return store.StatusResult{}, ErrErasedTarget
 	}
 	if errors.Is(err, store.ErrWorkAccount) {
-		return store.StatusResult{}, errWorkTarget
+		return store.StatusResult{}, ErrWorkTarget
 	}
 	if err != nil {
 		return store.StatusResult{}, err

@@ -11,9 +11,9 @@ export default function OrderDetailLoading() {
     >
       <Card padded>
         <div className="flex flex-col gap-4">
-          <div className="h-4 w-40 max-w-full animate-pulse rounded-xl bg-neutral-200" />
-          <div className="h-9 w-64 max-w-full animate-pulse rounded-xl bg-neutral-200" />
-          <div className="h-9 w-32 animate-pulse rounded-xl bg-neutral-200" />
+          <div className="h-4 w-40 max-w-full animate-pulse rounded-xl bg-surface-skeleton" />
+          <div className="h-9 w-64 max-w-full animate-pulse rounded-xl bg-surface-skeleton" />
+          <div className="h-9 w-32 animate-pulse rounded-xl bg-surface-skeleton" />
         </div>
       </Card>
       <Card padded>

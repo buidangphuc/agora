@@ -1,12 +1,24 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  CaseCloseReason,
+  GoodwillReason,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { moderateListingAction } from "@/features/admin/moderationActions";
+import { resolveReferralRewardAction } from "@/features/admin/referralRewardActions";
+import { resolveReviewItemAction } from "@/features/admin/reviewItemActions";
+import { createBatchAction } from "@/features/eval/batchActions";
+import { CRITERIA, FEATURES } from "@/features/eval/batchLists";
+import { submitLabelAction } from "@/features/eval/labelActions";
+import { setShopSuspensionAction } from "@/features/shops/actions";
 import { makeClients } from "@/lib/gateway/client";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { AdjustmentReason } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { loginAction } from "@/features/auth/actions";
@@ -46,6 +58,11 @@ vi.mock("@/lib/gateway/session", () => ({
       "refund.decide",
       "cod_flag.decide",
       "wallet.adjust",
+      "eval.admin",
+      "eval.label",
+      "shop.suspend",
+      "moderation.decide",
+      "referral.decide",
       "kyc.decide",
       "user.set_status",
       "voucher.edit",
@@ -157,6 +174,7 @@ async function goodwillText(err: ConnectError) {
     "id-1",
     1000,
     0,
+    GoodwillReason.LATE_DELIVERY,
     "x",
     "seller",
   );
@@ -265,7 +283,12 @@ async function closeHoldText(err: ConnectError) {
     engagement: { listOrderDisputes },
     order: { closeDisputeHold },
   } as never);
-  const res = await closeDisputeHoldAction("o1", "r1", "ghi chú");
+  const res = await closeDisputeHoldAction(
+    "o1",
+    "r1",
+    CaseCloseReason.AGREED,
+    "ghi chú",
+  );
   return res.ok ? "" : res.error;
 }
 
@@ -284,7 +307,95 @@ async function resolveText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
+async function batchText(err: ConnectError) {
+  const createBatch = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    evalAdmin: { createBatch },
+  } as never);
+  const res = await createBatchAction({
+    size: 10,
+    criterion: CRITERIA[0][0],
+    audience: "both",
+    features: [FEATURES[0][0]],
+    goldRatio: 0,
+    repeatRatio: 0,
+    doubleRatio: 0,
+  });
+  return res.ok ? "" : res.error;
+}
+
+async function labelText(err: ConnectError) {
+  vi.mocked(makeClients).mockReturnValue({
+    labeling: {
+      submitLabel: vi.fn().mockRejectedValue(err),
+      nextTask: vi.fn().mockResolvedValue({ remaining: 0 }),
+    },
+  } as never);
+  const res = await submitLabelAction({
+    taskId: "t1",
+    verdict: "pass",
+    critique: "",
+    editedAnswer: "",
+  });
+  return res.ok ? "" : res.error;
+}
+
+async function reviewItemText(err: ConnectError) {
+  const resolveReviewItem = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    evalAdmin: { resolveReviewItem },
+  } as never);
+  const res = await resolveReviewItemAction("i1", "pass", 0, "");
+  return res.ok ? res.message : res.error;
+}
+
+async function suspendText(err: ConnectError) {
+  const setShopSuspension = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    shop: { setShopSuspension },
+  } as never);
+  const res = await setShopSuspensionAction("s1", false, 0, "");
+  return res.ok ? "" : res.error;
+}
+
+async function moderateText(err: ConnectError) {
+  const moderateListing = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    listing: { moderateListing },
+  } as never);
+  const res = await moderateListingAction(
+    "l1",
+    "approve",
+    ModerationReason.UNSPECIFIED,
+    "",
+  );
+  return res.ok ? "" : res.error;
+}
+
+async function rewardText(err: ConnectError) {
+  const resolveHeldReward = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    referral: { resolveHeldReward },
+  } as never);
+  const res = await resolveReferralRewardAction("r1", "VOID", "ghi chú");
+  return res.ok ? "" : res.error;
+}
+
 const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
+  eval: batchText,
+  shop: suspendText,
+  listing: moderateText,
+  referral: rewardText,
+  "eval/CRITIQUE_LENGTH": labelText,
+  "eval/CRITIQUE_REQUIRED": labelText,
+  "eval/VERDICT_REQUIRED": labelText,
+  "eval/EDITED_ANSWER_LENGTH": labelText,
+  "eval/TASK_ANSWERED": labelText,
+  "eval/REJECT_NOTE_LENGTH": reviewItemText,
+  "eval/REJECT_NOTE_REQUIRED": reviewItemText,
+  "eval/REJECT_REASON_NOT_ALLOWED": reviewItemText,
+  "eval/REJECT_REASON_REQUIRED": reviewItemText,
+  "eval/REVIEW_ITEM_RESOLVED": reviewItemText,
   payment: payoutText,
   order: flagText,
   "order/CANCEL_ORDER_INSTEAD": goodwillText,

@@ -16,6 +16,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
@@ -30,18 +31,35 @@ func NewStaffHandler(svc *staff.Service, logger *slog.Logger) *StaffHandler {
 	return &StaffHandler{svc: svc, logger: orDefault(logger)}
 }
 
+var staffTargets = []error{
+	store.ErrConflict, store.ErrGroupNameTaken, store.ErrStaffState, store.ErrNotActiveOwner, store.ErrUnknownGroup,
+	staff.ErrStaffName, staff.ErrGroupName, staff.ErrGroupDescription, staff.ErrTooManyGroups,
+}
+
+var staffErrTable = mustTable(
+	grpcx.Rule{Target: store.ErrConflict, Code: codes.AlreadyExists, Message: "account already exists", Reason: "ACCOUNT_EXISTS", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrGroupNameTaken, Code: codes.AlreadyExists, Message: "group name already used", Reason: "GROUP_NAME_TAKEN", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrStaffErased, Code: codes.FailedPrecondition, Reason: "STAFF_ERASED", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrStillOwner, Code: codes.FailedPrecondition, Reason: "STAFF_IS_OWNER", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrEmploymentEnded, Code: codes.FailedPrecondition, Reason: "EMPLOYMENT_ENDED", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrEmploymentNotEnded, Code: codes.FailedPrecondition, Reason: "EMPLOYMENT_NOT_ENDED", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrLastOwner, Code: codes.FailedPrecondition, Reason: "LAST_OWNER", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrOwnerShops, Code: codes.FailedPrecondition, Reason: "OWNER_SHOPS", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrOwnerNotEligible, Code: codes.FailedPrecondition, Reason: "OWNER_NOT_ELIGIBLE", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrOwnPassword, Code: codes.FailedPrecondition, Reason: "OWN_PASSWORD_RESET", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrNotActiveOwner, Code: codes.PermissionDenied, Reason: "NOT_ACTIVE_OWNER", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrUnknownGroup, Code: codes.InvalidArgument, Message: "unknown group", Reason: "GROUP_UNKNOWN", Domain: reasonDomain},
+	grpcx.Rule{Target: staff.ErrStaffName, Code: codes.InvalidArgument, Message: "invalid input", Reason: "STAFF_NAME_INVALID", Domain: reasonDomain, Metadata: limitOf(staff.MaxDisplayName)},
+	grpcx.Rule{Target: staff.ErrGroupName, Code: codes.InvalidArgument, Message: "invalid input", Reason: "GROUP_NAME_INVALID", Domain: reasonDomain, Metadata: limitOf(staff.MaxGroupName)},
+	grpcx.Rule{Target: staff.ErrGroupDescription, Code: codes.InvalidArgument, Message: "invalid input", Reason: "GROUP_DESCRIPTION_TOO_LONG", Domain: reasonDomain, Metadata: limitOf(staff.MaxDescription)},
+	grpcx.Rule{Target: staff.ErrTooManyGroups, Code: codes.InvalidArgument, Message: "invalid input", Reason: "GROUP_LIMIT", Domain: reasonDomain, Metadata: limitOf(staff.MaxGroupsPerMember)},
+)
+
 func (h *StaffHandler) fail(ctx context.Context, err error) error {
-	switch {
-	case errors.Is(err, store.ErrConflict):
-		return status.Error(codes.AlreadyExists, "account already exists")
-	case errors.Is(err, store.ErrGroupNameTaken):
-		return status.Error(codes.AlreadyExists, "group name already used")
-	case errors.Is(err, store.ErrStaffState):
-		return status.Error(codes.FailedPrecondition, err.Error())
-	case errors.Is(err, store.ErrNotActiveOwner):
-		return status.Error(codes.PermissionDenied, store.ErrNotActiveOwner.Error())
-	case errors.Is(err, store.ErrUnknownGroup):
-		return status.Error(codes.InvalidArgument, "unknown group")
+	for _, target := range staffTargets {
+		if errors.Is(err, target) {
+			return grpcx.Status(ctx, h.logger, err, staffErrTable)
+		}
 	}
 	return statusErr(ctx, h.logger, err)
 }

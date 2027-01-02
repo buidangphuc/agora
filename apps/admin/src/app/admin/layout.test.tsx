@@ -9,6 +9,13 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLoginFromHeader: redirectGuest,
 }));
 vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(),
+  usePathname: () => "/admin/cockpit",
+}));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined }),
+}));
 
 import AdminLayout from "./layout";
 

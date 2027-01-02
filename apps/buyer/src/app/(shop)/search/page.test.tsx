@@ -5,10 +5,13 @@ const loadSearch = vi.hoisted(() => vi.fn());
 const loadCategories = vi.hoisted(() => vi.fn());
 const listSavedSearches = vi.hoisted(() => vi.fn());
 const savedSearchesProps = vi.hoisted(() => vi.fn());
+const loadBrands = vi.hoisted(() => vi.fn());
+const realPanel = vi.hoisted(() => ({ on: false }));
 
 vi.mock("@/features/search/data", () => ({
   loadSearch,
   loadCategories,
+  loadBrands,
   searchKey: (s: unknown) => JSON.stringify(s),
 }));
 vi.mock("@/features/search/SearchBlocks", () => ({
@@ -18,11 +21,26 @@ vi.mock("@/features/search/SearchBlocks", () => ({
     <div data-testid="results-state">{JSON.stringify(state)}</div>
   ),
 }));
-vi.mock("@/features/search/SavedSearches", () => ({
-  SavedSearches: (props: { currentQuery: string }) => {
-    savedSearchesProps(props);
-    return <div>SAVED:{props.currentQuery}</div>;
-  },
+vi.mock("@/features/search/SavedSearches", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/features/search/SavedSearches")>();
+  return {
+    SavedSearches: (props: React.ComponentProps<typeof real.SavedSearches>) => {
+      savedSearchesProps(props);
+      return realPanel.on ? (
+        <real.SavedSearches {...props} />
+      ) : (
+        <div>SAVED:{props.currentQuery}</div>
+      );
+    },
+  };
+});
+vi.mock("@/features/search/actions", () => ({
+  saveSearchAction: vi.fn(),
+  deleteSavedSearchAction: vi.fn(),
+}));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 vi.mock("@/lib/gateway/search", () => ({
   listSavedSearches,
@@ -32,6 +50,8 @@ import SearchPage from "./page";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  realPanel.on = false;
+  loadBrands.mockResolvedValue([{ code: "SAMSUNG", name: "Samsung" }]);
   loadSearch.mockResolvedValue({ ok: false });
   listSavedSearches.mockResolvedValue([]);
   loadCategories.mockResolvedValue([
@@ -119,6 +139,7 @@ describe("SearchPage", () => {
       q: "ao",
       category: "",
       seller: "",
+      brand: "",
       sort: "price_asc",
       attrs: {},
       page: 3,
@@ -135,8 +156,39 @@ describe("SearchPage", () => {
     render(await SearchPage({ searchParams: Promise.resolve({ q: "quan" }) }));
     expect(savedSearchesProps).toHaveBeenCalledWith({
       currentQuery: "quan",
+      currentFiltersJson: "",
       initialSaved: stored,
+      categoryNames: { c1: "Điện thoại" },
+      brandNames: { SAMSUNG: "Samsung" },
     });
+  });
+
+  it("names the category and brand of each saved search", async () => {
+    realPanel.on = true;
+    loadCategories.mockResolvedValue([
+      { id: "c1", name: "Điện thoại" },
+      { id: "c2", name: "Thời trang" },
+    ]);
+    listSavedSearches.mockResolvedValue(
+      [
+        '{"category_id":"c1","brand_code":"SAMSUNG"}',
+        '{"category_id":"c2"}',
+      ].map((filtersJson, i) => ({
+        id: `ss${i}`,
+        query: "ao",
+        filtersJson,
+        createdAt: "14/10/2026",
+      })),
+    );
+    render(await SearchPage({ searchParams: Promise.resolve({}) }));
+    expect(
+      screen.getByRole("button", {
+        name: "Xóa tìm kiếm ao · Điện thoại · Samsung",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Xóa tìm kiếm ao · Thời trang" }),
+    ).toBeInTheDocument();
   });
 
   it("falls back to defaults for malformed params", async () => {
@@ -196,5 +248,22 @@ describe("SearchPage", () => {
     expect(
       within(nav).getByRole("link", { name: /Điện thoại/ }),
     ).toHaveAttribute("href", "/search?category=c1");
+  });
+
+  it("gives the panel the filters of the URL", async () => {
+    render(
+      await SearchPage({
+        searchParams: Promise.resolve({
+          q: "ao",
+          brand: "SAMSUNG",
+          minPrice: "1000",
+        }),
+      }),
+    );
+    expect(savedSearchesProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currentFiltersJson: '{"brand_code":"SAMSUNG","min_price":"1000"}',
+      }),
+    );
   });
 });

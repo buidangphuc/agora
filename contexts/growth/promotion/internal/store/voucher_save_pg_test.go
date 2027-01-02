@@ -36,14 +36,14 @@ func TestSavedVouchersFollowTheOwnedOnes(t *testing.T) {
 	repo := store.NewPostgresVoucherRepository(newTestPool(t))
 	ctx := t.Context()
 	for i := range 2 {
-		v := newUserVoucher(fmt.Sprintf("OWN-%d", i), "u1", myNow.Add(time.Duration(100+i)*time.Hour))
+		v := newUserVoucher(fmt.Sprintf("OWN%d", i), "u1", myNow.Add(time.Duration(100+i)*time.Hour))
 		v.Kind = store.VoucherKindStandard
 		if _, err := repo.Create(ctx, v); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for i := range 60 {
-		saveAll(t, repo, "u1", createPublic(t, repo, fmt.Sprintf("PUB-%02d", i), func(v *store.Voucher) { v.EndsAt = myNow.Add(time.Duration(60-i) * time.Minute) }))
+		saveAll(t, repo, "u1", createPublic(t, repo, fmt.Sprintf("PUB%02d", i), func(v *store.Voucher) { v.EndsAt = myNow.Add(time.Duration(60-i) * time.Minute) }))
 	}
 	stopped := createPublic(t, repo, "STOPPED", nil)
 	ended := createPublic(t, repo, "ENDED", func(v *store.Voucher) { v.EndsAt = myNow.Add(time.Second) })
@@ -65,11 +65,11 @@ func TestSavedVouchersFollowTheOwnedOnes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 50 || got[0].Code != "OWN-0" || got[1].Code != "OWN-1" || got[2].Code != "PUB-59" || got[49].Code != "PUB-12" {
-		t.Fatalf("list of %d: %s, %s, %s .. %s, want 50: OWN-0, OWN-1, PUB-59 .. PUB-12", len(got), got[0].Code, got[1].Code, got[2].Code, got[len(got)-1].Code)
+	if len(got) != 50 || got[0].Code != "OWN0" || got[1].Code != "OWN1" || got[2].Code != "PUB59" || got[49].Code != "PUB12" {
+		t.Fatalf("list of %d: %s, %s, %s .. %s, want 50: OWN0, OWN1, PUB59 .. PUB12", len(got), got[0].Code, got[1].Code, got[2].Code, got[len(got)-1].Code)
 	}
 	for _, v := range got {
-		if v.Saved != strings.HasPrefix(v.Code, "PUB-") {
+		if v.Saved != strings.HasPrefix(v.Code, "PUB") {
 			t.Errorf("%s has saved=%v", v.Code, v.Saved)
 		}
 	}
@@ -81,7 +81,7 @@ func TestDeadSavesDoNotFillTheLimit(t *testing.T) {
 	ctx := t.Context()
 	var saved []store.Voucher
 	for i := range 100 {
-		saved = append(saved, createPublic(t, repo, fmt.Sprintf("S-%03d", i), nil))
+		saved = append(saved, createPublic(t, repo, fmt.Sprintf("S%03d", i), nil))
 	}
 	saveAll(t, repo, "u1", saved...)
 	first, second := createPublic(t, repo, "FIRST", nil), createPublic(t, repo, "SECOND", nil)

@@ -8,16 +8,18 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 const (
 	maxRefundTries           = 10
-	maxRefundNote            = 200
-	maxBankReference         = 64
+	MaxRefundNote            = 200
+	MaxBankReference         = 64
 	refundsPerSweep          = 100
 	refundLease              = 2 * time.Minute
 	defaultRefundWait        = time.Minute
@@ -35,6 +37,8 @@ var (
 	ErrRefundNoteRequired     = errors.New("note is required to record a payment by hand")
 	ErrRefundNoteTooLong      = errors.New("note must be at most 200 characters")
 	ErrBankReference          = errors.New("bank_reference must be 1 to 64 characters to record a payment by hand")
+	ErrBankReferenceTaken     = store.ErrBankReferenceTaken
+	ErrByHandReason           = errors.New("reason is required to record a payment by hand")
 )
 
 // RefundError is the fixed-set word for the code of a failed try; the code of a provider stays inside.
@@ -159,13 +163,23 @@ func (s *Service) RetryProviderRefund(ctx context.Context, id, note, adminFP str
 	})
 }
 
-func (s *Service) RecordRefundPaidByHand(ctx context.Context, id, note, bankReference, adminFP string) (store.ProviderRefund, error) {
+func CheckByHand(reason paymentv1.RefundByHandReason, note string) error {
+	if enumtext.Of(reason) == "" {
+		return ErrByHandReason
+	}
+	if reason == paymentv1.RefundByHandReason_REFUND_BY_HAND_REASON_OTHER && strings.TrimSpace(note) == "" {
+		return ErrRefundNoteRequired
+	}
+	return nil
+}
+
+func (s *Service) RecordRefundPaidByHand(ctx context.Context, id, note, bankReference string, reason paymentv1.RefundByHandReason, adminFP string) (store.ProviderRefund, error) {
 	note, err := refundNote(note)
 	if err != nil {
 		return store.ProviderRefund{}, err
 	}
-	if note == "" {
-		return store.ProviderRefund{}, ErrRefundNoteRequired
+	if err := CheckByHand(reason, note); err != nil {
+		return store.ProviderRefund{}, err
 	}
 	reference, err := BankReference(bankReference)
 	if err != nil {
@@ -195,26 +209,35 @@ func (s *Service) RecordRefundPaidByHand(ctx context.Context, id, note, bankRefe
 		return store.ProviderRefund{}, ErrRefundAlreadyPaid
 	}
 	decision.Status, decision.PaidByHand, decision.Note = store.ProviderRefundSucceeded, true, note
-	decision.BankReference = reference
+	decision.BankReference, decision.ByHandReason = reference, reason
 	return s.attempts.DecideProviderRefund(ctx, id, decision)
 }
 
 func refundNote(note string) (string, error) {
 	note = strings.TrimSpace(note)
-	if utf8.RuneCountInString(note) > maxRefundNote {
+	if utf8.RuneCountInString(note) > MaxRefundNote {
 		return "", ErrRefundNoteTooLong
 	}
 	return note, nil
 }
 
-// BankReference trims the reference of a bank transfer and checks its length.
+// BankReference gives a bank transfer one spelling, upper case letters and digits without separators.
 func BankReference(reference string) (string, error) {
-	reference = strings.TrimSpace(reference)
-	if reference == "" || utf8.RuneCountInString(reference) > maxBankReference {
+	reference = strings.ToUpper(strings.Map(dropSeparator, reference))
+	if reference == "" || len(reference) > MaxBankReference || strings.ContainsFunc(reference, outsideReference) {
 		return "", ErrBankReference
 	}
 	return reference, nil
 }
+
+func dropSeparator(r rune) rune {
+	if unicode.IsSpace(r) || unicode.IsPunct(r) || unicode.IsSymbol(r) {
+		return -1
+	}
+	return r
+}
+
+func outsideReference(r rune) bool { return (r < 'A' || r > 'Z') && (r < '0' || r > '9') }
 
 const refundCursorPrefix = "r:"
 

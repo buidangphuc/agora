@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New in `testkit`: `CheckFieldLimits`, which compares the limits of a service with `contracts/testdata/field-limits.json`.
+- New package `textcheck`: the check of public texts that `engagement` and `shop` each had. A list of sizes or ages and "ac/dc" are accepted.
 - New package `staffperm`: the catalogue of the permissions of staff, the same list as `contracts/testdata/staff-permissions.json`.
 - `staffperm` adds `audit.view`, `eval.admin`, `eval.label`, `insight.view`, `plan.view`, `referral.view` and `referral.decide`, with the areas `ai`, `insight` and `plan`.
 - `consume.Consumer` and `consume.BatchConsumer` survive a broker outage. An offset commit or a dead-letter write that fails with a transient broker error (broker unreachable, timeout, coordinator loading or moved, any retriable Kafka error) is retried with backoff (`BaseBackoff` doubling to `MaxBackoff`) until it succeeds or the context ends. Before, the first one ended `Run`, and `lifecycle.Run` then stopped the whole service.

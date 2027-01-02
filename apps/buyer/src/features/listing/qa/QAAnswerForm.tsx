@@ -1,17 +1,21 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { answerQuestionAction } from "./actions";
 
 /**
  * Shop reply to one question: a toggle (`qa-answer-toggle`) that opens a textarea.
  * Submit is disabled when empty or pending; success toasts and closes, failure
- * toasts and shows an inline Alert.
+ * shows an inline Alert.
  */
 export function QAAnswerForm({
   listingId,
@@ -53,26 +57,26 @@ export function QAAnswerForm({
           toast.success("Đã gửi câu trả lời!");
         } else {
           setError(res.error);
-          toast.error(res.error);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         const message = "Gửi câu trả lời thất bại.";
         setError(message);
-        toast.error(message);
       }
     });
   }
 
   return (
     <div className="space-y-3">
-      <textarea
-        aria-label="Nội dung trả lời"
+      <Textarea
+        label="Nội dung trả lời"
         rows={2}
+        limit={FIELD_LIMITS["engagement.answer"].max}
         value={text}
         disabled={pending}
-        onChange={(e) => setText(e.target.value)}
+        onValueChange={setText}
         placeholder="Nhập câu trả lời của shop…"
-        className="block min-h-touch w-full rounded-xl border border-border-strong bg-surface-card px-4 py-3 text-base text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
       />
       {error && <Alert type="error" title={error} />}
       <div className="flex flex-wrap gap-3">

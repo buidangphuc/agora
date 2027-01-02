@@ -1,6 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { ActionError } from "@/components/ActionError";
+
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -11,29 +14,30 @@ import {
   CardTitle,
 } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { completeMockPaymentAction } from "./actions";
 
-const SIMULATOR_FAILED = "Có lỗi xảy ra khi xử lý thanh toán giả lập.";
-
 export function PaymentSimulator({ attemptId }: { attemptId: string }) {
-  const toast = useToast();
   const router = useRouter();
   const [pending, setPending] = useState<"success" | "failed" | null>(null);
+
+  const [failure, setFailure] = useState("");
 
   async function complete(success: boolean) {
     if (pending) return;
     setPending(success ? "success" : "failed");
+    setFailure("");
     try {
       const res = await completeMockPaymentAction(attemptId, success);
       if (res.ok) {
         router.push(res.next);
         return;
       }
-      toast.error(res.error);
-    } catch {
-      toast.error(SIMULATOR_FAILED);
+      setFailure(res.error);
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
+      setFailure(GENERIC_ERROR_MESSAGE);
     }
     setPending(null);
   }
@@ -45,6 +49,7 @@ export function PaymentSimulator({ attemptId }: { attemptId: string }) {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
+          <ActionError message={failure} />
           <Button
             size="lg"
             fullWidth

@@ -2,13 +2,13 @@ import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { formatPrice } from "@/components/ui/format";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
 import {
   CancelReason,
   OrderStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { OrderDetailView } from "./OrderDetailView";
 
 const line = (
@@ -87,11 +87,11 @@ describe("Order visibility: bundle lines of the seller order", () => {
 
     expect(row("a").getByText("Combo")).toBeInTheDocument();
     expect(row("a").getByText(/Giảm giá combo/)).toHaveTextContent(
-      `-${formatPrice(40000)}`,
+      `-${formatMoney(40000)}`,
     );
     expect(row("b").getByText("Combo")).toBeInTheDocument();
     expect(row("b").getByText(/Giảm giá combo/)).toHaveTextContent(
-      `-${formatPrice(20000)}`,
+      `-${formatMoney(20000)}`,
     );
     expect(row("c").queryByText("Combo")).toBeNull();
     expect(row("c").queryByText(/Giảm giá combo/)).toBeNull();

@@ -68,6 +68,9 @@ export function ResetPasswordForm() {
         error={fieldError}
         onChange={() => setFieldError(undefined)}
       />
+      {typeof outcome === "object" && outcome && (
+        <Alert type="error" description={outcome.refused} />
+      )}
       {outcome === "failed" && (
         <Alert
           type="error"

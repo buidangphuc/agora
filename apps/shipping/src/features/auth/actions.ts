@@ -2,6 +2,13 @@
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
+  ACCOUNT_LOCKED,
+  LOGIN_INCOMPLETE,
+  NO_AUTH_CONNECTION,
+  NO_SESSION,
+} from "@fe-platform/contract/views/access";
+import { refusalText } from "@fe-platform/contract/views/refusals";
+import {
   clientContextFrom,
   refreshSession,
   revokeOwnSession,
@@ -33,21 +40,19 @@ import {
 
 function loginFailure(identifier: string, err: unknown): CredentialState {
   if (!(err instanceof ConnectError)) {
-    return credentialFailure(
-      { identifier },
-      "Không thể kết nối đến máy chủ xác thực.",
-    );
+    return credentialFailure({ identifier }, NO_AUTH_CONNECTION);
   }
   const messages: Partial<Record<Code, string>> = {
     [Code.Unauthenticated]: WRONG_CREDENTIALS,
     [Code.InvalidArgument]: WRONG_CREDENTIALS,
     [Code.ResourceExhausted]: LOGIN_BACKOFF,
-    [Code.PermissionDenied]:
-      "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
+    [Code.PermissionDenied]: ACCOUNT_LOCKED,
   };
   return credentialFailure(
     { identifier },
-    messages[err.code] ?? "Đăng nhập không thành công. Vui lòng thử lại.",
+    refusalText(err, "shipping") ??
+      messages[err.code] ??
+      "Đăng nhập không thành công. Vui lòng thử lại.",
   );
 }
 
@@ -60,11 +65,7 @@ export async function loginAction(
 
   const missing = validateLogin({ identifier, password });
   if (Object.keys(missing).length > 0) {
-    return credentialFailure(
-      { identifier },
-      "Vui lòng nhập đầy đủ thông tin đăng nhập.",
-      missing,
-    );
+    return credentialFailure({ identifier }, LOGIN_INCOMPLETE, missing);
   }
 
   let token = "";
@@ -81,10 +82,7 @@ export async function loginAction(
     return loginFailure(identifier, err);
   }
   if (!token) {
-    return credentialFailure(
-      { identifier },
-      "Không nhận được phiên đăng nhập.",
-    );
+    return credentialFailure({ identifier }, NO_SESSION);
   }
   await sessions.setSession({ token, refreshToken });
   await setMustChangePassword(mustChange);

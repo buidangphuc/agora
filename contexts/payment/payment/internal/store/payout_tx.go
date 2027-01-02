@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -192,7 +193,7 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 	}
 	switch next.Status {
 	case PayoutStatusProcessing:
-		if cur.AccountErased {
+		if cur.AccountErased || cur.AccountNumber == "" {
 			return PayoutResolution{}, ErrPayoutAccountErased
 		}
 		if !d.ReleaseBanned {
@@ -265,7 +266,7 @@ func checkPayoutCovered(ctx context.Context, q DBTX, p PayoutRef) error {
 		return err
 	}
 	if funds[0].Short() {
-		return ErrSellerBalanceShort
+		return &Refused{Cause: ErrSellerBalanceShort, Facts: map[string]string{"balance": strconv.FormatInt(funds[0].Balance, 10)}}
 	}
 	return nil
 }

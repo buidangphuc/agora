@@ -1,3 +1,4 @@
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { notFound } from "next/navigation";
 
 import { LEGAL_SLUGS, readLegalPage } from "@/features/legal/content";
@@ -18,8 +19,11 @@ export default async function LegalPage({
   if (!page) notFound();
   return (
     <article className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-bold">{page.title}</h1>
-      <p className="text-sm text-text-secondary">Phiên bản: {page.version}</p>
+      <PageHeader
+        app="buyer"
+        title={page.title}
+        description={`Phiên bản: ${page.version}`}
+      />
       <div className="whitespace-pre-line">{page.body}</div>
     </article>
   );

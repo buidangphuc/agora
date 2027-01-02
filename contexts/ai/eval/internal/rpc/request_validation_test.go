@@ -98,8 +98,14 @@ func TestTextLimitsCountCodePointsForBothVerdicts(t *testing.T) {
 		_, err := labeling.SubmitLabel(asLabeler(), &evalv1.SubmitLabelRequest{TaskId: "x", Verdict: v, Critique: critique, EditedAnswer: edited})
 		return err
 	}
+	rejected := func(v evalv1.Verdict) evalv1.ReviewRejectReason {
+		if v == evalv1.Verdict_VERDICT_FAIL {
+			return evalv1.ReviewRejectReason_REVIEW_REJECT_REASON_TONE
+		}
+		return evalv1.ReviewRejectReason_REVIEW_REJECT_REASON_UNSPECIFIED
+	}
 	resolve := func(v evalv1.Verdict, reason string) error {
-		_, err := admin.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: "x", Verdict: v, Reason: reason})
+		_, err := admin.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: "x", Verdict: v, ReasonCode: rejected(v), Reason: reason})
 		return err
 	}
 	text := func(n int) string { return strings.Repeat("đ", n) }
@@ -115,9 +121,9 @@ func TestTextLimitsCountCodePointsForBothVerdicts(t *testing.T) {
 		"label PASS, longest texts":      {submit(pass, text(2000), text(8000)), codes.NotFound, "task not found"},
 		"label FAIL, longest texts":      {submit(fail, text(2000), text(8000)), codes.NotFound, "task not found"},
 		"label, unknown verdict":         {submit(unknown, "x", ""), codes.InvalidArgument, "verdict is required"},
-		"review PASS, long reason":       {resolve(pass, text(2001)), codes.InvalidArgument, "reason too long"},
-		"review FAIL, long reason":       {resolve(fail, text(2001)), codes.InvalidArgument, "reason too long"},
-		"review PASS, longest reason":    {resolve(pass, text(2000)), codes.NotFound, "review item not found"},
+		"review PASS, long reason":       {resolve(pass, text(501)), codes.InvalidArgument, "reason too long"},
+		"review FAIL, long reason":       {resolve(fail, text(501)), codes.InvalidArgument, "reason too long"},
+		"review PASS, longest reason":    {resolve(pass, text(500)), codes.NotFound, "review item not found"},
 		"review PASS, no reason":         {resolve(pass, ""), codes.NotFound, "review item not found"},
 		"review, unknown verdict":        {resolve(unknown, "x"), codes.InvalidArgument, "verdict is required"},
 	} {

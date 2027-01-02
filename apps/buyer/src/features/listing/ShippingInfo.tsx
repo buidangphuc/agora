@@ -1,11 +1,7 @@
-import { formatPrice } from "@/components/ui/format";
 import { formatDeliveryDate } from "@/features/order/domain/deliveryDate";
-import {
-  FREE_SHIPPING_THRESHOLD,
-  SHIPPING_FEE_RANGE,
-} from "@/features/order/domain/shippingCopy";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { calculateShippingFee } from "@/lib/gateway/orders";
+import { formatMoney } from "@fe-platform/ui";
 
 function ShippingRow({ children }: { children: React.ReactNode }) {
   return (
@@ -22,33 +18,42 @@ function ShippingRow({ children }: { children: React.ReactNode }) {
   );
 }
 
-const rangeText = (
-  <>
-    Phí vận chuyển từ {formatPrice(SHIPPING_FEE_RANGE.min)} đến{" "}
-    {formatPrice(SHIPPING_FEE_RANGE.max)}. Miễn phí cho đơn từ{" "}
-    {formatPrice(FREE_SHIPPING_THRESHOLD)}.
-  </>
-);
-
 const sentFrom = (name?: string) => (name ? `Gửi từ ${name}. ` : null);
 
-/** Suspense fallback while the fee of the buyer's province loads: the same range copy. */
+const NO_AMOUNT = "Phí vận chuyển tính theo địa chỉ nhận hàng.";
+
+type Quote = NonNullable<Awaited<ReturnType<typeof calculateShippingFee>>>;
+
+function freeFrom(quote: Quote): string {
+  return quote.freeShippingFrom
+    ? ` Miễn phí cho đơn từ ${formatMoney(quote.freeShippingFrom)}.`
+    : "";
+}
+
+function rangeText(quote: Quote | null): string {
+  if (!quote?.maxFee) return NO_AMOUNT;
+  return `Phí vận chuyển từ ${formatMoney(quote.minFee ?? 0)} đến ${formatMoney(quote.maxFee)}.${freeFrom(quote)}`;
+}
+
+/** The row without an address: the fee range of `quote`, no amount without one. */
 export function ShippingInfoFallback({
   shipFromName,
+  quote = null,
 }: {
   shipFromName?: string;
+  quote?: Quote | null;
 }) {
   return (
     <ShippingRow>
       {sentFrom(shipFromName)}
-      {rangeText}
+      {rangeText(quote)}
     </ShippingRow>
   );
 }
 
 /**
  * PDP shipping row. Signed in with a default address: the fee of its
- * province from order. Anonymous, no default address or a failed quote: the range.
+ * province from order. Otherwise the fee range that order answers with.
  */
 export async function ShippingInfo({
   signedIn,
@@ -59,33 +64,22 @@ export async function ShippingInfo({
   shipFromProvince: number;
   shipFromName?: string;
 }) {
-  let province: string | null = null;
-  let fee: number | null = null;
-  let date: string | null = null;
-  if (signedIn) {
-    const addresses = await listAddresses();
-    const def = addresses.find((a) => a.isDefault);
-    if (def) {
-      const quote = await calculateShippingFee(
-        shipFromProvince,
-        def.province,
-        0,
-      );
-      if (quote) {
-        province = def.provinceName;
-        fee = quote.shippingFee;
-        date = formatDeliveryDate(quote.estimatedDeliveryAt);
-      }
-    }
+  const addresses = signedIn ? await listAddresses() : [];
+  const def = addresses.find((a) => a.isDefault);
+  const quote = await calculateShippingFee(
+    shipFromProvince,
+    def?.province ?? 0,
+    0,
+  );
+  if (!def || !quote) {
+    return <ShippingInfoFallback shipFromName={shipFromName} quote={quote} />;
   }
-  if (fee === null) {
-    return <ShippingInfoFallback shipFromName={shipFromName} />;
-  }
+  const date = formatDeliveryDate(quote.estimatedDeliveryAt);
   return (
     <ShippingRow>
       {sentFrom(shipFromName)}
-      Phí vận chuyển đến {province}: {formatPrice(fee)}. Miễn phí cho đơn từ{" "}
-      {formatPrice(FREE_SHIPPING_THRESHOLD)}.
+      Phí vận chuyển đến {def.provinceName}: {formatMoney(quote.shippingFee)}.
+      {freeFrom(quote)}
       {date ? ` Nhận hàng dự kiến ${date}.` : null}
     </ShippingRow>
   );

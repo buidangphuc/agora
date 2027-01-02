@@ -1,5 +1,6 @@
 "use client";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -23,7 +24,7 @@ import {
 import { moveText, reasonText, refusalText } from "./domain/words";
 
 const PROBLEM_TEXT: Record<MoveProblem, string> = {
-  forbidden: "Không có quyền",
+  forbidden: NO_PERMISSION,
   invalid: "Yêu cầu không hợp lệ",
   unavailable: "Chưa chuyển được, vui lòng thử lại",
   uncertain:
@@ -52,6 +53,7 @@ export function MoveDialog({
   const [note, setNote] = useState("");
   const [reasonError, setReasonError] = useState("");
   const [problem, setProblem] = useState<MoveProblem>();
+  const [words, setWords] = useState<string>();
   const [results, setResults] = useState<MoveResultRow[]>();
   const sent = useRef(false);
   const { isRunning, run } = useAsyncAction();
@@ -80,12 +82,16 @@ export function MoveDialog({
     }));
     sent.current = true;
     setProblem(undefined);
+    setWords(undefined);
     const ran = await run(() =>
       many ? moveParcelsAction(moves) : moveParcelAction(moves[0]),
     );
     if (!ran.ok) setProblem(many ? "partial" : "uncertain");
     else if (ran.value.ok) setResults(ran.value.results);
-    else setProblem(ran.value.problem);
+    else {
+      setProblem(ran.value.problem);
+      setWords(ran.value.words);
+    }
   }
 
   return (
@@ -154,7 +160,7 @@ export function MoveDialog({
             }}
           />
           {problem ? (
-            <Alert type="error" description={PROBLEM_TEXT[problem]} />
+            <Alert type="error" description={words ?? PROBLEM_TEXT[problem]} />
           ) : null}
         </div>
       )}

@@ -5,6 +5,7 @@ import (
 
 	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 
 	"github.com/buidangphuc/agora/contexts/shop/shop/internal/events"
 	"github.com/buidangphuc/agora/contexts/shop/shop/internal/shop"
@@ -43,7 +44,10 @@ func (h *Handler) message(p auth.Principal, s shop.Shop) *shopv1.Shop {
 	if seesPrivate(p, s) {
 		m.WardCode = s.WardCode
 		if s.Suspended {
-			m.SuspendReason = s.SuspendReason
+			if isStaff(p, staffperm.ShopView) {
+				m.SuspendReason = s.SuspendReason
+			}
+			m.SuspendReasonCode = suspendCodeMessage(s.SuspendCode)
 		}
 	}
 	return m

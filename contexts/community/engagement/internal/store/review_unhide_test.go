@@ -52,7 +52,7 @@ func TestUnhideReviewEnqueuesOneFactAndTheOldRating(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changed, err := repo.HideReview(ctx, "r1", "admin-1", "spam link")
+	changed, err := repo.HideReview(ctx, "r1", "admin-1", "SPAM", "spam link")
 	mustModerate(t, changed, err)
 	changed, err = repo.UnhideReview(ctx, "r1")
 	mustModerate(t, changed, err)
@@ -82,7 +82,7 @@ func TestUnhideReviewEnqueuesOneFactAndTheOldRating(t *testing.T) {
 func TestUnhideReviewRollsBackWhenEnqueueFails(t *testing.T) {
 	pool, owner := testPools(t)
 	repo := seedHideReview(t, pool, "r1", "L1")
-	changed, err := repo.HideReview(callerCtx(), "r1", "admin-1", "spam link")
+	changed, err := repo.HideReview(callerCtx(), "r1", "admin-1", "SPAM", "spam link")
 	mustModerate(t, changed, err)
 	if _, err := owner.Exec(context.Background(), `
 CREATE FUNCTION fail_unhidden() RETURNS trigger AS $$ BEGIN
@@ -159,7 +159,7 @@ func TestModerationTimeIsTakenAfterTheLock(t *testing.T) {
 		return released
 	}
 
-	released := afterWait(func() (bool, error) { return repo.HideReview(callerCtx(), "r1", "admin-1", "spam") })
+	released := afterWait(func() (bool, error) { return repo.HideReview(callerCtx(), "r1", "admin-1", "SPAM", "spam") })
 	got, err := repo.GetReview(ctx, "r1")
 	if err != nil || got.HiddenAt == nil || got.HiddenAt.Before(released) {
 		t.Fatalf("hidden_at = %v (%v), want not before %v", got.HiddenAt, err, released)
@@ -176,7 +176,7 @@ func TestModerationTimesIncrease(t *testing.T) {
 	ctx := callerCtx()
 	var times []time.Time
 	for range 2 {
-		changed, err := repo.HideReview(ctx, "r1", "admin-1", "spam")
+		changed, err := repo.HideReview(ctx, "r1", "admin-1", "SPAM", "spam")
 		mustModerate(t, changed, err)
 		got, err := repo.GetReview(ctx, "r1")
 		if err != nil {
@@ -203,7 +203,7 @@ func TestListHiddenReviewsNewestHideFirst(t *testing.T) {
 	seedHideReview(t, pool, "visible", "L1")
 	seedHideReview(t, pool, "other", "L2")
 	for _, id := range []string{"r2", "r1", "other"} {
-		changed, err := repo.HideReview(ctx, id, "admin-1", "why "+id)
+		changed, err := repo.HideReview(ctx, id, "admin-1", "SPAM", "why "+id)
 		mustModerate(t, changed, err)
 	}
 	for page, want := range []string{"r1", "r2"} {

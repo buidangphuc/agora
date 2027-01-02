@@ -132,7 +132,7 @@ func TestKafkaOutageKeepsReadiness(t *testing.T) {
 	waitServing(t, r)
 	ctx, cancel := context30(t)
 	defer cancel()
-	if _, err := promotionv1.NewVoucherServiceClient(r.conn).CreateVoucher(asSeller(ctx), shopVoucher("OUTAGE-READY")); err != nil {
+	if _, err := promotionv1.NewVoucherServiceClient(r.conn).CreateVoucher(asSeller(ctx), shopVoucher("OUTAGEREADY")); err != nil {
 		t.Fatalf("CreateVoucher: %v", err)
 	}
 	if got := healthStatus(t, r, ""); got != grpc_health_v1.HealthCheckResponse_SERVING {
@@ -153,7 +153,7 @@ func TestKafkaOutageDoesNotFailAWrite(t *testing.T) {
 
 	ctx, cancel := context30(t)
 	defer cancel()
-	resp, err := promotionv1.NewVoucherServiceClient(r.conn).CreateVoucher(asSeller(ctx), shopVoucher("OUTAGE-WRITE"))
+	resp, err := promotionv1.NewVoucherServiceClient(r.conn).CreateVoucher(asSeller(ctx), shopVoucher("OUTAGEWRITE"))
 	if err != nil || resp.GetVoucher().GetId() == "" {
 		t.Fatalf("CreateVoucher during outage: %+v %v", resp, err)
 	}

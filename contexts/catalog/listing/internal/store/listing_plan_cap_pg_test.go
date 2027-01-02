@@ -29,7 +29,7 @@ func seedStatuses(t *testing.T, repo *store.PostgresListingRepository, pool *pgx
 
 func TestCountSellerListingsAllStatuses(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
-	seedStatuses(t, repo, pool, "sA", map[string]int{"published": 4, "draft": 3, "hidden": 2, "sold_out": 1})
+	seedStatuses(t, repo, pool, "sA", map[string]int{"published": 4, "draft": 3, "rejected": 2, "banned": 1})
 	seedStatuses(t, repo, pool, "sB", map[string]int{"published": 5})
 
 	got, err := repo.CountBySeller(t.Context(), "sA")

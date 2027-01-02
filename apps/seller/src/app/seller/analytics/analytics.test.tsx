@@ -97,7 +97,11 @@ const stockRows = () =>
     .map((row) =>
       within(row)
         .getAllByRole("cell")
-        .map((c) => c.textContent),
+        .map(
+          (c) =>
+            (c.querySelector(":scope > span.md\\:hidden + span") ?? c)
+              .textContent,
+        ),
     );
 
 const sku = (n: number, rev: number) => ({
@@ -173,7 +177,7 @@ describe("/seller/analytics", () => {
     await renderPage({ range: "90d" });
     const row = within(screen.getByTestId("kpi-row"));
     expect(row.getByText("Doanh thu")).toBeInTheDocument();
-    expect(row.getByText("₫2.700.000")).toBeInTheDocument();
+    expect(row.getByText("2.700.000đ")).toBeInTheDocument();
     expect(row.getByText("Tỷ lệ chuyển đổi")).toBeInTheDocument();
     expect(row.getByText("2.5%")).toBeInTheDocument();
     expect(screen.getAllByRole("progressbar")).toHaveLength(4);

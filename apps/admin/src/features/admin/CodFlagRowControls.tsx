@@ -1,16 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { CodFlagOutcomeName } from "@/lib/gateway/codFlags";
-import { useAsyncAction } from "@fe-platform/ui";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { resolveCodFlagAction } from "./codFlagActions";
-import { COD_FLAG_NOTE_MAX, codFlagNoteError } from "./domain/codFlagParams";
+import { COD_FLAG_NOTE_MAX } from "./domain/codFlagParams";
 
 const DIALOGS: Record<
   CodFlagOutcomeName,
@@ -31,41 +31,21 @@ const DIALOGS: Record<
 export function CodFlagRowControls({ flagId }: { flagId: string }) {
   const [outcome, setOutcome] = useState<CodFlagOutcomeName | null>(null);
   const [note, setNote] = useState("");
-  const [fieldError, setFieldError] = useState("");
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
+  const [stale, setStale] = useState(false);
+  const router = useRouter();
   const toast = useToast();
-  const id = `cod-flag-${flagId}`;
+
+  function close() {
+    setOutcome(null);
+    if (stale) {
+      setStale(false);
+      router.refresh();
+    }
+  }
 
   function show(next: CodFlagOutcomeName) {
     setNote("");
-    setFieldError("");
-    setError("");
     setOutcome(next);
-  }
-
-  function close() {
-    if (!pending) setOutcome(null);
-  }
-
-  async function submit() {
-    if (pending || !outcome) return;
-    const invalid = codFlagNoteError(note);
-    setFieldError(invalid ?? "");
-    setError("");
-    if (invalid) return;
-    const result = await run(() => resolveCodFlagAction(flagId, outcome, note));
-    if (!result.ok) return;
-    const res = result.value;
-    if (res.ok) {
-      setOutcome(null);
-      toast.success(res.message);
-    } else if (res.handled) {
-      setOutcome(null);
-      toast.error(res.error);
-    } else {
-      setError(res.error);
-    }
   }
 
   return (
@@ -79,47 +59,28 @@ export function CodFlagRowControls({ flagId }: { flagId: string }) {
         </Button>
       </div>
       {outcome ? (
-        <Modal
+        <ConfirmDialog
           isOpen
           onClose={close}
-          size="sm"
           title={DIALOGS[outcome].title}
-          description={DIALOGS[outcome].description}
-          footer={
-            <>
-              <Button variant="outline" onClick={close} disabled={pending}>
-                Huỷ
-              </Button>
-              <Button onClick={submit} isLoading={pending} disabled={pending}>
-                Xác nhận
-              </Button>
-            </>
-          }
+          consequence={DIALOGS[outcome].description}
+          confirmText="Xác nhận"
+          disabled={!note.trim()}
+          onConfirm={async () => {
+            const res = await resolveCodFlagAction(flagId, outcome, note);
+            if (res.ok) toast.success(res.message);
+            else if (res.handled) setStale(true);
+            return res;
+          }}
         >
-          <div className="space-y-3">
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${id}-note`} className="text-xs">
-                Ghi chú
-              </label>
-              <textarea
-                id={`${id}-note`}
-                value={note}
-                maxLength={COD_FLAG_NOTE_MAX}
-                required
-                aria-invalid={fieldError ? true : undefined}
-                aria-describedby={fieldError ? `${id}-error` : undefined}
-                onChange={(e) => setNote(e.target.value)}
-                className="w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary"
-              />
-            </div>
-            {fieldError ? (
-              <p id={`${id}-error`} className="text-sm text-danger">
-                {fieldError}
-              </p>
-            ) : null}
-            {error ? <Alert type="error" description={error} /> : null}
-          </div>
-        </Modal>
+          <Textarea
+            label="Ghi chú"
+            required
+            limit={COD_FLAG_NOTE_MAX}
+            value={note}
+            onValueChange={setNote}
+          />
+        </ConfirmDialog>
       ) : null}
     </>
   );

@@ -15,8 +15,8 @@ export default function Loading() {
       data-testid="pdp-skeleton"
     >
       <div className="space-y-1.5" data-testid="pdp-skeleton-breadcrumb">
-        <div className="h-4 w-2/3 animate-pulse rounded-xs bg-neutral-200 lg:w-1/3" />
-        <div className="h-4 w-1/2 animate-pulse rounded-xs bg-neutral-200 lg:hidden" />
+        <div className="h-4 w-2/3 animate-pulse rounded-xs bg-surface-skeleton lg:w-1/3" />
+        <div className="h-4 w-1/2 animate-pulse rounded-xs bg-surface-skeleton lg:hidden" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-12 lg:gap-10">

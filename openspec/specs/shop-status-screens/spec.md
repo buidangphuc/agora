@@ -49,7 +49,7 @@ The page of a shop that is closed or suspended SHALL show its name and "Cửa h�
 
 ### Requirement: Staff search and suspend shops
 
-`/admin/shops` SHALL list shops with name, slug, owner, province, status and the reason of a suspension, newest first and paged, with a search by the start of the name or the slug and filters by owner id and status, kept in the address. A holder of `shop.suspend` SHALL see "Tạm dừng", which needs a reason of 1 to 500 characters, and "Bỏ tạm dừng"; a holder of `shop.view` only SHALL see neither. The server action SHALL ask for `shop.suspend` again. A failed audit SHALL show that nothing was changed.
+`/admin/shops` SHALL list shops with name, slug, owner, province, status and the reason of a suspension, newest first and paged, with a search by the start of the name or the slug and filters by owner id and status, kept in the address. A holder of `shop.suspend` SHALL see "Tạm dừng", which needs a reason code of the suspension list and, for "Khác", a note of at most 500 characters, and "Bỏ tạm dừng", both confirmed in a dialog; a holder of `shop.view` only SHALL see neither. The server action SHALL ask for `shop.suspend` again. A failed audit SHALL show that nothing was changed.
 
 #### Scenario: Shop list: Search and pages
 - **WHEN** staff search by name, filter by "Tạm dừng" and go to the next page
@@ -58,7 +58,7 @@ The page of a shop that is closed or suspended SHALL show its name and "Cửa h�
 
 #### Scenario: Shop list: Suspend
 - **WHEN** a member with both permissions suspends without a reason and then with one, and lifts it again
-- **THEN** the first shows "Vui lòng nhập lý do." and sends nothing, the others send one call each
+- **THEN** the confirmation is disabled without one and nothing is sent, the others send one call each
 - **VERIFIED BY**: `apps/admin/src/features/shops/ShopsView.test.tsx` `asks for a reason before it suspends`
 
 #### Scenario: Shop list: View only

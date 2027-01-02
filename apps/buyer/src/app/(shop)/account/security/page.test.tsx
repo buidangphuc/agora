@@ -109,6 +109,13 @@ describe("/account/security", () => {
     expect(screen.getByText("Đã thu hồi")).toBeInTheDocument();
   });
 
+  it("keeps the session action at the right edge of the table", async () => {
+    render(await SecurityPage({}));
+    expect(
+      screen.getByRole("button", { name: "Thu hồi" }).closest("td"),
+    ).toHaveClass("lg:sticky", "lg:right-0");
+  });
+
   it("shows the email block in a region named Email", async () => {
     render(await SecurityPage({}));
     const block = screen.getByRole("region", { name: "Email" });
@@ -216,7 +223,7 @@ describe("/account/security", () => {
     expect(screen.getByRole("button", { name: "Thu hồi" })).toBeEnabled();
   });
 
-  it("a failed revoke toasts the error and keeps the confirm open", async () => {
+  it("a failed revoke keeps the confirm open with the error", async () => {
     const user = setupUser();
     vi.mocked(revokeSessionAction).mockResolvedValue({
       ok: false,
@@ -225,7 +232,8 @@ describe("/account/security", () => {
     render(await SecurityPage({}));
     await user.click(screen.getByRole("button", { name: "Thu hồi" }));
     await user.click(screen.getByRole("button", { name: "Thu hồi phiên" }));
-    expect(toast.error).toHaveBeenCalledWith("Thu hồi phiên thất bại.");
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Thu hồi phiên thất bại.",
+    );
   });
 });

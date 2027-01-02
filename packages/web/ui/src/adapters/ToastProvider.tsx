@@ -24,7 +24,7 @@ interface ToastContextType {
   warning: (message: string, duration?: number) => void;
 }
 
-const DEFAULT_DURATION = 3500;
+const DEFAULT_DURATION = 5000;
 const ACTION_FAILED = "Đã có lỗi xảy ra. Vui lòng thử lại.";
 
 const toneFor = {
@@ -37,7 +37,7 @@ const toneFor = {
 const ToastContext = createContext<ToastContextType | null>(null);
 
 export const toast = {
-  show: (message: string, type: ToastType = "info", duration = 3500) => {
+  show: (message: string, type: ToastType = "info", duration = 5000) => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("app:toast", {
@@ -46,16 +46,16 @@ export const toast = {
       );
     }
   },
-  success: (message: string, duration = 3500) => {
+  success: (message: string, duration = 5000) => {
     toast.show(message, "success", duration);
   },
-  error: (message: string, duration = 3500) => {
+  error: (message: string, duration = 5000) => {
     toast.show(message, "error", duration);
   },
-  info: (message: string, duration = 3500) => {
+  info: (message: string, duration = 5000) => {
     toast.show(message, "info", duration);
   },
-  warning: (message: string, duration = 3500) => {
+  warning: (message: string, duration = 5000) => {
     toast.show(message, "warning", duration);
   },
 };

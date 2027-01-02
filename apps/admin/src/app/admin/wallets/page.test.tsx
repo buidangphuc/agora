@@ -167,14 +167,14 @@ describe("WalletsPage", () => {
     await open({ seller: "s-1" });
     expect(getSellerBalance).toHaveBeenCalledWith("s-1");
     expect(listSellerLedger).toHaveBeenCalledWith("s-1", "");
-    for (const text of ["-₫5.000", "₫7.000", "₫3.000"]) {
+    for (const text of ["-5.000đ", "7.000đ", "3.000đ"]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
     expect(screen.getAllByRole("row")).toHaveLength(21);
     expect(screen.getAllByText("Thanh toán đơn hàng")).toHaveLength(20);
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/wallets?seller=s-1&cursor=c2",
+      "/admin/wallets?seller=s-1&cursor=c2&page=2",
     );
 
     await open({ seller: "s-1", cursor: "c2" });
@@ -187,7 +187,7 @@ describe("WalletsPage", () => {
   it("keeps the part that loaded", async () => {
     vi.mocked(listSellerLedger).mockResolvedValue({ status: "unavailable" });
     await open({ seller: "s-1" });
-    expect(screen.getByText("₫7.000")).toBeInTheDocument();
+    expect(screen.getByText("7.000đ")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Không tải được lịch sử giao dịch",
     );
@@ -200,7 +200,7 @@ describe("WalletsPage", () => {
     });
     await open({ seller: "s-1" });
     expect(screen.getByRole("alert")).toHaveTextContent("Không tải được số dư");
-    expect(screen.queryByText("₫0")).toBeNull();
+    expect(screen.queryByText("0đ")).toBeNull();
     expect(screen.getByText("ref-e1")).toBeInTheDocument();
   });
 
@@ -226,7 +226,7 @@ describe("WalletsPage", () => {
     balanceOf(-20000);
     await open({ seller: "s-1" });
     expect(document.body).toHaveTextContent(
-      "Đang nợ ₫20.000 từ 2026-12-02: khoản hoàn cho người mua.",
+      "Đang nợ 20.000đ từ 2026-12-02: khoản hoàn cho người mua.",
     );
     expect(screen.getByRole("link", { name: "o-7" })).toHaveAttribute(
       "href",
@@ -235,7 +235,7 @@ describe("WalletsPage", () => {
     balanceOf(-20000, false);
     await open({ seller: "s-1" });
     expect(document.body).toHaveTextContent(
-      "Đang nợ ₫20.000. Chưa tải được lý do.",
+      "Đang nợ 20.000đ. Chưa tải được lý do.",
     );
     balanceOf(0, false);
     await open({ seller: "s-1" });
@@ -259,16 +259,16 @@ describe("WalletsPage", () => {
     wallet(75290);
     const ruled = await open({ seller: "s-1" });
     expect(screen.getByText("Đang giữ").parentElement).toHaveTextContent(
-      "₫144.807",
+      "144.807đ",
     );
     expect(
-      screen.getByText("Trong đó ₫75.290 chờ trả tiền mặt theo phán quyết."),
+      screen.getByText("Trong đó 75.290đ chờ trả tiền mặt theo phán quyết."),
     ).toBeInTheDocument();
     expect(await violations(ruled.container)).toEqual([]);
 
     wallet(0);
     await open({ seller: "s-1" });
-    expect(screen.getByText("₫144.807")).toBeInTheDocument();
+    expect(screen.getByText("144.807đ")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent("phán quyết");
 
     vi.mocked(getSellerBalance).mockResolvedValue({ status: "unavailable" });

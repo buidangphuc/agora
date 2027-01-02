@@ -85,12 +85,12 @@ describe("DebtsPage", () => {
     expect(rows).toHaveLength(3);
     for (const text of [
       "s-1",
-      "₫20.000",
-      "₫35.000",
+      "20.000đ",
+      "35.000đ",
       "khoản hoàn cho người mua",
       "o-1",
       "ngày",
-      "Có yêu cầu rút tiền chưa xong (₫150.000)",
+      "Có yêu cầu rút tiền chưa xong (150.000đ)",
     ]) {
       expect(rows[1]).toHaveTextContent(text);
     }
@@ -104,7 +104,7 @@ describe("DebtsPage", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/debts?cursor=c2",
+      "/admin/debts?cursor=c2&page=2",
     );
     expect(metadata.referrer).toBe("no-referrer");
     expect(await violations(document.body)).toEqual([]);

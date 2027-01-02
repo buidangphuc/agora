@@ -47,7 +47,7 @@ var payoutKeySeq atomic.Int64
 func nextPayoutKey() string { return fmt.Sprintf("kyc-%d", payoutKeySeq.Add(1)) }
 
 func bankReq(seller string, amount int64) *paymentv1.RequestPayoutRequest {
-	return &paymentv1.RequestPayoutRequest{SellerId: seller, Amount: amount, BankCode: "VCB", AccountNumber: "1", AccountName: "A", IdempotencyKey: nextPayoutKey()}
+	return &paymentv1.RequestPayoutRequest{SellerId: seller, Amount: amount, BankCode: "VCB", AccountNumber: "100001", AccountName: "A", IdempotencyKey: nextPayoutKey()}
 }
 
 func (f kycFixture) assertUntouched(t *testing.T, seller string, wantBalance int64) {

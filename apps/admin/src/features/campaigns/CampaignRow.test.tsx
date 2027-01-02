@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CampaignView } from "@/lib/gateway/campaigns";
 
-import { CampaignRow } from "./CampaignRow";
+import { CampaignTable } from "./CampaignRow";
 import { cancelCampaignAction, updateCampaignAction } from "./actions";
 
 vi.mock("./actions", () => ({
@@ -33,13 +33,7 @@ const withStatus = (status: CampaignView["status"]): CampaignView => ({
 });
 
 function renderRow(campaign: CampaignView) {
-  return render(
-    <table>
-      <tbody>
-        <CampaignRow canEdit campaign={campaign} />
-      </tbody>
-    </table>,
-  );
+  return render(<CampaignTable canEdit campaigns={[campaign]} />);
 }
 
 const statusOf = () =>
@@ -132,5 +126,24 @@ describe("CampaignRow", () => {
       ).toBeInTheDocument(),
     );
     expect(statusOf()).toBe("active");
+  });
+});
+
+describe("CampaignTable rows read again", () => {
+  it("shows the server row after an edit made on an earlier read", async () => {
+    vi.mocked(updateCampaignAction).mockResolvedValue({
+      ok: true,
+      campaign: { ...base, stockSold: 0 },
+    });
+    const view = renderRow({ ...base, stockSold: 0 });
+    fireEvent.click(screen.getByTestId("campaign-edit"));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() => expect(updateCampaignAction).toHaveBeenCalled());
+    view.rerender(<CampaignTable canEdit campaigns={[]} />);
+    view.rerender(
+      <CampaignTable canEdit campaigns={[{ ...base, status: "active" }]} />,
+    );
+    expect(statusOf()).toBe("active");
+    expect(screen.getByText("7 / 50")).toBeInTheDocument();
   });
 });

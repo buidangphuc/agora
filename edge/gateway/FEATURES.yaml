@@ -5518,6 +5518,40 @@ features:
         - "edge/gateway/internal/edge/error_info_forward_test.go::TestEveryReasonOfAnUpstreamReachesTheClient"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.refusal-contract-the-gateway-list-is-the-table
+    title: "Refusal contract: The gateway list is the table"
+    persona: buyer
+    priority: P2
+    summary: "Refusal contract: The gateway list is the table (change refusal-facts-and-limits)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the gateway lets through a key that no row names, or drops one that a row names"
+      - "Then the gateway test fails"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/public_metadata_test.go::TestThePublicMetadataIsWhatTheTableNames"
+    notes: "refusal-facts-and-limits: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.refusal-contract-the-named-metadata-reaches-the-client
+    title: "Refusal contract: The named metadata reaches the client"
+    persona: buyer
+    priority: P2
+    summary: "Refusal contract: The named metadata reaches the client (change refusal-facts-and-limits)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an upstream refuses with the metadata of a row and one more key"
+      - "Then the client receives the keys of the row and not the other one"
+    tags: [refusal-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/public_metadata_test.go::TestTheMetadataOfEveryRowReachesTheClient"
+    notes: "refusal-facts-and-limits: VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.flash-buyer-limit-the-allowed-number-reaches-the-browser
     title: "Flash buyer limit: The allowed number reaches the browser"
     persona: buyer

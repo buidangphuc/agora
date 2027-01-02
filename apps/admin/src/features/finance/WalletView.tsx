@@ -1,11 +1,13 @@
+import type { Trail } from "@/domain/cursorTrail";
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { ledgerStatusLabel, ledgerTypeLabel } from "./domain/ledgerLabels";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { orderHref } from "@/features/orders/domain/orderFilters";
 import { ReadFailure } from "@/features/undos/ReadFailure";
@@ -17,11 +19,14 @@ import type {
   WalletDebtView,
 } from "@/lib/gateway/wallets";
 
-import { walletMoney as money } from "@/components/walletMoney";
 import { AdjustmentButton } from "./AdjustmentDesk";
 import { OpenItemsTable } from "./OpenItemsTable";
 import { debtCauseText } from "./domain/adjustment";
-import { adjustmentsHref, walletHref } from "./domain/financeParams";
+import {
+  WALLETS_PATH,
+  adjustmentsHref,
+  walletHref,
+} from "./domain/financeParams";
 
 const orderColumn = (linkOrders: boolean): TableColumn<LedgerRow> => ({
   key: "order",
@@ -42,6 +47,7 @@ const correctColumn = (
 ): TableColumn<LedgerRow> => ({
   key: "correct",
   title: "Thao tác",
+  action: true,
   render: (e) =>
     e.batchId ? (
       <AdjustmentButton
@@ -73,13 +79,13 @@ function Debt({
   if (!debt) {
     return (
       <p className="text-sm">
-        Đang nợ {formatPrice(amount)}. Chưa tải được lý do.
+        Đang nợ {formatMoney(amount)}. Chưa tải được lý do.
       </p>
     );
   }
   return (
     <p className="text-sm">
-      Đang nợ {formatPrice(amount)} từ{" "}
+      Đang nợ {formatMoney(amount)} từ{" "}
       {formatVnMinutes(debt.openedAt).slice(0, 10)}: {debtCauseText(debt.cause)}
       .{" "}
       {debt.orderId ? (
@@ -100,7 +106,9 @@ export const ledgerColumns: TableColumn<LedgerRow>[] = [
     title: "Số tiền",
     align: "right",
     render: (e) => (
-      <span className="whitespace-nowrap tabular-nums">{money(e.amount)}</span>
+      <span className="whitespace-nowrap tabular-nums">
+        {formatMoney(e.amount)}
+      </span>
     ),
   },
   {
@@ -128,12 +136,6 @@ export const ledgerColumns: TableColumn<LedgerRow>[] = [
   },
 ];
 
-const Failed = ({ children }: { children: string }) => (
-  <p role="alert" className="text-sm text-text-secondary">
-    {children}
-  </p>
-);
-
 export function WalletView({
   seller,
   balance,
@@ -142,6 +144,8 @@ export function WalletView({
   linkOrders = false,
   canAdjust = false,
   now = 0,
+  cursor = "",
+  trail,
 }: {
   seller: string;
   balance: SellerBalanceResult;
@@ -150,6 +154,8 @@ export function WalletView({
   linkOrders?: boolean;
   canAdjust?: boolean;
   now?: number;
+  cursor?: string;
+  trail?: Trail;
 }) {
   const known = balance.status === "ok" ? balance.balance : null;
   const owed = known !== null && known < 0 ? -known : 0;
@@ -159,20 +165,23 @@ export function WalletView({
       {balance.status === "ok" ? (
         <Card>
           <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
-            <Statistic title="Số dư" value={money(balance.balance)} />
-            <Statistic title="Có thể rút" value={money(balance.withdrawable)} />
+            <Statistic title="Số dư" value={formatMoney(balance.balance)} />
+            <Statistic
+              title="Có thể rút"
+              value={formatMoney(balance.withdrawable)}
+            />
             <div>
-              <Statistic title="Đang giữ" value={money(balance.held)} />
+              <Statistic title="Đang giữ" value={formatMoney(balance.held)} />
               {balance.heldForRulings > 0 ? (
                 <p className="text-sm text-text-secondary">
-                  {`Trong đó ${money(balance.heldForRulings)} chờ trả tiền mặt theo phán quyết.`}
+                  {`Trong đó ${formatMoney(balance.heldForRulings)} chờ trả tiền mặt theo phán quyết.`}
                 </p>
               ) : null}
             </div>
           </div>
         </Card>
       ) : (
-        <Failed>Không tải được số dư. Vui lòng thử lại sau.</Failed>
+        <ReadFailure text="Không tải được số dư. Vui lòng thử lại sau." />
       )}
       {balance.status === "ok" && owed > 0 ? (
         <Debt amount={owed} debt={balance.debt} linkOrders={linkOrders} />
@@ -234,21 +243,14 @@ export function WalletView({
               emptyText="Chưa có giao dịch nào."
             />
           </Card>
-          {ledger.nextCursor ? (
-            <div className="flex justify-end">
-              <Link
-                href={walletHref(seller, ledger.nextCursor)}
-                variant="secondary"
-                size="sm"
-                fullWidth="mobile"
-              >
-                Trang sau
-              </Link>
-            </div>
-          ) : null}
+          <Pagination
+            pathname={WALLETS_PATH}
+            params={{ seller, cursor, ...trail }}
+            nextCursor={ledger.nextCursor}
+          />
         </>
       ) : (
-        <Failed>Không tải được lịch sử giao dịch. Vui lòng thử lại sau.</Failed>
+        <ReadFailure text="Không tải được lịch sử giao dịch. Vui lòng thử lại sau." />
       )}
     </div>
   );

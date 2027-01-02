@@ -51,7 +51,7 @@ func TestDuplicateVoucherCodeIsAlreadyExists(t *testing.T) {
 		vouchers:     store.NewPostgresVoucherRepository(pool),
 		reservations: store.NewPostgresReservationRepository(pool),
 	})
-	req := platformVoucher("DUP-1", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
+	req := platformVoucher("DUP1", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
 	if _, err := r.vc.CreateVoucher(adminCtx(t), req); err != nil {
 		t.Fatalf("first create: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestDuplicateVoucherCodeIsAlreadyExists(t *testing.T) {
 	if st.Code() != codes.AlreadyExists {
 		t.Fatalf("second create: got %v %q, want AlreadyExists", st.Code(), st.Message())
 	}
-	for _, leak := range []string{"DUP-1", "vouchers_code"} {
+	for _, leak := range []string{"DUP1", "vouchers_code"} {
 		if strings.Contains(st.Message(), leak) {
 			t.Fatalf("message leaks %q: %q", leak, st.Message())
 		}
@@ -115,7 +115,7 @@ func TestRefusedCallerStoresNoVoucher(t *testing.T) {
 		vouchers:     store.NewPostgresVoucherRepository(pool),
 		reservations: store.NewPostgresReservationRepository(pool),
 	})
-	_, err := r.vc.CreateVoucher(sellerCtx(t), platformVoucher("OB-NO", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
+	_, err := r.vc.CreateVoucher(sellerCtx(t), platformVoucher("OBNO", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
 	if code(err) != codes.PermissionDenied {
 		t.Fatalf("seller platform voucher: got %v, want PermissionDenied", code(err))
 	}
@@ -167,7 +167,7 @@ func TestCallWithoutRequestIDGetsOneInTheLog(t *testing.T) {
 	r := startRig(t, rigOpts{logger: logger})
 
 	logs.reset()
-	if _, err := r.vc.CreateVoucher(adminCtx(t), platformVoucher("RID-1", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
+	if _, err := r.vc.CreateVoucher(adminCtx(t), platformVoucher("RID1", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
 		t.Fatalf("create without request id: %v", err)
 	}
 	logged := logs.requestIDs()
@@ -182,7 +182,7 @@ func TestCallWithoutRequestIDGetsOneInTheLog(t *testing.T) {
 
 	logs.reset()
 	withID := metadata.AppendToOutgoingContext(adminCtx(t), "x-request-id", "req-9")
-	if _, err := r.vc.CreateVoucher(withID, platformVoucher("RID-2", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
+	if _, err := r.vc.CreateVoucher(withID, platformVoucher("RID2", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
 		t.Fatalf("create with request id: %v", err)
 	}
 	if logged := logs.requestIDs(); len(logged) == 0 || logged[0] != "req-9" {

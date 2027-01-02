@@ -4,9 +4,13 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
+	"time"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/referral"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -38,6 +42,8 @@ func NewHandler(svc *referral.Service, logger *slog.Logger) (*Handler, error) {
 		grpcx.Rule{Target: referral.ErrUserErased, Code: codes.NotFound, Message: "user not found"},
 		grpcx.Rule{Target: referral.ErrSelfReferral, Code: codes.FailedPrecondition, Message: referral.ErrSelfReferral.Error(), Reason: "SELF_REFERRAL", Domain: reasonDomain},
 		grpcx.Rule{Target: referral.ErrAlreadyRedeemed, Code: codes.FailedPrecondition, Message: referral.ErrAlreadyRedeemed.Error(), Reason: "ALREADY_REDEEMED", Domain: reasonDomain},
+		grpcx.Rule{Target: referral.ErrAccountUnknown, Code: codes.FailedPrecondition, Message: referral.ErrNotEligible.Error(), Reason: "REGISTRATION_PENDING", Domain: reasonDomain},
+		grpcx.Rule{Target: referral.ErrAlreadyBought, Code: codes.FailedPrecondition, Message: referral.ErrNotEligible.Error(), Reason: "ALREADY_PURCHASED", Domain: reasonDomain},
 		grpcx.Rule{Target: referral.ErrNotEligible, Code: codes.FailedPrecondition, Message: referral.ErrNotEligible.Error(), Reason: "NOT_ELIGIBLE", Domain: reasonDomain},
 		grpcx.Rule{Target: referral.ErrReferrerCapped, Code: codes.FailedPrecondition, Message: referral.ErrReferrerCapped.Error(), Reason: "REFERRER_CAPPED", Domain: reasonDomain},
 		grpcx.Rule{Target: referral.ErrEmptyRewardID, Code: codes.InvalidArgument},
@@ -45,7 +51,7 @@ func NewHandler(svc *referral.Service, logger *slog.Logger) (*Handler, error) {
 		grpcx.Rule{Target: referral.ErrInvalidResolution, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: referral.ErrInvalidNote, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: referral.ErrRewardNotFound, Code: codes.NotFound},
-		grpcx.Rule{Target: referral.ErrRewardNotHeld, Code: codes.FailedPrecondition},
+		grpcx.Rule{Target: referral.ErrRewardNotHeld, Code: codes.FailedPrecondition, Reason: "REWARD_NOT_HELD", Domain: reasonDomain},
 	)
 	if err != nil {
 		return nil, err
@@ -58,7 +64,28 @@ func Register(srv *grpc.Server, h *Handler) {
 }
 
 func (h *Handler) fail(ctx context.Context, err error) error {
-	return grpcx.Status(ctx, h.logger, err, h.errs)
+	out := grpcx.Status(ctx, h.logger, err, h.errs)
+	if errors.Is(err, referral.ErrNotEligible) && !errors.Is(err, referral.ErrAccountUnknown) && !errors.Is(err, referral.ErrAlreadyBought) {
+		return withMetadata(out, map[string]string{"max_account_age_seconds": strconv.FormatInt(h.maxAccountAgeSeconds(), 10)})
+	}
+	return out
+}
+
+func (h *Handler) maxAccountAgeSeconds() int64 {
+	return int64(h.svc.RedeemMaxAccountAge() / time.Second)
+}
+
+func withMetadata(err error, metadata map[string]string) error {
+	st := status.Convert(err)
+	for _, d := range st.Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok {
+			info.Metadata = metadata
+			if out, derr := status.New(st.Code(), st.Message()).WithDetails(info); derr == nil {
+				return out.Err()
+			}
+		}
+	}
+	return err
 }
 
 func (h *Handler) CreateReferralCode(ctx context.Context, _ *referralv1.CreateReferralCodeRequest) (*referralv1.CreateReferralCodeResponse, error) {
@@ -88,6 +115,8 @@ func (h *Handler) GetMyReferral(ctx context.Context, _ *referralv1.GetMyReferral
 		RewardsTotal: mr.RewardsTotal,
 		PendingXu:    mr.PendingXU,
 		ReleasedXu:   mr.ReleasedXU,
+
+		RedeemMaxAccountAgeSeconds: h.maxAccountAgeSeconds(),
 	}, nil
 }
 

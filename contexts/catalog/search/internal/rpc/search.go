@@ -208,6 +208,7 @@ func toFacets(f index.Facets) *searchv1.Facets {
 		PriceRanges: toFacetBuckets(f.PriceRanges),
 		Ratings:     toFacetBuckets(f.Ratings),
 		Sellers:     toFacetBuckets(f.Sellers),
+		Brands:      toFacetBuckets(f.Brands),
 		Tags:        toAttributeFacets(f.Tags),
 		Skus:        toAttributeFacets(f.SKUs),
 	}

@@ -182,7 +182,7 @@ func TestCreateReportTwoReportersTwoRows(t *testing.T) {
 func TestCreateReportNoteOptionalAndTrimmed(t *testing.T) {
 	e := newRptEnv()
 	ctx := context.Background()
-	a, err := e.svc.CreateReport(ctx, "u1", rptListingA, "other", "")
+	a, err := e.svc.CreateReport(ctx, "u1", rptListingA, "scam", "")
 	if err != nil {
 		t.Fatalf("empty note: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestCreateReportUnknownReasonRejected(t *testing.T) {
 		}
 	}
 	for _, ok := range []string{"prohibited_item", "counterfeit", "scam", "misleading", "inappropriate", "other"} {
-		if _, err := e.svc.CreateReport(context.Background(), "u1", rptListing(len(ok)), ok, ""); err != nil {
+		if _, err := e.svc.CreateReport(context.Background(), "u1", rptListing(len(ok)), ok, "note"); err != nil {
 			t.Errorf("reason %q: %v", ok, err)
 		}
 	}
@@ -358,6 +358,7 @@ func TestResolveReportAuditBeforeClose(t *testing.T) {
 func TestResolveReportAuditEventFields_Service(t *testing.T) {
 	e := newRptEnv()
 	e.seedOpen("rp-1", "reporter-9", "L-1")
+	e.mem.SeedSellerListing("seller-7", "L-1")
 	if _, err := e.svc.ResolveReport(context.Background(), "adm-1", "rp-1", store.ReportStatusActioned, "đã gỡ tin"); err != nil {
 		t.Fatal(err)
 	}
@@ -369,11 +370,14 @@ func TestResolveReportAuditEventFields_Service(t *testing.T) {
 	if ev.Action != "report.resolve" || ev.TargetType != "report" || ev.TargetID != "rp-1" || ev.ActorID != "adm-1" {
 		t.Errorf("event = %+v", ev)
 	}
-	if ev.Metadata["status"] != "ACTIONED" || ev.Metadata["listing_id"] != "L-1" || ev.Metadata["resolution_note"] != "đã gỡ tin" {
+	if ev.Metadata["about_user_ids"] != "seller-7" || ev.Metadata["status"] != "ACTIONED" || ev.Metadata["listing_id"] != "L-1" || ev.Metadata["resolution_note"] != "đã gỡ tin" {
 		t.Errorf("metadata = %v", ev.Metadata)
 	}
+	if ev.Metadata["erasure_reporter_id"] != "reporter-9" {
+		t.Errorf("erasure_reporter_id = %q, want reporter-9", ev.Metadata["erasure_reporter_id"])
+	}
 	for k, v := range ev.Metadata {
-		if k == "reporter_id" || k == "note" || strings.Contains(v, "reporter-9") || strings.Contains(v, "secret-complaint") {
+		if k == "reporter_id" || k == "note" || (k != "erasure_reporter_id" && strings.Contains(v, "reporter-9")) || strings.Contains(v, "secret-complaint") {
 			t.Errorf("metadata leaks complainant data: %s=%s", k, v)
 		}
 	}

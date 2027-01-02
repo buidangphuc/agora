@@ -124,11 +124,11 @@ func TestCheckoutRefusalsCarryAReason(t *testing.T) {
 		{"voucher named twice", func(t *testing.T) error {
 			h, _, _ := voucherCheckout(t)
 			return create(h, &orderv1.CreateOrderRequest{PlatformVoucherCode: "SAME", ShopVouchers: []*orderv1.ShopVoucher{{SellerId: "s1", Code: "SAME"}}})
-		}, codes.InvalidArgument, "a voucher code can be used only once", "VOUCHER_COMBINATION_INVALID"},
+		}, codes.InvalidArgument, "a voucher code can be used only once", "VOUCHER_CODE_REPEATED"},
 		{"two vouchers for one shop", func(t *testing.T) error {
 			h, _, _ := voucherCheckout(t)
 			return preview(h, &orderv1.PreviewCheckoutRequest{ShopVouchers: []*orderv1.ShopVoucher{{SellerId: "s1", Code: "A"}, {SellerId: "s1", Code: "B"}}})
-		}, codes.InvalidArgument, "only one shop voucher per seller", "VOUCHER_COMBINATION_INVALID"},
+		}, codes.InvalidArgument, "only one shop voucher per seller", "SHOP_VOUCHER_PER_SELLER"},
 		{"checkout switched off", func(t *testing.T) error {
 			svc := newSvc(t, fake.NewInMemoryOrderRepository(), fake.NewInMemoryCartRepository(), nil, nil, nil, nil)
 			return create(newHandler(t, svc, nil, nil, withFlags(fakeFlags{enabled: false})), &orderv1.CreateOrderRequest{})
@@ -236,7 +236,7 @@ func TestCartRefusalsCarryAReason(t *testing.T) {
 	_, err = r.h.AddBundleToCart(buyer, &orderv1.AddBundleToCartRequest{BundleId: "bnd_missing", Quantity: 1})
 	wantRefusal(t, err, codes.NotFound, "bundle not found", "BUNDLE_NOT_FOUND")
 	_, err = r.h.AddBundleToCart(buyer, &orderv1.AddBundleToCartRequest{BundleId: "bnd_ab", Quantity: 1})
-	wantRefusal(t, err, codes.FailedPrecondition, "bundle unavailable: insufficient stock", "BUNDLE_UNAVAILABLE")
+	wantRefusal(t, err, codes.FailedPrecondition, "bundle unavailable: insufficient stock", "BUNDLE_OUT_OF_STOCK")
 }
 
 func TestRefusalLogHasTheReasonAndNoPersonalData(t *testing.T) {

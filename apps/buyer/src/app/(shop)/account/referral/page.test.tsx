@@ -24,6 +24,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
@@ -57,6 +58,7 @@ beforeEach(() => {
     rewardsTotal: 0,
     pendingXu: 0,
     releasedXu: 0,
+    redeemMaxAccountAgeSeconds: 604800,
   });
   vi.mocked(listReferralRewards).mockResolvedValue([]);
   vi.mocked(listMyShareLinks).mockResolvedValue({ links: [], nextCursor: "" });
@@ -130,7 +132,7 @@ describe("/account/referral", () => {
     await user.click(submit);
 
     expect(redeemReferralAction).toHaveBeenCalledWith("BAD");
-    expect(toast.error).toHaveBeenCalledWith("Mã giới thiệu không hợp lệ.");
+    expect(screen.getByText("Mã giới thiệu không hợp lệ.")).toBeInTheDocument();
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("Mã giới thiệu không hợp lệ.");
   });
@@ -203,9 +205,9 @@ describe("/account/referral invite link", () => {
     render(await ReferralPage({}));
     fireEvent.click(screen.getByRole("button", { name: "Chia sẻ link mời" }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "Không tạo được link mời. Vui lòng thử lại.",
-      ),
+      expect(
+        screen.getByText("Không tạo được link mời. Vui lòng thử lại."),
+      ).toBeInTheDocument(),
     );
     expect(writeText).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalledWith("Đã sao chép link mời.");
@@ -220,9 +222,9 @@ describe("/account/referral invite link", () => {
     render(await ReferralPage({}));
     fireEvent.click(screen.getByRole("button", { name: "Chia sẻ link mời" }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "Không tạo được link mời. Vui lòng thử lại.",
-      ),
+      expect(
+        screen.getByText("Không tạo được link mời. Vui lòng thử lại."),
+      ).toBeInTheDocument(),
     );
     expect(writeText).not.toHaveBeenCalled();
   });
@@ -427,7 +429,9 @@ describe("/account/referral shared links", () => {
     render(await ReferralPage({}));
     await user.click(screen.getByRole("button", { name: "Xóa link" }));
     await user.click(screen.getByRole("button", { name: "Xác nhận xóa" }));
-    expect(toast.error).toHaveBeenCalledWith("Link này không còn tồn tại.");
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Link này không còn tồn tại.",
+    );
   });
 
   it("S30 shows the rest of the page when the links cannot be read", async () => {

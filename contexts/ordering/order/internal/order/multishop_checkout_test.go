@@ -20,6 +20,7 @@ type msVoucher struct {
 	scope    promotionv1.VoucherScope
 	sellerID string
 	discount int64
+	minSpend int64
 }
 
 type msPromo struct {
@@ -51,6 +52,9 @@ func (p *msPromo) ValidateAndReserve(_ context.Context, in *promotionv1.Validate
 	}
 	if v.scope == promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP && v.sellerID != in.GetSellerId() {
 		return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER}, nil
+	}
+	if in.GetCartSubtotal() < v.minSpend {
+		return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND, MinSpend: v.minSpend}, nil
 	}
 	p.active[in.GetReservationId()] = true
 	return &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: v.discount, VoucherId: "v_" + in.GetCode(), Scope: v.scope, SellerId: v.sellerID}, nil

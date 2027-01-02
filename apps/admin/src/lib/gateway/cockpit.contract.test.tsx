@@ -30,6 +30,7 @@ async function show(name: keyof typeof golden) {
       data={result.data}
       status="ready"
       pollMs={5000}
+      tools={{ jaeger: "http://localhost:16686" }}
       linkListings
       linkReports
       linkUsers
@@ -66,8 +67,12 @@ describe("the answer of the gateway in the cockpit page", () => {
 
     expect(screen.getByText("● Prometheus kết nối")).toBeInTheDocument();
     const cards = screen.getByTestId("cockpit_metrics").textContent;
-    for (const figure of ["50.0", "27.0", "1,234", "98,765,000"]) {
+    for (const figure of ["1,234", "98.765.000đ"]) {
       expect(cards).toContain(figure);
+    }
+    const load = screen.getByTestId("cockpit_load").textContent;
+    for (const figure of ["50.0", "27.0"]) {
+      expect(load).toContain(figure);
     }
 
     expect(cells(serviceRow("listing"))).toEqual([
@@ -97,7 +102,7 @@ describe("the answer of the gateway in the cockpit page", () => {
     const orders = screen.getByTestId("cockpit_orders");
     expect(orders).toHaveTextContent("order-1");
     expect(orders).toHaveTextContent("15:30:00 (UTC+7)");
-    expect(orders).toHaveTextContent("345,000 ₫");
+    expect(orders).toHaveTextContent("345.000đ");
 
     const traces = screen.getByTestId("cockpit_traces");
     expect(within(traces).getByRole("link")).toHaveAttribute(
@@ -126,11 +131,11 @@ describe("the answer of the gateway in the cockpit page", () => {
     const data = await show("degraded");
     expect(
       screen.getByText(
-        "Prometheus không khả dụng — chưa có số liệu telemetry.",
+        "Hệ thống đo lường không trả lời — chưa có số liệu vận hành.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId("cockpit_metrics").textContent).not.toMatch(
-      /\d (req|ms|đơn|₫)/,
+      /\d (req|ms|đơn)|\dđ/,
     );
     expect(data.services).not.toHaveLength(0);
     for (const s of data.services ?? []) {

@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -29,7 +30,7 @@ const DONE: Record<ModerationDecisionName, string> = {
   ban: "Đã khóa tin đăng.",
 };
 
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 
 export async function moderateListingAction(
   listingId: string,
@@ -56,6 +57,7 @@ export async function moderateListingAction(
   } catch {
     res = { status: "unavailable" };
   }
+  if ("words" in res && res.words) return fail(res.words);
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);

@@ -179,6 +179,271 @@ features:
         - "apps/shipping/src/features/parcels/screens.test.tsx::links to the next page"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: shipping-app.sign-in-keeps-list
+    title: "Shipping app: The sign-in keeps the list of a parcel"
+    persona: admin
+    priority: P2
+    summary: "Shipping app: The sign-in keeps the list of a parcel (change admin-lists)."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a person signs in on a parcel opened from a filtered list"
+      - "Then the return path holds that list"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/app/(shipping)/parcels/[code]/page.test.tsx::keeps the list the parcel was opened from"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: shipping-app.back-to-incidents
+    title: "Shipping app: Back to the incidents"
+    persona: admin
+    priority: P2
+    summary: "Shipping app: Back to the incidents (change admin-lists)."
+    entry_route: "/incidents"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a parcel is opened on the incidents page"
+      - "Then its back link leads to the incidents"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::is linked with that place"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::goes back to the incidents"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: shipping-app.state-row-on-a-phone
+    title: "Shipping app: The state row on a phone"
+    persona: admin
+    priority: P2
+    summary: "Shipping app: The state row on a phone (change admin-lists)."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the parcel list is filtered on a phone"
+      - "Then the chosen state stays in view and clearing is not scrolled away"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::keeps the clearing outside the scrolling row and the chosen state in view"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: shipping-app.the-menu-marks-the-page
+    title: "Shipping app: The menu marks the page"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/overview"
+    services: [shipping, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open a page from the menu"
+      - "Then its link is marked as the current one, also on the page of one parcel"
+    tags: [shipping]
+    status: automated
+    covered_by: "admin/shipping_app.feature::Shipping app: The menu marks the page"
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::marks the page of the menu, also below it"
+    notes: "shipping-frames: VERIFIED BY the scenario and the tests above."
+
+  - id: shipping-app.the-menu-stays-folded
+    title: "Shipping app: The menu stays folded"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/overview"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff has folded the menu and loads a page"
+      - "Then the server draws it folded and logout stays reachable"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::opens folded when asked and keeps a way out"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-row-is-a-block-on-a-phone
+    title: "Shipping app: A row is a block on a phone"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff read a parcel list on a phone"
+      - "Then each row is a block with its labels, without sideways scroll"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::stacks each row as a block on a phone"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.the-list-pages-both-ways
+    title: "Shipping app: The list pages both ways"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff are past the first page of parcels"
+      - "Then the list offers the first, the previous and the next page with the filters kept"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::pages back and to the start"
+        - "apps/shipping/src/features/parcels/screens.test.tsx::links to the next page"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.the-place-in-the-list-is-kept
+    title: "Shipping app: The place in the list is kept"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open a parcel from a list or sign in again on a list"
+      - "Then they come back to the same filters and page; a searched code is not carried, and that list starts at page 1"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::carries the place in the list to the parcel"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::goes back to the list that the parcel was opened from"
+        - "apps/shipping/src/app/parcelPage.test.tsx::leads back from %s to %s"
+        - "apps/shipping/src/app/parcelPage.test.tsx::returns to the same page after the sign-in"
+        - "apps/shipping/src/app/parcelPage.test.tsx::returns to the first page of a list that was searched"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.the-chosen-state-is-marked
+    title: "Shipping app: The chosen state is marked and filters can be cleared"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff filter the list"
+      - "Then the chosen state is marked, and one link clears every filter and empties the fields"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::marks the chosen state and clears the filters"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::offers no clearing without a filter"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::empties the fields when the filters are cleared"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-shop-is-chosen-by-name
+    title: "Shipping app: A shop is chosen by its name"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff want the parcels of one shop"
+      - "Then they follow the name of the shop in a list or on a parcel and type no shop id; the parcel list keeps the other filters; a name not read within 800 ms is shown as the id"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::chooses a shop by its name and types no shop id"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::names the shop of one parcel and links back to the list"
+        - "apps/shipping/src/lib/shops.test.ts::asks once per hundred ids, each id once"
+        - "apps/shipping/src/lib/shops.test.ts::answers no names when the read fails"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::keeps the other filters when a shop is chosen"
+        - "apps/shipping/src/app/parcelPage.test.tsx::names the shop of the parcel"
+        - "apps/shipping/src/app/parcelPage.test.tsx::names the shops of the rows and of the filter"
+        - "apps/shipping/src/app/parcelPage.test.tsx::draws the rows while the shop names never answer"
+        - "apps/shipping/src/lib/shops.test.ts::gives up on a read that never answers"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-failed-read-can-be-tried-again
+    title: "Shipping app: A failed read can be tried again"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/overview"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a service does not answer a read"
+      - "Then the screen offers to read again, and offers nothing after a refusal"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::offers a retry of the failed read on the %s"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::offers no retry for a refusal"
+        - "apps/shipping/src/features/parcels/delivery.test.tsx::offers no retry for a refused address"
+        - "apps/shipping/src/app/parcelPage.test.tsx::passes the refusal of the address on"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-state-has-one-tone
+    title: "Shipping app: A state has one tone"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a parcel state is shown in a list or on a parcel"
+      - "Then its tone says waiting, running, done, refused or stopped"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::state %s is %s"
+        - "apps/shipping/src/features/parcels/frames.test.tsx::tones the state of one parcel"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-page-that-loads-says-so
+    title: "Shipping app: A page that loads says so"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-frames."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a page of the app waits for its data"
+      - "Then a loading placeholder is shown"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/frames.test.tsx::says that it loads"
+    notes: "shipping-frames: VERIFIED BY the tests above; no e2e scenario."
+
   - id: shipping-app.one-parcel-with-its-history
     title: "Shipping app: One parcel with its history"
     persona: admin
@@ -538,6 +803,24 @@ features:
         - "apps/shipping/next.config.test.ts::sends X-Robots-Tag noindex, nofollow on every route"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seen-on-a-running-system.one-card-per-number
+    title: "The overview"
+    persona: admin
+    priority: P2
+    summary: "The overview (change seen-on-a-running-system)."
+    entry_route: /overview
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The overview"
+    tags: [shipping, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/screens.test.tsx::draws one card for each number"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: shipping-app.a-real-carrier-name-is-refused
     title: "Shipping app: A real carrier name is refused"
     persona: admin
@@ -578,3 +861,22 @@ features:
       unit:
         - "tools/asdlc/tests/test_no_carrier_names.py::test_ordinary_words_pass"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping.refusal-words.the-shipping-app-shows-them
+    title: "Refusal words: The shipping app shows them"
+    persona: admin
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a refusal with a shipping audience reaches a screen of the shipping app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/refusals.contract.test.ts::$reason has its own text"
+    notes: "VERIFIED BY the test above; no e2e scenario."

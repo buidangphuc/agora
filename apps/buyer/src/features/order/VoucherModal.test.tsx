@@ -578,6 +578,28 @@ describe("VoucherModal own vouchers", () => {
   });
 });
 
+describe("VoucherModal minimum spend", () => {
+  it("names the minimum spend of a refused voucher", () => {
+    setupWithOwn([ownVoucher("WELCOME50")], {
+      state: { pv: "WELCOME50" },
+      quotes: [
+        quote({
+          code: "WELCOME50",
+          scope: CheckoutVoucherScope.PLATFORM,
+          valid: false,
+          refusal: VoucherRefusal.BELOW_MIN_SPEND,
+          minSpend: 200000,
+        }),
+      ],
+    });
+    expect(
+      within(screen.getByTestId("platform-voucher")).getByText(
+        "Đơn hàng chưa đạt giá trị tối thiểu 200.000đ của mã giảm giá.",
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("VoucherModal offer chips", () => {
   const offer = (code: string) => ({ code }) as ViewVoucher;
   const modal = (codes: string[], shopCodes: string[]) => (

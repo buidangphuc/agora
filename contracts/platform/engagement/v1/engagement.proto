@@ -22,6 +22,14 @@ service EngagementService {
   rpc GetRecentlyViewed(GetRecentlyViewedRequest) returns (GetRecentlyViewedResponse);
 
   // ── Reviews & Ratings ──
+  // A signed address to upload one picture of a review form or of a dispute form (scope engagement:write).
+  // The address takes one PUT with the given Content-Type and size and the header "If-None-Match: *" before
+  // expires_at; the object cannot be written again (412). The key is then accepted only from the same caller,
+  // for the same purpose, after the object exists with that type and size, and no later than 30 minutes after
+  // expires_at. A key that nothing holds an hour after expires_at is removed with its object.
+  // INVALID_ARGUMENT for an unspecified purpose, and with reason PICTURE_TYPE_NOT_ALLOWED or PICTURE_SIZE
+  // (metadata max_bytes); RESOURCE_EXHAUSTED with reason PICTURE_UPLOAD_LIMIT (metadata limit).
+  rpc CreatePictureUpload(CreatePictureUploadRequest) returns (CreatePictureUploadResponse);
   rpc CreateReview(CreateReviewRequest) returns (CreateReviewResponse);
   rpc ListReviews(ListReviewsRequest) returns (ListReviewsResponse);
   rpc GetListingRatingSummary(GetListingRatingSummaryRequest) returns (GetListingRatingSummaryResponse);
@@ -38,8 +46,9 @@ service EngagementService {
   // anonymous callers, PermissionDenied for every other caller, the admin scope
   // alone included. The actor is taken from the auth context,
   // never from the request. NotFound for an unknown review. InvalidArgument for
-  // an empty review_id, or a reason that is empty or longer than 500 chars after
-  // trim (the 1-500 char limit is enforced by the server, not by the wire).
+  // an empty review_id, an unspecified reason_code, a reason (the note) longer
+  // than 500 characters after trim, or OTHER without a note. Both limits are
+  // enforced by the server, not by the wire.
   // Idempotent: hiding an already hidden review returns OK. Unavailable when the
   // audit sink is unavailable; the review is left visible. Internal when the
   // hide fails after the audit write.
@@ -68,13 +77,13 @@ service EngagementService {
   // ── Disputes ──
   // CreateDispute opens a dispute on an order. The claimant must be the order's
   // buyer and the defendant is the order's seller, whom order names. return_id is required. INVALID_ARGUMENT for
-  // missing fields; NOT_FOUND for an unknown order or return; FAILED_PRECONDITION with reason DISPUTE_NOT_ALLOWED when order does not
+  // missing fields, an unspecified reason_code, OTHER without a reason, or evidence that is not at most 5 picture keys; NOT_FOUND for an unknown order or return; FAILED_PRECONDITION with reason DISPUTE_NOT_ALLOWED when order does not
   // allow a dispute of the return now. ALREADY_EXISTS with reason DISPUTE_OPEN while another dispute on the return is OPEN or
   // INVESTIGATING. UNAVAILABLE when order cannot be reached, and a repeat is safe then.
   rpc CreateDispute(CreateDisputeRequest) returns (CreateDisputeResponse);
   // GetDispute answers the claimant or the defendant with engagement:read, and a
   // user with the staff permission dispute.view with or without it; anyone else
-  // gets NOT_FOUND. Of the parties, the seller of the order gets reason, evidence_urls and resolution empty, unless he holds dispute.view and so reads as staff.
+  // gets NOT_FOUND. Of the parties, the seller of the order gets evidence_urls and resolution empty (the state, the ruling, reason_code and reason are sent), unless he holds dispute.view and so reads as staff.
   rpc GetDispute(GetDisputeRequest) returns (GetDisputeResponse);
   // ResolveDispute needs a user with the staff permission dispute.decide. Transitions: OPEN to INVESTIGATING or REJECTED;
   // INVESTIGATING to INVESTIGATING (note update), RESOLVED or REJECTED; every other one, OPEN to RESOLVED and any move out of RESOLVED or REJECTED
@@ -87,7 +96,7 @@ service EngagementService {
   // the order's buyer or the order's seller with engagement:read, and by a user
   // with the staff permission dispute.view with or without it; a caller who is
   // neither the order's buyer, the order's seller nor a holder of dispute.view
-  // gets PERMISSION_DENIED. INVALID_ARGUMENT for an empty order_id. As in GetDispute, the seller of the order gets reason, evidence_urls and
+  // gets PERMISSION_DENIED. INVALID_ARGUMENT for an empty order_id. As in GetDispute, the seller of the order gets evidence_urls and
   // resolution empty, unless he holds dispute.view and so reads as staff.
   rpc ListOrderDisputes(ListOrderDisputesRequest) returns (ListOrderDisputesResponse);
   // ListDisputes needs a user with the staff permission dispute.view, oldest
@@ -202,6 +211,30 @@ message Review {
   ReviewReply reply = 12;           // unset when the seller has not replied
   // The author was erased.
   bool author_erased = 13;
+  // The address of each key of media_urls, in the same order. In ListHiddenReviews a signed address of
+  // 5 minutes once the pictures left the public bucket; elsewhere public, and empty until they are.
+  repeated string media_links = 14;
+}
+
+enum PicturePurpose {
+  PICTURE_PURPOSE_UNSPECIFIED = 0;
+  PICTURE_PURPOSE_REVIEW = 1;
+  PICTURE_PURPOSE_DISPUTE_EVIDENCE = 2;
+}
+
+message CreatePictureUploadRequest {
+  PicturePurpose purpose = 1;
+  // image/jpeg, image/png or image/webp.
+  string content_type = 2;
+  // 1 to 5242880.
+  int64 size_bytes = 3;
+}
+
+message CreatePictureUploadResponse {
+  string upload_url = 1;
+  // Goes into media_urls or evidence_urls.
+  string key = 2;
+  google.protobuf.Timestamp expires_at = 3;
 }
 
 // The final reply of the seller to a review.
@@ -231,12 +264,15 @@ message CreateReviewRequest {
   string listing_id = 1;
   int32 rating = 2; // 1-5
   // InvalidArgument with reason REVIEW_TEXT_REFUSED (domain engagement) when it holds a phone number,
-  // a link, an email address or a banned word.
+  // a link, an email address or a banned word. At most 2000 characters.
   string comment = 3;
   // required: a COMPLETED order of the caller containing listing_id
   // (empty: InvalidArgument; ineligible: FailedPrecondition; duplicate for the
   // same order and listing: AlreadyExists; order service unavailable: Unavailable)
   string order_id = 4;
+  // At most 5 keys that CreatePictureUpload gave the caller for PICTURE_PURPOSE_REVIEW. INVALID_ARGUMENT
+  // with reason PICTURE_NOT_YOURS for another key; FAILED_PRECONDITION with PICTURE_NOT_UPLOADED when the
+  // object does not exist and PICTURE_OBJECT_MISMATCH when its type or size differs.
   repeated string media_urls = 5;
 }
 
@@ -285,16 +321,37 @@ message GetShopRatingSummaryResponse {
   RatingBreakdown breakdown = 4;
 }
 
+enum HideReviewReason {
+  HIDE_REVIEW_REASON_UNSPECIFIED = 0;
+  HIDE_REVIEW_REASON_SPAM = 1;
+  HIDE_REVIEW_REASON_OFFENSIVE = 2;
+  HIDE_REVIEW_REASON_PERSONAL_DATA = 3;
+  HIDE_REVIEW_REASON_OFF_TOPIC = 4;
+  HIDE_REVIEW_REASON_FAKE = 5;
+  HIDE_REVIEW_REASON_OTHER = 6;
+}
+
+enum UnhideReviewReason {
+  UNHIDE_REVIEW_REASON_UNSPECIFIED = 0;
+  UNHIDE_REVIEW_REASON_HIDDEN_BY_MISTAKE = 1;
+  UNHIDE_REVIEW_REASON_APPEAL_ACCEPTED = 2;
+  UNHIDE_REVIEW_REASON_OTHER = 3;
+}
+
 message HideReviewRequest {
   string review_id = 1;
+  // The note; required with OTHER.
   string reason = 2;
+  HideReviewReason reason_code = 3;
 }
 
 message HideReviewResponse {}
 
 message UnhideReviewRequest {
   string review_id = 1;
+  // The note; required with OTHER.
   string reason = 2;
+  UnhideReviewReason reason_code = 3;
 }
 
 message UnhideReviewResponse {}
@@ -308,6 +365,7 @@ message HiddenReview {
   Review review = 1;
   google.protobuf.Timestamp hidden_at = 2;
   string reason = 3;
+  HideReviewReason reason_code = 4;
 }
 
 message ListHiddenReviewsResponse {
@@ -441,6 +499,22 @@ message Dispute {
   int64 award_limit = 14;   // the most that can be awarded, as order answered when the dispute was opened
   bool award_fixed = 15;    // only all of award_limit can be awarded
   int32 version = 16;       // 1 when opened, one more with every change of status
+  DisputeReason reason_code = 17;
+  // A signed read address of each key of evidence_urls, in the same order, valid for 5 minutes. Only for the
+  // claimant and for a caller with dispute.view.
+  repeated string evidence_links = 18;
+}
+
+enum DisputeReason {
+  DISPUTE_REASON_UNSPECIFIED = 0;
+  DISPUTE_REASON_NOT_RECEIVED = 1;
+  DISPUTE_REASON_NOT_AS_DESCRIBED = 2;
+  DISPUTE_REASON_DAMAGED = 3;
+  DISPUTE_REASON_WRONG_ITEM = 4;
+  DISPUTE_REASON_MISSING_ITEMS = 5;
+  DISPUTE_REASON_COUNTERFEIT = 6;
+  DISPUTE_REASON_REFUND_REFUSED = 7;
+  DISPUTE_REASON_OTHER = 8;
 }
 
 enum DisputeRuling {
@@ -453,9 +527,13 @@ message CreateDisputeRequest {
   reserved 2;
   reserved "defendant_id";
   string order_id = 1;
+  // The buyer's words, at most 1000 characters; required with OTHER.
   string reason = 3;
+  // At most 5 keys that CreatePictureUpload gave the caller for PICTURE_PURPOSE_DISPUTE_EVIDENCE, refused
+  // like the media_urls of CreateReview.
   repeated string evidence_urls = 4;
   string return_id = 5;
+  DisputeReason reason_code = 6;
 }
 
 message ListOrderDisputesRequest {

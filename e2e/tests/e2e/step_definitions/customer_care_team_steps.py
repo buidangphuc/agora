@@ -99,6 +99,9 @@ def rule_for_seller(world: World) -> None:
     )
     choose_ruling(card, "Người bán thắng")
     card.get_by_role("button", name="Giải quyết", exact=True).click()
+    dialog = card.page.get_by_role("dialog")
+    expect(dialog).to_contain_text("Xác nhận người bán thắng?")
+    dialog.get_by_role("button", name="Xác nhận", exact=True).click()
     expect(card.get_by_text("Đã giải quyết").first).to_be_visible(timeout=timeouts.NAVIGATION)
 
 

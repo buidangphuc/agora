@@ -132,7 +132,7 @@ func TestARulingAfterDaySevenStillChangesTheCash(t *testing.T) {
 	if len(byDispute) != 1 {
 		t.Errorf("UndoProgressed of the ruling = %d, want 1", len(byDispute))
 	}
-	if _, err := r.returns.ReportCashPaid(t.Context(), ret.ID, store.By{}); !errors.Is(err, store.ErrReturnStatusConflict) {
+	if _, err := r.returns.ReportCashPaid(t.Context(), ret.ID, store.By{}); err != nil {
 		t.Errorf("a report of ruled cash = %v", err)
 	}
 }
@@ -230,7 +230,7 @@ func (r *undoRig) ruled(ret store.OrderReturn, disputeID string, end store.HoldE
 func (r *undoRig) closeHold(ret store.OrderReturn) {
 	r.t.Helper()
 	mustExec(r.t, r.pool, `UPDATE order_dispute_holds SET opened_at = opened_at - interval '25 hours', asked_at = asked_at - interval '25 hours' WHERE return_id = $1 AND closed_at IS NULL`, ret.ID)
-	if err := r.returns.CloseDisputeHold(r.t.Context(), ret.ID, "no dispute", time.Now()); err != nil {
+	if err := r.returns.CloseDisputeHold(r.t.Context(), ret.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "no dispute", time.Now()); err != nil {
 		r.t.Fatalf("close: %v", err)
 	}
 }
@@ -529,7 +529,7 @@ func TestTheTimeOfAFailedTryIsGivenBack(t *testing.T) {
 	daysPass(t, r.pool, o.ID, 5)
 	r.mustHold(ret)
 	daysPass(t, r.pool, o.ID, 4)
-	if err := r.returns.CloseDisputeHold(t.Context(), ret.ID, "no dispute", time.Now()); err != nil {
+	if err := r.returns.CloseDisputeHold(t.Context(), ret.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "no dispute", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	early, late := time.Now().Add(2*day-time.Hour), time.Now().Add(2*day+time.Hour)
@@ -542,7 +542,7 @@ func TestTheTimeOfAFailedTryIsGivenBack(t *testing.T) {
 	if n := r.released(o.ID, late); n != 1 {
 		t.Fatalf("releases after day 11 = %d", n)
 	}
-	wantRefused(t, r.returns.CloseDisputeHold(t.Context(), ret.ID, "again", time.Now()), store.ErrHoldNotClosable)
+	wantRefused(t, r.returns.CloseDisputeHold(t.Context(), ret.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "again", time.Now()), store.ErrHoldNotClosable)
 }
 
 func TestTheAnnouncementShowsTheDispute(t *testing.T) {
@@ -680,7 +680,7 @@ func TestTheBuyerConfirmsDuringTheDispute(t *testing.T) {
 	ret := r.stored(made.ID)
 	id, _ := r.mustHold(ret)
 	r.announce(ret, id, 1)
-	_, err := r.returns.CloseCash(t.Context(), ret.ID, "note", byStaff)
+	_, err := r.returns.CloseCash(t.Context(), ret.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "note", byStaff)
 	wantRefused(t, err, store.ErrReturnStatusConflict)
 	before := len(r.progressedOf(o.ID))
 	if _, err := r.returns.ReportCashPaid(t.Context(), ret.ID, bySeller); err != nil {

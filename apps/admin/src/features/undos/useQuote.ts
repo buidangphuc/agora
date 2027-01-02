@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type QuoteResult, quoteUndoAction } from "./actions";
@@ -31,7 +33,10 @@ export function useQuote(
         const result = await quoteUndoAction({
           orderId,
           ...JSON.parse(what),
-        }).catch((): QuoteResult => ({ status: "unavailable" }));
+        }).catch((thrown): QuoteResult => {
+          unstable_rethrow(thrown);
+          return { status: "unavailable" };
+        });
         if (!dropped) setAnswer({ key, result });
       },
       asked.current ? QUOTE_DELAY_MS : 0,

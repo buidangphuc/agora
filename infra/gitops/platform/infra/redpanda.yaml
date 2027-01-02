@@ -19,7 +19,7 @@
 #                             CONSUME: allow groups search.indexer, engagement.feed, notification.listing,
 #                             analytics.listing-attrs, analytics.listing-replay.
 #   • identity.events — PRODUCE: allow ONLY principal identity (a forged UserErased deletes data).
-#                             CONSUME: allow groups <unit>.erasure of chat, engagement, eval, listing, logistics, notification,
+#                             CONSUME: allow groups <unit>.erasure of audit, chat, engagement, eval, listing, logistics, notification,
 #                             order, payment, promotion, recsys, referral, search and shop; ai.user-erasure,
 #                             analytics.user-erasure, analytics.ga4-relay-erasure, listing.identity,
 #                             notification.account-mail, payment.account-status, promotion.account-status, promotion.identity,
@@ -144,7 +144,7 @@ spec:
                        identity.events.promotion-status.dlq identity.events.payment-status.dlq \
                        referral.events.notification.dlq \
                        identity.events.search.dlq identity.events.shop.dlq \
-                       identity.events.logistics.dlq order.events.logistics.dlq \
+                       identity.events.logistics.dlq order.events.logistics.dlq identity.events.audit.dlq \
                        logistics.events.notification.dlq logistics.events.order.dlq \
                        payment.events.notification.dlq \
                        shop.events.listing.dlq shop.events.promotion.dlq \

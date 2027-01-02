@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 
@@ -16,7 +17,8 @@ import (
 var managedKeys = []string{
 	"ENV", "LOG_LEVEL", "LOG_JSON", "GRPC_HOST", "GRPC_PORT", "SHUTDOWN_GRACE",
 	"SHUTDOWN_DRAIN_DELAY", "GRPC_REFLECTION_ENABLED", "DATABASE_URL", "DB_MAX_CONNS",
-	"DATABASE_ENABLED", "MOCK_DATA", "OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
+	"DATABASE_ENABLED", "MOCK_DATA", "KAFKA_BROKERS", "IDENTITY_EVENTS_TOPIC",
+	"AUDIT_ERASURE_CONSUMER_GROUP", "AUDIT_ERASURE_DLQ_TOPIC", "REPORT_RETENTION_DAYS", "REPORT_SWEEP_INTERVAL", "OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
 }
 
 func cleanEnv(t *testing.T) {
@@ -154,5 +156,48 @@ func TestEnvExampleInSync(t *testing.T) {
 	path := filepath.Join(filepath.Dir(file), "..", "..", ".env.example")
 	if err := sdkconfig.CheckEnvExample(path, config.Settings{}); err != nil {
 		t.Fatalf("CheckEnvExample: %v", err)
+	}
+}
+
+func TestLoadNamesTheErasureTopicsAndRefusesAnEmptyOne(t *testing.T) {
+	cleanEnv(t)
+	t.Setenv("ENV", "local")
+	t.Setenv("GRPC_PORT", "50066")
+	t.Setenv("DATABASE_URL", "postgres://x/y")
+	s, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := config.Erasure{Topic: "identity.events", Group: "audit.erasure", DLQTopic: "identity.events.audit.dlq"}
+	if s.Erasure != want {
+		t.Errorf("Erasure = %+v, want %+v", s.Erasure, want)
+	}
+	t.Setenv("AUDIT_ERASURE_DLQ_TOPIC", " ")
+	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "AUDIT_ERASURE_DLQ_TOPIC") {
+		t.Fatalf("empty dead letter topic: err = %v", err)
+	}
+}
+
+func TestLoadNamesTheTermOfTheReporterIDs(t *testing.T) {
+	cleanEnv(t)
+	t.Setenv("ENV", "local")
+	t.Setenv("GRPC_PORT", "50066")
+	t.Setenv("DATABASE_URL", "postgres://x/y")
+	s, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := config.Reports{RetentionDays: 730, SweepInterval: 24 * time.Hour}
+	if s.Reports != want {
+		t.Errorf("Reports = %+v, want %+v", s.Reports, want)
+	}
+	for _, key := range []string{"REPORT_RETENTION_DAYS", "REPORT_SWEEP_INTERVAL"} {
+		t.Setenv(key, "0")
+		if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), key) {
+			t.Fatalf("%s=0: err = %v", key, err)
+		}
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

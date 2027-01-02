@@ -1,12 +1,15 @@
 "use client";
 
+import type { Trail } from "@/domain/cursorTrail";
 import { labelOf } from "@/domain/labels";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { useState } from "react";
 
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
 import { Card } from "@fe-platform/ui/adapters/Card";
-import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { KycDocumentCount, KycDocuments } from "./KycDocuments";
@@ -22,17 +25,23 @@ const columns = (
   { canOpen, canDecide }: { canOpen: boolean; canDecide: boolean },
   changed: Record<string, string>,
   onChanged: (id: string, error: string) => void,
+  opened: Record<string, number[]>,
+  onOpened: (id: string, index: number) => void,
 ): TableColumn<KycSubmissionView>[] => [
   {
     key: "id",
     title: "Mã hồ sơ",
-    render: (it) => <span className="font-mono text-sm">{it.id}</span>,
+    render: (it) => (
+      <span className="inline-block min-w-24 break-all font-mono text-sm">
+        {it.id}
+      </span>
+    ),
   },
   {
     key: "user",
     title: "Người bán",
     render: (it) => (
-      <span className="whitespace-nowrap font-mono text-sm text-text-secondary">
+      <span className="inline-block min-w-24 break-all font-mono text-sm text-text-secondary">
         {it.userId}
       </span>
     ),
@@ -43,10 +52,25 @@ const columns = (
     render: (it) => <KycDocumentTypeText type={it.documentType} />,
   },
   {
+    key: "docs",
+    title: "Tài liệu",
+    render: (it) =>
+      canOpen ? (
+        <KycDocuments
+          item={it}
+          changedError={changed[it.id]}
+          onChanged={(error) => onChanged(it.id, error)}
+          onOpened={(index) => onOpened(it.id, index)}
+        />
+      ) : (
+        <KycDocumentCount item={it} changedError={changed[it.id]} />
+      ),
+  },
+  {
     key: "created",
     title: "Gửi lúc",
     render: (it) => (
-      <span className="whitespace-nowrap text-sm text-text-secondary">
+      <span className="text-sm text-text-secondary">
         {formatVnSeconds(it.createdAt)}
       </span>
     ),
@@ -56,26 +80,14 @@ const columns = (
     title: "Trạng thái",
     render: (it) => <KycStatusText item={it} />,
   },
-  {
-    key: "docs",
-    title: "Tài liệu",
-    render: (it) =>
-      canOpen ? (
-        <KycDocuments
-          item={it}
-          changedError={changed[it.id]}
-          onChanged={(error) => onChanged(it.id, error)}
-        />
-      ) : (
-        <KycDocumentCount item={it} changedError={changed[it.id]} />
-      ),
-  },
-  ...(canDecide ? [actions(changed, onChanged)] : []),
+  ...(canDecide ? [actions(changed, onChanged, opened, canOpen)] : []),
 ];
 
 const actions = (
   changed: Record<string, string>,
   onChanged: (id: string, error: string) => void,
+  opened: Record<string, number[]>,
+  canOpen: boolean,
 ): TableColumn<KycSubmissionView> => ({
   key: "actions",
   title: "Thao tác",
@@ -84,6 +96,7 @@ const actions = (
       <KycRowControls
         item={it}
         documentChanged={it.id in changed}
+        allOpened={!canOpen || (opened[it.id]?.length ?? 0) >= it.documentCount}
         onChanged={(error) => onChanged(it.id, error)}
       />
     ) : null,
@@ -95,29 +108,31 @@ export function KycQueueView({
   status,
   canOpen,
   canDecide,
+  cursor = "",
+  trail,
 }: {
   items: KycSubmissionView[];
   nextCursor: string;
   status: KycStatus;
   canOpen: boolean;
   canDecide: boolean;
+  cursor?: string;
+  trail?: Trail;
 }) {
   const [changed, setChanged] = useState<Record<string, string>>({});
+  const [opened, setOpened] = useState<Record<string, number[]>>({});
   return (
-    <div className="mt-6 space-y-4">
-      <nav aria-label="Lọc hồ sơ xác minh" className="flex gap-3 text-sm">
-        {FILTERS.map((f) => (
-          <Link
-            key={f.status}
-            href={kycHref(f.status)}
-            variant="secondary"
-            size="sm"
-            aria-current={f.status === status ? "true" : undefined}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+    <div className="space-y-4">
+      <PageHeader app="work" title="Hồ sơ xác minh" />
+      <FilterBar
+        label="Lọc hồ sơ xác minh"
+        filters={FILTERS.map((f) => ({
+          id: f.status,
+          label: f.label,
+        }))}
+        current={status}
+        hrefFor={(id) => kycHref(id as KycStatus)}
+      />
       <Card>
         {items.length === 0 ? (
           <p className="p-4 text-sm text-text-secondary">
@@ -126,26 +141,27 @@ export function KycQueueView({
         ) : (
           <Table<KycSubmissionView>
             caption="Hồ sơ xác minh người bán"
-            columns={columns({ canOpen, canDecide }, changed, (id, error) =>
-              setChanged((c) => ({ ...c, [id]: error })),
+            columns={columns(
+              { canOpen, canDecide },
+              changed,
+              (id, error) => setChanged((c) => ({ ...c, [id]: error })),
+              opened,
+              (id, index) =>
+                setOpened((o) => ({
+                  ...o,
+                  [id]: [...new Set([...(o[id] ?? []), index])],
+                })),
             )}
             dataSource={items}
             rowKey="id"
           />
         )}
       </Card>
-      {nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={kycHref(status, nextCursor)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname={"/admin/kyc"}
+        params={{ status: status.toLowerCase(), cursor, ...trail }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

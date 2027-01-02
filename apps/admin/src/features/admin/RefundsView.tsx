@@ -1,8 +1,15 @@
+import type { Trail } from "@/domain/cursorTrail";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { refundMeaning } from "@/domain/statusMeaning";
 import { formatMoney } from "@/features/finance/domain/amounts";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { PayoutTabs } from "./PayoutTabs";
@@ -63,7 +70,9 @@ const columns: TableColumn<ProviderRefundRow>[] = [
     title: "Trạng thái",
     render: (r) => (
       <div>
-        <p>{refundStatusText(r.status, r.paidByHand)}</p>
+        <StatusTag meaning={refundMeaning(r.status)}>
+          {refundStatusText(r.status, r.paidByHand)}
+        </StatusTag>
         {r.lastError ? (
           <p className="text-xs text-text-secondary">
             {refundFailureText(r.lastError, r.tries)}
@@ -94,6 +103,8 @@ const columns: TableColumn<ProviderRefundRow>[] = [
 export function RefundsView({
   rows,
   nextCursor,
+  cursor = "",
+  trail,
   filter,
   order = "",
   error,
@@ -102,6 +113,8 @@ export function RefundsView({
 }: {
   rows: ProviderRefundRow[];
   nextCursor: string;
+  cursor?: string;
+  trail?: Trail;
   filter: RefundFilter;
   order?: string;
   error?: string;
@@ -109,25 +122,18 @@ export function RefundsView({
   canPayouts: boolean;
 }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Hoàn tiền</h1>
+    <div className="space-y-4">
+      <PageHeader app="work" title="Hoàn tiền" />
       <PayoutTabs
         current="refunds"
         open={{ payouts: canPayouts, refunds: true }}
       />
-      <nav aria-label="Lọc khoản hoàn tiền" className="flex gap-3 text-sm">
-        {REFUND_FILTERS.map((f) => (
-          <Link
-            key={f.name}
-            href={refundsHref(f.name)}
-            variant="secondary"
-            size="sm"
-            aria-current={!order && f.name === filter ? "true" : undefined}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+      <FilterBar
+        label="Lọc khoản hoàn tiền"
+        filters={REFUND_FILTERS.map((f) => ({ id: f.name, label: f.label }))}
+        current={order ? "" : filter}
+        hrefFor={(id) => refundsHref(id as RefundFilter)}
+      />
       {order ? (
         <p className="flex items-center gap-3 text-sm text-text-secondary">
           <span className="break-all">{`Đơn hàng: ${order}`}</span>
@@ -137,9 +143,7 @@ export function RefundsView({
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="text-sm text-text-secondary">
-          {error}
-        </p>
+        <ReadFailure text={error} />
       ) : (
         <Card>
           <Table<ProviderRefundRow>
@@ -151,18 +155,15 @@ export function RefundsView({
           />
         </Card>
       )}
-      {nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={refundsHref(filter, nextCursor, order)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname="/admin/payouts/refunds"
+        params={{
+          ...(order ? { order } : { filter }),
+          cursor,
+          ...trail,
+        }}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

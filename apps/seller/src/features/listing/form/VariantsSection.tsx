@@ -1,11 +1,17 @@
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { variantName } from "@fe-platform/contract/variant-options";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { MoneyField } from "@fe-platform/ui/adapters/MoneyField";
 import { VariantOptionFields } from "../VariantOptionFields";
-import { variantPriceError, variantStockError } from "../domain/validation";
+import {
+  variantPriceError,
+  variantSkuError,
+  variantStockError,
+} from "../domain/validation";
 import { variantOptionErrors } from "../domain/variantOptions";
 import { Section } from "./Section";
-import { isSent } from "./rows";
+import { holdsInput, isSent } from "./rows";
 import type { ListingFormState } from "./useListingForm";
 
 export function VariantsSection({ form }: { form: ListingFormState }) {
@@ -23,11 +29,18 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
     variantDeltaErrors,
     touched,
     touch,
+    change,
+    edited,
+    state,
   } = form;
+  const refusedSku = (sku: string) =>
+    !edited.variantSku && sku !== "" && sku === state.sku
+      ? state.fieldErrors?.variantSku
+      : undefined;
   return (
     <Section
       title="Phân loại"
-      description="Tuỳ chọn: chọn màu sắc, kích cỡ theo ngành hàng, với giá và tồn kho riêng."
+      description="Tùy chọn: chọn màu sắc, kích cỡ theo ngành hàng, với giá và tồn kho riêng."
     >
       {rows.map(({ key, value: v, picked }) => (
         <div
@@ -47,25 +60,30 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
           />
           <Input
             label="SKU"
+            maxLength={FIELD_LIMITS["listing.sku"].max}
             value={v.sku ?? ""}
-            onChange={(e) => patchVariant(key, { sku: e.target.value })}
+            error={
+              (touched.variantSku ? variantSkuError(v.sku) : undefined) ??
+              refusedSku(v.sku?.trim() ?? "")
+            }
+            onBlur={() => touch("variantSku")}
+            onChange={(e) =>
+              change("variantSku", () =>
+                patchVariant(key, { sku: e.target.value }),
+              )
+            }
           />
-          <Input
-            label="Giá (₫)"
-            type="number"
-            min={0}
+          <MoneyField
+            label="Giá (đ)"
             error={
               touched.variantPrice && isSent({ key, value: v, picked })
                 ? variantPriceError(v.price)
                 : undefined
             }
             onBlur={() => touch("variantPrice")}
-            value={v.price ?? ""}
-            onChange={(e) =>
-              patchVariant(key, {
-                price:
-                  e.target.value === "" ? undefined : Number(e.target.value),
-              })
+            value={v.price ?? null}
+            onValueChange={(next) =>
+              patchVariant(key, { price: next ?? undefined })
             }
           />
           {isEdit && v.id ? (
@@ -111,13 +129,19 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
               }
             />
           )}
+          {!isSent({ key, value: v, picked }) &&
+            holdsInput({ key, value: v }) && (
+              <p className="text-sm text-text-warning sm:col-span-2 xl:col-span-4">
+                Chưa chọn tùy chọn nên phân loại này sẽ không được lưu.
+              </p>
+            )}
           <div className="flex items-end sm:col-span-2 xl:col-span-4 xl:justify-end">
             <Button
               variant="danger"
               size="sm"
               onClick={() => setRows(rows.filter((r) => r.key !== key))}
             >
-              Xoá phân loại
+              Xóa phân loại
             </Button>
           </div>
         </div>

@@ -1,8 +1,13 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { ShopStatus } from "@fe-platform/contract/platform/shop/v1/shop_pb";
+import {
+  ShopStatus,
+  ShopSuspensionReason,
+} from "@fe-platform/contract/platform/shop/v1/shop_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -99,7 +104,17 @@ export async function listShops({
         slug: s.slug,
         province: s.province,
         status: NAMES[s.status] ?? "",
-        suspendReason: s.suspendReason,
+        suspendReason: [
+          s.suspendReasonCode
+            ? labelOf(
+                "shopSuspensionReason",
+                ShopSuspensionReason[s.suspendReasonCode],
+              )
+            : "",
+          s.suspendReason,
+        ]
+          .filter(Boolean)
+          .join(": "),
       })),
     };
   } catch (err) {
@@ -116,15 +131,16 @@ export async function listShops({
 export async function setShopSuspension(
   shopId: string,
   suspended: boolean,
+  reasonCode: ShopSuspensionReason,
   reason: string,
-): Promise<SetShopSuspensionStatus> {
+): Promise<Answer<SetShopSuspensionStatus>> {
   try {
     await makeClients(getToken()).shop.setShopSuspension(
-      { shopId, suspended, reason },
+      { shopId, suspended, reasonCode, reason },
       { timeoutMs: TIMEOUT_MS },
     );
     return "ok";
   } catch (err) {
-    return failure(err);
+    return answer(failure(err), err);
   }
 }

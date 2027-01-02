@@ -17,7 +17,7 @@ func addressPG(t *testing.T) (*store.PostgresAddressRepository, store.Address, s
 	repo := store.NewPostgresAddressRepository(pool)
 	var made []store.Address
 	for _, street := range []string{"1 Le Duan", "2 Le Duan"} {
-		a, err := repo.Create(ctx, store.Address{UserID: "u-addr", RecipientName: "A", Phone: "0901234567", Street: street, Province: 79, WardCode: "26740"})
+		a, err := repo.Create(ctx, store.Address{UserID: "u-addr", RecipientName: "A", Phone: "+84901234567", Street: street, Province: 79, WardCode: "26740"})
 		if err != nil {
 			t.Fatalf("create address: %v", err)
 		}

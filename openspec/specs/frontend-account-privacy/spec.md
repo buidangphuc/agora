@@ -181,7 +181,7 @@ password SHALL NOT be stored, logged or returned to the page.
 
 #### Scenario: PV32 A wallet debt is explained
 - **WHEN** the gateway answers `FailedPrecondition` with the reason `WALLET_DEBT`
-- **THEN** the modal shows "Chưa thể xóa tài khoản: ví đang nợ tiền hoàn cho người mua." without an amount
+- **THEN** the modal shows "Chưa thể xóa tài khoản: ví đang âm." without an amount
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `[PV19 An open obligation shows the reason] maps the reasons %j to Vietnamese`
 
 ### Requirement: Privacy actions require a user session and hide technical detail

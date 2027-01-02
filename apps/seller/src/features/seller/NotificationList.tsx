@@ -1,14 +1,15 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import React, { type MouseEvent, useEffect, useRef } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import React, { type MouseEvent, useEffect, useRef, useState } from "react";
 
 import {
   markAllNotificationsReadAction,
@@ -41,7 +42,9 @@ function RowLink({ row }: { row: NotificationRow }) {
   async function markRead() {
     try {
       await markNotificationReadAction(row.id);
-    } catch {}
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+    }
   }
 
   async function onClick(e: MouseEvent<HTMLAnchorElement>) {
@@ -69,7 +72,7 @@ function RowLink({ row }: { row: NotificationRow }) {
       onClick={onClick}
       onAuxClick={onAuxClick}
       className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${
-        row.isRead ? "" : "bg-primary-50"
+        row.isRead ? "" : "bg-surface-brand"
       }`}
     >
       <div className="min-w-0 flex-1 space-y-1">
@@ -101,12 +104,14 @@ export function NotificationList({
 }) {
   const toast = useToast();
   const { isRunning, run } = useAsyncAction();
+  const [error, setError] = useState("");
 
   function markAll() {
+    setError("");
     void run(async () => {
       const res = await markAllNotificationsReadAction();
       if (res.ok) toast.success("Đã đánh dấu tất cả thông báo là đã đọc.");
-      else toast.error(res.error);
+      else setError(res.error);
     });
   }
 
@@ -125,6 +130,7 @@ export function NotificationList({
           </Button>
         </div>
       )}
+      {error && <Alert type="error" description={error} />}
       <Card>
         {notifications.length === 0 ? (
           <Empty description={emptyText} />

@@ -15,8 +15,8 @@ SHALL NOT report a step as succeeded unless it happened. Step statuses SHALL be 
 payment; confirmation (non-cancelled orders) is `PENDING` while `Pending`, else `SUCCESS`; compensation (cancelled orders)
 is `COMPENSATED` with `is_compensated` true only when every reservation of the order is released or written off, and
 `PENDING` while any release awaits retry. With a written-off reservation the step SHALL NOT say that stock came back.
-The payment of a delivered cash-on-delivery order is `SUCCESS` without a time. A step whose time is not recorded SHALL carry no timestamp. The compensation reason SHALL be the
-neutral "order cancelled". Access stays buyer-or-admin.
+The payment of a delivered cash-on-delivery order is `SUCCESS` without a time. A step whose time is not recorded SHALL carry no timestamp. Each step SHALL say what happened with a `SagaStepDetail` code; `detail`, `current_step` and
+`compensation_reason` SHALL never be set. Access stays buyer-or-admin.
 
 #### Scenario: A pending order's saga view shows payment pending
 
@@ -45,13 +45,18 @@ neutral "order cancelled". Access stays buyer-or-admin.
 
 #### Scenario: A lost parcel ends the compensation without stock coming back
 - **WHEN** the saga view of a cancelled order with a written-off reservation is read
-- **THEN** compensation is `COMPENSATED` and its detail says that no stock was returned
+- **THEN** compensation is `COMPENSATED` and its detail code is GOODS_WRITTEN_OFF
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/sagaview_test.go` `TestSagaViewShowsOnlyRecordedFacts`
 
 #### Scenario: A delivered cash order shows the money as collected
 - **WHEN** the saga view of a delivered, not completed cash-on-delivery order is read
 - **THEN** payment is `SUCCESS` without a time
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/sagaview_test.go` `TestSagaViewShowsOnlyRecordedFacts`
+
+#### Scenario: The saga view holds codes and no sentence
+- **WHEN** the buyer reads the saga view of a pending order and again after cancelling it
+- **THEN** every step has its detail code and an empty `detail`, and `current_step` and `compensation_reason` are empty
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/codes_test.go` `TestTheSagaViewIsCodes`
 
 ### Requirement: ForceFailSaga validates its step and reports what it did
 

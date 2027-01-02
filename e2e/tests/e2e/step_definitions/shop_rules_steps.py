@@ -167,7 +167,8 @@ def _shop_row(world: World):
 def suspends_on_screen(world: World) -> None:
     _shop_row(world).get_by_role("button", name="Tạm dừng", exact=True).click()
     dialog = world.page.get_by_role("dialog")
-    dialog.get_by_label("Lý do").fill("e2e check")
+    dialog.get_by_label("Lý do").select_option(label="Khác")
+    dialog.get_by_label("Ghi chú").fill("e2e check")
     dialog.get_by_role("button", name="Tạm dừng", exact=True).click()
     expect(dialog).to_be_hidden(timeout=timeouts.NAVIGATION)
 

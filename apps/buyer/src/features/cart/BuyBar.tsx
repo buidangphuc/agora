@@ -1,34 +1,23 @@
 "use client";
 
+import { BottomBar } from "@fe-platform/ui/adapters/BottomBar";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
 import { usePurchase } from "./PurchaseContext";
 
-/**
- * Sticky bottom buy bar for viewports below `lg` (hidden at 1024px and up).
- * It reads the selected variant's price and shares the pending and disabled
- * state with the inline PurchasePanel through the PurchaseProvider. A spacer of
- * the bar's height keeps the end of the page from sitting under it; the bar
- * pads itself by the device safe-area inset.
- */
 export function BuyBar() {
   const { selected, displayPrice, pending, add } = usePurchase();
   const outOfStock = selected.stock <= 0;
   const busy = pending !== null;
 
   return (
-    <>
-      <div aria-hidden="true" className="h-20 lg:hidden" />
-      <div
-        data-testid="buy-bar"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-surface-card shadow-preline-hover lg:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <div className="mx-auto flex h-20 max-w-page items-center gap-3 px-4">
-          <div className="shrink-0">
-            <PriceTag price={displayPrice} size="lg" />
-          </div>
-          <div className="ml-auto flex gap-2">
+    <BottomBar
+      testId="buy-bar"
+      spacer={false}
+      action={
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <PriceTag price={displayPrice} size="lg" />
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             <Button
               variant="secondary"
               size="md"
@@ -51,7 +40,7 @@ export function BuyBar() {
             </Button>
           </div>
         </div>
-      </div>
-    </>
+      }
+    />
   );
 }

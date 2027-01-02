@@ -76,6 +76,7 @@ def create_dispute(
 ) -> httpx.Response:
     body: dict[str, Any] = {
         "orderId": order_id,
+        "reasonCode": "DISPUTE_REASON_OTHER",
         "reason": "e2e dispute escalation",
         "evidenceUrls": [],
     }

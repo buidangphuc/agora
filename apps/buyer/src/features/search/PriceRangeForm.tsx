@@ -75,7 +75,7 @@ export function PriceRangeForm({
       ))}
       <div className="grid grid-cols-2 gap-2">
         <Input
-          label="Từ (₫)"
+          label="Từ (đ)"
           type="number"
           name="minPrice"
           inputMode="numeric"
@@ -84,7 +84,7 @@ export function PriceRangeForm({
           onChange={(e) => setMin(e.target.value)}
         />
         <Input
-          label="Đến (₫)"
+          label="Đến (đ)"
           error={error}
           type="number"
           name="maxPrice"

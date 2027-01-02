@@ -1,3 +1,4 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -6,6 +7,7 @@ import {
   type ProviderRefundError,
   ProviderRefundResolution,
   ProviderRefundStatus,
+  type RefundByHandReason,
   type UnmatchedMoneyReason,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
@@ -125,7 +127,8 @@ export async function resolveProviderRefund(
   resolution: RefundResolutionName,
   note: string,
   bankReference: string,
-): Promise<ResolveRefundStatus> {
+  reason?: RefundByHandReason,
+): Promise<Answer<ResolveRefundStatus>> {
   try {
     await makeClients(getToken()).payment.resolveProviderRefund(
       {
@@ -133,11 +136,12 @@ export async function resolveProviderRefund(
         resolution: ProviderRefundResolution[resolution],
         note,
         bankReference,
+        reason,
       },
       { timeoutMs: RESOLVE_TIMEOUT_MS },
     );
     return "ok";
   } catch (err) {
-    return failure(err);
+    return answer(failure(err), err);
   }
 }

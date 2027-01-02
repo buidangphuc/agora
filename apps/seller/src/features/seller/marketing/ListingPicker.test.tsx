@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listMyListings } from "@/lib/gateway/listings";
 import { getPrincipal } from "@/lib/gateway/session";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
-import { ListingPicker } from "./ListingPicker";
+import { ListingPicker } from "../ListingPicker";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -45,7 +45,7 @@ async function type(q: string) {
 
 describe("ListingPicker", () => {
   it("Picker searches server-side: one ListMyListings call with query and PUBLISHED, no more pages, at most 20 options", async () => {
-    render(<ListingPicker onSelect={vi.fn()} />);
+    render(<ListingPicker selectedIds={[]} onToggle={vi.fn()} />);
     await type("ao");
     expect(listMyListings).toHaveBeenCalledTimes(1);
     const arg = vi.mocked(listMyListings).mock.calls[0][0];
@@ -55,11 +55,11 @@ describe("ListingPicker", () => {
     });
     expect(arg?.cursor ?? "").toBe("");
     expect(arg?.pageSize ?? 20).toBeLessThanOrEqual(20);
-    expect(screen.getAllByRole("button", { name: /Áo \d+/ }).length).toBe(20);
+    expect(screen.getAllByRole("checkbox", { name: /Áo \d+/ }).length).toBe(20);
   });
 
   it("Picker searches server-side: typing is debounced into a single call", async () => {
-    render(<ListingPicker onSelect={vi.fn()} />);
+    render(<ListingPicker selectedIds={[]} onToggle={vi.fn()} />);
     const box = screen.getByLabelText(/Tìm sản phẩm/);
     fireEvent.change(box, { target: { value: "a" } });
     fireEvent.change(box, { target: { value: "ao" } });
@@ -72,9 +72,9 @@ describe("ListingPicker", () => {
 
   it("Picker searches server-side: choosing an option reports the listing", async () => {
     const onSelect = vi.fn();
-    render(<ListingPicker onSelect={onSelect} />);
+    render(<ListingPicker selectedIds={[]} onToggle={onSelect} />);
     await type("ao");
-    fireEvent.click(screen.getByRole("button", { name: /Áo 3/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Áo 3/ }));
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({ id: "l3", title: "Áo 3" }),
     );

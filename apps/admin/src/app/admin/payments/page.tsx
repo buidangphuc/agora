@@ -5,6 +5,7 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Radio } from "@fe-platform/ui/adapters/Radio";
 
 import { GoodwillRefundForm } from "@/features/finance/GoodwillRefundForm";
@@ -16,10 +17,8 @@ import {
   paymentsHref,
 } from "@/features/finance/domain/financeParams";
 import { goodwillOf } from "@/features/finance/domain/goodwillOffer";
-import {
-  OrderForbidden,
-  OrderUnavailable,
-} from "@/features/orders/OrderRefusal";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import { getOrderStatement, getPayment } from "@/lib/gateway/payments";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
@@ -84,10 +83,8 @@ export default async function PaymentsPage({
       orderId={found?.status === "ok" ? found.payment.orderId : ""}
       offer={offer}
     >
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
-        <h1 className="text-2xl font-bold text-text-primary">
-          Tra cứu thanh toán
-        </h1>
+      <div className="space-y-4">
+        <PageHeader app="work" title="Tra cứu thanh toán" />
         <form
           key={`${field}:${id}`}
           method="get"
@@ -119,7 +116,7 @@ export default async function PaymentsPage({
           <p className="text-sm">Đơn này không có thanh toán qua Agora.</p>
         ) : null}
         {found?.status === "unavailable" ? (
-          <OrderUnavailable description="Không tải được thanh toán. Vui lòng thử lại sau." />
+          <ReadFailure text="Không tải được thanh toán. Vui lòng thử lại sau." />
         ) : null}
         {found?.status === "ok" ? (
           <PaymentView

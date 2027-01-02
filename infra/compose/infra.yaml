@@ -429,6 +429,9 @@ services:
       mc mb --ignore-existing local/shop-images;
       printf '%s' '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"*\"]},\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::shop-images/*\"]}]}' > /tmp/read-shop-images.json;
       mc anonymous set-json /tmp/read-shop-images.json local/shop-images;
+      mc mb --ignore-existing local/review-pictures;
+      printf '%s' '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"*\"]},\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::review-pictures/*\"]}]}' > /tmp/read-review-pictures.json;
+      mc anonymous set-json /tmp/read-review-pictures.json local/review-pictures;
       mc mb --ignore-existing local/mlflow-artifacts;
       mc mb --ignore-existing local/langfuse-events;
       exit 0

@@ -1,0 +1,2 @@
+- [x] 1.1 Red then green: the form of a row starts folded (unit)
+- [x] 1.2 The page object opens the form before it fills it (e2e)

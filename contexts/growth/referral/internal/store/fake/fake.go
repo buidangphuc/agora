@@ -274,11 +274,14 @@ func (r *InMemoryReferralRepo) Redeem(_ context.Context, in store.RedeemInput) e
 		return store.ErrAlreadyRedeemed
 	}
 	registeredAt, ok := r.accounts[in.RefereeID]
-	if !ok || in.At.Sub(registeredAt) >= in.MaxAccountAge {
-		return store.ErrNotEligible
+	if !ok {
+		return store.ErrAccountUnknown
+	}
+	if in.At.Sub(registeredAt) >= in.MaxAccountAge {
+		return store.ErrAccountTooOld
 	}
 	if _, ordered := r.buyers[in.RefereeID]; ordered {
-		return store.ErrNotEligible
+		return store.ErrAlreadyPurchased
 	}
 	if r.live(owner) >= in.LifetimeCap {
 		return store.ErrReferrerCapped

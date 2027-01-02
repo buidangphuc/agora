@@ -1,10 +1,10 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
-import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import React, { useRef, useState } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { confirmReceiptAction } from "./actions";
 
@@ -17,24 +17,21 @@ export function ConfirmReceiptButton({
   size?: "xs" | "sm" | "md";
 }) {
   const toast = useToast();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const { isRunning: pending, run } = useAsyncAction();
+  const refused = useRef(false);
 
-  function close() {
-    if (!pending) setOpen(false);
+  async function confirm() {
+    const res = await confirmReceiptAction(orderId);
+    refused.current = !res.ok;
+    if (res.ok) toast.success("Đã xác nhận nhận hàng.");
+    return res;
   }
 
-  function confirm() {
-    if (pending) return;
-    void run(async () => {
-      const res = await confirmReceiptAction(orderId);
-      if (res.ok) {
-        toast.success("Đã xác nhận nhận hàng.");
-        setOpen(false);
-      } else {
-        toast.error(res.error);
-      }
-    });
+  function close() {
+    setOpen(false);
+    if (refused.current) router.refresh();
+    refused.current = false;
   }
 
   return (
@@ -47,29 +44,14 @@ export function ConfirmReceiptButton({
       >
         Đã nhận được hàng
       </Button>
-      <Modal
+      <ConfirmDialog
         isOpen={open}
         onClose={close}
-        size="sm"
         title="Xác nhận nhận hàng"
-        description="Xác nhận bạn đã nhận được hàng? Đơn hàng sẽ được hoàn thành."
-        footer={
-          <>
-            <Button variant="outline" disabled={pending} onClick={close}>
-              Chưa
-            </Button>
-            <Button
-              data-testid="receipt-confirm"
-              isLoading={pending}
-              onClick={confirm}
-            >
-              Xác nhận
-            </Button>
-          </>
-        }
-      >
-        {null}
-      </Modal>
+        consequence="Xác nhận bạn đã nhận được hàng? Đơn hàng sẽ được hoàn thành."
+        confirmText="Đã nhận đủ hàng"
+        onConfirm={confirm}
+      />
     </>
   );
 }

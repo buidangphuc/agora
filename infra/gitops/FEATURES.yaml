@@ -6675,6 +6675,38 @@ features:
         - "infra/gitops/tests/test_stores_chart.py::test_minio_has_the_buckets_of_compose"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gitops.buyer-forms-store-reachable
+    title: "Buyer pictures: The store is in the policy and answers the app"
+    persona: admin
+    priority: P1
+    summary: "Buyer pictures: The store is in the policy and answers the app (change buyer-forms)."
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "Buyer pictures: The store is in the policy and answers the app"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_browsers_upload_to_the_store_that_the_buyer_app_allows"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: gitops.buyer-picture-uploads-buckets
+    title: "Picture uploads: Review pictures are read by object and evidence is private"
+    persona: admin
+    priority: P1
+    summary: "Picture uploads: Review pictures are read by object and evidence is private (change buyer-picture-uploads)"
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "Picture uploads: Review pictures are read by object and evidence is private"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_review_pictures_are_read_by_object_and_evidence_is_private"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.shop-banner-the-bucket
     title: "Banner: The bucket"
     persona: admin

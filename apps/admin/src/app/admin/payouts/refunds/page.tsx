@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { trailOf } from "@/domain/cursorTrail";
 import { RefundsView } from "@/features/admin/RefundsView";
 import { parseRefundParams } from "@/features/admin/domain/refundParams";
 import { OrderForbidden } from "@/features/orders/OrderRefusal";
@@ -58,6 +59,8 @@ export default async function RefundsPage({
     <RefundsView
       rows={result.rows}
       nextCursor={result.nextCursor}
+      cursor={cursor}
+      trail={trailOf(sp)}
       filter={filter}
       order={order}
       {...can}

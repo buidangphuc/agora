@@ -6,7 +6,7 @@ import { updateShopAction } from "./actions";
 
 vi.mock("./actions", () => ({
   updateShopAction: vi.fn(),
-  searchMyListingsAction: vi.fn(),
+  searchMyListingsAction: vi.fn().mockResolvedValue({ ok: false, error: "x" }),
 }));
 vi.mock("@fe-platform/ui/adapters/AddressUnitFields", () => ({
   AddressUnitFields: () => null,
@@ -129,7 +129,7 @@ describe("ShopProfileForm", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("slug taken"),
     );
-    expect(toastError).toHaveBeenCalledWith("slug taken");
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it("is pre-filled with the current storefront", () => {

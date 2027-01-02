@@ -53,7 +53,7 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 		status                  store.OrderStatus
 		method                  int32
 		paidAt, deliveredAt     *time.Time
-		detail                  string
+		detail                  orderv1.SagaStepDetail
 		rows                    []store.Reservation
 		reserved, payment, last wantStep
 		compensated, releasing  bool
@@ -98,12 +98,12 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 			},
 			reserved: wantStep{success, at(10, 0)}, payment: wantStep{success, at(10, 30)},
 			last: wantStep{orderv1.SagaStepStatus_SAGA_STEP_STATUS_COMPENSATED, at(11, 5)}, compensated: true,
-			detail: "Hàng mất hoặc hỏng trên đường, không hoàn tồn kho",
+			detail: orderv1.SagaStepDetail_SAGA_STEP_DETAIL_GOODS_WRITTEN_OFF,
 		},
 		{
 			name: "cash order delivered", status: store.OrderStatusShipped, method: cash, deliveredAt: at(12, 0), rows: []store.Reservation{committed},
 			reserved: wantStep{success, at(10, 0)}, payment: wantStep{success, nil}, last: wantStep{success, nil},
-			detail: "Đã thu tiền khi giao hàng (COD)",
+			detail: orderv1.SagaStepDetail_SAGA_STEP_DETAIL_CASH_ON_DELIVERY_COLLECTED,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -132,13 +132,13 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 			requireStep(t, "reserved", view.Steps[1], tc.reserved)
 			requireStep(t, "payment", view.Steps[2], tc.payment)
 			requireStep(t, "last step", view.Steps[3], tc.last)
-			if tc.detail != "" {
+			if tc.detail != orderv1.SagaStepDetail_SAGA_STEP_DETAIL_UNSPECIFIED {
 				step := view.Steps[3]
 				if tc.deliveredAt != nil {
 					step = view.Steps[2]
 				}
 				if step.Detail != tc.detail {
-					t.Errorf("detail = %q, want %q", step.Detail, tc.detail)
+					t.Errorf("detail = %v, want %v", step.Detail, tc.detail)
 				}
 			}
 			if view.IsCompensated != tc.compensated || view.ReleasePending != tc.releasing {

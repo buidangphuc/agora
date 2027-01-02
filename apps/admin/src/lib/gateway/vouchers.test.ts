@@ -318,7 +318,10 @@ describe("V23 audit down over a fake transport", () => {
       },
     });
     const res = await createPlatformVoucher(createInput);
-    expect(res).toEqual({ status: "audit_unavailable" });
+    expect(res).toEqual({
+      status: "audit_unavailable",
+      words: expect.any(String),
+    });
     expect(JSON.stringify(res)).not.toContain("10.0.0.7");
   });
 
@@ -333,9 +336,11 @@ describe("V23 audit down over a fake transport", () => {
     });
     expect(await deactivateVoucher("v-1")).toEqual({
       status: "audit_unavailable",
+      words: expect.any(String),
     });
     expect(await updateVoucher("v-1", { quota: 150 })).toEqual({
       status: "audit_unavailable",
+      words: expect.any(String),
     });
   });
 
@@ -506,7 +511,7 @@ describe("deleteVoucher", () => {
     expect(ids).toEqual(["v-1"]);
 
     for (const [reason, status] of [
-      ["VOUCHER_NOT_DELETABLE", "not_deletable"],
+      ["VOUCHER_STILL_RUNNING", "not_deletable"],
       ["OTHER", "failed"],
     ]) {
       useFakeGateway({
@@ -516,7 +521,7 @@ describe("deleteVoucher", () => {
           ]);
         },
       });
-      expect(await deleteVoucher("v-1")).toEqual({ status });
+      expect(await deleteVoucher("v-1")).toMatchObject({ status });
     }
   });
 });

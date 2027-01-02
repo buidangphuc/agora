@@ -123,7 +123,7 @@ func seedTrace(t *testing.T, pool *pgxpool.Pool, trace string, ageDays int, synt
 		trace, "req-"+trace, "hmac-"+trace, tags, ageDays)
 	var batch, item, task string
 	if err := pool.QueryRow(context.Background(),
-		`INSERT INTO eval_batches (size, criterion, audience) VALUES (1, 'helpful', 'moderator') RETURNING batch_id::text`).Scan(&batch); err != nil {
+		`INSERT INTO eval_batches (size, criterion, audience) VALUES (1, 'relevance', 'synthetic') RETURNING batch_id::text`).Scan(&batch); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(context.Background(),

@@ -39,7 +39,7 @@ func TestListMyShopVouchersEveryState_SellerSeesOwnVouchersOfEveryState(t *testi
 	e.seedShop(t, "PLAT", "", 2, adminNow.Add(24*time.Hour))
 	e.seedShop(t, "PLAT-UNDER-A", "seller-A", 2, adminNow.Add(24*time.Hour))
 	if _, err := e.mem.Create(t.Context(), store.Voucher{
-		Code: "A-BOUND", Scope: voucherScopeShop, SellerID: "seller-A", OwnerUserID: "u1", Quota: 1,
+		Code: "ABOUND", Scope: voucherScopeShop, SellerID: "seller-A", OwnerUserID: "u1", Quota: 1,
 		StartsAt: adminNow.Add(-time.Hour), EndsAt: adminNow.Add(time.Hour),
 	}); err != nil {
 		t.Fatal(err)
@@ -160,7 +160,7 @@ func TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeni
 	plat := e.seedShop(t, "PLAT", "", 2, adminNow.Add(time.Hour))
 	platUnder := e.seedShop(t, "PLAT-A", "seller-A", 2, adminNow.Add(time.Hour))
 	bound, err := e.mem.Create(t.Context(), store.Voucher{
-		Code: "A-BOUND", Scope: voucherScopeShop, SellerID: "seller-A", OwnerUserID: "u1", Quota: 1,
+		Code: "ABOUND", Scope: voucherScopeShop, SellerID: "seller-A", OwnerUserID: "u1", Quota: 1,
 		StartsAt: adminNow.Add(-time.Hour), EndsAt: adminNow.Add(time.Hour),
 	})
 	if err != nil {

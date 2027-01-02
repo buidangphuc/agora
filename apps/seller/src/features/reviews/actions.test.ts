@@ -1,5 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ErrorInfo } from "@fe-platform/contract/errors";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,10 +37,7 @@ describe("replyToReviewAction", () => {
     new ErrorInfo({ domain: "engagement", reason: "REVIEW_TEXT_REFUSED" }),
   ]);
   it.each([
-    [
-      refused,
-      "Phản hồi không được chứa số điện thoại, đường link, email hoặc từ ngữ thô tục.",
-    ],
+    [refused, reasonText("engagement/REVIEW_TEXT_REFUSED", "seller")],
     [
       new ConnectError("x", Code.AlreadyExists),
       "Đánh giá này đã có phản hồi của shop.",

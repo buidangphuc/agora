@@ -1,9 +1,8 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import type { ViewMagicListing } from "@/lib/gateway/ai";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -58,7 +57,6 @@ export function MagicListingAssist({
     }
     const message = res.ok ? "AI chưa có gợi ý cho sản phẩm này." : res.error;
     setError(message);
-    toast.error(message);
   }
 
   function apply(values: MagicApply) {
@@ -152,7 +150,7 @@ export function MagicListingAssist({
                   label="Khoảng giá gợi ý"
                   note={`Dựa trên ${s.comparableCount} sản phẩm tương tự`}
                   valueTestId="magic-price-range"
-                  value={`${formatPrice(s.suggestedPriceMin)} - ${formatPrice(
+                  value={`${formatMoney(s.suggestedPriceMin)} - ${formatMoney(
                     s.suggestedPriceMax,
                   )}`}
                   applyLabel="Áp dụng giá thấp nhất"

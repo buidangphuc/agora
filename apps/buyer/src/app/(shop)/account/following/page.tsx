@@ -1,5 +1,5 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-import Link from "next/link";
+import { BoxLink as Link } from "@fe-platform/ui/adapters/BoxLink";
 import { Suspense } from "react";
 
 import { AccountShell } from "@/features/account/AccountShell";

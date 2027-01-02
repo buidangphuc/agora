@@ -54,8 +54,8 @@ export function Select({
           aria-describedby={errorText ? errorId : undefined}
           className={cx(
             select.trigger,
-            errorText && input.invalid,
-            disabled && input.disabled,
+            input.border[errorText ? "invalid" : "normal"],
+            input.fill[disabled ? "disabled" : "normal"],
           )}
         >
           <RadixSelect.Value placeholder={placeholder} />

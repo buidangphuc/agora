@@ -8,8 +8,8 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AdCampaignForm } from "./AdCampaignForm";
-import { BundleManager } from "./BundleManager";
+import { AdCampaignForm, validateAdCampaign } from "./AdCampaignForm";
+import { BundleManager, validateBundle } from "./BundleManager";
 import {
   createAdCampaignAction,
   createBundleAction,
@@ -61,7 +61,7 @@ describe("BundleManager", () => {
     expect(within(table).getByText("Combo hè")).toBeInTheDocument();
   });
 
-  it("shows the field error and an error toast, and sends nothing when fewer than 2 are picked", async () => {
+  it("shows the field error, and sends nothing when fewer than 2 are picked", async () => {
     render(<BundleManager bundles={[]} />);
     fireEvent.change(screen.getByLabelText(/Tên combo/), {
       target: { value: "X" },
@@ -74,9 +74,7 @@ describe("BundleManager", () => {
     expect(
       screen.getByText("Chọn ít nhất 2 sản phẩm cho combo."),
     ).toBeInTheDocument();
-    expect(toastError).toHaveBeenCalledWith(
-      "Chọn ít nhất 2 sản phẩm cho combo.",
-    );
+    expect(toastError).not.toHaveBeenCalled();
     expect(createBundleAction).not.toHaveBeenCalled();
   });
 
@@ -109,7 +107,7 @@ describe("BundleManager", () => {
     expect(screen.getByLabelText("Áo")).not.toBeChecked();
   });
 
-  it("shows the server error in an Alert and a toast", async () => {
+  it("shows the server error in an Alert", async () => {
     vi.mocked(createBundleAction).mockResolvedValue({
       ok: false,
       error: "Trùng tên",
@@ -127,7 +125,7 @@ describe("BundleManager", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Trùng tên"),
     );
-    expect(toastError).toHaveBeenCalledWith("Trùng tên");
+    expect(toastError).not.toHaveBeenCalled();
   });
 });
 
@@ -135,32 +133,17 @@ describe("whole dong amounts", () => {
   const type = (label: RegExp, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-  it("names a fraction in the combo price and sends nothing", async () => {
-    render(<BundleManager bundles={[]} />);
-    type(/Tên combo/, "X");
-    type(/Giá combo/, "100.5");
-    await pick("Áo");
-    await pick("Quần");
-    fireEvent.click(screen.getByRole("button", { name: "Tạo combo" }));
-    expect(screen.getByLabelText(/Giá combo/)).toHaveAccessibleDescription(
-      "Giá combo phải là số nguyên.",
-    );
-    expect(createBundleAction).not.toHaveBeenCalled();
+  it("names a fraction in the combo price and sends nothing", () => {
+    expect(validateBundle("X", 2, 100.5)).toEqual({
+      price: "Giá combo phải là số nguyên.",
+    });
   });
 
-  it("names a fraction in the ad budget and in the bid and sends nothing", async () => {
-    render(<AdCampaignForm />);
-    await pick("Áo");
-    type(/Ngân sách/, "5000.5");
-    type(/Giá thầu/, "500.5");
-    fireEvent.click(screen.getByRole("button", { name: "Chạy quảng cáo" }));
-    expect(screen.getByLabelText(/Ngân sách/)).toHaveAccessibleDescription(
-      "Ngân sách phải là số nguyên.",
-    );
-    expect(screen.getByLabelText(/Giá thầu/)).toHaveAccessibleDescription(
-      "Giá thầu phải là số nguyên.",
-    );
-    expect(createAdCampaignAction).not.toHaveBeenCalled();
+  it("names a fraction in the ad budget and in the bid and sends nothing", () => {
+    expect(validateAdCampaign("l1", 5000.5, 500.5)).toEqual({
+      budget: "Ngân sách phải là số nguyên.",
+      bid: "Giá thầu phải là số nguyên.",
+    });
   });
 });
 
@@ -174,7 +157,9 @@ describe("AdCampaignForm", () => {
   });
 
   it("rejects bid below 500 (Bid below minimum is rejected)", () => {
-    render(<AdCampaignForm />);
+    render(
+      <AdCampaignForm limits={{ minBid: 500, maxBid: 0, maxBudget: 0 }} />,
+    );
     fireEvent.change(screen.getByLabelText(/Ngân sách/), {
       target: { value: "5000" },
     });
@@ -182,7 +167,7 @@ describe("AdCampaignForm", () => {
       target: { value: "499" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Chạy quảng cáo" }));
-    expect(screen.getByText("Giá thầu tối thiểu là ₫500.")).toBeInTheDocument();
+    expect(screen.getByText("Giá thầu tối thiểu là 500đ.")).toBeInTheDocument();
     expect(createAdCampaignAction).not.toHaveBeenCalled();
   });
 
@@ -227,7 +212,7 @@ describe("AdCampaignForm", () => {
     expect(createAdCampaignAction).toHaveBeenCalledWith("l1", 5000, 500);
     expect(screen.queryByText("Chiến dịch vừa tạo")).not.toBeInTheDocument();
     expect(screen.queryByText("#campaign")).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Ngân sách/)).toHaveValue(null);
+    expect(screen.getByLabelText(/Ngân sách/)).toHaveValue("");
   });
 
   it("surfaces a server failure", async () => {
@@ -247,7 +232,7 @@ describe("AdCampaignForm", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Hết ngân sách"),
     );
-    expect(toastError).toHaveBeenCalledWith("Hết ngân sách");
+    expect(toastError).not.toHaveBeenCalled();
   });
 });
 

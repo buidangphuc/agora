@@ -47,8 +47,23 @@ describe("FollowSellerButton loop events", () => {
     followSellerAction.mockResolvedValue({ ok: false, message: "no" });
     render(<FollowSellerButton sellerId="S1" initialFollowing={false} />);
     fireEvent.click(screen.getByRole("button", { name: "+ Theo dõi" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "+ Theo dõi" })).toBeTruthy();
     expect(trackEcommerce).not.toHaveBeenCalled();
+  });
+});
+
+describe("FollowSellerButton size and words", () => {
+  it("is 44 px high and shows the shared generic text", async () => {
+    followSellerAction.mockResolvedValue({ ok: false });
+    render(<FollowSellerButton sellerId="S1" initialFollowing={false} />);
+    const button = screen.getByRole("button", { name: "+ Theo dõi" });
+    expect(button).toHaveClass("min-h-touch");
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(
+        screen.getByText("Có lỗi xảy ra. Vui lòng tải lại trang và thử lại."),
+      ).toBeInTheDocument(),
+    );
   });
 });

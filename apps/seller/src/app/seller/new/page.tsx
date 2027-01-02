@@ -1,13 +1,15 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { ListingForm } from "@/features/listing/ListingForm";
+import { originOptions } from "@/features/listing/domain/countries";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { OpenShopForm } from "@/features/seller/OpenShopForm";
-import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
-import { listCategories } from "@/lib/gateway/listings";
+import { PRODUCTS_HREF } from "@/features/seller/nav";
+import { listBrands, listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -17,17 +19,19 @@ export default async function SellerNewPage() {
   const me = getPrincipal();
   if (!me) redirectGuestToLogin("/seller/new");
   if (!hasScope("listing.write")) return null;
-  const [categories, shop] = await Promise.all([
+  const [categories, brands, shop] = await Promise.all([
     listCategories(),
+    listBrands(),
     getOwnShop(me.id),
   ]);
 
   return (
     <>
-      <SellerPageHeader
+      <PageHeader
+        app="work"
         title="Đăng sản phẩm mới"
         description="Điền đầy đủ thông tin để sản phẩm tiếp cận người mua."
-        action={<LinkButton href="/seller">Quay lại danh sách</LinkButton>}
+        back={{ href: PRODUCTS_HREF, label: "Tất cả sản phẩm" }}
       />
       {shop.kind === "none" ? (
         <>
@@ -38,7 +42,12 @@ export default async function SellerNewPage() {
           <OpenShopForm />
         </>
       ) : (
-        <ListingForm categories={categories} submitLabel="Đăng bán ngay" />
+        <ListingForm
+          categories={categories}
+          brands={brands}
+          countries={originOptions()}
+          submitLabel="Đăng bán ngay"
+        />
       )}
     </>
   );

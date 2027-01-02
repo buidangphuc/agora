@@ -96,6 +96,16 @@ describe("[Order lifecycle: seller orders show the ship-by deadline] list", () =
     render(<SellerOrdersTable orders={[shipped]} />);
     expect(within(rowOf(shipped.id)).queryByText("Quá hạn")).toBeNull();
   });
+
+  it.each([
+    ["shipped", OrderStatus.SHIPPED],
+    ["completed", OrderStatus.COMPLETED],
+    ["cancelled", OrderStatus.CANCELLED],
+  ])("names no deadline on a %s order", (name, status) => {
+    const done = order(`${name}-555`, { status, shipBy: PAST });
+    render(<SellerOrdersTable orders={[done]} />);
+    expect(rowOf(done.id)).not.toHaveTextContent(/Hạn gửi/);
+  });
 });
 
 describe("[Order lifecycle: seller orders show the ship-by deadline] detail", () => {

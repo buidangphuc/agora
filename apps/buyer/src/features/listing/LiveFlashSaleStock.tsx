@@ -1,9 +1,11 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
+import { formatMoney } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
 import { getFlashSaleStockAction } from "@/components/flashsale/actions";
-import { formatPrice } from "@/components/ui/format";
 
 /** Plain (client-safe) shape of an active flash-sale campaign, resolved
  *  server-side on the PDP and passed in as a prop. */
@@ -45,7 +47,9 @@ export function LiveFlashSaleStock({
       try {
         const res = await getFlashSaleStockAction(campaignId as string);
         if (!cancelled) setRemaining(res.remaining);
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         // best-effort live update; keep last known value
       }
     }
@@ -68,15 +72,15 @@ export function LiveFlashSaleStock({
   return (
     <div
       data-listing-id={listingId}
-      className="bg-gradient-to-r from-amber-50 to-orange-50 border border-orange-200 rounded-xl p-3.5 my-3 shadow-xs"
+      className="bg-surface-warning border border-border-warning-subtle rounded-xl p-3.5 my-3 shadow-xs"
     >
       <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-        <div className="flex items-center gap-1.5 text-orange-700">
+        <div className="flex items-center gap-1.5 text-text-warning">
           <span className="animate-bounce text-sm">🔥</span>
           <span className="uppercase tracking-wider">FLASH SALE</span>
         </div>
         <span className="text-action-primary font-extrabold text-base">
-          {formatPrice(campaign.salePrice, currency)}
+          {formatMoney(campaign.salePrice)}
         </span>
       </div>
 
@@ -85,10 +89,10 @@ export function LiveFlashSaleStock({
         data-testid="flash-sale-stock"
         data-remaining={remaining}
         data-stock-cap={cap}
-        className="relative w-full h-4 bg-orange-200/80 rounded-full overflow-hidden shadow-inner"
+        className="relative w-full h-4 bg-border-warning-subtle rounded-full overflow-hidden shadow-inner"
       >
         <div
-          className="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 rounded-full transition-all duration-700 ease-out"
+          className="h-full bg-gradient-to-r from-promo via-promo-dark to-danger rounded-full transition-all duration-700 ease-out"
           style={{ width: `${percentage}%` }}
         />
         <div className="absolute inset-0 flex items-center justify-center text-xs font-black text-text-inverse drop-shadow-on-image">
@@ -96,14 +100,14 @@ export function LiveFlashSaleStock({
         </div>
       </div>
 
-      <div className="text-xs text-orange-600/90 mt-1.5 flex items-center justify-between">
+      <div className="text-xs text-text-warning mt-1.5 flex items-center justify-between">
         <span>⚡ Số lượng có hạn — cập nhật trực tiếp</span>
         <span className="font-semibold text-text-danger">
           Còn {remaining} sản phẩm
         </span>
       </div>
       {campaign.perBuyerLimit > 0 && (
-        <p className="mt-1 text-xs font-semibold text-orange-700">
+        <p className="mt-1 text-xs font-semibold text-text-warning">
           {`Tối đa ${campaign.perBuyerLimit} sản phẩm mỗi người`}
         </p>
       )}

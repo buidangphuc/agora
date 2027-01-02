@@ -13,9 +13,9 @@ sample other assistant traces (not tagged `synthetic`) at `EVAL_REVIEW_SAMPLE_RA
 once as a review item (its text is copied from Langfuse at that point). The selector is an internal worker. `ListReviewItems(ListReviewItemsRequest { page_size, page_token })` SHALL return
 `{ repeated ReviewItem items, next_page_token }` of pending items (page size at most 100), where
 `ReviewItem { item_id, question, answer, repeated Card cards, created_at }` carries no guard verdict, feature, arm, tag
-or source, to scope `eval.admin` only. `ResolveReviewItem(ResolveReviewItemRequest { item_id, verdict, reason }) → {}` with
-`VERDICT_PASS` SHALL store a PASS label and with `VERDICT_FAIL` a FAIL label (reason required, at most 2000 Unicode code points,
-stored as the critique), mode `covert`, source `moderator_review`. In the admin UI "Duyệt" maps to VERDICT_PASS and "Từ chối" to VERDICT_FAIL with a required "Lý do".
+or source, to scope `eval.admin` only. `ResolveReviewItem(ResolveReviewItemRequest { item_id, verdict, reason, reason_code }) → {}` with
+`VERDICT_PASS` SHALL store a PASS label and with `VERDICT_FAIL` a FAIL label (`reason_code` required; the note `reason` is at most 500 Unicode code points, required for `OTHER`, and
+stored as the critique), mode `covert`, source `moderator_review`. In the admin UI "Duyệt" maps to VERDICT_PASS and "Từ chối" to VERDICT_FAIL with a required reason code.
 The selector SHALL NOT copy a trace older than `EVAL_REAL_LABEL_RETENTION_DAYS` (it reads Langfuse from that cutoff and skips
 older traces) nor a trace whose HMAC user id has an erasure tombstone (see the UserErased requirement of `eval-service-ops`); a
 review item keeps the trace's timestamp and HMAC user id so retention and erasure find it without a snapshot.
@@ -41,8 +41,8 @@ review item keeps the trace's timestamp and HMAC user id so retention and erasur
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestListReviewItemsExposesNoGuardInformation_ER23`
 
 #### Scenario: ER-24 A FAIL resolution needs a bounded reason
-- **WHEN** an admin resolves with VERDICT_FAIL and an empty reason, a reason of 2001 code points, or VERDICT_UNSPECIFIED
-- **THEN** the call fails INVALID_ARGUMENT and the item stays pending; a reason of exactly 2000 code points succeeds
+- **WHEN** an admin resolves with VERDICT_FAIL and no reason code, a note of 501 code points, or VERDICT_UNSPECIFIED
+- **THEN** the call fails INVALID_ARGUMENT and the item stays pending; a note of exactly 500 code points succeeds
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestResolveFailNeedsBoundedReason_ER24`
 
 #### Scenario: ER-25 Review listing pages

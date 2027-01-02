@@ -26,6 +26,7 @@ vi.mock("@/lib/gateway/session", () => ({
   hasScope: vi.fn(),
 }));
 vi.mock("@/lib/gateway/listings", () => ({
+  listBrands: vi.fn(async () => []),
   getListing: vi.fn(),
   listCategories: vi.fn(),
 }));

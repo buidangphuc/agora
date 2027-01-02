@@ -54,7 +54,13 @@ services:
       mc alias set local http://minio:9000 minioadmin minioadmin &&
       mc mb --ignore-existing local/kyc-documents &&
       mc anonymous set none local/kyc-documents &&
-      mc encrypt set sse-s3 local/kyc-documents
+      mc encrypt set sse-s3 local/kyc-documents &&
+      mc mb --ignore-existing local/dispute-evidence &&
+      mc anonymous set none local/dispute-evidence &&
+      mc encrypt set sse-s3 local/dispute-evidence &&
+      mc mb --ignore-existing local/hidden-pictures &&
+      mc anonymous set none local/hidden-pictures &&
+      mc encrypt set sse-s3 local/hidden-pictures
       "
 
   # ── MIGRATIONS: one job per database, on the shared postgres ──────────────────
@@ -369,6 +375,10 @@ services:
     depends_on:
       engagement-migrate:
         condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      kyc-minio-init:
+        condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
     environment:
@@ -380,6 +390,10 @@ services:
       UPSTREAM_AUDIT_ADDR: audit:50066
       # Display name of a reviewer; a failed lookup shows a neutral label
       UPSTREAM_IDENTITY_ADDR: identity:50053
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_ACCESS_KEY: minioadmin
+      STORAGE_SECRET_KEY: minioadmin
+      STORAGE_PUBLIC_ENDPOINT: http://localhost:9000
       OUTBOX_POLL_INTERVAL: 500ms
       GRPC_PORT: "50054"
       LOG_KEY_FP_SECRET: local-e2e-log-key-fp-secret
@@ -568,8 +582,10 @@ services:
     depends_on:
       audit-migrate:
         condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
     environment:
-      <<: *go-env
+      <<: *go-kafka-env
       DATABASE_URL: postgres://audit_app:audit_app_pass@postgres:5432/audit_db?sslmode=disable
       GRPC_PORT: "50066"
 
@@ -1015,6 +1031,9 @@ services:
       - NODE_ENV=production
       - PORT=3002
       - GATEWAY_URL=http://gateway:8080
+      - JAEGER_UI_URL=http://localhost:16686
+      - KAFKA_UI_URL=http://localhost:8088
+      - GRAFANA_URL=http://localhost:3003
     ports:
       - "3002:3002"
 

@@ -58,7 +58,7 @@ Client code SHALL be limited to leaf islands (countdown, favorite, tracking, ass
 `ListingGrid` and `ListingCard` SHALL render every product tile on the discovery routes. A card SHALL use
 `Image` with `aspect="square"`, show title (14px, two-line clamp), `PriceTag` (brand colour) with the real price only, a Freeship `Tag`
 when the listing is actually free-ship, rating (12px) only when the gateway returns a review aggregate with
-count > 0, and a favorite button. A card SHALL NOT show a sold count unless the gateway returns one, and SHALL
+count > 0, and a favorite button whose state follows what the buyer saved. A card SHALL NOT show a sold count unless the gateway returns one, and SHALL
 NOT show a strike-through price, a discount badge or a MALL badge. The first 6 cards of a
 page SHALL load their image eagerly; all later cards SHALL use `loading="lazy"`. `ListingGrid` SHALL render
 2 columns at 375px, 3 at `sm`, 4 at `md`, 6 at `lg`, and an `Empty` when `listings` is empty. Public props of
@@ -68,6 +68,7 @@ both components SHALL remain backward compatible so other phases can keep using 
 
 - **WHEN** a `ListingCard` is rendered before its image has loaded
 - **THEN** the image container already has a 1:1 box and the card's height does not change when the image loads
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ListingCard.test.tsx` `reserves a 1:1 image box`; `e2e/tests/e2e/features/frontend/discovery_ui.feature` `Card reserves its image box`
 
 #### Scenario: Image fallback keeps the layout
 
@@ -79,6 +80,7 @@ both components SHALL remain backward compatible so other phases can keep using 
 
 - **WHEN** a grid of 24 cards is rendered
 - **THEN** images of cards 1-6 are not `loading="lazy"` and images of cards 7-24 have `loading="lazy"`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ListingCard.test.tsx` `loads the first 6 images eagerly and the rest lazily`
 
 #### Scenario: Empty grid offers a way out
 
@@ -304,7 +306,7 @@ and SHALL NOT navigate until valid.
 
 Every mutation initiated from the discovery routes (save search, create voucher) SHALL
 show a pending state (`isLoading`, width preserved), a disabled state while pending or when the action is
-already done, and a success or error toast. Server Actions SHALL return `{ ok, error?, data? }` and call
+already done, and a success toast or a message in place. Server Actions SHALL return `{ ok, error?, data? }` and call
 `revalidatePath` for the route they change.
 
 #### Scenario: Save search shows pending then toast
@@ -317,19 +319,19 @@ already done, and a success or error toast. Server Actions SHALL return `{ ok, e
 #### Scenario: Save search with empty query is rejected
 
 - **WHEN** the buyer activates "Lưu tìm kiếm" with an empty query
-- **THEN** the action returns `ok: false` with an `error`, an error toast is shown, and nothing is saved
+- **THEN** the action returns `ok: false` with an `error`, a message in place is shown, and nothing is saved
 - **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `disables saving without a keyword`
 
 #### Scenario: Server action failure shows an error toast
 
 - **WHEN** `saveSearchAction` returns `{ ok: false, error: "..." }`
-- **THEN** an error toast with that message is shown and the button is enabled again
+- **THEN** a message in place with that message is shown and the button is enabled again
 - **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `shows an error toast with the action error and re-enables the button`, `apps/buyer/src/features/search/actions.test.ts` `returns { ok: false, error } when the gateway fails`
 
 ### Requirement: Vouchers page renders real vouchers with URL tabs
 
 `/vouchers` SHALL render the vouchers returned by `listVouchers()` as `VoucherCard`s (code `Tag`, title,
-`Progress` for real used/quota, expiry, "Dùng ngay" link to `/search`, and a save control) under `Tabs` whose selected tab lives in `?type=`
+`Progress` for real used/quota, expiry, a "Xem shop" link to `/shop/<seller id>` on a shop voucher, and a save control) under `Tabs` whose selected tab lives in `?type=`
 (`all|shipping|fixed|percent`, default `all`). Tab labels SHALL show counts. An empty tab or a failed
 `listVouchers()` SHALL render `Empty` with a "Xem sản phẩm" action. The seller-only `VoucherManager` SHALL
 remain visible only to principals with scope `listing.write`. The page SHALL have a `loading.tsx` skeleton.
@@ -344,6 +346,12 @@ does not hold a use of the voucher.
 - **WHEN** a visitor selects "Freeship" and reloads the page
 - **THEN** the URL is `/vouchers?type=shipping` and the Freeship tab is still selected
 - **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `builds tab URLs`, `filters cards by the selected tab and shows counts`
+
+#### Scenario: A card links only to where its label says
+
+- **WHEN** a card is a voucher of a shop, or a voucher of the platform
+- **THEN** the shop voucher has "Xem shop" to that shop, and no card has a link that drops the code
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `a shop voucher leads to its shop, and no card has a link that drops the code`
 
 #### Scenario: Empty tab
 
@@ -399,7 +407,7 @@ does not hold a use of the voucher.
 `SearchBar` SHALL submit to `/search?q=<term>` on Enter or button, SHALL debounce suggestion requests to
 `/api/suggest` by 200ms, SHALL support keyboard navigation of suggestions (ArrowUp/ArrowDown/Enter/Escape)
 with `role="combobox"`/`listbox`, and SHALL show trending keywords when the input is empty and focused. A
-failed suggestion request SHALL hide suggestions without an error toast. An empty submit SHALL NOT navigate.
+failed suggestion request SHALL hide suggestions without a message in place. An empty submit SHALL NOT navigate.
 When the gateway call fails, `/api/suggest` SHALL answer 502 and log the kind of the error without the typed query.
 
 #### Scenario: Submit navigates to search
@@ -663,3 +671,76 @@ search, the favourites and the notifications page.
 - **WHEN** the batch read fails while the home page or a shop page loads
 - **THEN** recently viewed and the sponsored slots are not rendered, the shop page shows its other listings, and nothing else changes
 - **VERIFIED BY**: `apps/buyer/src/features/home/blocks.test.tsx` `RecentlyViewedRow survives a listing-service outage (hides, never throws)`, `apps/buyer/src/features/ads/data.test.ts` `a failed listing read returns no slots`, `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `[A storefront outage does not break the page] renders when a featured fetch rejects`
+
+### Requirement: A favorite heart shows what is saved and answers honestly
+
+A favorite button SHALL show whether the signed-in buyer saved the listing. The app SHALL read the saved ids once after a
+page is shown, up to 500, and make no call per card and none for a guest. It SHALL tell success only after the server
+answered, and SHALL put the heart back when the call fails. The button SHALL be at least 44 px to touch and carry the
+state in `aria-pressed`, with the name "Yêu thích" or "Bỏ thích".
+
+#### Scenario: A saved listing has a full heart
+
+- **WHEN** a signed-in buyer opens a page with cards of a listing that he saved and of one that he did not
+- **THEN** the saved ids are read once after the page is shown, the heart of the saved one is full with `aria-pressed="true"` and the name "Bỏ thích", and the other one is empty with the name "Yêu thích"
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `fills the hearts of saved listings with one read for the page`; `e2e/tests/e2e/features/engagement/favourite_hearts.feature` `A saved listing has a full heart and a click empties it`
+
+#### Scenario: The read of saved ids stops at 500
+
+- **WHEN** a buyer has saved more than 500 listings
+- **THEN** the ids are read in pages of 100 and the reading stops at 500
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/actions.test.ts` `walks the cursor in pages of 100 until the last one`; `apps/buyer/src/features/engagement/actions.test.ts` `stops at 500 ids`
+
+#### Scenario: A heart works before the ids are known
+
+- **WHEN** a buyer clicks a heart while the saved ids are not yet read
+- **THEN** the heart carries no `aria-pressed` before the click and the listing is saved
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `is neutral until the ids are known and still saves on a click`
+
+#### Scenario: A failed read leaves the hearts empty
+
+- **WHEN** the read of the saved ids fails
+- **THEN** the hearts are empty and no error is shown
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `leaves hearts empty and says nothing when the read fails`
+
+#### Scenario: A guest who clicks a heart goes to the login
+
+- **WHEN** a guest clicks a heart
+- **THEN** he goes to the login with the current page as return address, no toast is shown, and no read or write of favorites is made
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `sends a guest to the login, without a read, a call or a toast`; `e2e/tests/e2e/features/engagement/favourite_hearts.feature` `A guest who clicks a heart signs in and comes back`
+
+#### Scenario: All hearts of a listing change at once
+
+- **WHEN** a buyer clicks one of two hearts of one listing
+- **THEN** both change at once and take no second click, and the success toast appears only after the answer
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `changes all hearts of a listing at once and tells success after the answer`
+
+#### Scenario: A failed save puts the hearts back
+
+- **WHEN** the call of a heart fails
+- **THEN** every heart of the listing goes back, a message in place is shown and no success toast
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `goes back in every heart when the call fails`; `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `puts back what the heart was, so that later ids still decide`
+
+#### Scenario: The product page starts from its server value
+
+- **WHEN** the product page renders a listing that the server says is saved
+- **THEN** its heart is full, and the other hearts of that listing are full too; when the server cannot read it, the saved ids decide
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `starts the product page from its server value and shares it`; `apps/buyer/src/lib/gateway/engagement.test.ts` `isFavorite says nothing when the call fails`
+
+#### Scenario: The favourites page starts full
+
+- **WHEN** the buyer opens `/favorites`, or one of its collections
+- **THEN** every heart of `/favorites` is full at once, and a heart of a collection item that is not saved is empty
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/favorites/page.hearts.test.tsx` `starts every heart full`; `apps/buyer/src/app/(shop)/favorites/page.hearts.test.tsx` `does not claim a heart for an item of a collection`; `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `starts full every heart of a listing the page names as saved`
+
+#### Scenario: Another account sees none of the hearts
+
+- **WHEN** the session of one buyer ends in a tab that showed his hearts
+- **THEN** the hearts are empty, and a late answer for that buyer changes no heart of the next one
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `forgets the hearts of one account when another signs in`; `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `drops a late answer of the account that left`
+
+#### Scenario: A heart is large enough to touch
+
+- **WHEN** a heart is rendered
+- **THEN** its button is at least 44 px high and wide
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `is at least 44 px to touch`

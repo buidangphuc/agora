@@ -1,8 +1,9 @@
 import { useAsyncAction } from "@fe-platform/ui";
+import { unstable_rethrow } from "next/navigation";
 import { useState } from "react";
 
 import { getUploadUrlAction } from "../actions";
-import { imageSizeError } from "../domain/image";
+import { UPLOAD_FAILED, imageSizeError } from "../domain/image";
 import type { ListingDefaults } from "./types";
 
 export function useImageUpload(defaults: ListingDefaults) {
@@ -22,13 +23,18 @@ export function useImageUpload(defaults: ListingDefaults) {
         const newKeys = [...imageKeys];
         for (const file of Array.from(files)) {
           if (!file.type.startsWith("image/")) {
-            throw new Error("Chỉ chấp nhận file hình ảnh.");
+            setUploadError("Chỉ chấp nhận file hình ảnh.");
+            return;
           }
           const sizeError = imageSizeError(file.size);
-          if (sizeError) throw new Error(sizeError);
+          if (sizeError) {
+            setUploadError(sizeError);
+            return;
+          }
           const res = await getUploadUrlAction(file.type, file.size, file.name);
           if (!res.ok || !res.uploadUrl || !res.imageKey) {
-            throw new Error(res.message || "Không xin được URL upload.");
+            setUploadError(res.message || UPLOAD_FAILED);
+            return;
           }
           const uploadRes = await fetch(res.uploadUrl, {
             method: "PUT",
@@ -36,15 +42,16 @@ export function useImageUpload(defaults: ListingDefaults) {
             body: file,
           });
           if (!uploadRes.ok) {
-            throw new Error(`Upload thất bại: HTTP ${uploadRes.status}`);
+            setUploadError(UPLOAD_FAILED);
+            return;
           }
           newKeys.push(res.imageKey);
         }
         setImageKeys(newKeys);
       } catch (err: unknown) {
-        setUploadError(
-          err instanceof Error ? err.message : "Có lỗi xảy ra khi tải ảnh.",
-        );
+        unstable_rethrow(err);
+        console.error("useImageUpload: the upload threw", err);
+        setUploadError(UPLOAD_FAILED);
       } finally {
         input.value = "";
       }

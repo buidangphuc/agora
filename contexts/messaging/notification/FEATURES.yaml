@@ -3804,6 +3804,36 @@ features:
         - "contexts/messaging/notification/internal/events/dispute_notices_test.go::TestHeldMoneyIsNamedOnlyWhenOrderSaysSo"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: notification.money-notices-name-their-reason
+    title: "Notice refusals: Money notices name their reason"
+    persona: buyer
+    priority: P2
+    summary: Unit-verified scenario of change comms-causes-and-codes.
+    entry_route: /
+    services:
+    - notification
+    acceptance:
+    - "Notice refusals: Money notices name their reason"
+    tags:
+    - comms-causes-and-codes
+    - unit
+    status: not-testable
+    notes: VERIFIED BY `contexts/messaging/notification/internal/rpc` `TestSwitchingOffMoneyNamesItsReason`. Not producible end to end through the gateway (unit or database level).
+  - id: notification.the-database-holds-the-notice-codes
+    title: "Notice refusals: The database holds the notice codes"
+    persona: buyer
+    priority: P2
+    summary: Unit-verified scenario of change comms-causes-and-codes.
+    entry_route: /
+    services:
+    - notification
+    acceptance:
+    - "Notice refusals: The database holds the notice codes"
+    tags:
+    - comms-causes-and-codes
+    - unit
+    status: not-testable
+    notes: VERIFIED BY `contexts/messaging/notification/internal/store` `TestTheChecksOfANoticeMatchTheContract`. Not producible end to end through the gateway (unit or database level).
   - id: notification.dispute-notices.a-dispute-is-told-once-from-its-opening-to-its-end
     title: "Dispute notices: A dispute is told once from its opening to its end"
     persona: buyer

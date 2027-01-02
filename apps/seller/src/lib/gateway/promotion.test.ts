@@ -673,7 +673,7 @@ describe("listMyCampaigns", () => {
       ["s", "Sắp chạy", "0/10"],
       ["a", "Đang chạy", "5/20"],
       ["e", "Đã kết thúc", "0/10"],
-      ["x", "Đã huỷ", "0/10"],
+      ["x", "Đã hủy", "0/10"],
     ]);
     expect(res.items[0]).toMatchObject({ listingId: "l1", salePrice: 50000 });
   });
@@ -747,13 +747,14 @@ describe("createCampaign", () => {
     [Code.AlreadyExists, "already_exists"],
     [Code.Unavailable, "unavailable"],
   ])(
-    "Foreign listing id is denied: ConnectError %s becomes %s and keeps the server message",
+    "Foreign listing id is denied: ConnectError %s becomes %s and drops the server message",
     async (code, typed) => {
       flashRpc.createCampaign.mockRejectedValue(
         new ConnectError("srv msg", code),
       );
       const res = await createCampaign(input);
-      expect(res).toMatchObject({ ok: false, code: typed, message: "srv msg" });
+      expect(res).toMatchObject({ ok: false, code: typed });
+      expect(JSON.stringify(res)).not.toContain("srv msg");
     },
   );
 });

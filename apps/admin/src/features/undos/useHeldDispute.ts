@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { useCallback, useEffect, useState } from "react";
 
 import { type HeldDisputeResult, findDisputeOfHoldAction } from "./actions";
@@ -18,7 +20,10 @@ export function useHeldDispute(
     let dropped = false;
     async function read(_attempt: number) {
       const answer = await findDisputeOfHoldAction(orderId, returnId).catch(
-        (): HeldDisputeResult => ({ status: "unknown" }),
+        (thrown): HeldDisputeResult => {
+          unstable_rethrow(thrown);
+          return { status: "unknown" };
+        },
       );
       if (!dropped) setResult(answer);
     }

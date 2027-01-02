@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -67,6 +68,23 @@ func claimError(err error) error {
 	return err
 }
 
+// ReturnWindowError is ErrReturnWindowClosed with the window and, when the order is completed, its end.
+type ReturnWindowError struct {
+	Window time.Duration
+	EndsAt *time.Time
+}
+
+func (e *ReturnWindowError) Error() string { return ErrReturnWindowClosed.Error() }
+
+func (e *ReturnWindowError) Unwrap() error { return ErrReturnWindowClosed }
+
+func (s *OrderService) claimRefusal(err error, o store.Order) error {
+	if errors.Is(err, ErrReturnWindowClosed) {
+		return &ReturnWindowError{Window: s.returnWindow, EndsAt: o.ReturnWindowEndsAt}
+	}
+	return err
+}
+
 func quoted(in store.UndoInput, ask store.UndoAsk, d store.DecidedUndo) Quote {
 	q := Quote{Undo: d.Undo, Asked: d.AskedValue}
 	q.GoodsLeft, q.ShippingLeft = in.Left(ask)
@@ -85,7 +103,7 @@ func (s *OrderService) QuoteNewReturn(in store.UndoInput, ask store.ClaimAsk) (Q
 		if errors.Is(err, store.ErrOrderNotReturnable) {
 			return Quote{}, fmt.Errorf("%w: status %v", ErrOrderCannotBeReturned, in.Order.Status)
 		}
-		return Quote{}, claimError(err)
+		return Quote{}, s.claimRefusal(claimError(err), in.Order)
 	}
 	if onlyLeft {
 		left := quoted(in, store.UndoAsk{Return: &store.OrderReturn{}}, store.DecidedUndo{})
@@ -93,7 +111,7 @@ func (s *OrderService) QuoteNewReturn(in store.UndoInput, ask store.ClaimAsk) (Q
 	}
 	claim, err := store.PlanClaim(in, ask, now)
 	if err != nil {
-		return Quote{}, claimError(err)
+		return Quote{}, s.claimRefusal(claimError(err), in.Order)
 	}
 	q, err := quotedClaim(in, &claim)
 	if err != nil {

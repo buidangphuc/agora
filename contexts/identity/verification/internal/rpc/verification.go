@@ -27,6 +27,8 @@ import (
 
 const readScope = "verification.read"
 
+var errSelfReview = errors.New("reviewers cannot review their own submission")
+
 type Handler struct {
 	verificationv1.UnimplementedVerificationServiceServer
 	svc    *verification.VerificationService
@@ -48,21 +50,24 @@ func NewHandler(svc *verification.VerificationService, audit auditx.Writer, logg
 		grpcx.Rule{Target: verification.ErrEmptyDocRef, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrEmptyID, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrInvalidReview, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: verification.ErrUploadType, Code: codes.InvalidArgument, Reason: "UPLOAD_TYPE_INVALID", Domain: "verification"},
+		grpcx.Rule{Target: verification.ErrUploadSize, Code: codes.InvalidArgument, Reason: "UPLOAD_SIZE_INVALID", Domain: "verification", Metadata: map[string]string{"limit": strconv.Itoa(verification.MaxUploadBytes)}},
 		grpcx.Rule{Target: verification.ErrInvalidUpload, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: verification.ErrTooManyDocs, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: verification.ErrTooManyDocs, Code: codes.InvalidArgument, Reason: "DOCUMENT_LIMIT", Domain: "verification", Metadata: map[string]string{"limit": strconv.Itoa(verification.MaxDocuments)}},
 		grpcx.Rule{Target: verification.ErrInvalidReason, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrInvalidStatus, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrInvalidCursor, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrInvalidIndex, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrInvalidIDs, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: store.ErrGrantInvalid, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: store.ErrGrantExpired, Code: codes.FailedPrecondition},
-		grpcx.Rule{Target: store.ErrGrantCapReached, Code: codes.ResourceExhausted},
-		grpcx.Rule{Target: verification.ErrObjectMissing, Code: codes.FailedPrecondition},
-		grpcx.Rule{Target: verification.ErrObjectMismatch, Code: codes.FailedPrecondition},
+		grpcx.Rule{Target: store.ErrGrantInvalid, Code: codes.InvalidArgument, Reason: "UPLOAD_GRANT_INVALID", Domain: "verification"},
+		grpcx.Rule{Target: store.ErrGrantExpired, Code: codes.FailedPrecondition, Reason: "UPLOAD_GRANT_EXPIRED", Domain: "verification"},
+		grpcx.Rule{Target: store.ErrGrantCapReached, Code: codes.ResourceExhausted, Reason: "UPLOAD_GRANT_LIMIT", Domain: "verification", Metadata: map[string]string{"limit": strconv.Itoa(verification.MaxOpenGrants)}},
+		grpcx.Rule{Target: verification.ErrObjectMissing, Code: codes.FailedPrecondition, Reason: "DOCUMENT_NOT_UPLOADED", Domain: "verification"},
+		grpcx.Rule{Target: verification.ErrObjectMismatch, Code: codes.FailedPrecondition, Reason: "DOCUMENT_MISMATCH", Domain: "verification"},
 		grpcx.Rule{Target: verification.ErrDocumentChanged, Code: codes.FailedPrecondition, Reason: "DOCUMENT_CHANGED", Domain: "verification"},
 		grpcx.Rule{Target: store.ErrNotFound, Code: codes.NotFound},
-		grpcx.Rule{Target: store.ErrAlreadyReviewed, Code: codes.FailedPrecondition},
+		grpcx.Rule{Target: store.ErrAlreadyReviewed, Code: codes.FailedPrecondition, Reason: "SUBMISSION_ALREADY_REVIEWED", Domain: "verification"},
+		grpcx.Rule{Target: errSelfReview, Code: codes.PermissionDenied, Reason: "OWN_SUBMISSION", Domain: "verification"},
 	)
 	if err != nil {
 		return nil, err
@@ -277,7 +282,7 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 		return nil, h.fail(ctx, err)
 	}
 	if sub.UserID == p.ID {
-		return nil, status.Error(codes.PermissionDenied, "reviewers cannot review their own submission")
+		return nil, h.fail(ctx, errSelfReview)
 	}
 	decision := req.GetReviewDecision()
 	if enumtext.Of(decision) == "" {

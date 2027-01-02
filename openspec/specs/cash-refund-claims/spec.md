@@ -7,7 +7,7 @@ Says who owes the cash of a decided cash-on-delivery return, how the seller repo
 
 ### Requirement: The cash of a decided return is followed until it is settled
 
-The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, or in SELLER_OWES_RULED when a ruling for the buyer wrote the undo, or in NOTHING_TO_SEND when it is 0. `ReportCashPaid` by the seller SHALL move SELLER_OWES to SELLER_SAYS_PAID. `ConfirmCashReceived` by the buyer SHALL move every open state to CASH_DONE. `CloseCashClaim` by staff with `return.decide` SHALL move SELLER_OWES and SELLER_OWES_RULED to CASH_CLOSED with a note of 1 to 500 characters, and SHALL be audited first as `return.cash_close`. The sweep SHALL move SELLER_SAYS_PAID to CASH_DONE after 7 days, but not while a hold of the return is open and not before the time that a closed hold gave the buyer. While a hold is open, `CloseCashClaim` SHALL be refused, the seller SHALL still be able to report the cash, and a confirmation of the buyer SHALL end the cash and close the hold. A ruling SHALL move the cash as `order-dispute-refund` says. Each move SHALL be made under the lock of the order row.
+The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, or in SELLER_OWES_RULED when a ruling for the buyer wrote the undo, or in NOTHING_TO_SEND when it is 0. `ReportCashPaid` by the seller SHALL move SELLER_OWES and SELLER_OWES_RULED to SELLER_SAYS_PAID. `ConfirmCashReceived` by the buyer SHALL move every open state to CASH_DONE. `CloseCashClaim` by staff with `return.decide` SHALL move SELLER_OWES and SELLER_OWES_RULED to CASH_CLOSED with a reason code and a note of at most 500 characters that OTHER requires, and SHALL be audited first as `return.cash_close`. The sweep SHALL move SELLER_SAYS_PAID to CASH_DONE after 7 days, but not while a hold of the return is open and not before the time that a closed hold gave the buyer. While a hold is open, `CloseCashClaim` SHALL be refused, the seller SHALL still be able to report the cash, and a confirmation of the buyer SHALL end the cash and close the hold. A ruling SHALL move the cash as `order-dispute-refund` says. Each move SHALL be made under the lock of the order row.
 
 #### Scenario: Cash refund: The seller reports and the buyer confirms
 
@@ -22,10 +22,19 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/cash_claim_test.go` `TestAReportWithoutAnAnswerEndsAfterSevenDays`
 
 #### Scenario: Cash refund: A ruled cash is ended only by the buyer or staff
-
-- **WHEN** the seller reports the cash of an undo in SELLER_OWES_RULED as paid and the sweep runs a year later
-- **THEN** the report fails with `RETURN_STATUS_NOT_ALLOWED` and the state stays SELLER_OWES_RULED until the buyer confirms or staff close it
+- **WHEN** the sweep runs a year later over an undo in SELLER_OWES_RULED that the seller did not report
+- **THEN** the state stays SELLER_OWES_RULED until the seller reports, the buyer confirms or staff close it
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/cash_claim_test.go` `TestARuledCashIsEndedOnlyByTheBuyerOrStaff`
+
+#### Scenario: A report of ruled cash ends after 7 days
+- **WHEN** the seller reports ruled cash and the buyer does not answer for 8 days
+- **THEN** the state is CASH_DONE
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cash_claim_test.go` `TestAReportOfARuledCashEndsAfterSevenDays`
+
+#### Scenario: A report after a ruling
+- **WHEN** the seller reports the cash of an undo in SELLER_OWES_RULED as paid, and the buyer confirms
+- **THEN** the money effects are those of the same report before a ruling
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cash_claim_ruled_pg_test.go` `TestACashReportAfterARulingMovesTheSameMoney`
 
 #### Scenario: Cash refund: A second click changes nothing
 
@@ -41,7 +50,7 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 
 #### Scenario: Cash refund: A close is audited first
 
-- **WHEN** staff close an owed cash with a note, then another while `audit` is down, then one without a note
+- **WHEN** staff close an owed cash with a note, then another while `audit` is down, then one with a note of 501 characters
 - **THEN** the first is CASH_CLOSED after one audit entry without the note, the second fails with `UNAVAILABLE`, the third with `INVALID_ARGUMENT`, and both keep their state
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cash_claim_test.go` `TestACashCloseIsAuditedFirst`
 
@@ -114,3 +123,12 @@ The returns tab of buyer and seller and the queues of staff SHALL show the stage
 - **WHEN** a buyer returns part of a cash-on-delivery order, the seller approves it, refunds it and clicks "Đã trả", and the buyer clicks "Đã nhận tiền"
 - **THEN** both read "Đã xong" after a reload, and neither page has a button left for this return
 - **VERIFIED BY**: `e2e/tests/e2e/features/order/cash_refund.feature` `Cash refund: The seller pays and the buyer confirms`
+
+### Requirement: Staff close with a reason code
+
+`CloseCashClaim` and `CloseDisputeHold` SHALL take a `CaseCloseReason` other than UNSPECIFIED; the note is optional, required for OTHER, and at most 500 characters.
+
+#### Scenario: A close without a reason
+- **WHEN** staff close a cash claim or a dispute hold without a reason, or with OTHER and no note
+- **THEN** the call is refused and nothing changes
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/close_reason_test.go` `TestAStaffCloseNeedsAReason`

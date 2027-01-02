@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -229,7 +231,9 @@ export function Chat({
       try {
         const msgs = await searchMessagesAction(q);
         setSearchResults(msgs);
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setSearchResults([]);
       } finally {
         setSearchStatus("idle");
@@ -259,10 +263,13 @@ export function Chat({
       messages: prev.messages.filter((m) => !m.unsynced),
       olderCursor: "",
     }));
-    const page = await fetchThreadMessagesAction(t.id).catch(() => ({
-      messages: [],
-      olderCursor: "",
-    }));
+    const page = await fetchThreadMessagesAction(t.id).catch((thrown) => {
+      unstable_rethrow(thrown);
+      return {
+        messages: [],
+        olderCursor: "",
+      };
+    });
     if (shownThreadId.current === t.id) setLoaded(page);
   }
 

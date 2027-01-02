@@ -221,6 +221,7 @@ func TestRequestAccountDeletionWrongPasswordSchedulesNothing(t *testing.T) {
 	h, repo, ob := newDeletion(t, "u-1")
 	_, err := request(sessCtx("u-1", "sess-A"), h, "nope-nope")
 	wantDelCode(t, err, codes.PermissionDenied)
+	wantCause(t, err, codes.PermissionDenied, "CURRENT_PASSWORD_WRONG", nil)
 	if repo.pending("u-1") || ob.calls() != 0 {
 		t.Fatalf("pending=%v obligation calls=%d, want nothing scheduled and no obligation RPC", repo.pending("u-1"), ob.calls())
 	}
@@ -459,6 +460,7 @@ func TestCancelAccountDeletionNothingPendingRejected(t *testing.T) {
 	h, _, _ := newDeletion(t, "u-1")
 	_, err := h.CancelAccountDeletion(sessCtx("u-1", "sess-A"), &identityv1.CancelAccountDeletionRequest{})
 	wantDelCode(t, err, codes.FailedPrecondition)
+	wantCause(t, err, codes.FailedPrecondition, "NO_PENDING_DELETION", nil)
 }
 
 // Scenario: Anonymous cancel is unauthenticated

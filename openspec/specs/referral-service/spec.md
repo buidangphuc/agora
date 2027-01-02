@@ -162,7 +162,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 ### Requirement: Referral codes are minted once per user and redeeming attributes the referee without crediting
 
-`CreateReferralCode` SHALL return the caller's code, minting `REF` followed by 8 characters of a UUID when none exists, and SHALL return the same code on every later call. `GetMyReferral` SHALL return the caller's code (minted on first read), `invited_count`, `pending_xu` (sum of the caller's `PENDING` rewards), `released_xu` (sum of the caller's `RELEASED` rewards) and `rewards_total` equal to `released_xu`. `RedeemReferral` SHALL attribute the caller as referee of the code's owner exactly as the `UserRegistered` consumer does (referral row with status `ATTRIBUTED`, outbox event `ReferralAttributed` in the same transaction) and SHALL NOT append any reward or credit anything. `RedeemReferral` SHALL return `InvalidArgument` for an empty code and `NotFound` for an unknown code, and SHALL return `FailedPrecondition` with an English message and the reason `SELF_REFERRAL`, `ALREADY_REDEEMED`, `NOT_ELIGIBLE` or `REFERRER_CAPPED` (domain `referral`) when the code is the caller's own, when the caller already has a referral, when the code owner has reached the lifetime cap, or when the caller is not eligible: eligible means a stored registration time (from `UserRegistered`) younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and no stored `OrderCompleted` for the caller. A failed redeem SHALL write no row.
+`CreateReferralCode` SHALL return the caller's code, minting `REF` followed by 8 characters of a UUID when none exists, and SHALL return the same code on every later call. `GetMyReferral` SHALL return the caller's code (minted on first read), `invited_count`, `pending_xu` (sum of the caller's `PENDING` rewards), `released_xu` (sum of the caller's `RELEASED` rewards) and `rewards_total` equal to `released_xu`. `RedeemReferral` SHALL attribute the caller as referee of the code's owner exactly as the `UserRegistered` consumer does (referral row with status `ATTRIBUTED`, outbox event `ReferralAttributed` in the same transaction) and SHALL NOT append any reward or credit anything. `RedeemReferral` SHALL return `InvalidArgument` for an empty code and `NotFound` for an unknown code, and SHALL return `FailedPrecondition` with an English message and the reason `SELF_REFERRAL`, `ALREADY_REDEEMED`, `NOT_ELIGIBLE`, `ALREADY_PURCHASED`, `REGISTRATION_PENDING` or `REFERRER_CAPPED` (domain `referral`) when the code is the caller's own, when the caller already has a referral, when the code owner has reached the lifetime cap, or when the caller is not eligible: eligible means a stored registration time (from `UserRegistered`) younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and no stored `OrderCompleted` for the caller. A failed redeem SHALL write no row.
 
 #### Scenario: Creating a code twice returns the same code
 - **WHEN** a user calls `CreateReferralCode` twice
@@ -181,7 +181,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 #### Scenario: An unknown code is not found
 - **WHEN** a user calls `RedeemReferral` with the code `NOT-A-REAL-CODE`
-- **THEN** the call returns `NotFound`, and the referral page shows "Mã giới thiệu không tồn tại." in the error toast and under the field, chosen by the code and not by the message
+- **THEN** the call returns `NotFound`, and the referral page shows "Mã giới thiệu không tồn tại." in the message in place and under the field, chosen by the code and not by the message
 - **VERIFIED BY**: `contexts/growth/referral/internal/rpc` `TestHandlerScopesToPrincipal`, `apps/buyer/src/features/account/referral/actions.test.ts` `tells the buyer that an unknown code does not exist, by code and not by message`
 
 #### Scenario: Self-referral and a second redeem are refused
@@ -216,12 +216,12 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 #### Scenario: An account with a completed order cannot redeem
 - **WHEN** `erin`, registered 1 hour ago, has a stored `OrderCompleted` and redeems a valid code
-- **THEN** the call returns `FailedPrecondition` with the reason `NOT_ELIGIBLE` and no referral row is written
+- **THEN** the call returns `FailedPrecondition` with the reason `ALREADY_PURCHASED` and no referral row is written
 - **VERIFIED BY**: `contexts/growth/referral/internal/referral` `TestRedeemRefusesAfterCompletedOrder`
 
 #### Scenario: An account with no stored registration cannot redeem
 - **WHEN** a buyer for whom no `UserRegistered` was ever consumed redeems a valid code
-- **THEN** the call returns `FailedPrecondition` and no row is written
+- **THEN** the call returns `FailedPrecondition` with the reason `REGISTRATION_PENDING` and no row is written
 - **VERIFIED BY**: `contexts/growth/referral/internal/referral` `TestRedeemRefusesUnknownRegistration`
 
 #### Scenario: A code owner at the lifetime cap refuses a manual redeem
@@ -637,3 +637,17 @@ A held reward SHALL publish no event, SHALL leave the referral `QUALIFIED`, SHAL
 - **WHEN** the first order of an invitee is returned in full and settled, and he completes another one after the closing
 - **THEN** the inviter lists one PENDING reward, that of the second order
 - **VERIFIED BY**: `e2e/tests/e2e/features/referral/referral_reward.feature` `A return before release voids the reward and the next order qualifies`
+
+### Requirement: Referral refusals name their cause and the age limit is sent
+
+`RedeemReferral` SHALL answer `NOT_ELIGIBLE` with `max_account_age_seconds` for an account that is too old, `ALREADY_PURCHASED` for one with a completed order and `REGISTRATION_PENDING` for one whose registration has not arrived. `GetMyReferral` SHALL send the age limit.
+
+#### Scenario: Refusal causes: Each redeem refusal names its cause
+- **WHEN** an old account, a buyer with an order and an unknown account redeem a code
+- **THEN** each redeem is refused with a reason of its own, not a shared one, the old one with the age limit
+- **VERIFIED BY**: `contexts/growth/referral/internal/rpc/refusal_causes_test.go` `TestEachRedeemRefusalNamesItsCause`
+
+#### Scenario: Refusal causes: The summary sends the age limit
+- **WHEN** a user reads the referral summary
+- **THEN** it holds `redeem_max_account_age_seconds`
+- **VERIFIED BY**: `contexts/growth/referral/internal/rpc/refusal_causes_test.go` `TestMyReferralSendsTheAgeLimit`

@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { PayoutsView } from "@/features/admin/PayoutsView";
@@ -61,6 +62,8 @@ export default async function PayoutsPage({
   }
   return (
     <PayoutsView
+      cursor={cursor}
+      trail={trailOf(sp)}
       rows={result.rows}
       nextCursor={result.nextCursor}
       status={status}

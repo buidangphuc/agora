@@ -136,7 +136,7 @@ describe("/checkout/pay/[id]", () => {
   it("an order without a transaction can be paid", async () => {
     vi.mocked(getPayment).mockResolvedValue(null);
     expect(await outcome()).toBeNull();
-    expect(screen.getByText("330.000")).toBeInTheDocument();
+    expect(screen.getByText("330.000đ")).toBeInTheDocument();
     expect(payButton()).toBeEnabled();
     expect(startPaymentAction).not.toHaveBeenCalled();
     expect(await paidOrders()).toEqual(["order-12345678"]);
@@ -219,7 +219,7 @@ describe("/checkout/pay/[id]", () => {
       expect(
         screen.getByRole("link", { name: "Xem đơn hàng" }),
       ).toHaveAttribute("href", "/account/orders/order-12345678");
-      expect(screen.getByText("330.000")).toBeInTheDocument();
+      expect(screen.getByText("330.000đ")).toBeInTheDocument();
       expect(screen.getByText("Ví điện tử (Demo)")).toBeInTheDocument();
       noPaymentCalls();
     },
@@ -236,7 +236,7 @@ describe("/checkout/pay/[id]", () => {
     expect(
       screen.getByText("Tồn kho sản phẩm đã được hoàn lại cho người bán."),
     ).toBeInTheDocument();
-    expect(screen.getByText("330.000")).toBeInTheDocument();
+    expect(screen.getByText("330.000đ")).toBeInTheDocument();
     noPaymentCalls();
   });
 
@@ -280,7 +280,9 @@ describe("/checkout/pay/[id]", () => {
       expect(
         screen.getByRole("link", { name: "Xem đơn hàng" }),
       ).toHaveAttribute("href", "/account/orders/order-12345678");
-      expect(document.body.textContent).not.toMatch(/sẽ được hoàn|\d+đ/);
+      expect(document.body.textContent?.replaceAll("330.000đ", "")).not.toMatch(
+        /sẽ được hoàn|\d+đ/,
+      );
       unmount();
     }
     noPaymentCalls();
@@ -299,7 +301,7 @@ describe("/checkout/pay/[id]", () => {
     expect(await outcome()).toBeNull();
     expect(screen.getByText("#order-12")).toBeInTheDocument();
     expect(screen.getByText("Ví điện tử (Demo)")).toBeInTheDocument();
-    expect(screen.getByText("330.000")).toBeInTheDocument();
+    expect(screen.getByText("330.000đ")).toBeInTheDocument();
     expect(screen.queryByText(/Đơn hàng vẫn được giữ đến/)).toBeNull();
   });
 });
@@ -396,7 +398,7 @@ describe("Checkout coherence: pay page", () => {
       other("late", { paymentDueAt: PAST }),
     ]);
     expect(await outcome()).toBeNull();
-    expect(screen.getByText("450.000")).toBeInTheDocument();
+    expect(screen.getByText("450.000đ")).toBeInTheDocument();
     expect(screen.getByText("#order-12, #o2")).toBeInTheDocument();
     expect(await paidOrders()).toEqual(["order-12345678", "o2"]);
   });

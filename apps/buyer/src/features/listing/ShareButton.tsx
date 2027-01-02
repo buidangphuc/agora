@@ -1,5 +1,8 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useState, useTransition } from "react";
 
 import { trackEcommerce } from "@fe-platform/analytics";
@@ -15,6 +18,8 @@ export function ShareButton({ id }: { id: string }) {
   const [shortCode, setShortCode] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const toast = useToast();
+
+  const [failure, setFailure] = useState("");
 
   function shareLink(): string {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -35,6 +40,7 @@ export function ShareButton({ id }: { id: string }) {
       trackShare();
       return;
     }
+    setFailure("");
     start(async () => {
       const res = await createShareLinkAction(ShareTargetType.LISTING, id);
       if (res.ok && res.shortCode) {
@@ -45,7 +51,7 @@ export function ShareButton({ id }: { id: string }) {
         toast.success("✓ Đã tạo & sao chép liên kết chia sẻ.");
         trackShare();
       } else {
-        toast.error(res.message || "Có lỗi xảy ra.");
+        setFailure(res.message || GENERIC_ERROR_MESSAGE);
       }
     });
   }
@@ -65,10 +71,11 @@ export function ShareButton({ id }: { id: string }) {
             : "🔗 Chia sẻ"}
       </button>
       {shortCode && (
-        <span className="max-w-44 truncate font-mono text-xs text-text-disabled">
+        <span className="max-w-44 truncate font-mono text-xs text-text-secondary">
           {shareLink()}
         </span>
       )}
+      <ActionError message={failure} />
     </div>
   );
 }

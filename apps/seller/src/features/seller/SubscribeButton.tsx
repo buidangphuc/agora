@@ -1,14 +1,12 @@
 "use client";
 
 import { labelOf } from "@fe-platform/contract/views/labels";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { formatPrice } from "@/components/ui/format";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { subscribeAction } from "./actions";
 import { formatPeriodEnd } from "./domain/periodEnd";
@@ -34,7 +32,6 @@ export function SubscribeButton({
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   if (direction === "current") {
@@ -49,18 +46,14 @@ export function SubscribeButton({
   const label = upgrade ? "Nâng cấp" : "Hạ gói";
 
   function close() {
-    if (pending) return;
     setOpen(false);
     setError("");
   }
 
   async function confirm() {
     setError("");
-    const ran = await run(() => subscribeAction(planId));
-    if (!ran.ok) return;
-    const res = ran.value;
+    const res = await subscribeAction(planId);
     if (res.ok) {
-      setOpen(false);
       const activated = res.data;
       if (activated.planId === planId) {
         toast.success(`Đã đăng ký gói ${labelOf("planTier", activated.tier)}`);
@@ -77,8 +70,8 @@ export function SubscribeButton({
       }
     } else {
       setError(res.error);
-      toast.error(res.error);
     }
+    return res;
   }
 
   return (
@@ -86,36 +79,21 @@ export function SubscribeButton({
       <Button variant="outline" fullWidth onClick={() => setOpen(true)}>
         {label}
       </Button>
-      <Modal
+      <ConfirmDialog
         isOpen={open}
         onClose={close}
-        size="sm"
         title={`${label} gói`}
-        footer={
-          <>
-            <Button variant="outline" onClick={close} disabled={pending}>
-              Huỷ
-            </Button>
-            <Button onClick={confirm} isLoading={pending} disabled={pending}>
-              Xác nhận đăng ký
-            </Button>
-          </>
-        }
+        consequence={`Giá gói: ${formatMoney(price)}, trừ từ số dư ví của bạn, gồm cả tiền đang giữ.`}
+        confirmText="Xác nhận đăng ký"
+        onConfirm={confirm}
       >
-        <div className="space-y-3">
-          <p className="text-sm text-text-primary">
-            Giá gói: {formatPrice(price)}, trừ từ số dư ví của bạn, gồm cả tiền
-            đang giữ.
-          </p>
-          <p className="text-sm text-text-primary">
-            {upgrade
-              ? `Nâng cấp có hiệu lực ngay, tính đủ giá gói mới, không hoàn tiền phần còn lại, chu kỳ ${termDays} ngày mới.`
-              : `Hạ gói có hiệu lực từ ngày ${formatPeriodEnd(periodEnd ?? "")} (hết chu kỳ hiện tại).`}
-          </p>
-          {error && <Alert type="error" description={error} />}
-          {error === INSUFFICIENT && <Link href="/seller/wallet">Xem ví</Link>}
-        </div>
-      </Modal>
+        <p className="text-sm text-text-primary">
+          {upgrade
+            ? `Nâng cấp có hiệu lực ngay, tính đủ giá gói mới, không hoàn tiền phần còn lại, chu kỳ ${termDays} ngày mới.`
+            : `Hạ gói có hiệu lực từ ngày ${formatPeriodEnd(periodEnd ?? "")} (hết chu kỳ hiện tại).`}
+        </p>
+        {error === INSUFFICIENT && <Link href="/seller/wallet">Xem ví</Link>}
+      </ConfirmDialog>
     </>
   );
 }

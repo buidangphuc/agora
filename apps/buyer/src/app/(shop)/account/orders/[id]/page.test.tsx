@@ -94,7 +94,7 @@ describe("/account/orders/[id] page", () => {
     });
     await renderPage();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Order #o1",
+      "Mã đơn: #o1",
     );
     expect(screen.getByTestId("timeline-section")).toHaveTextContent("o1");
   });

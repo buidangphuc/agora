@@ -47,14 +47,24 @@ text and reason code. A "Trang sau" link carrying the next cursor SHALL appear o
 
 The buttons "Xem tài liệu N" SHALL be drawn only with `kyc.open_document`; without it the row shows the document count.
 The view-document server action SHALL ask for `kyc.open_document` before a call. Clicking "Xem tài liệu N" on a row SHALL call `GetKycDocumentUrl` once with that `submission_id` and `index = N-1`
-(0 to `document_count - 1`), and only after a successful response SHALL reveal a link "Mở tài liệu" with `target="_blank"` and
+(0 to `document_count - 1`), and only after a successful response SHALL read the file from the link without the browser cache and show it on the page, a JPEG or PNG as a picture and a PDF in a frame, with a link "Mở tài liệu" with `target="_blank"` and
 `rel="noopener noreferrer"` plus the expiry time. The page SHALL NOT contain any document URL before that click, SHALL NOT log
-or store the URL, and SHALL NOT retry the call automatically. Buttons SHALL exist only for indices below `document_count`.
+or store the URL, and SHALL NOT retry the call automatically. A file that cannot be read or drawn SHALL show "Không mở được tài liệu." with "Thử lại", a new audited call, and SHALL NOT count as shown. When the link expires the document and the link SHALL leave the page. Buttons SHALL exist only for indices below `document_count`.
 
 #### Scenario: KYC queue: Viewing a document reveals a 5-minute link and writes the audit entry
 - **WHEN** a member with `kyc.open_document` clicks "Xem tài liệu 1" on a pending submission with 2 documents
 - **THEN** one `kyc.document_view` audit entry exists with the member as actor and that submission id, and the row shows a "Mở tài liệu" link whose expiry is at most 5 minutes after the click
 - **VERIFIED BY**: e2e/tests/e2e/features/admin/kyc_queue.feature: KYC queue: Viewing a document reveals a 5-minute link and writes the audit entry
+
+#### Scenario: KYC queue: A document that cannot be shown does not count
+- **WHEN** the object store refuses, cannot be reached, answers with something else than a picture or a PDF, or the picture cannot be drawn
+- **THEN** the row says that the document was not opened, offers a retry, and "Duyệt" stays disabled
+- **VERIFIED BY**: `apps/admin/src/features/admin/KycQueueView.test.tsx` `keeps approval closed when the picture cannot be drawn, and offers a retry`; `apps/admin/src/features/admin/KycQueueView.test.tsx` `draws nothing when the store %s`
+
+#### Scenario: KYC queue: An expired document leaves the page
+- **WHEN** the link of a shown document expires
+- **THEN** the document and its link are removed and the page says to open it again
+- **VERIFIED BY**: `apps/admin/src/features/admin/KycQueueView.test.tsx` `takes the document off the page when its link expires`; `contexts/identity/verification/internal/objects/presign_test.go` `TestPresignedGetForbidsStoringTheFile`
 
 #### Scenario: KYC queue: Each view is a separate audited call
 - **WHEN** a member with `kyc.open_document` clicks "Xem tài liệu 1" twice and "Xem tài liệu 2" once for the same submission
@@ -89,14 +99,14 @@ or store the URL, and SHALL NOT retry the call automatically. Buttons SHALL exis
 ### Requirement: Admins approve or reject pending submissions
 
 "Duyệt" and "Từ chối" SHALL appear only on `PENDING` rows and only with `kyc.decide`. The review server action SHALL ask for
-`kyc.decide` before a call. Approve SHALL call `ReviewKyc(id, "approve")` with no
-`reject_reason`. Reject SHALL open a dialog requiring one named value of `KycRejectReason`, each with its Vietnamese label, and SHALL call
+`kyc.decide` before a call. For a member with `kyc.open_document`, "Duyệt" SHALL be disabled until every document of the row was shown on the page; a member without it decides on the work of a colleague who can open them, as `kyc-user-staff-access` says. "Duyệt" SHALL ask in the confirm dialog and SHALL
+call `ReviewKyc(id, "approve")` with no `reject_reason`. Reject SHALL open a dialog requiring one named value of `KycRejectReason`, each with its Vietnamese label, and SHALL call
 `ReviewKyc(id, "reject", reject_reason)`; confirming without a reason SHALL NOT call the RPC. The server action SHALL validate
 the decision and reason against the fixed values before calling the gateway. After success the page SHALL refresh and the
 row SHALL leave the `PENDING` list.
 
 #### Scenario: KYC queue: Approve removes the row and verifies the seller
-- **WHEN** a member with `kyc.decide` clicks "Duyệt" on a pending submission
+- **WHEN** a member with `kyc.decide` opens every document of a pending submission, clicks "Duyệt" and confirms
 - **THEN** a success toast "Đã duyệt hồ sơ xác minh." shows, the row is gone from the pending list, and `GetVerificationStatus` for that seller returns `VERIFIED`
 - **VERIFIED BY**: e2e/tests/e2e/features/admin/kyc_queue.feature: KYC queue: Approve removes the row and verifies the seller
 
@@ -107,7 +117,7 @@ row SHALL leave the `PENDING` list.
 
 #### Scenario: KYC queue: Reject without a reason is blocked
 - **WHEN** a member with `kyc.decide` confirms the reject dialog without choosing a reason
-- **THEN** the dialog shows "Vui lòng chọn lý do." and `ReviewKyc` is called 0 times
+- **THEN** the confirmation is disabled and `ReviewKyc` is called 0 times
 - **VERIFIED BY**: `apps/admin/src/features/admin/KycRejectDialog.test.tsx` `blocks confirm without a reason (KYC queue: Reject without a reason is blocked)`
 
 #### Scenario: KYC queue: Forged decision or reason is refused by the action
@@ -138,7 +148,7 @@ row SHALL leave the `PENDING` list.
 ### Requirement: The queue shows that a document changed after the submission
 
 When opening a document or approving a submission is refused with reason `DOCUMENT_CHANGED`, the row SHALL show the alert
-"Tài liệu đã thay đổi hoặc bị xoá sau khi gửi." next to its documents and SHALL no longer show the button "Duyệt". On a pending
+"Tài liệu đã thay đổi hoặc bị xóa sau khi gửi." next to its documents and SHALL no longer show the button "Duyệt". On a pending
 row the alert SHALL also say that the submission can only be rejected, and "Từ chối" SHALL stay. Other rows SHALL NOT change.
 
 #### Scenario: KYC queue: A replaced document leaves only the rejection
@@ -177,3 +187,12 @@ login.
 - **WHEN** a member with `kyc.view` alone opens the admin app
 - **THEN** the menu has the page "Hồ sơ xác minh" at `/admin/kyc` and no other
 - **VERIFIED BY**: `apps/admin/src/domain/areas.test.ts` `a verification member and a user member see their own page`
+
+### Requirement: The documents of a submission stay clear of the action column
+
+The queue SHALL put the column "Tài liệu" before "Gửi lúc" and "Trạng thái", so that on a screen too narrow for the table only an information column runs under the pinned column "Thao tác".
+
+#### Scenario: KYC queue: The documents come before the time and the status
+- **WHEN** a member opens the queue on a screen that is not wide enough for the table
+- **THEN** the columns read "Mã hồ sơ", "Người bán", "Loại giấy tờ", "Tài liệu", "Gửi lúc", "Trạng thái", "Thao tác"
+- **VERIFIED BY**: `apps/admin/src/features/admin/KycQueueView.test.tsx` `puts the documents before the time and the status`

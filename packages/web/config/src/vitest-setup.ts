@@ -51,7 +51,9 @@ vi.mock("next/cache", () => ({
 // `redirect` in Next throws a control-flow signal to halt rendering; the stub is
 // a plain spy so actions that call it simply resolve, and tests can assert the
 // target path.
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
+  unstable_rethrow: (await importOriginal<typeof import("next/navigation")>())
+    .unstable_rethrow,
 }));

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+
+import type { EngineerTools } from "@/lib/engineerTools";
 
 import {
   type CockpitData,
@@ -26,6 +28,8 @@ export function Cockpit({
   linkDisputes,
   linkAudit,
   linkReferrals,
+  tools,
+  reports,
 }: {
   initial: CockpitData | null;
   linkListings: boolean;
@@ -34,6 +38,8 @@ export function Cockpit({
   linkDisputes?: boolean;
   linkAudit?: boolean;
   linkReferrals?: boolean;
+  tools?: EngineerTools;
+  reports?: ReactNode;
 }) {
   const [data, setData] = useState<CockpitData | null>(initial);
   const [status, setStatus] = useState<CockpitStatus>(
@@ -83,6 +89,8 @@ export function Cockpit({
       linkDisputes={linkDisputes}
       linkAudit={linkAudit}
       linkReferrals={linkReferrals}
+      tools={tools}
+      reports={reports}
     />
   );
 }

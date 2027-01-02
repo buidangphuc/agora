@@ -1,5 +1,6 @@
 "use server";
 
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -32,8 +33,8 @@ export async function createKycUploadUrlAction(
   try {
     const res = await createKycUploadUrl(contentType, sizeBytes);
     return ok({ uploadUrl: res.uploadUrl, docRef: res.docRef });
-  } catch {
-    return fail(UPLOAD_FAILED);
+  } catch (err) {
+    return fail(refusalText(err, "seller") ?? UPLOAD_FAILED);
   }
 }
 
@@ -48,6 +49,8 @@ export async function submitKycAction(
   try {
     await submitKyc(documentType, first, rest);
   } catch (err: unknown) {
+    const refusal = refusalText(err, "seller");
+    if (refusal) return fail(refusal);
     if (
       err instanceof ConnectError &&
       (err.code === Code.InvalidArgument || err.code === Code.PermissionDenied)

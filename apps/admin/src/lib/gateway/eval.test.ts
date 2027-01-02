@@ -2,6 +2,8 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ErrorInfo } from "@fe-platform/contract/errors";
+
 import { makeClients } from "./client.js";
 import {
   createBatch,
@@ -28,12 +30,12 @@ vi.mock("./session.js", () => ({
 //     goldRatio, repeatRatio, doubleRatio }) => { status: "ok"; batchId } | failure
 //   listReviewItems(cursor) => { status: "ok"; items: { itemId, question, answer, cards, createdAt /* ISO */ }[];
 //     nextToken: string } | failure   (page_size 20, page_token = cursor)
-//   resolveReviewItem({ itemId, verdict, reason }) => { status: "ok" } | failure
+//   resolveReviewItem({ itemId, verdict, reasonCode, reason }) => { status: "ok" } | failure
 //   createLabeler({ identifier }) => { status: "ok"; userId; oneTimePassword } | failure
 //   failure = { status: "unauthenticated"|"forbidden"|"not_found"|"failed_precondition"
 //     |"already_exists"|"unavailable" } | { status: "invalid"; field?: string }
-//   An InvalidArgument whose message is "<field>: <reason>" where <field> is a bare
-//   snake_case identifier names that field; any other InvalidArgument message names none.
+//   An InvalidArgument whose ErrorInfo metadata has "field" names that field; any
+//   other InvalidArgument names none.
 //   Results never carry err.message.
 
 const V_PASS = 1;
@@ -75,6 +77,15 @@ function stub(over: {
 const reject = (code: Code, msg = "upstream 10.0.0.7:50067 detail") =>
   vi.fn().mockRejectedValue(new ConnectError(msg, code));
 
+const refusedOn = (field: string) =>
+  vi
+    .fn()
+    .mockRejectedValue(
+      new ConnectError("refused", Code.InvalidArgument, undefined, [
+        new ErrorInfo({ domain: "eval", reason: "X", metadata: { field } }),
+      ]),
+    );
+
 const batchInput = {
   size: 50,
   criterion: "helpfulness",
@@ -89,14 +100,14 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("createBatch gateway wrapper", () => {
   it("maps a field-level invalid argument to the field (Eval admin UI: The gateway reports a field error)", async () => {
-    stub({ createBatch: reject(Code.InvalidArgument, "size: must be 1..500") });
+    stub({ createBatch: refusedOn("size") });
     const res = await createBatch({ ...batchInput, size: 0 });
     expect(res).toEqual({ status: "invalid", field: "size" });
   });
 
   it("maps another named field too (Eval admin UI: The gateway reports a field error)", async () => {
     stub({
-      createBatch: reject(Code.InvalidArgument, "gold_ratio: must be 0..0.5"),
+      createBatch: refusedOn("gold_ratio"),
     });
     const res = await createBatch({ ...batchInput, goldRatio: 0.9 });
     expect(res).toEqual({ status: "invalid", field: "gold_ratio" });
@@ -105,9 +116,10 @@ describe("createBatch gateway wrapper", () => {
   it.each([
     "no eligible traces",
     "no eligible traces: audience synthetic is empty",
+    "size: must be 1..500",
     "",
   ])(
-    "names no field for message %j (Eval admin UI: No eligible traces shows the general message)",
+    "names no field without metadata, whatever the message %j (Eval admin UI: No eligible traces shows the general message)",
     async (msg) => {
       stub({ createBatch: reject(Code.InvalidArgument, msg) });
       const res = await createBatch(batchInput);
@@ -175,12 +187,7 @@ describe("createLabeler gateway wrapper", () => {
   });
 
   it("maps invalid argument naming identifier to a field error with no password (Eval admin UI: A gateway field error or outage is shown without a password)", async () => {
-    stub({
-      createLabeler: reject(
-        Code.InvalidArgument,
-        "identifier: not a phone number or an address",
-      ),
-    });
+    stub({ createLabeler: refusedOn("identifier") });
     const res = await createLabeler({ identifier: "x" });
     expect(res).toEqual({ status: "invalid", field: "identifier" });
     expect(JSON.stringify(res)).not.toMatch(/password/i);
@@ -309,7 +316,7 @@ describe("submitLabel gateway wrapper", () => {
   );
 
   it("maps a named invalid field (Eval admin UI: The gateway reports a field error)", async () => {
-    stub({ submitLabel: reject(Code.InvalidArgument, "critique: required") });
+    stub({ submitLabel: refusedOn("critique") });
     expect(
       await submitLabel({
         taskId: "t1",
@@ -370,7 +377,12 @@ describe("listReviewItems / resolveReviewItem gateway wrappers", () => {
   it("resolve sends verdict and reason (Eval admin UI: The gateway reports a field error)", async () => {
     const s = stub({ resolveReviewItem: vi.fn().mockResolvedValue({}) });
     expect(
-      await resolveReviewItem({ itemId: "i1", verdict: "fail", reason: "r" }),
+      await resolveReviewItem({
+        itemId: "i1",
+        verdict: "fail",
+        reasonCode: 1,
+        reason: "r",
+      }),
     ).toEqual({ status: "ok" });
     expect(s.evalAdmin.resolveReviewItem.mock.calls[0][0]).toMatchObject({
       itemId: "i1",
@@ -382,16 +394,26 @@ describe("listReviewItems / resolveReviewItem gateway wrappers", () => {
   it("resolving twice maps FailedPrecondition (Eval admin UI: The gateway reports a field error)", async () => {
     stub({ resolveReviewItem: reject(Code.FailedPrecondition) });
     expect(
-      await resolveReviewItem({ itemId: "i1", verdict: "pass", reason: "" }),
+      await resolveReviewItem({
+        itemId: "i1",
+        verdict: "pass",
+        reasonCode: 0,
+        reason: "",
+      }),
     ).toEqual({ status: "failed_precondition" });
   });
 
   it("resolve names the invalid field (Eval admin UI: The gateway reports a field error)", async () => {
     stub({
-      resolveReviewItem: reject(Code.InvalidArgument, "reason: required"),
+      resolveReviewItem: refusedOn("reason"),
     });
     expect(
-      await resolveReviewItem({ itemId: "i1", verdict: "fail", reason: "" }),
+      await resolveReviewItem({
+        itemId: "i1",
+        verdict: "fail",
+        reasonCode: 1,
+        reason: "",
+      }),
     ).toEqual({ status: "invalid", field: "reason" });
   });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { useRef, useState } from "react";
 
 import type { ViewListing } from "@/lib/gateway/listings";
@@ -11,9 +13,11 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { MoneyField } from "@fe-platform/ui/adapters/MoneyField";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useLeaveGuard } from "@fe-platform/ui/adapters/useLeaveGuard";
 import {
   MAX_OFFER_CHANGES,
   NO_ANSWER_MESSAGE,
@@ -27,7 +31,6 @@ import {
   savedMessage,
 } from "./domain/offerEdit";
 import { type OfferSaveResult, updateOffersAction } from "./offerActions";
-import { useLeaveGuard } from "./useLeaveGuard";
 
 interface Save {
   key: string;
@@ -47,6 +50,8 @@ function without<T>(record: Record<string, T>, keys: string[]) {
     Object.entries(record).filter(([key]) => !keys.includes(key)),
   );
 }
+
+const priceValue = (v: string | number) => (v === "" ? null : Number(v));
 
 /**
  * Price and stock of the products of the page and of their variants as inputs,
@@ -124,7 +129,7 @@ export function QuickEditTable({
     setSaved(nextSaved);
     const left = results.length - done.length;
     if (left === 0) toast.success(`Đã lưu ${done.length} dòng.`);
-    else toast.error(`Đã lưu ${done.length} dòng, ${left} dòng chưa lưu.`);
+    else setError(`Đã lưu ${done.length} dòng, ${left} dòng chưa lưu.`);
   }
 
   async function save(event: React.FormEvent) {
@@ -138,7 +143,10 @@ export function QuickEditTable({
     if (!sent) return;
     setError("");
     const ran = await run(() =>
-      updateOffersAction(sent.key, sent.changes).catch(() => NO_ANSWER),
+      updateOffersAction(sent.key, sent.changes).catch((thrown) => {
+        unstable_rethrow(thrown);
+        return NO_ANSWER;
+      }),
     );
     if (!ran.ok) return;
     const answer = ran.value;
@@ -173,19 +181,19 @@ export function QuickEditTable({
       render: (row) => {
         const refusal = refused[row.key];
         return (
-          <Input
+          <MoneyField
             label="Giá"
             aria-label={`Giá của ${row.name}`}
-            type="number"
-            min={row.variantId ? 0 : 1}
-            value={drafts[row.key]?.price ?? row.price}
+            value={priceValue(drafts[row.key]?.price ?? row.price)}
             disabled={locked || row.locked}
             helperText={row.variantId ? "0 = theo giá sản phẩm" : undefined}
             error={
               read.get(row.key)?.priceError ??
               (refusal?.field === "price" ? refusal.text : undefined)
             }
-            onChange={(e) => edit(row, { price: e.target.value })}
+            onValueChange={(v) =>
+              edit(row, { price: v === null ? "" : String(v) })
+            }
           />
         );
       },
@@ -244,6 +252,7 @@ export function QuickEditTable({
         columns={columns}
         dataSource={rows}
         rowKey="key"
+        stack
       />
       <div className="sticky bottom-0 z-20 space-y-3 border-t border-border-subtle bg-surface-card px-4 py-3 sm:px-6">
         {error && <Alert type="error" description={error} />}

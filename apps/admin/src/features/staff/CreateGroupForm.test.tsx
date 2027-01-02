@@ -56,7 +56,7 @@ describe("CreateGroupForm", () => {
     const sensitive = "Duyệt rút tiền (nhạy cảm)";
     await user.click(box(sensitive));
     expect(await violations(document.body)).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Huỷ" }));
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
     expect(box(sensitive)).not.toBeChecked();
     await user.click(box(sensitive));
     await user.click(screen.getByRole("button", { name: "Cấp quyền" }));

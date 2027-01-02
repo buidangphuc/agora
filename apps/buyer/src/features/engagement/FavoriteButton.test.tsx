@@ -10,6 +10,11 @@ const { trackEcommerce, addFavoriteAction, removeFavoriteAction, toast } =
   }));
 vi.mock("@fe-platform/analytics", () => ({ trackEcommerce }));
 vi.mock("./actions", () => ({ addFavoriteAction, removeFavoriteAction }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/",
+}));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
@@ -34,7 +39,7 @@ describe("FavoriteButton loop events", () => {
     addFavoriteAction.mockRejectedValue(new Error("boom"));
     render(<FavoriteButton id="L1" initial={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Yêu thích" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Yêu thích" })).toBeTruthy();
     expect(trackEcommerce).not.toHaveBeenCalled();
   });

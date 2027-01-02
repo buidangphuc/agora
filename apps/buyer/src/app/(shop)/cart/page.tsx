@@ -18,6 +18,7 @@ import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -68,18 +69,17 @@ export default async function CartPage(props: {
   const applied = preview?.valid ? code : undefined;
   const discount = preview?.valid ? preview.discountAmount : 0;
   return (
-    <section className="space-y-6 py-4 pb-24 sm:py-6 lg:pb-8">
+    <section className="space-y-6 py-4 sm:py-6 lg:pb-8">
       <div className="hidden lg:block">
         <Breadcrumb
           items={[{ label: "Trang chủ", href: "/" }, { label: "Giỏ hàng" }]}
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl">
-          Giỏ hàng ({cart.items.length} sản phẩm)
-        </h1>
-        <ClearCartButton />
-      </div>
+      <PageHeader
+        app="buyer"
+        title={`Giỏ hàng (${cart.items.length} sản phẩm)`}
+        actions={<ClearCartButton />}
+      />
 
       <CartSelection
         lines={cart.items.map((i) => ({
@@ -94,7 +94,10 @@ export default async function CartPage(props: {
         voucherCode={applied}
         bundleDiscount={cart.bundleDiscountTotal}
       >
-        <CartGroups groups={groups} />
+        <CartGroups
+          groups={groups}
+          goneItemId={[searchParams.gone].flat()[0]}
+        />
         <VoucherModal
           vouchers={vouchers}
           myVouchers={

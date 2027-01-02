@@ -1,3 +1,4 @@
+import { trailOf } from "@/domain/cursorTrail";
 import type { Metadata } from "next";
 
 import { ReportsView } from "@/features/admin/ReportsView";
@@ -44,11 +45,16 @@ export default async function ReportsPage({
   if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status !== "ok") {
     return (
-      <OrderUnavailable description="Không tải được danh sách báo cáo. Vui lòng thử lại sau." />
+      <OrderUnavailable
+        title="Báo cáo vi phạm"
+        description="Không tải được danh sách báo cáo. Vui lòng thử lại sau."
+      />
     );
   }
   return (
     <ReportsView
+      cursor={cursor}
+      trail={trailOf(sp)}
       reports={result.items}
       nextCursor={result.nextCursor}
       status={status}

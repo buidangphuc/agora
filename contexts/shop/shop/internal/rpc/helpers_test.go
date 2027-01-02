@@ -110,6 +110,10 @@ func (e *env) open(owner, slug string) *shopv1.Shop {
 }
 
 func (e *env) suspend(id string, on bool, reason string) (*shopv1.Shop, error) {
-	res, err := e.h.SetShopSuspension(staff("shop.suspend", "shop.view"), &shopv1.SetShopSuspensionRequest{ShopId: id, Suspended: on, Reason: reason})
+	return e.suspendFor(id, on, shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_OTHER, reason)
+}
+
+func (e *env) suspendFor(id string, on bool, code shopv1.ShopSuspensionReason, note string) (*shopv1.Shop, error) {
+	res, err := e.h.SetShopSuspension(staff("shop.suspend", "shop.view"), &shopv1.SetShopSuspensionRequest{ShopId: id, Suspended: on, ReasonCode: code, Reason: note})
 	return res.GetShop(), err
 }

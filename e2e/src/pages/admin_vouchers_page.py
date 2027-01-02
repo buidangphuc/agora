@@ -17,15 +17,11 @@ NEXT_LINK = re.compile(r"Trang sau|next", re.I)
 MAX_PAGES = 25
 
 DUPLICATE_MESSAGE = "Mã này đã được dùng cho voucher khác"
-AUDIT_DOWN_CREATE = "Chưa tạo được voucher: hệ thống kiểm toán đang tạm ngưng"
-AUDIT_DOWN_CHANGE = "Chưa thay đổi được voucher: hệ thống kiểm toán đang tạm ngưng"
 PROMOTION_DOWN_CREATE = "Chưa tạo được voucher: dịch vụ khuyến mãi đang tạm ngưng"
 PROMOTION_DOWN_CHANGE = "Chưa thay đổi được voucher: dịch vụ khuyến mãi đang tạm ngưng"
 
 SPEC_MESSAGES = {
     "code already exists": DUPLICATE_MESSAGE,
-    "audit is down, nothing created": AUDIT_DOWN_CREATE,
-    "audit is down, nothing changed": AUDIT_DOWN_CHANGE,
     "promotion is down, nothing created": PROMOTION_DOWN_CREATE,
     "promotion is down, nothing changed": PROMOTION_DOWN_CHANGE,
     "promotion is down": "dịch vụ khuyến mãi đang tạm ngưng",

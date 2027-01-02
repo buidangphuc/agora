@@ -1,9 +1,12 @@
+import { type Answer, answer } from "@/lib/gateway/words";
 import "server-only";
 
 import { REVIEWS_PAGE_SIZE } from "@/features/admin/domain/reviewParams";
-import type {
-  HiddenReview,
-  Review,
+import {
+  type HiddenReview,
+  HideReviewReason,
+  type Review,
+  type UnhideReviewReason,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import {
@@ -56,7 +59,14 @@ function mapHiddenReview(h: HiddenReview): ReviewRow[] {
     {
       ...mapReview(h.review),
       hiddenAt: h.hiddenAt?.toDate().toISOString() ?? "",
-      hideReason: h.reason,
+      hideReason: [
+        h.reasonCode
+          ? labelOf("hideReviewReason", HideReviewReason[h.reasonCode])
+          : "",
+        h.reason,
+      ]
+        .filter(Boolean)
+        .join(": "),
     },
   ];
 }
@@ -122,32 +132,34 @@ export async function listHiddenReviews(
 
 export async function hideReview(
   reviewId: string,
+  reasonCode: HideReviewReason,
   reason: string,
-): Promise<"ok" | ReportErrorStatus> {
+): Promise<Answer<"ok" | ReportErrorStatus>> {
   try {
     const { engagement } = makeClients(getToken());
     await engagement.hideReview(
-      { reviewId, reason },
+      { reviewId, reasonCode, reason },
       { timeoutMs: TIMEOUT_MS },
     );
     return "ok";
   } catch (err) {
-    return reportErrorStatus(err).status;
+    return answer(reportErrorStatus(err).status, err);
   }
 }
 
 export async function unhideReview(
   reviewId: string,
+  reasonCode: UnhideReviewReason,
   reason: string,
-): Promise<"ok" | ReportErrorStatus> {
+): Promise<Answer<"ok" | ReportErrorStatus>> {
   try {
     const { engagement } = makeClients(getToken());
     await engagement.unhideReview(
-      { reviewId, reason },
+      { reviewId, reasonCode, reason },
       { timeoutMs: TIMEOUT_MS },
     );
     return "ok";
   } catch (err) {
-    return reportErrorStatus(err).status;
+    return answer(reportErrorStatus(err).status, err);
   }
 }

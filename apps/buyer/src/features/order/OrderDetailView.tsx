@@ -1,6 +1,7 @@
-import React from "react";
+import { components } from "@fe-platform/tokens";
+import { formatMoney, formatXu } from "@fe-platform/ui";
+import type React from "react";
 
-import { formatPrice, formatXu } from "@/components/ui/format";
 import { formatDateTime, formatNumericDate } from "@/domain/dateTime";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
@@ -178,7 +179,7 @@ export function OrderDetailView({
             label: "Giảm giá",
             children: (
               <span className="text-accent-success-dark">
-                -{formatPrice(order.discountAmount)}
+                -{formatMoney(order.discountAmount)}
               </span>
             ),
           },
@@ -213,8 +214,8 @@ export function OrderDetailView({
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-                  Order #{order.id.slice(0, 8)}
+                <h1 className={components.pageHeader.title.buyer}>
+                  Mã đơn: #{order.id.slice(0, 8)}
                 </h1>
                 <OrderStatusBadge
                   status={order.status}

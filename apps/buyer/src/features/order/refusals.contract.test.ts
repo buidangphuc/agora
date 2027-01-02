@@ -1,16 +1,25 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { askAssistantAction } from "@/features/assistant/actions";
 import { addBundleToCartAction } from "@/features/cart/actions";
+import { sendMessageAction } from "@/features/chat/actions";
 import { createDisputeAction } from "@/features/dispute/actions";
+import { updateNotificationPrefsAction } from "@/features/notification/actions";
 import { createReviewAction } from "@/features/review/actions";
+import { saveSearchAction } from "@/features/search/actions";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
+import { shoppingAssistant } from "@/lib/gateway/ai";
 import { addBundleToCart } from "@/lib/gateway/cart";
+import { getOrCreateThread, sendMessage } from "@/lib/gateway/chat";
+import { updateNotificationPrefs } from "@/lib/gateway/notification";
 import { createOrder } from "@/lib/gateway/orders";
 import { createReview } from "@/lib/gateway/reviews";
+import { saveSearch } from "@/lib/gateway/search";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 
 import { checkoutAction } from "./actions";
@@ -30,6 +39,15 @@ vi.mock("@/lib/gateway/session.js", () => ({
   getToken: () => "token",
   getPrincipal: () => undefined,
 }));
+vi.mock("@/lib/gateway/ai", () => ({ shoppingAssistant: vi.fn() }));
+vi.mock("@/lib/gateway/chat", () => ({
+  getOrCreateThread: vi.fn(),
+  sendMessage: vi.fn(),
+}));
+vi.mock("@/lib/gateway/notification", () => ({
+  updateNotificationPrefs: vi.fn(),
+}));
+vi.mock("@/lib/gateway/search", () => ({ saveSearch: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 interface RefusalRow {
@@ -86,7 +104,21 @@ const DISPUTE_TEXTS = [
     reason: "DISPUTE_NOT_ALLOWED",
     code: "FailedPrecondition",
     audience: ["buyer"],
-    text: "Khoản này không còn khiếu nại được. Hãy tải lại trang để xem trạng thái mới.",
+    text: reasonText("engagement/DISPUTE_NOT_ALLOWED", "buyer"),
+  },
+  {
+    domain: "engagement",
+    reason: "DISPUTE_NOTE_REQUIRED",
+    code: "InvalidArgument",
+    audience: ["buyer"],
+    text: 'Hãy mô tả vấn đề khi chọn lý do "Khác".',
+  },
+  {
+    domain: "engagement",
+    reason: "DISPUTE_NOTE_TOO_LONG",
+    code: "InvalidArgument",
+    audience: ["buyer"],
+    text: "Nội dung khiếu nại quá dài. Hãy rút ngắn rồi gửi lại.",
   },
 ] as const;
 
@@ -104,6 +136,10 @@ describe("refusal reasons the services send to a buyer", () => {
         "identity",
         "referral",
         "promotion.platform",
+        "ai",
+        "chat",
+        "notification",
+        "search",
       ]),
     );
   });
@@ -149,6 +185,8 @@ describe("refusal reasons the services send to a buyer", () => {
         orderId: "o1",
         returnId: "r1",
         reason: "Tốt",
+        reasonCode: "DAMAGED",
+        evidenceKeys: [],
       });
       expect(res).toEqual({ ok: false, error: row.text });
     },
@@ -174,6 +212,37 @@ describe("refusal reasons the services send to a buyer", () => {
     expect(await text(row.reason)).not.toBe(await text("SOMETHING_NEW"));
     expect(await text(row.reason)).not.toContain("raw server text");
   });
+
+  const elsewhere: Record<string, (err: ConnectError) => Promise<string>> = {
+    ai: async (err) => {
+      vi.mocked(shoppingAssistant).mockRejectedValue(err);
+      return (await askAssistantAction("giày")).message;
+    },
+    chat: async (err) => {
+      vi.mocked(sendMessage).mockRejectedValue(err);
+      vi.mocked(getOrCreateThread).mockRejectedValue(err);
+      return (await sendMessageAction("t1", "Chào shop")).message ?? "";
+    },
+    notification: async (err) => {
+      vi.mocked(updateNotificationPrefs).mockRejectedValue(err);
+      const res = await updateNotificationPrefsAction({});
+      return res.ok ? "" : res.error;
+    },
+    search: async (err) => {
+      vi.mocked(saveSearch).mockRejectedValue(err);
+      return (await saveSearchAction("giày")).message ?? "";
+    },
+  };
+
+  it.each(shown.filter((row) => row.domain in elsewhere))(
+    "$domain $reason has its own text",
+    async (row) => {
+      const show = elsewhere[row.domain];
+      const text = await show(refused(row));
+      expect(text).not.toBe(await show(refused({ ...row, reason: "NEW" })));
+      expect(text).not.toContain("raw server text");
+    },
+  );
 
   it("handled by code are all still sent", () => {
     const sent = rows.map((row) => row.reason);

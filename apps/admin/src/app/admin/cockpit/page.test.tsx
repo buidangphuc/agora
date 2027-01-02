@@ -119,7 +119,7 @@ describe("CockpitPage", () => {
     render(await CockpitPage());
     expect(fetchCockpit).toHaveBeenCalledWith("tok");
     const cards = screen.getByTestId("cockpit_metrics");
-    expect(cards.textContent).toContain("2,100,000");
+    expect(cards.textContent).toContain("2.100.000đ");
     expect(redirect).not.toHaveBeenCalled();
   });
 
@@ -128,7 +128,7 @@ describe("CockpitPage", () => {
     render(await CockpitPage());
     const cards = screen.getByTestId("cockpit_metrics");
     expect(cards.textContent).toContain("Chưa có dữ liệu");
-    expect(cards.textContent).not.toMatch(/\d+ đơn|\d+ ₫/);
+    expect(cards.textContent).not.toMatch(/\d+ đơn|\d+đ/);
   });
 
   it("shows a 403 result when the gateway itself refuses the scope", async () => {

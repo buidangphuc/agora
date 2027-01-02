@@ -14,6 +14,9 @@ import type { CodFlagRow } from "@/lib/gateway/codFlags";
 import { CodFlagsView } from "./CodFlagsView";
 import { resolveCodFlagAction } from "./codFlagActions";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
 vi.mock("./codFlagActions", () => ({ resolveCodFlagAction: vi.fn() }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
@@ -84,7 +87,7 @@ describe("CodFlagsView", () => {
     expect(links[0]).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/cod-flags?status=open&cursor=c+1",
+      "/admin/cod-flags?status=open&cursor=c+1&page=2",
     );
   });
 
@@ -116,10 +119,9 @@ describe("CodFlagsView", () => {
     });
     show([row()]);
     press("Bỏ qua");
-    press("Xác nhận");
-    expect(screen.getByText("Vui lòng nhập ghi chú.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xác nhận" })).toBeDisabled();
     expect(resolveCodFlagAction).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Ghi chú"), {
+    fireEvent.change(screen.getByLabelText(/Ghi chú/), {
       target: { value: "Hàng tươi sống" },
     });
     press("Xác nhận");
@@ -142,7 +144,7 @@ describe("CodFlagsView", () => {
     });
     show([row()]);
     press("Đã xử lý");
-    fireEvent.change(screen.getByLabelText("Ghi chú"), {
+    fireEvent.change(screen.getByLabelText(/Ghi chú/), {
       target: { value: "Đã khóa shop" },
     });
     press("Xác nhận");
@@ -152,7 +154,7 @@ describe("CodFlagsView", () => {
       "ACTIONED",
       "Đã khóa shop",
     );
-    expect(screen.getByLabelText("Ghi chú")).toHaveValue("Đã khóa shop");
+    expect(screen.getByLabelText(/Ghi chú/)).toHaveValue("Đã khóa shop");
   });
 
   it("has no axe violations with an open dialog", async () => {

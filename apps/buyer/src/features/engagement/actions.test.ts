@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addFavorite,
   createCollection,
+  listFavoriteIds,
   removeFavorite,
 } from "@/lib/gateway/engagement";
 
@@ -11,12 +12,14 @@ import {
   addFavoriteAction,
   createCollectionResultAction,
   removeFavoriteAction,
+  savedListingIdsAction,
 } from "./actions";
 
 vi.mock("@/lib/gateway/engagement", () => ({
   addFavorite: vi.fn(),
   removeFavorite: vi.fn(),
   createCollection: vi.fn(),
+  listFavoriteIds: vi.fn(),
 }));
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
@@ -69,5 +72,30 @@ describe("createCollectionResultAction", () => {
       ok: false,
       error: GENERIC,
     });
+  });
+});
+
+describe("savedListingIdsAction", () => {
+  const pageOf = (prefix: string, nextCursor: string) => ({
+    ids: Array.from({ length: 100 }, (_, i) => `${prefix}-${i}`),
+    nextCursor,
+    total: 900,
+  });
+
+  it("walks the cursor in pages of 100 until the last one", async () => {
+    vi.mocked(listFavoriteIds)
+      .mockResolvedValueOnce(pageOf("a", "c1"))
+      .mockResolvedValueOnce({ ids: ["z"], nextCursor: "", total: 101 });
+    const ids = await savedListingIdsAction();
+    expect(ids).toHaveLength(101);
+    expect(listFavoriteIds).toHaveBeenNthCalledWith(1, "", 100);
+    expect(listFavoriteIds).toHaveBeenNthCalledWith(2, "c1", 100);
+    expect(listFavoriteIds).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops at 500 ids", async () => {
+    vi.mocked(listFavoriteIds).mockResolvedValue(pageOf("a", "more"));
+    expect(await savedListingIdsAction()).toHaveLength(500);
+    expect(listFavoriteIds).toHaveBeenCalledTimes(5);
   });
 });

@@ -14,7 +14,7 @@ import (
 )
 
 func (f *reviewFixture) unhide(ctx context.Context, id, reason string) error {
-	_, err := f.h.UnhideReview(ctx, &engagementv1.UnhideReviewRequest{ReviewId: id, Reason: reason})
+	_, err := f.h.UnhideReview(ctx, &engagementv1.UnhideReviewRequest{ReviewId: id, Reason: reason, ReasonCode: engagementv1.UnhideReviewReason_UNHIDE_REVIEW_REASON_OTHER})
 	return err
 }
 
@@ -69,7 +69,7 @@ func TestUnhideReviewIsAudited(t *testing.T) {
 	}
 	ev := f.audit.generic[0]
 	if ev.Action != "review.unhide" || ev.TargetType != "review" || ev.TargetID != id || ev.ActorID != "adm-2" ||
-		len(ev.Metadata) != 2 || ev.Metadata["reason"] != "wrong hide" || ev.Metadata["listing_id"] != "L-1" {
+		len(ev.Metadata) != 4 || ev.Metadata["about_user_ids"] != "u-seed" || ev.Metadata["reason_code"] != "other" || ev.Metadata["reason"] != "wrong hide" || ev.Metadata["listing_id"] != "L-1" {
 		t.Fatalf("audit event = %+v", ev)
 	}
 	if strings.Contains(f.logs.String(), "wrong hide") {

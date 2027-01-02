@@ -149,10 +149,6 @@ func (h *AuthHandler) BecomeSeller(ctx context.Context, req *identityv1.BecomeSe
 		switch {
 		case errors.Is(err, store.ErrSessionNotFound):
 			return nil, status.Error(codes.Unauthenticated, "session not found")
-		case errors.Is(err, store.ErrNotActive):
-			return nil, status.Error(codes.PermissionDenied, "account not active")
-		case errors.Is(err, store.ErrRoleNotEligible):
-			return nil, status.Error(codes.PermissionDenied, "role cannot become seller")
 		}
 		if errors.Is(err, auditx.ErrUnavailable) {
 			st := status.New(codes.Unavailable, status.Convert(err).Message())
@@ -200,7 +196,7 @@ func (h *AuthHandler) denyForcedChange(ctx context.Context, fullMethod string) e
 		return statusErr(ctx, h.logger, err)
 	}
 	if me.MustChangePassword {
-		return status.Error(codes.PermissionDenied, "password change required")
+		return statusErr(ctx, h.logger, errPasswordChangeRequired)
 	}
 	return nil
 }

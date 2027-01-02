@@ -8,8 +8,8 @@ import type { ViewOrder } from "@fe-platform/contract/views/orders";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
-import { formatPrice } from "@/components/ui/format";
 import { customerHref } from "@/domain/customer";
 import { formatNumericDate, formatVnMinutes } from "@/domain/dateTime";
 import { GoodwillRefundButton } from "@/features/finance/GoodwillRefundForm";
@@ -64,11 +64,12 @@ export function OrderDetailView({
   const moves = orderMoves(order);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <Link href="/admin/orders" variant="subtle">
-        Về danh sách đơn
-      </Link>
-      <h1 className="text-2xl font-bold text-text-primary">Đơn {order.id}</h1>
+    <div className="space-y-6">
+      <PageHeader
+        app="work"
+        back={{ href: "/admin/orders", label: "Về danh sách đơn" }}
+        title={`Đơn ${order.id}`}
+      />
       {canEdit || canForceCancel ? (
         <OrderControls
           orderId={order.id}
@@ -107,28 +108,28 @@ export function OrderDetailView({
             {
               key: "subtotal",
               label: "Tiền hàng",
-              children: formatPrice(order.itemsSubtotal),
+              children: formatMoney(order.itemsSubtotal),
             },
             {
               key: "shipping",
               label: "Phí vận chuyển",
-              children: formatPrice(order.shippingFee),
+              children: formatMoney(order.shippingFee),
             },
             {
               key: "discount",
               label: "Giảm giá của shop",
-              children: formatPrice(order.discountAmount),
+              children: formatMoney(order.discountAmount),
             },
             {
               key: "platform",
               label: "Giảm giá của sàn",
-              children: formatPrice(order.platformDiscountAmount),
+              children: formatMoney(order.platformDiscountAmount),
             },
             { key: "xu", label: "Xu", children: formatXu(order.xuAmount) },
             {
               key: "total",
               label: "Người mua trả",
-              children: formatPrice(order.totalAmount),
+              children: formatMoney(order.totalAmount),
             },
             {
               key: "method",
@@ -198,7 +199,7 @@ export function OrderDetailView({
             {i.title}
             {i.variantName ? ` (${i.variantName})` : ""}
             {i.bundleId ? " · Combo" : ""} × {i.quantity} ·{" "}
-            {formatPrice(i.unitPrice)}
+            {formatMoney(i.unitPrice)}
           </li>
         ))}
       </ul>

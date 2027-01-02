@@ -2,7 +2,6 @@
 
 import { type FormEvent, useState } from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import { CampaignDetails } from "@/features/admin/CampaignDetails";
 import {
   type CampaignDraft,
@@ -17,7 +16,7 @@ import type {
   CampaignView,
   CreateCampaignInput,
 } from "@/lib/gateway/campaigns";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
@@ -49,7 +48,7 @@ const FIELDS: {
   },
   {
     key: "salePrice",
-    label: "Giá flash sale (₫)",
+    label: "Giá flash sale (đ)",
     type: "number",
     required: true,
   },
@@ -95,7 +94,7 @@ function Summary({ value }: { value: CreateCampaignInput }) {
         {
           key: "price",
           label: "Giá flash sale",
-          children: formatPrice(value.salePrice),
+          children: formatMoney(value.salePrice),
         },
         { key: "stock", label: "Số lượng tối đa", children: value.stockCap },
         {
@@ -254,7 +253,7 @@ export function CreateCampaignForm() {
         onClose={closeReview}
         size="sm"
         title="Xác nhận tạo flash sale"
-        description="Chiến dịch áp dụng cho người mua trên toàn sàn. Bạn có thể sửa khi chiến dịch chưa chạy và huỷ khi cần."
+        description="Chiến dịch áp dụng cho người mua trên toàn sàn. Bạn có thể sửa khi chiến dịch chưa chạy và hủy khi cần."
         footer={
           <>
             <Button variant="outline" onClick={closeReview} disabled={pending}>

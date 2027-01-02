@@ -85,11 +85,11 @@ For an admin the tab SHALL call `ListDisputes` once per render with the `status`
 
 ### Requirement: The returns tab lists the disputes of the order
 
-The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the order, newest first as the server returns them, each with status text, ruling text when set, the reason and the resolution text, as a history that offers and hides no button. Without a dispute the section SHALL NOT be drawn. The entry SHALL say nothing about money: the card of the refund in the same tab names the cash that the seller has to pay and the xu that come back (`undo-screens`). A failure of that call SHALL hide only the dispute section content behind "Không tải được danh sách khiếu nại." and SHALL leave the order, items and returns rendered. Dispute text SHALL be rendered as text, never as HTML.
+The returns tab SHALL show each dispute of `ListOrderDisputes` inside the card of the refund of its return, with a status tag, the ruling when set in words addressed to the buyer ("Agora đồng ý với bạn" or "Agora đồng ý với người bán"), the reason and the resolution text; it offers and hides no button. A dispute without a card SHALL stand in the section below the cards, in the order of the server. Without such a dispute the section SHALL NOT be drawn. The entry SHALL say nothing about money: the card of the refund in the same tab names the cash that the seller has to pay and the xu that come back (`undo-screens`). A failure of that call SHALL hide only the dispute section content behind "Không tải được danh sách khiếu nại." and SHALL leave the order, items and returns rendered. Dispute text SHALL be rendered as text, never as HTML.
 
 #### Scenario: Disputes are listed with status and ruling
 - **WHEN** the server returns two disputes, one RESOLVED with ruling BUYER_FAVOUR and resolution "Hoàn tiền", one REJECTED
-- **THEN** the section shows two entries in the returned order, the first with "Đã giải quyết", "Người mua thắng" and "Hoàn tiền", the second with "Đã từ chối" and no ruling
+- **THEN** the section shows two entries in the returned order, the first with "Đã giải quyết", "Agora đồng ý với bạn" and "Hoàn tiền", the second with "Đã từ chối" and no ruling
 - **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
 
 #### Scenario: Order has no disputes
@@ -112,9 +112,14 @@ The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the 
 - **THEN** neither entry has a sentence about money or xu, and the card of the first says that Agora requires the seller to pay the cash
 - **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `says nothing about money`, `apps/buyer/src/features/order/UndoSection.test.tsx` `names the cash of a ruling`
 
+#### Scenario: Dispute stands with its refund
+- **WHEN** the order has a dispute of a return that has a card and one of a return without a card
+- **THEN** the first stands inside that card and the second in the section below
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `stands inside the card of its refund`, `leaves no separate list when every dispute has its card`
+
 ### Requirement: A buyer disputes what the answer allows
 
-On the buyer's order detail the returns tab SHALL show the escalate button on a return card if and only if the answer of `ListOrderUndos` allows DISPUTE for it. The list of disputes SHALL NOT decide it, whether it was read or not. The button and the title of its modal SHALL read "Khiếu nại lên Agora" for a rejected return and "Chưa nhận được tiền" in the stages SELLER_OWES_CASH and SELLER_SAYS_PAID, and the modal SHALL describe that case. Submitting the modal SHALL call `CreateDispute` once with the order, the return and the trimmed reason, and the order page SHALL be read again after every answer, also a refusal, and after an outage. The reason SHALL be required and at most 1000 characters, checked before any call. A server refusal (`FAILED_PRECONDITION`, `ALREADY_EXISTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `INVALID_ARGUMENT`, `UNAVAILABLE` or a 5 s timeout) SHALL be shown in the modal as its fixed Vietnamese message, SHALL keep the modal open with the typed reason, also when the page that was read again no longer offers the button, and SHALL NOT show a dispute of its own making.
+On the buyer's order detail the returns tab SHALL show the escalate button on a return card if and only if the answer of `ListOrderUndos` allows DISPUTE for it. The list of disputes SHALL NOT decide it, whether it was read or not. The button and the title of its modal SHALL read "Khiếu nại lên Agora" for a rejected return and "Chưa nhận được tiền" in the stages SELLER_OWES_CASH and SELLER_SAYS_PAID, and the modal SHALL describe that case. Submitting the modal SHALL call `CreateDispute` once with the order, the return, the reason code, the trimmed note and the keys of at most 5 pictures of evidence, and the order page SHALL be read again after every answer, also a refusal, and after an outage. A reason code SHALL be chosen from the eight codes of the contract; the note SHALL be required with "Khác" and hold at most 1000 characters, both checked before any call. Nothing SHALL be sent while a picture is still uploading. A server refusal (`FAILED_PRECONDITION`, `ALREADY_EXISTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `INVALID_ARGUMENT`, `UNAVAILABLE` or a 5 s timeout) SHALL be shown in the modal as its fixed Vietnamese message, SHALL keep the modal open with the chosen code, the note and the pictures, also when the page that was read again no longer offers the button, and SHALL NOT show a dispute of its own making.
 
 #### Scenario: Button is shown on an escalable return
 - **WHEN** the buyer opens the returns tab of an order whose return allows DISPUTE
@@ -132,19 +137,19 @@ On the buyer's order detail the returns tab SHALL show the escalate button on a 
 - **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `follows the answer and not the list of disputes`
 
 #### Scenario: Escalation creates a dispute
-- **WHEN** the buyer enters the reason "Người bán từ chối vô lý" and submits
-- **THEN** `CreateDispute` is called exactly once with the order, the return and that reason, the modal closes, the page is read again, and the list that was read shows the dispute with "Đang chờ xử lý"
+- **WHEN** the buyer chooses "Khác", enters "Người bán từ chối vô lý" and submits
+- **THEN** `CreateDispute` is called exactly once with the order, the return, OTHER and that note, the modal closes, the page is read again, and the list that was read shows the dispute with "Đang chờ xử lý"
 - **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `createDisputeAction sends the order, the return and the reason`; `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `[Escalation creates a dispute] sends the trimmed reason once and closes`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
 
 #### Scenario: Blank reason is refused locally
-- **WHEN** the buyer submits a reason that is empty or only spaces
-- **THEN** the modal shows "Vui lòng nhập lý do khiếu nại." and `CreateDispute` is called zero times
+- **WHEN** the buyer submits without a code, or with "Khác" and an empty or blank note
+- **THEN** the modal shows "Vui lòng chọn lý do." or "Nhập mô tả khi chọn lý do khác." and `CreateDispute` is called zero times
 - **VERIFIED BY**: `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `refuses a blank reason without a call`
 
 #### Scenario: Reason at the length limit
-- **WHEN** the buyer submits a reason of exactly 1000 characters, then one of 1001 characters
-- **THEN** the 1000-character reason is sent to `CreateDispute` and the 1001-character reason shows "Lý do tối đa 1000 ký tự." with zero calls
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `accepts 1000 characters and refuses 1001`
+- **WHEN** the buyer types 1001 characters into the note
+- **THEN** the box holds 1000 characters and those are sent to `CreateDispute`
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `accepts 1000 characters and holds no more`
 
 #### Scenario: Server says the return cannot be escalated
 - **WHEN** `CreateDispute` answers `FAILED_PRECONDITION` with the reason DISPUTE_NOT_ALLOWED
@@ -203,6 +208,8 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 
 With "Người mua thắng" the form SHALL ask for "Số tiền người mua được nhận", filled with the `award_limit` of the dispute, and SHALL send it as `awarded_value`; when `award_fixed` is set the amount SHALL stand as text and cannot be changed. A value that is not a whole number from 1 to the limit SHALL be refused locally. Every other action SHALL send 0. The form SHALL take no limit from anywhere else. The ruling SHALL first show the confirmation "Xác nhận người mua thắng và được nhận <amount>? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận.", and the call SHALL be sent only after "Xác nhận". When the amount is the whole limit and is not fixed, the confirmation SHALL end with "Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết.".
 
+"Từ chối", in a row, in the detail and at the end of a settled case, and "Giải quyết" with "Người bán thắng" SHALL also first ask in the shared confirm dialog, a modal with "Xác nhận" and "Hủy", and the call SHALL be sent only after "Xác nhận". A refusal SHALL ask "Từ chối khiếu nại này? Khiếu nại sẽ đóng và người mua đọc được ghi chú xử lý.", a ruling for the seller "Xác nhận người bán thắng? Khiếu nại sẽ đóng và người mua không được nhận thêm tiền.". While the dialog is open the form is out of reach, so a changed ruling, note or amount needs a new confirmation that carries the new values. A "Giải quyết" that is not accepted SHALL open no dialog. "Bắt đầu điều tra" and "Cập nhật ghi chú" SHALL send without one.
+
 A ruling SHALL be given only in the detail of a dispute; "Giải quyết" in a row of the list SHALL open it. The detail of a dispute SHALL show above the form the card of its return from `ListOrderUndos` for the reader staff, without buttons. When the card cannot be read, the page SHALL say "Chưa tải được phần hoàn và trả." and SHALL keep the form. When the refund of the return is in UNDO_DONE while the dispute is OPEN or INVESTIGATING, the form SHALL read "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại." and SHALL offer the note and "Từ chối" and nothing else.
 
 #### Scenario: Actions offered per status
@@ -237,7 +244,7 @@ A ruling SHALL be given only in the detail of a dispute; "Giải quyết" in a r
 
 #### Scenario: Dispute detail: The buyer confirmed the cash meanwhile
 - **WHEN** an admin opens a dispute in OPEN and one in INVESTIGATING whose refund is in UNDO_DONE, and ends the second with a note
-- **THEN** both read "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại." and offer only "Từ chối", without a ruling or an amount, and one call carries `status = REJECTED`, no ruling and an award of 0
+- **THEN** both read "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại." and offer only "Từ chối", without a ruling or an amount, and after "Xác nhận" of the refusal one call carries `status = REJECTED`, no ruling and an award of 0
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `offers only the end of a case that is settled`, `apps/admin/src/features/dispute/domain/allowedActions.test.ts` `offers the server state machine only`
 
 #### Scenario: Dispute detail: A ruling is given below the card
@@ -256,7 +263,7 @@ A ruling SHALL be given only in the detail of a dispute; "Giải quyết" in a r
 - **VERIFIED BY**: `apps/admin/src/app/admin/disputes/page.test.tsx` `shows the card of the disputed return above the form`, `apps/admin/src/app/admin/disputes/page.test.tsx` `a failed read of the card keeps the form`
 
 #### Scenario: Seller-favour and reject send the right payload
-- **WHEN** an admin resolves with "Người bán thắng", then rejects another dispute with a note
+- **WHEN** an admin resolves with "Người bán thắng" and confirms, then rejects another dispute with a note and confirms
 - **THEN** the first call has `status = RESOLVED`, `ruling = SELLER_FAVOUR`; the second has `status = REJECTED` and no ruling; both carry an award of 0
 - **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `sends seller-favour and reject payloads`
 
@@ -287,15 +294,35 @@ A ruling SHALL be given only in the detail of a dispute; "Giải quyết" in a r
 
 #### Scenario: Admin investigates and rules for the buyer in the browser
 - **WHEN** an admin opens the OPEN dispute created by the buyer at `/admin/disputes?dispute=<id>`, clicks "Bắt đầu điều tra", and on the same detail (now "Đang điều tra") picks "Người mua thắng", leaves the amount, clicks "Giải quyết" and "Xác nhận"
-- **THEN** the dispute detail shows "Đã giải quyết" and, after the buyer reloads the order, the returns tab shows the refund as accepted ("Đã chấp nhận hoàn" or a later stage) and the dispute shows "Người mua thắng"
+- **THEN** the dispute detail shows "Đã giải quyết" and, after the buyer reloads the order, the returns tab shows the refund as accepted ("Đã chấp nhận hoàn" or a later stage) and the dispute shows "Agora đồng ý với bạn"
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Admin investigates and rules for the buyer in the browser`
 
 #### Scenario: Seller-favour ruling in the browser
-- **WHEN** an admin opens an INVESTIGATING return-linked dispute at `/admin/disputes?dispute=<id>` and resolves it with "Người bán thắng"
-- **THEN** the buyer's order shows the dispute "Đã giải quyết" with "Người bán thắng", and the card of the return shows the stage that `order` answers, without an amount of the ruling
-- **VERIFIED BY**: `apps/buyer/src/lib/gateway/disputes.test.ts` `maps SELLER_FAVOUR ruling text`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
+- **WHEN** an admin opens an INVESTIGATING return-linked dispute at `/admin/disputes?dispute=<id>` and resolves it with "Người bán thắng" and "Xác nhận"
+- **THEN** the buyer's order shows the dispute "Đã giải quyết" with "Agora đồng ý với người bán", and the card of the return shows the stage that `order` answers, without an amount of the ruling
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/disputes.test.ts` `maps SELLER_FAVOUR ruling text`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`, `words a ruling for the seller to the buyer`
 
 #### Scenario: Admin cannot skip investigation in the browser
 - **WHEN** an admin opens an OPEN dispute in the browser
 - **THEN** the row shows "Bắt đầu điều tra" and "Từ chối" and no "Giải quyết" button
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `offers only OPEN transitions on an open dispute`
+
+#### Scenario: Dispute decision: A refusal asks first
+- **WHEN** an admin clicks "Từ chối" in a row of the list and in the detail, clicks "Hủy", clicks "Từ chối" again and "Xác nhận"
+- **THEN** each click opens the confirm dialog of the refusal with the focus inside it, "Hủy" sends nothing and gives the focus back to "Từ chối", and only "Xác nhận" sends `status = REJECTED` once
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `asks before refusing, from the list and from the detail`
+
+#### Scenario: Dispute decision: A ruling for the seller asks first
+- **WHEN** an admin picks "Người bán thắng" and clicks "Giải quyết"
+- **THEN** the confirm dialog of the ruling for the seller is shown with the focus inside it, "Hủy" sends nothing and gives the focus back, and only "Xác nhận" sends `status = RESOLVED`, `ruling = SELLER_FAVOUR`
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `asks before ruling for the seller`
+
+#### Scenario: Dispute decision: A change closes the confirmation
+- **WHEN** a confirmation is open, or the admin clicks "Giải quyết" without a ruling
+- **THEN** the ruling, the note and the amount are out of reach until the dialog is closed, a new confirmation carries the new values, and without a ruling nothing is sent
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `closes an open confirmation when the ruling, note or amount changes`
+
+#### Scenario: Dispute decision: Investigating and the note do not ask
+- **WHEN** the admin clicks "Cập nhật ghi chú" after closing a confirmation
+- **THEN** the note is sent at once without a confirmation
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `updates the note without a confirmation and drops an open one`, `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows the dispute detail with its new status after an action`

@@ -9,7 +9,7 @@ Feature: Only a signed-in buyer's click on a sponsored slot costs money, once a 
   not-testable entries in apps/buyer/FEATURES.yaml)
 
   Scenario: Click charges the campaign once and opens the listing
-    Given a sponsored-slot seller with a sponsored listing and an organic listing in a fresh category
+    Given a sponsored-slot seller with a sponsored listing and an organic listing in a seeded category
     And the seller has an ACTIVE sponsored-slot campaign with bid 1000 and budget 5000
     And both listings are searchable in that category
     When a guest opens the search page of that category

@@ -16,7 +16,7 @@ import type {
   AdjustmentRow,
   ReconciliationItemRef,
 } from "@/lib/gateway/adjustments";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
@@ -25,7 +25,6 @@ import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
-import { walletMoney } from "@/components/walletMoney";
 import {
   createAdjustmentAction,
   furtherItemsAction,
@@ -151,7 +150,7 @@ function Latest({ corrections }: { corrections: AdjustmentRow[] }) {
         <ul className="list-disc pl-5">
           {corrections.map((row) => (
             <li key={row.id} className="break-all">
-              {formatVnMinutes(row.createdAt)} · {walletMoney(row.amount)} ·{" "}
+              {formatVnMinutes(row.createdAt)} · {formatMoney(row.amount)} ·{" "}
               {reasonText(row.reason)} · Sửa cho: {correctedText(row)}
             </li>
           ))}
@@ -168,7 +167,7 @@ function Facts({ target }: { target: AdjustmentTarget }) {
     return (
       <div className="break-all">
         <p>Loại: {ledgerTypeLabel(target.type)}</p>
-        <p>Số tiền của dòng: {walletMoney(target.amount)}</p>
+        <p>Số tiền của dòng: {formatMoney(target.amount)}</p>
         <p>Bút toán: {target.batchId}</p>
         <p>Số tiền điền sẵn lấy lại cả bút toán này.</p>
       </div>
@@ -185,7 +184,7 @@ function Facts({ target }: { target: AdjustmentTarget }) {
   }
   return (
     <div>
-      {target.debt > 0 ? <p>Khoản nợ: {walletMoney(target.debt)}</p> : null}
+      {target.debt > 0 ? <p>Khoản nợ: {formatMoney(target.debt)}</p> : null}
       {target.kind === "repaid" ? <p>{SURPLUS}</p> : null}
     </div>
   );
@@ -340,7 +339,7 @@ function CorrectionDialog({
   }
 
   function sentence(): string {
-    const money = walletMoney(amount ?? 0);
+    const money = formatMoney(amount ?? 0);
     const seller = target.sellerId;
     if (target.kind === "repaid") {
       return `Người bán ${seller} đã chuyển khoản ${money} cho Agora?`;
@@ -386,7 +385,7 @@ function CorrectionDialog({
     ) : (
       <>
         <Button key="cancel" variant="outline" onClick={close}>
-          Huỷ
+          Hủy
         </Button>
         <Button key="review" onClick={review} disabled={balance === null}>
           Tiếp tục
@@ -499,7 +498,7 @@ function CorrectionDialog({
               <p>Chưa tải được các sai lệch khác của đơn này.</p>
             ) : null}
             {balance !== null ? (
-              <p>Số dư ví: {walletMoney(balance)}</p>
+              <p>Số dư ví: {formatMoney(balance)}</p>
             ) : readFailed ? (
               <div className="flex flex-col items-start gap-2">
                 <p role="alert">

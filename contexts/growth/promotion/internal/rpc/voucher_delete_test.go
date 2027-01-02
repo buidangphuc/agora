@@ -121,10 +121,10 @@ func TestOnlyAFinishedPlatformVoucherCanBeDeleted(t *testing.T) {
 		code   codes.Code
 		reason string
 	}{
-		"running":  {running, codes.FailedPrecondition, "VOUCHER_NOT_DELETABLE"},
-		"upcoming": {upcoming, codes.FailedPrecondition, "VOUCHER_NOT_DELETABLE"},
-		"shop":     {shop, codes.FailedPrecondition, "VOUCHER_NOT_DELETABLE"},
-		"bound":    {bound, codes.FailedPrecondition, "VOUCHER_NOT_DELETABLE"},
+		"running":  {running, codes.FailedPrecondition, "VOUCHER_STILL_RUNNING"},
+		"upcoming": {upcoming, codes.FailedPrecondition, "VOUCHER_STILL_RUNNING"},
+		"shop":     {shop, codes.FailedPrecondition, "VOUCHER_OF_SHOP"},
+		"bound":    {bound, codes.FailedPrecondition, "VOUCHER_BOUND"},
 		"unknown":  {"no-such-id", codes.NotFound, ""},
 		"archived": {archived, codes.NotFound, ""},
 	} {

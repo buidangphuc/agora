@@ -52,11 +52,11 @@ describe("engagement gateway wrapper", () => {
     await expect(isFavorite("l1")).resolves.toBe(true);
   });
 
-  it("isFavorite defaults to false for anonymous/error", async () => {
+  it("isFavorite says nothing when the call fails", async () => {
     stubEngagement({
       isFavorite: vi.fn().mockRejectedValue(new Error("401")),
     });
-    await expect(isFavorite("l1")).resolves.toBe(false);
+    await expect(isFavorite("l1")).resolves.toBeUndefined();
   });
 
   it("listFavoriteIds maps the paged response", async () => {

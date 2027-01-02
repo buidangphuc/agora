@@ -22,6 +22,12 @@ var (
 	ErrMailTokenInvalid   = errors.New("account mail token not valid")
 )
 
+type MailCapError struct{ Until time.Time }
+
+func (e *MailCapError) Error() string { return ErrMailCapReached.Error() }
+
+func (e *MailCapError) Unwrap() error { return ErrMailCapReached }
+
 type AccountMailRequest struct {
 	MailID  string
 	UserID  string
@@ -238,15 +244,24 @@ func checkMailCap(ctx context.Context, tx pgx.Tx, userID, purpose string, now ti
 	if limit.Max <= 0 {
 		return nil
 	}
-	var inWindow, tooSoon int
-	err := tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE created_at > $4) FROM account_mails
+	var sent []time.Time
+	err := tx.QueryRow(ctx, `SELECT array_agg(created_at ORDER BY created_at DESC) FROM account_mails
 		WHERE user_id = $1 AND purpose = $2 AND created_at > $3`,
-		userID, purpose, now.Add(-limit.Window), now.Add(-limit.MinInterval)).Scan(&inWindow, &tooSoon)
+		userID, purpose, now.Add(-limit.Window)).Scan(&sent)
 	if err != nil {
-		return fmt.Errorf("count account mails: %w", err)
+		return fmt.Errorf("read account mails: %w", err)
 	}
-	if (limit.MinInterval > 0 && tooSoon > 0) || inWindow >= limit.Max {
-		return ErrMailCapReached
+	var until time.Time
+	if limit.MinInterval > 0 && len(sent) > 0 && sent[0].After(now.Add(-limit.MinInterval)) {
+		until = sent[0].Add(limit.MinInterval)
+	}
+	if len(sent) >= limit.Max {
+		if free := sent[limit.Max-1].Add(limit.Window); free.After(until) {
+			until = free
+		}
+	}
+	if !until.IsZero() {
+		return &MailCapError{Until: until}
 	}
 	return nil
 }

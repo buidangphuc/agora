@@ -1,26 +1,19 @@
 "use server";
 
 import { Code } from "@connectrpc/connect";
-import { codeOf, errorReason } from "@fe-platform/contract/errors";
+import { codeOf } from "@fe-platform/contract/errors";
+import { SESSION_EXPIRED } from "@fe-platform/contract/views/access";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
-import {
-  type ActionResult,
-  GENERIC_ERROR_MESSAGE,
-  fail,
-  ok,
-} from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { createReview, markReviewHelpful } from "@/lib/gateway/reviews";
 
-const SESSION_EXPIRED = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
-const TEXT_REFUSED =
-  "Đánh giá không được chứa số điện thoại, đường link, email hoặc từ ngữ thô tục.";
 const ORDERS_HINT = "Vui lòng đánh giá từ trang Đơn hàng của tôi.";
 
 function createErrorMessage(err: unknown): string {
-  if (errorReason(err, "engagement") === "REVIEW_TEXT_REFUSED") {
-    return TEXT_REFUSED;
-  }
+  const refusal = refusalText(err, "buyer");
+  if (refusal) return refusal;
   switch (codeOf(err)) {
     case Code.AlreadyExists:
       return "Bạn đã đánh giá sản phẩm này cho đơn hàng này.";
@@ -63,7 +56,7 @@ export async function markReviewHelpfulAction(
     const helpfulCount = await markReviewHelpful(reviewId);
     revalidatePath(`/listing/${listingId}`);
     return ok({ helpfulCount });
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }

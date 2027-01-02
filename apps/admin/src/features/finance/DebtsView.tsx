@@ -1,8 +1,10 @@
+import type { Trail } from "@/domain/cursorTrail";
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { payoutsHref } from "@/features/admin/domain/payoutParams";
 import { orderHref } from "@/features/orders/domain/orderFilters";
@@ -12,7 +14,7 @@ import type { DebtRow, ListDebtsResult } from "@/lib/gateway/debts";
 
 import { AdjustmentButton } from "./AdjustmentDesk";
 import { debtCauseText } from "./domain/adjustment";
-import { debtsHref, walletHref } from "./domain/financeParams";
+import { DEBTS_PATH, walletHref } from "./domain/financeParams";
 
 const WAIT = "Hãy xử lý yêu cầu rút tiền trước khi xóa nợ.";
 
@@ -22,12 +24,16 @@ export function DebtsView({
   linkPayouts,
   canAdjust,
   now,
+  cursor = "",
+  trail,
 }: {
   list: ListDebtsResult;
   linkOrders: boolean;
   linkPayouts: boolean;
   canAdjust: boolean;
   now: number;
+  cursor?: string;
+  trail?: Trail;
 }) {
   if (list.status !== "ok") {
     return <ReadFailure text="Chưa tải được danh sách nợ." />;
@@ -43,11 +49,11 @@ export function DebtsView({
       title: "Đang nợ",
       render: (d) => (
         <div>
-          <span className="tabular-nums">{formatPrice(d.amount)}</span>
+          <span className="tabular-nums">{formatMoney(d.amount)}</span>
           {d.openPayouts > 0 ? (
             <div className="text-xs text-text-secondary">
               <p>
-                Có yêu cầu rút tiền chưa xong ({formatPrice(d.openPayouts)})
+                Có yêu cầu rút tiền chưa xong ({formatMoney(d.openPayouts)})
               </p>
               {linkPayouts ? (
                 <p className="flex gap-2">
@@ -63,7 +69,7 @@ export function DebtsView({
     {
       key: "peak",
       title: "Cao nhất",
-      render: (d) => formatPrice(d.peak),
+      render: (d) => formatMoney(d.peak),
     },
     {
       key: "cause",
@@ -94,6 +100,7 @@ export function DebtsView({
           {
             key: "act",
             title: "Thao tác",
+            action: true,
             render: (d: DebtRow) => {
               const target = {
                 sellerId: d.sellerId,
@@ -139,18 +146,11 @@ export function DebtsView({
           emptyText="Không có người bán nào đang nợ."
         />
       </Card>
-      {list.nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={debtsHref(list.nextCursor)}
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trang sau
-          </Link>
-        </div>
-      ) : null}
+      <Pagination
+        pathname={DEBTS_PATH}
+        params={{ cursor, ...trail }}
+        nextCursor={list.nextCursor}
+      />
     </>
   );
 }

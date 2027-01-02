@@ -39,7 +39,7 @@ func TestRequestPayoutRefusalWritesNothing(t *testing.T) {
 	svc, wallets, ledger := setupWalletService()
 	credit(ctx, t, ledger, "seller-refuse", 100000)
 
-	if _, err := svc.RequestPayout(ctx, "seller-refuse", 100001, "VCB", "1", "A", "k-1"); !errors.Is(err, store.ErrInsufficientBalance) {
+	if _, err := svc.RequestPayout(ctx, "seller-refuse", 100001, "VCB", "100001", "A", "k-1"); !errors.Is(err, store.ErrInsufficientBalance) {
 		t.Fatalf("above balance: %v, want ErrInsufficientBalance", err)
 	}
 	if debits, rows, balance := payoutTotals(ctx, t, ledger, wallets, "seller-refuse"); debits != 0 || rows != 0 || balance != 100000 {
@@ -52,7 +52,7 @@ func TestRequestPayoutRefusalWritesNothing(t *testing.T) {
 	if _, err := heldLedger.Book(storetest.Sale("o-held", "seller-held", 100000)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := held.RequestPayout(ctx, "seller-held", 1000, "VCB", "1", "A", "k-2"); !errors.Is(err, store.ErrFundsOnHold) {
+	if _, err := held.RequestPayout(ctx, "seller-held", 1000, "VCB", "100001", "A", "k-2"); !errors.Is(err, store.ErrFundsOnHold) {
 		t.Fatalf("held proceeds: %v, want ErrFundsOnHold", err)
 	}
 	if debits, rows, balance := payoutTotals(ctx, t, heldLedger, heldWallets, "seller-held"); debits != 0 || rows != 0 || balance != 100000 {
@@ -65,11 +65,11 @@ func TestRequestPayoutRepeatedKeyDebitsOnce(t *testing.T) {
 	svc, wallets, ledger := setupWalletService()
 	credit(ctx, t, ledger, "seller-key", 1000000)
 
-	first, err := svc.RequestPayout(ctx, "seller-key", 200000, "VCB", "1", "A", "k-1")
+	first, err := svc.RequestPayout(ctx, "seller-key", 200000, "VCB", "100001", "A", "k-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := svc.RequestPayout(ctx, "seller-key", 200000, "VCB", "1", "A", "k-1")
+	again, err := svc.RequestPayout(ctx, "seller-key", 200000, "VCB", "100001", "A", "k-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,14 +86,14 @@ func TestRequestPayoutReplayAfterBalanceDropReturnsFirst(t *testing.T) {
 	svc, wallets, ledger := setupWalletService()
 	credit(ctx, t, ledger, "seller-replay", 300000)
 
-	first, err := svc.RequestPayout(ctx, "seller-replay", 200000, "VCB", "1", "A", "k-1")
+	first, err := svc.RequestPayout(ctx, "seller-replay", 200000, "VCB", "100001", "A", "k-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.RequestPayout(ctx, "seller-replay", 100000, "VCB", "1", "A", "k-2"); err != nil {
+	if _, err := svc.RequestPayout(ctx, "seller-replay", 100000, "VCB", "100001", "A", "k-2"); err != nil {
 		t.Fatal(err)
 	}
-	again, err := svc.RequestPayout(ctx, "seller-replay", 200000, "VCB", "1", "A", "k-1")
+	again, err := svc.RequestPayout(ctx, "seller-replay", 200000, "VCB", "100001", "A", "k-1")
 	if err != nil {
 		t.Fatalf("replay after the balance dropped: %v", err)
 	}
@@ -110,11 +110,11 @@ func TestRequestPayoutDifferentKeysDebitTwice(t *testing.T) {
 	svc, wallets, ledger := setupWalletService()
 	credit(ctx, t, ledger, "seller-two", 1000000)
 
-	a, err := svc.RequestPayout(ctx, "seller-two", 100000, "VCB", "1", "A", "k-1")
+	a, err := svc.RequestPayout(ctx, "seller-two", 100000, "VCB", "100001", "A", "k-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := svc.RequestPayout(ctx, "seller-two", 100000, "VCB", "1", "A", "k-2")
+	b, err := svc.RequestPayout(ctx, "seller-two", 100000, "VCB", "100001", "A", "k-2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,11 +132,11 @@ func TestRequestPayoutKeyIsScopedPerSeller(t *testing.T) {
 	credit(ctx, t, ledger, "seller-a", 500000)
 	credit(ctx, t, ledger, "seller-b", 500000)
 
-	a, err := svc.RequestPayout(ctx, "seller-a", 100000, "VCB", "1", "A", "shared-key")
+	a, err := svc.RequestPayout(ctx, "seller-a", 100000, "VCB", "100001", "A", "shared-key")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := svc.RequestPayout(ctx, "seller-b", 100000, "TCB", "2", "B", "shared-key")
+	b, err := svc.RequestPayout(ctx, "seller-b", 100000, "TCB", "100002", "B", "shared-key")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,17 +165,17 @@ func TestRequestPayoutSameKeyOtherAmountIsRefused(t *testing.T) {
 	svc, wallets, ledger := setupWalletService()
 	credit(ctx, t, ledger, "seller-amt", 1000000)
 
-	first, err := svc.RequestPayout(ctx, "seller-amt", 200000, "VCB", "1", "A", "k-1")
+	first, err := svc.RequestPayout(ctx, "seller-amt", 200000, "VCB", "100001", "A", "k-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.RequestPayout(ctx, "seller-amt", 300000, "VCB", "1", "A", "k-1"); !errors.Is(err, payment.ErrPayoutKeyConflict) {
+	if _, err := svc.RequestPayout(ctx, "seller-amt", 300000, "VCB", "100001", "A", "k-1"); !errors.Is(err, payment.ErrPayoutKeyConflict) {
 		t.Fatalf("same key, other amount: %v, want ErrPayoutKeyConflict", err)
 	}
 	if debits, rows, balance := payoutTotals(ctx, t, ledger, wallets, "seller-amt"); debits != 1 || rows != 1 || balance != 800000 {
 		t.Fatalf("debits=%d rows=%d balance=%d, want 1, 1, 800000", debits, rows, balance)
 	}
-	again, err := svc.RequestPayout(ctx, "seller-amt", 200000, "VCB", "1", "A", "k-1")
+	again, err := svc.RequestPayout(ctx, "seller-amt", 200000, "VCB", "100001", "A", "k-1")
 	if err != nil || again.ID != first.ID {
 		t.Fatalf("same key, same amount: %+v err=%v, want the first payout", again, err)
 	}
@@ -186,7 +186,7 @@ func TestRequestPayoutRejectsInvalidKeyInService(t *testing.T) {
 	svc, wallets, ledger := setupWalletService()
 	credit(ctx, t, ledger, "seller-bad-key", 500000)
 	for _, key := range []string{"", "has space", strings.Repeat("k", 65)} {
-		if _, err := svc.RequestPayout(ctx, "seller-bad-key", 1000, "VCB", "1", "A", key); !errors.Is(err, payment.ErrInvalidPayoutKey) {
+		if _, err := svc.RequestPayout(ctx, "seller-bad-key", 1000, "VCB", "100001", "A", key); !errors.Is(err, payment.ErrInvalidPayoutKey) {
 			t.Fatalf("key %q: %v, want ErrInvalidPayoutKey", key, err)
 		}
 	}
@@ -199,7 +199,7 @@ func TestResolvePayoutServiceValidatesInput(t *testing.T) {
 	ctx := context.Background()
 	svc, _, ledger := setupWalletService()
 	credit(ctx, t, ledger, "seller-resolve", 500000)
-	p, err := svc.RequestPayout(ctx, "seller-resolve", 100000, "VCB", "1", "A", "k-1")
+	p, err := svc.RequestPayout(ctx, "seller-resolve", 100000, "VCB", "100001", "A", "k-1")
 	if err != nil {
 		t.Fatal(err)
 	}

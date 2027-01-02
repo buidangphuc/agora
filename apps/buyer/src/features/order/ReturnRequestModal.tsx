@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import {
   ReturnKind,
   ReturnReason,
@@ -13,14 +15,15 @@ import {
 } from "@fe-platform/contract/views/returnForm";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { FormItem } from "@fe-platform/ui/adapters/FormItem";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { LineQuantityList } from "@fe-platform/ui/adapters/LineQuantityList";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 import { Select } from "@fe-platform/ui/adapters/Select";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
-import React, {
+import type React from "react";
+import {
   createContext,
   useContext,
   useEffect,
@@ -68,9 +71,6 @@ const FIELDS: Record<Field, string[]> = {
   amount: ['[data-testid="return-amount"]'],
   note: ['[data-testid="return-reason-detail"]'],
 };
-
-const textareaClass =
-  "block w-full rounded-lg border border-border-subtle bg-surface-card px-3.5 py-2 text-sm text-text-primary shadow-2xs transition duration-150 placeholder:text-text-disabled focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 const OpenForm = createContext<() => void>(() => {});
 
@@ -282,11 +282,14 @@ export function ReturnRequestForm({
         sent,
         detail.trim(),
         current.key,
-      ).catch(() => ({
-        ok: false as const,
-        error: NO_ANSWER,
-        unknown: true as const,
-      }));
+      ).catch((thrown) => {
+        unstable_rethrow(thrown);
+        return {
+          ok: false as const,
+          error: NO_ANSWER,
+          unknown: true as const,
+        };
+      });
       if (res.ok) {
         setRequest(null);
         setOpen(false);
@@ -296,7 +299,6 @@ export function ReturnRequestForm({
         setFailure(NO_ANSWER);
       } else {
         setFailure(res.error);
-        toast.error(res.error);
         leftQuote.askAgain();
         contentQuote.askAgain();
       }
@@ -423,7 +425,7 @@ export function ReturnRequestForm({
             (amount.field ? (
               <Input
                 required
-                label="Số tiền hoàn (₫)"
+                label="Số tiền hoàn (đ)"
                 error={amountError || undefined}
                 helperText={amountError ? undefined : amount.help || undefined}
                 data-testid="return-amount"
@@ -441,30 +443,20 @@ export function ReturnRequestForm({
               <p className="text-sm text-text-primary">{amount.help}</p>
             ))}
 
-          <FormItem
+          <Textarea
             label="Mô tả thêm"
             required={reason === "OTHER"}
-            status={
-              tried && reason === "OTHER" && !detail.trim()
-                ? "error"
-                : undefined
-            }
-            help={
+            error={
               tried && reason === "OTHER" && !detail.trim()
                 ? "Vui lòng mô tả lý do."
                 : undefined
             }
-          >
-            <textarea
-              data-testid="return-reason-detail"
-              rows={3}
-              maxLength={NOTE_LIMIT}
-              value={detail}
-              disabled={pending}
-              onChange={(e) => setDetail(e.target.value)}
-              className={textareaClass}
-            />
-          </FormItem>
+            data-testid="return-reason-detail"
+            limit={NOTE_LIMIT}
+            value={detail}
+            disabled={pending}
+            onValueChange={setDetail}
+          />
 
           <div
             data-testid="return-quote"

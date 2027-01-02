@@ -23,17 +23,17 @@ func (s *AdminService) GetJudgeAgreement(ctx context.Context, r *evalv1.GetJudge
 	}
 	from, err := time.Parse(dayLayout, r.GetFromDay())
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, "from_day must be YYYY-MM-DD")
+		return nil, refuse(codes.InvalidArgument, "DAY_FORM", "from_day must be YYYY-MM-DD", onField("from_day"))
 	}
 	to, err := time.Parse(dayLayout, r.GetToDay())
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, "to_day must be YYYY-MM-DD")
+		return nil, refuse(codes.InvalidArgument, "DAY_FORM", "to_day must be YYYY-MM-DD", onField("to_day"))
 	}
 	if to.Before(from) {
-		return nil, status.Error(codes.InvalidArgument, "to_day before from_day")
+		return nil, refuse(codes.InvalidArgument, "DAY_ORDER", "to_day before from_day", onField("to_day"))
 	}
 	if r.GetJudge() != "" && !slices.Contains(criteria, r.GetJudge()) {
-		return nil, status.Error(codes.InvalidArgument, "unknown judge")
+		return nil, refuse(codes.InvalidArgument, "JUDGE_UNKNOWN", "unknown judge", onField("judge"))
 	}
 	raw, err := s.store.AgreementItems(ctx, from, to.AddDate(0, 0, 1), r.GetJudge())
 	if err != nil {

@@ -478,7 +478,7 @@ func TestSetUserStatusActiveRevokesNothing(t *testing.T) {
 		var revoked []store.Session
 		var changes []store.StatusChange
 		later := enfNow
-		res, err := e.users.SetStatus(ctx, "ue-ac", store.StatusActive, "appeal_accepted", time.Time{}, later, revokeBuilder(&revoked), statusBuilder(&changes))
+		res, err := e.users.SetStatus(ctx, "ue-ac", store.StatusActive, "other", time.Time{}, later, revokeBuilder(&revoked), statusBuilder(&changes))
 		if err != nil {
 			t.Fatalf("reinstate: %v", err)
 		}
@@ -486,8 +486,8 @@ func TestSetUserStatusActiveRevokesNothing(t *testing.T) {
 			t.Errorf("SessionsRevoked=%d builder=%d, want 0", res.SessionsRevoked, len(revoked))
 		}
 		got := mustGet(t, e, "ue-ac")
-		if got.Status != store.StatusActive || got.StatusReason != "appeal_accepted" || !got.StatusUntil.IsZero() || !got.StatusChangedAt.Equal(later) {
-			t.Errorf("stored user = %+v, want active/appeal_accepted/no until/changed_at=now", got)
+		if got.Status != store.StatusActive || got.StatusReason != "other" || !got.StatusUntil.IsZero() || !got.StatusChangedAt.Equal(later) {
+			t.Errorf("stored user = %+v, want active/other/no until/changed_at=now", got)
 		}
 		if n := activeSessionCount(t.Context(), t, e, "ue-ac"); n != 1 {
 			t.Errorf("active sessions = %d, want %d untouched", n, 1)
@@ -497,7 +497,7 @@ func TestSetUserStatusActiveRevokesNothing(t *testing.T) {
 		if countType(rows, evRevoked) != 0 || countType(rows, evStatus) != 2 { // suspend + reinstate
 			t.Errorf("outbox: %d revoked, %d status; want 0 revoked and the 2 status rows", countType(rows, evRevoked), countType(rows, evStatus))
 		}
-		if len(changes) != 1 || changes[0].PreviousStatus != store.StatusSuspended || changes[0].Status != store.StatusActive || changes[0].Reason != "appeal_accepted" || !changes[0].Until.IsZero() {
+		if len(changes) != 1 || changes[0].PreviousStatus != store.StatusSuspended || changes[0].Status != store.StatusActive || changes[0].Reason != "other" || !changes[0].Until.IsZero() {
 			t.Errorf("StatusChange = %+v", changes)
 		}
 	})

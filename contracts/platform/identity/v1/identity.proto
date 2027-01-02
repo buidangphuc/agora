@@ -23,7 +23,8 @@ service AuthService {
   // number or a confirmed email address. UNAUTHENTICATED is one answer for every
   // wrong login: it does not tell whether the account exists. After 5 failures
   // of one identifier within 15 minutes it answers RESOURCE_EXHAUSTED with
-  // reason LOGIN_BACKOFF for 1 to 30 seconds. An account that is
+  // reason LOGIN_BACKOFF for 1 to 30 seconds; the metadata retry_at (RFC 3339)
+  // tells when the next attempt is allowed. An account that is
   // SUSPENDED or BANNED is refused with PERMISSION_DENIED and one generic
   // message: it does not tell suspended from banned and does not reveal an end
   // time. An expired suspension is lifted to ACTIVE at that login.
@@ -98,7 +99,8 @@ service AuthService {
   // mailed link is confirmed; a confirmed address stays in force until then.
   // Errors: PERMISSION_DENIED for a wrong password, INVALID_ARGUMENT for an
   // empty password or an invalid address, RESOURCE_EXHAUSTED above the mail
-  // cap, which is one mail per 60 s and 3 per hour for each user.
+  // cap, which is one mail per 60 s and 3 per hour for each user, with reason
+  // MAIL_LIMIT and the metadata retry_at (RFC 3339) for the next allowed mail.
   rpc SetMyEmail(SetMyEmailRequest) returns (SetMyEmailResponse);
   // ResendEmailVerification mails a new link for the pending address: it
   // requires a USER principal. Earlier links stop working. Errors:
@@ -372,7 +374,11 @@ message ResetPasswordResponse {
 
 // AddressService manages shipping addresses for registered buyers.
 // CreateAddress and UpdateAddress answer INVALID_ARGUMENT for an unknown
-// province and for a ward that is not in the province.
+// province and for a ward that is not in the province. The phone must be a
+// Vietnamese mobile number (reason PHONE_INVALID, which also refuses a
+// landline); it is stored and returned as +84 and 9 digits. recipient_name has
+// 1 to 80 characters (reason RECIPIENT_NAME_INVALID) and street 1 to 200
+// (reason STREET_INVALID), both with the metadata limit.
 // Requires valid user authentication (Principal).
 service AddressService {
   rpc ListAddresses(ListAddressesRequest) returns (ListAddressesResponse);

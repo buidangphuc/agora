@@ -1,7 +1,6 @@
 import { formatMoney } from "@/features/seller/domain/amounts";
-import React from "react";
+import type React from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatNumericDate } from "@/domain/dateTime";
 import { getImageUrl } from "@/domain/media";
 import type {
@@ -50,7 +49,7 @@ const itemColumns: TableColumn<ViewOrderItem>[] = [
           {it.bundleId ? <Tag color="success">Combo</Tag> : null}
           {it.bundleDiscount > 0 ? (
             <div className="text-xs text-text-secondary">
-              Giảm giá combo: -{formatPrice(it.bundleDiscount)}
+              Giảm giá combo: -{formatMoney(it.bundleDiscount)}
             </div>
           ) : null}
         </div>
@@ -82,10 +81,11 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
   return (
     <div className="space-y-4">
       <Table
-        caption="Hàng hoá trong đơn"
+        caption="Hàng hóa trong đơn"
         columns={itemColumns}
         dataSource={order.items}
         rowKey="id"
+        stack
       />
       <Descriptions
         column={2}
@@ -334,7 +334,7 @@ export function OrderDetailView({
                   items={[
                     {
                       id: "items",
-                      label: "Hàng hoá",
+                      label: "Hàng hóa",
                       badge: order.items.length,
                     },
                     { id: "shipment", label: "Vận chuyển" },
@@ -348,7 +348,7 @@ export function OrderDetailView({
                   awaitsParcel={texts.awaitsParcel}
                 />
               ) : tab === "returns" ? (
-                returnsPanel
+                <div data-print-hidden>{returnsPanel}</div>
               ) : (
                 <ItemsPanel order={order} />
               )}

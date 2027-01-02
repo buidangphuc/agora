@@ -115,11 +115,11 @@ describe("payout actions", () => {
 
   it.each([
     ["handled", "Yêu cầu rút tiền này đã được xử lý."],
-    ["changed", "Yêu cầu này đã đổi trạng thái. Danh sách đã được tải lại."],
+    ["changed", "Yêu cầu này đã đổi trạng thái. Hãy tải lại danh sách."],
     ["account_erased", "Tài khoản nhận tiền đã bị xóa, chỉ có thể từ chối."],
     [
       "seller_banned",
-      "Người bán vừa bị khoá. Danh sách đã được tải lại, hãy kiểm tra trước khi giải ngân.",
+      "Người bán đang bị khóa. Hãy tải lại danh sách và kiểm tra trước khi giải ngân.",
     ],
   ] as const)(
     "reports a payout resolved elsewhere and reloads the list",

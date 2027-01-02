@@ -13,7 +13,7 @@ export function UndoStatus({ undo }: { undo: ViewUndo }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <Tag color={toneOf(undo.stage, "staff")} data-testid="undo-badge">
-        {undoBadge(undo.stage)}
+        {undoBadge(undo.stage, "vi", "staff")}
       </Tag>
       <span data-testid="undo-sentence">
         {undoSentence(undo, "staff", PaymentMethod.UNSPECIFIED)}

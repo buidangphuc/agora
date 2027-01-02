@@ -199,7 +199,7 @@ A ruling and a rejected dispute SHALL each be written once on the row of their d
 
 ### Requirement: Staff end a hold for which no dispute exists
 
-`OrderService.CloseDisputeHold` SHALL be open to a principal of type user with `dispute.decide` only. It SHALL close a hold that no dispute has confirmed and that was opened 24 hours ago or more, with a note of 1 to 500 characters, audited first as `return.dispute_hold_close` with the return as the target and exactly `order_id` and `dispute_id` as metadata. Every other hold, and a return without one, SHALL fail with `FAILED_PRECONDITION`, reason `DISPUTE_HOLD_NOT_CLOSABLE`; an unknown return with `NOT_FOUND`. It SHALL write no event. CLOSE_DISPUTE_HOLD SHALL be offered exactly when the call is accepted.
+`OrderService.CloseDisputeHold` SHALL be open to a principal of type user with `dispute.decide` only. It SHALL close a hold that no dispute has confirmed and that was opened 24 hours ago or more, with a reason code and a note of at most 500 characters that OTHER requires, audited first as `return.dispute_hold_close` with the return as the target and exactly `order_id`, `dispute_id` and `reason` as metadata. Every other hold, and a return without one, SHALL fail with `FAILED_PRECONDITION`, reason `DISPUTE_HOLD_NOT_CLOSABLE`; an unknown return with `NOT_FOUND`. It SHALL write no event. CLOSE_DISPUTE_HOLD SHALL be offered exactly when the call is accepted.
 
 #### Scenario: Dispute hold: Staff close a hold without a dispute
 

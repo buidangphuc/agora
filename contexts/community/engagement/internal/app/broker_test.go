@@ -45,7 +45,8 @@ func TestTheRunningServicePublishesEachFactOnceToItsTopic(t *testing.T) {
 	disputes := store.NewPostgresDisputeRepository(pool, facts)
 	admin := auth.WithPrincipal(ctx, auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{"admin"}})
 	dispute, err := disputes.CreateDispute(admin, store.Dispute{
-		OrderID: "order-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "broken", ReturnID: "return-1",
+		ReasonCode: "OTHER",
+		OrderID:    "order-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "broken", ReturnID: "return-1",
 	})
 	if err != nil {
 		t.Fatalf("CreateDispute: %v", err)

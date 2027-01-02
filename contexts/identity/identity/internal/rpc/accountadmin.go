@@ -18,6 +18,7 @@ import (
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
@@ -142,9 +143,11 @@ func (h *AccountAdminHandler) SetUserStatus(ctx context.Context, req *identityv1
 		return nil, err
 	}
 	reason := callerReason(req.GetReason())
-	if reason == "" ||
-		utf8.RuneCountInString(req.GetNote()) > maxNoteChars {
+	if reason == "" {
 		return nil, status.Error(codes.InvalidArgument, statusInputMsg)
+	}
+	if utf8.RuneCountInString(req.GetNote()) > maxNoteChars {
+		return nil, statusErr(ctx, h.logger, errStatusNoteTooLong)
 	}
 	var until *time.Time
 	if req.GetUntil() != nil {
@@ -169,7 +172,7 @@ func (h *AccountAdminHandler) CreateLabeler(ctx context.Context, req *identityv1
 	}
 	id, otp, err := h.svc.CreateLabeler(ctx, p.ID, req.GetIdentifier())
 	if errors.Is(err, store.ErrConflict) {
-		return nil, status.Error(codes.AlreadyExists, "account already exists")
+		return nil, grpcx.Status(ctx, h.logger, err, staffErrTable)
 	}
 	if err != nil {
 		return nil, statusErr(ctx, h.logger, err)

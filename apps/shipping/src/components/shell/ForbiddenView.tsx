@@ -1,3 +1,7 @@
+import {
+  NO_PAGE_PERMISSION,
+  NO_PERMISSION_TITLE,
+} from "@fe-platform/contract/views/access";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
@@ -10,8 +14,8 @@ export function ForbiddenView({
     <main className="mx-auto w-full max-w-page px-4 py-10">
       <Result
         status="403"
-        title="Không có quyền"
-        subTitle="Tài khoản của bạn không có quyền xem trang này."
+        title={NO_PERMISSION_TITLE}
+        subTitle={NO_PAGE_PERMISSION}
         extra={
           <form action={onLogout}>
             <Button type="submit">Đăng xuất</Button>

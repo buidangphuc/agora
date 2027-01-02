@@ -17,13 +17,12 @@ from src.core.base_page import BasePage
 VOUCHER_TAB = "Voucher của shop"
 FLASH_TAB = "Flash sale"
 VOUCHER_STATES = ("Đang chạy", "Chưa bắt đầu", "Đã kết thúc", "Hết lượt", "Đã ngừng")
-DUPLICATE_CODE = "Mã voucher đã tồn tại"
-STARTED_MEANWHILE = "Flash sale đã bắt đầu, không thể huỷ"
+DUPLICATE_CODE = "Mã này đã được dùng cho voucher khác"
 PAGE_SIZE = 20
 
 _NEXT = re.compile(r"Trang sau|next|sau", re.I)
 _SUBMIT_VOUCHER = re.compile(r"^(tạo voucher|lưu|tạo)", re.I)
-_CONFIRM = re.compile(r"^(xác nhận|đồng ý|tắt voucher|huỷ flash sale|huỷ)$", re.I)
+_CONFIRM = re.compile(r"^(tắt voucher|hủy flash sale)$", re.I)
 
 
 class SellerMarketingPage(BasePage):

@@ -79,6 +79,15 @@ spec:
               mc mb --ignore-existing local/shop-images
               printf '%s' '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::shop-images/*"]}]}' > /tmp/read-shop-images.json
               mc anonymous set-json /tmp/read-shop-images.json local/shop-images
+              mc mb --ignore-existing local/review-pictures
+              printf '%s' '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::review-pictures/*"]}]}' > /tmp/read-review-pictures.json
+              mc anonymous set-json /tmp/read-review-pictures.json local/review-pictures
+              mc mb --ignore-existing local/dispute-evidence
+              mc anonymous set none local/dispute-evidence
+              mc encrypt set sse-s3 local/dispute-evidence
+              mc mb --ignore-existing local/hidden-pictures
+              mc anonymous set none local/hidden-pictures
+              mc encrypt set sse-s3 local/hidden-pictures
               mc mb --ignore-existing local/kyc-documents
               mc anonymous set none local/kyc-documents
               mc encrypt set sse-s3 local/kyc-documents

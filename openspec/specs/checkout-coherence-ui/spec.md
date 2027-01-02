@@ -55,7 +55,7 @@ The checkout payment step SHALL offer one shop-voucher field per group and one p
 
 #### Scenario: A refused voucher shows its Vietnamese text at checkout
 - **WHEN** a buyer applies an expired platform voucher, and one below its minimum spend, on the payment step
-- **THEN** the platform voucher field shows "Mã giảm giá đã hết hạn." and "Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.", and the total has no discount
+- **THEN** the platform voucher field shows "Mã giảm giá đã hết hạn." and "Đơn hàng chưa đạt giá trị tối thiểu <minimum> của mã giảm giá." with the minimum of that voucher, and the total has no discount
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/ui_checkout_flow.feature` `A refused voucher shows its Vietnamese text at checkout`
 
 #### Scenario: Checkout coherence: only valid vouchers are placed
@@ -237,3 +237,12 @@ When the start of a payment fails with the reason `PAYMENT_METHOD_DISABLED`, the
 - **WHEN** the start of a payment fails with `unavailable`
 - **THEN** the page shows a general error and is refreshed, and the button stays
 - **VERIFIED BY**: `apps/buyer/src/features/payment/actions.test.ts` `names a refused method and hides every other cause`; `apps/buyer/src/features/payment/PayButton.test.tsx` `refreshes the page after any other failure, so that an expired order shows`
+
+### Requirement: A voucher below its minimum says the minimum
+
+The checkout SHALL name the minimum spend that the quote sends for a voucher refused below it, and SHALL show the text without a number when the quote sends none.
+
+#### Scenario: Checkout coherence: a refused voucher names its minimum spend
+- **WHEN** the quote refuses a voucher below a minimum spend of 200000
+- **THEN** the buyer reads the minimum as `200.000đ`
+- **VERIFIED BY**: `apps/buyer/src/features/order/VoucherModal.test.tsx` `names the minimum spend of a refused voucher`

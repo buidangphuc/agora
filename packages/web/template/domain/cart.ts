@@ -1,5 +1,5 @@
 import type { Cart } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { formatMinor } from "./money";
+import { formatMoney } from "@fe-platform/contract/views/money";
 
 export type CartLineView = {
   id: string;
@@ -26,10 +26,10 @@ export function toCartView(cart: Cart | undefined): CartView {
       title: i.title,
       variantName: i.variantName,
       quantity: i.quantity,
-      unitPrice: formatMinor(i.unitPrice),
+      unitPrice: formatMoney(i.unitPrice),
       imageUrl: i.imageUrl,
     })),
-    subtotal: formatMinor(cart?.subtotal ?? 0n),
+    subtotal: formatMoney(cart?.subtotal ?? 0n),
     empty: items.length === 0,
   };
 }

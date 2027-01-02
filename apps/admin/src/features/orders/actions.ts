@@ -1,13 +1,17 @@
 "use server";
 
+import { wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
 import {
+  CaseCloseReason,
   ReturnDecision as Decision,
   type ReturnRejectReason,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
+import { isReason, noteError } from "@/domain/reasonCodes";
 import {
   type OrderErrorStatus,
   closeCashClaim,
@@ -19,16 +23,16 @@ import { requirePermission } from "@/lib/gateway/permission";
 
 import { orderHref } from "./domain/orderFilters";
 import {
+  CASH_NOTE_MAX,
   REJECT_REASONS,
   type ReturnDecision,
-  cashNoteError,
 } from "./domain/orderRules";
 
 export type OrderActionResult =
   | { ok: true; data: { message: string } }
   | { ok: false; error: string };
 
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const INVALID = "Dữ liệu không hợp lệ.";
 const QUEUE = "/admin/returns";
 
@@ -37,8 +41,7 @@ const FAILED: Record<Exclude<OrderErrorStatus, "unauthenticated">, string> = {
   not_found: "Không tìm thấy đơn hoặc yêu cầu này.",
   refused:
     "Trạng thái hiện tại không cho phép thao tác này. Hãy tải lại trang.",
-  ship_from_unknown:
-    "Chưa xác định được nơi gửi của đơn hàng này. Vui lòng liên hệ kỹ thuật.",
+  ship_from_unknown: wordsFor("order/SHIP_FROM_UNKNOWN"),
   unavailable:
     "Hệ thống đơn hàng hoặc nhật ký kiểm toán đang gián đoạn. Vui lòng thử lại sau.",
 };
@@ -77,7 +80,8 @@ async function run<T extends { status: "ok" } | { status: OrderErrorStatus }>(
     return redirectGuestToLogin(path, {});
   if (result.status !== "ok") {
     if (path === QUEUE) reloadReturns();
-    return { ok: false, error: FAILED[result.status] };
+    const { words } = result as { words?: string };
+    return { ok: false, error: words ?? FAILED[result.status] };
   }
   if (path === QUEUE) reloadReturns();
   else revalidatePath(path);
@@ -142,13 +146,17 @@ export async function decideReturnAction(
 
 export async function closeCashClaimAction(
   returnId: string,
+  reason: CaseCloseReason,
   note: string,
 ): Promise<OrderActionResult> {
   return run(
     "return.decide",
     QUEUE,
-    text(returnId) && typeof note === "string" && !cashNoteError(note),
-    () => closeCashClaim(returnId, note.trim()),
+    text(returnId) &&
+      isReason(CaseCloseReason, reason) &&
+      typeof note === "string" &&
+      !noteError(note, reason === CaseCloseReason.OTHER, CASH_NOTE_MAX),
+    () => closeCashClaim(returnId, reason, note.trim()),
     () => "Đã đóng khoản tiền mặt.",
   );
 }

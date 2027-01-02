@@ -2,6 +2,42 @@ repo: admin
 owner: frontend-team
 
 features:
+  - id: ui-controls.fields.admin-shared-controls
+    title: "Entry fields: The admin forms use the shared select and text area"
+    persona: admin
+    priority: P1
+    summary: "Entry fields: The admin forms use the shared select and text area (change ui-controls)."
+    entry_route: /admin/reviews
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Entry fields: The admin forms use the shared select and text area"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/no-raw-controls.test.ts::is the shared component"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: refusal-words.access.one-place
+    title: "Refusal words: access sentences are written once"
+    persona: admin
+    priority: P1
+    summary: "Refusal words: access sentences are written once (change refusal-words)."
+    entry_route: /forbidden
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Refusal words: access sentences are written once"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/access.test.ts::are written in no app"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: admin.cockpit-radar
     title: Admin telemetry and microservices health radar
     persona: admin
@@ -13,7 +49,7 @@ features:
       login: admin
     ui:
       key_elements:
-        throughput_card: "text:Total Gateway Throughput"
+        throughput_card: "text:Lưu lượng qua gateway"
     acceptance:
       - When the admin opens the cockpit HUD
       - Then the telemetry summary cards display throughput and latency metrics
@@ -63,6 +99,107 @@ features:
         - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
         - "apps/admin/src/features/admin/domain/codeLabels.test.ts::tracking reason %j"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.frames-engineer-tools
+    title: "Admin frames: Engineer tools stand apart"
+    persona: admin
+    priority: P2
+    summary: "Tools for engineers under their own heading."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open the overview with and without tool addresses"
+      - "Then figures for engineers stand under their own heading and only configured tools are linked"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::puts the engineer tools under their own heading"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::offers no tool whose address is not configured"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::speaks Vietnamese to staff"
+        - "apps/admin/src/lib/engineerTools.test.ts::offers no tool without an address"
+        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::labels the report forms and notes in Vietnamese"
+        - "apps/admin/src/features/shops/ShopsView.test.tsx::names the address of a shop in Vietnamese"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-tool-without-address
+    title: "Admin frames: A tool without an address is not offered"
+    persona: admin
+    priority: P2
+    summary: "Admin frames: A tool without an address is not offered"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When only one tool address is configured"
+      - "Then only that tool is linked"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::offers no tool whose address is not configured"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-named-figures
+    title: "Admin frames: Figures are named for what they are"
+    persona: admin
+    priority: P2
+    summary: "Admin frames: Figures are named for what they are"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open the overview"
+      - "Then the recent orders carry their date and no time window, and the revenue is named as the goods value of all sellers"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::claims no time window for the recent orders and dates each one"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::names the figure as the goods value of all sellers"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-trace-links
+    title: "Admin frames: A trace links to the configured Jaeger"
+    persona: admin
+    priority: P2
+    summary: "Admin frames: A trace links to the configured Jaeger"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When JAEGER_UI_URL is set"
+      - "Then each trace links under that address"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::links each trace under the configured Jaeger address"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-report-choices
+    title: "Admin frames: A report form keeps the other choices"
+    persona: admin
+    priority: P2
+    summary: "Report forms keep choices."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff change the window of one report"
+      - "Then the choices of the other reports stay"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::keeps the other choices when one report form is sent"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
   - id: ops.cockpit-live-metrics
     title: Admin Cockpit shows live per-service metrics from Prometheus
@@ -197,7 +334,7 @@ features:
       total_orders_24h and total_revenue_24h come from analytics order facts
       and recent_traces from Jaeger; each is null/empty when its source is
       unavailable, and the HUD shows an honest "Chưa có dữ liệu" state instead of
-      placeholder figures (never the old 1,420 orders / 384,500,000 ₫).
+      placeholder figures (never the old 1,420 orders / 384.500.000đ).
     entry_route: /admin/cockpit
     services: [admin, gateway, analytics]
     preconditions:
@@ -268,7 +405,7 @@ features:
     persona: admin
     priority: P1
     summary: >-
-      A buyer places and pays an order of 2 x 150,000 ₫; once order.events is ingested
+      A buyer places and pays an order of 2 x 150.000đ; once order.events is ingested
       into order_facts, the admin cockpit's 24h order count rises by at least 1, GMV by at
       least 300,000 (other orders may be paid concurrently) and the order is in
       recent_orders with a total of 300,000 (within 30 s).
@@ -642,6 +779,637 @@ features:
       unit:
         - "apps/admin/src/domain/areas.test.ts::every page file is in the list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.frames-side-menu
+    title: "Admin frames: The menu names its groups and marks the page"
+    persona: admin
+    priority: P2
+    summary: "Side menu with named groups."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff opens a page"
+      - "Then the side menu names each group and marks only that page"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/components/shell/AdminShell.test.tsx::groups the menu under visible names"
+        - "apps/admin/src/components/shell/AdminShell.test.tsx::marks only the longest matching page as current"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-menu-permission
+    title: "Admin frames: A page without its permission is not offered"
+    persona: admin
+    priority: P2
+    summary: "Admin frames: A page without its permission is not offered"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member holds one permission"
+      - "Then the menu offers only its page"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/components/shell/AdminShell.test.tsx::offers no page without its permission"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-folded-menu
+    title: "Admin frames: The folded menu stays folded"
+    persona: admin
+    priority: P2
+    summary: "Folded state kept."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member who folded the menu opens a page"
+      - "Then the server draws it folded with the logout"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/components/shell/AdminShell.test.tsx::draws the menu folded when the cookie says so"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-page-titles
+    title: "Admin frames: Every page has the shared title"
+    persona: admin
+    priority: P2
+    summary: "One page header."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a page of an area is built"
+      - "Then its title is the shared page header"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/pageHeaders.test.ts::draws the shared page header on every page of the areas"
+        - "apps/admin/src/app/pageHeaders.test.ts::leaves no hand-made h1 in the admin app"
+        - "apps/admin/src/app/failedReads.test.tsx::keeps its one title"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.decisions-asks-before-resend
+    title: "Admin decisions: A refund is sent again only after a confirmation"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund is sent again only after a confirmation (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff clicks 'Gửi lại' on a failed provider refund"
+      - "Then nothing is sent until 'Xác nhận gửi lại'"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::asks before it sends the refund again"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-ban-names-account
+    title: "Admin decisions: A ban names the account and keeps the form"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A ban names the account and keeps the form (change admin-decisions)."
+    entry_route: /admin/users
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff submits a ban and the call is refused"
+      - "Then nothing was sent before the confirmation that names the account, and the typed note stays"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::names the user and the new status before a ban is sent, and keeps the form on a refusal"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-shop-code
+    title: "Admin decisions: A shop is suspended with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A shop is suspended with a code (change admin-decisions)."
+    entry_route: /admin/shops
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff suspends a shop with 'Khác'"
+      - "Then the confirmation waits for the note, and the code and the note are sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::suspends a shop only with a reason code, and a note for Khác"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-review-code
+    title: "Admin decisions: A review is hidden with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A review is hidden with a code (change admin-decisions)."
+    entry_route: /admin/reviews
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff hides a review"
+      - "Then the confirmation waits for a code, which is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::hides a review with a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-answer-code
+    title: "Admin decisions: An AI answer is rejected with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: An AI answer is rejected with a code (change admin-decisions)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff rejects an AI answer"
+      - "Then the confirmation waits for a code, which is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::rejects an AI answer with a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-flag-handover
+    title: "Admin decisions: A flag and a hand-over are confirmed"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A flag and a hand-over are confirmed (change admin-decisions)."
+    entry_route: /admin/cod-flags
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff closes a cash flag without a note, or hands an order over"
+      - "Then the flag cannot be confirmed, and the order is handed over only after the confirmation"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::asks before a COD flag is closed and before an order is handed over"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-listing-facts
+    title: "Admin decisions: A listing is read before it is approved"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A listing is read before it is approved (change admin-decisions)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the queue holds a listing with a picture and a description"
+      - "Then both are shown with a link to its staff page, and approval asks first"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows pictures, description and a link on a listing to moderate, and asks before approving"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-kyc-opened
+    title: "Admin decisions: Identity documents are opened before approval"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: Identity documents are opened before approval (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a submission has two documents"
+      - "Then each is shown on the page and approval is usable only after both"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows identity documents on the page and approves only after all were opened"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-approve-without-opening
+    title: "Admin decisions: A member who may not open documents still decides"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A member who may not open documents still decides (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member has kyc.decide and not kyc.open_document"
+      - "Then no document is offered and approval is usable and asks first"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::lets a member who may not open documents approve as before"
+    notes: "admin-decisions: VERIFIED BY the tests above; the e2e scenario 'Verification team: Decides without opening a file' walks the same path."
+  - id: admin.decisions-evidence-pictures
+    title: "Admin decisions: Evidence is seen as pictures"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: Evidence is seen as pictures (change admin-decisions)."
+    entry_route: /admin/disputes
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a dispute has signed evidence links"
+      - "Then each is shown as a picture and no storage key is shown as text"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows the evidence of a dispute as pictures"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-reject-needs-reason
+    title: "Admin decisions: A return is rejected only with a reason"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A return is rejected only with a reason (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When no reason is chosen in the dialog of a rejection"
+      - "Then the confirmation is disabled, and with a reason it rejects"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::rejects only with a chosen reason"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-quote-before-decision
+    title: "Admin decisions: The refund is shown before it is decided"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: The refund is shown before it is decided (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff approves or refunds a return"
+      - "Then the dialog names the shipping part and the platform voucher, and a refusal keeps it open"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::shows what is refunded before %s"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-refund-settled-elsewhere
+    title: "Admin decisions: A refund settled elsewhere stays in sight"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund settled elsewhere stays in sight (change admin-decisions)."
+    entry_route: /admin/payouts/refunds
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a provider refund was settled elsewhere and the call is refused"
+      - "Then the dialog stays open and closing it reads the list again"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::keeps the dialog on a refund settled elsewhere and reads the list on close"
+        - "apps/admin/src/features/admin/refundActions.test.ts::reports a refund as handled and leaves the reload to the dialog when it is %s"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-no-figure
+    title: "Admin decisions: A refund is not confirmed without its figure"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund is not confirmed without its figure (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the quote of an immediate refund cannot be read"
+      - "Then the confirmation is disabled until a retry succeeds"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::confirms a refund with the amounts of the quote"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-approval-needs-figure
+    title: "Admin decisions: A return is not approved without its figure"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A return is not approved without its figure (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the quote of an approval cannot be read"
+      - "Then the confirmation is disabled"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::does not approve without its figure"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-quote-goodwill
+    title: "Admin decisions: A goodwill refund shows its quote"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A goodwill refund shows its quote (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff confirms a goodwill refund"
+      - "Then the quote is shown and the reason code is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::shows the quote and sends a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-cash-code
+    title: "Admin decisions: A cash claim is closed with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A cash claim is closed with a code (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff closes a cash claim"
+      - "Then the confirmation waits for a code, and for a note with 'Khác'"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::sends a reason code and wants a note only for other"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-hold-code
+    title: "Admin decisions: A hold is closed with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A hold is closed with a code (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff closes a dispute hold"
+      - "Then the code and the note are sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::sends a reason code with the note"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-hand-code
+    title: "Admin decisions: A refund paid by hand has a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund paid by hand has a code (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff records a refund paid by hand"
+      - "Then the confirmation waits for the bank reference and a code, and both are sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::records a payment by hand with a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-unknown-code
+    title: "Admin decisions: An unknown code is not sent"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: An unknown code is not sent (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a server action gets no code or a code outside the list"
+      - "Then no call is made"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::checks the values before a call"
+        - "apps/admin/src/features/orders/actions.test.ts::sends no close without a note or with a long one"
+        - "apps/admin/src/features/undos/actions.test.ts::sends no empty id and no bad note"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-one-page
+    title: "Admin lists: One page has no pager"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One page has no pager (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a list has no other page"
+      - "Then it is drawn without a pager"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::offers no pager without another page"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-one-order
+    title: "Admin lists: One order marks no filter"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One order marks no filter (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the refunds are narrowed to one order"
+      - "Then a status filter is not marked"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::marks no status filter"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-unknown-state
+    title: "Admin lists: An unknown state is not done"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: An unknown state is not done (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an account has a state the app does not know"
+      - "Then the tag is not drawn as done"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::does not tag an unknown account state as done"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-two-pagers
+    title: "Admin lists: One list pages and the other stays"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: One list pages and the other stays (change admin-lists)."
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff pages one list of the wallet adjustments"
+      - "Then the other list keeps its page"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/queues.test.tsx::pages the two lists of the adjustments apart"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-goods-value
+    title: "Admin lists: The overview says goods value"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: The overview says goods value (change admin-lists)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff opens the overview"
+      - "Then its description says goods value"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/queues.test.tsx::calls its money goods value, not revenue"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-go-back
+    title: "Admin lists: A later page leads back"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: A later page leads back (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff is on a later page of a list"
+      - "Then the first, previous and next page are linked with the same filter"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::offers first, previous and next on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::offers first, previous and next on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-chosen-filter
+    title: "Admin lists: The chosen filter stands out"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: The chosen filter stands out (change admin-lists)."
+    entry_route: /admin/returns
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff opens a list with a status filter"
+      - "Then the chosen value is marked and looks different"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::marks it on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::marks it on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-retry
+    title: "Admin lists: A failed list is read again"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: A failed list is read again (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a read fails and the person presses Thử lại"
+      - "Then the page is read again"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::reads again on %s"
+        - "apps/admin/src/app/admin/queues.test.tsx::reads again on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-states
+    title: "Admin lists: States look alike"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: States look alike (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff reads a list with a state"
+      - "Then the state is a tag with the tone of its meaning"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of an order"
+        - "apps/admin/src/app/admin/queues.test.tsx::tags a shop"
+        - "apps/admin/src/app/admin/queues.test.tsx::tags a report"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a refund"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a dispute"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of an account"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a payment"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-loading
+    title: "Admin lists: Loading is shown"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: Loading is shown (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a list is still being read"
+      - "Then the page shows the shared skeleton"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::has a loading state: %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.staff-groups-admin-guard-a-foreign-area
     title: "Admin guard: A foreign area"
     persona: admin
@@ -2108,7 +2876,7 @@ features:
     services: [admin, identity, gateway]
     acceptance:
       - "When an admin submits a status change with no reason code"
-      - "Then the form shows \"Vui lòng chọn mã lý do.\" and `SetUserStatus` is called zero times"
+      - "Then the confirmation is disabled, and the action refuses an empty reason without calling `SetUserStatus`"
     tags: [admin, enforcement]
     status: not-testable
     tests:
@@ -2372,6 +3140,23 @@ features:
       unit:
         - "apps/admin/src/app/admin/cockpit/page.test.tsx::non-admin sees no users link"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.user-status-form-starts-folded
+    title: "Users UI: The status form of a row starts folded"
+    persona: admin
+    priority: P2
+    summary: "Each user row shows one button that opens its status form (change user-status-form-folded)"
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When an admin opens the users page, then uses \"Đổi trạng thái\" on one row twice"
+      - "Then no form is visible at first, the first use shows the form of that row only, and the second use folds it"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Users.test.tsx::folds the status form of each row until it is opened (Users UI: The status form of a row starts folded)"
+    notes: "VERIFIED BY the test above; the e2e scenarios of user enforcement open the form through the page object."
 
   - id: frontend.ban-the-ban-form-warns-about-unshipped-orders
     title: "Seller ban: The ban form warns about unshipped orders"
@@ -3945,7 +4730,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/ReviewsView.test.tsx::sends 500 characters and refuses 501"
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::cuts the note at 500 characters"
         - "apps/admin/src/features/admin/reviewActions.test.ts::refuses a reason outside 1 to 500 characters without a gateway call"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -4802,7 +5587,7 @@ features:
       - "Reason at the length limit"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx > accepts 1000 characters and refuses 1001"
+    notes: "Verified by Vitest: apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx > accepts 1000 characters and holds no more"
 
   - id: frontend.dce-unit-server-says-the-return-cannot-be-escalated
     title: "Server says the return cannot be escalated"
@@ -5265,6 +6050,82 @@ features:
         - "apps/admin/src/features/dispute/domain/allowedActions.test.ts::offers the server state machine only"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: admin.dispute-decision-a-refusal-asks-first
+    title: "Dispute decision: A refusal asks first"
+    persona: admin
+    priority: P1
+    summary: "Dispute decision: A refusal asks first (change dispute-decisions-ask-first)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin refuses a dispute from the list or from its detail"
+      - "Then the call is sent only after \"Xác nhận\""
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::asks before refusing, from the list and from the detail"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-decision-a-ruling-for-the-seller-asks-first
+    title: "Dispute decision: A ruling for the seller asks first"
+    persona: admin
+    priority: P1
+    summary: "Dispute decision: A ruling for the seller asks first (change dispute-decisions-ask-first)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin rules for the seller"
+      - "Then the call is sent only after \"Xác nhận\""
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::asks before ruling for the seller"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-decision-a-change-closes-the-confirmation
+    title: "Dispute decision: A change closes the confirmation"
+    persona: admin
+    priority: P1
+    summary: "Dispute decision: A change closes the confirmation (change dispute-decisions-ask-first)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a confirmation is open, or Giải quyết is clicked without a ruling"
+      - "Then the fields are out of reach until it is closed, and without a ruling nothing is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::closes an open confirmation when the ruling, note or amount changes"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-decision-investigating-and-the-note-do-not-ask
+    title: "Dispute decision: Investigating and the note do not ask"
+    persona: admin
+    priority: P1
+    summary: "Dispute decision: Investigating and the note do not ask (change dispute-decisions-ask-first)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin updates the note"
+      - "Then it is sent at once"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::updates the note without a confirmation and drops an open one"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: admin.dispute-detail-a-ruling-is-given-below-the-card
     title: "Dispute detail: A ruling is given below the card"
     persona: admin
@@ -5606,6 +6467,24 @@ features:
         - "contexts/identity/verification/internal/store/kyc_list_paging_test.go::TestPendingQueueIsPagedOldestFirstWithoutGaps"
         - "apps/admin/src/features/admin/KycQueueView.test.tsx::renders rows in the given order with user id, count and UTC+07:00 time (KYC queue: Pending submissions are listed oldest first)"
         - "apps/admin/src/lib/gateway/kyc.contract.test.ts::listKycSubmissions reads a generated response"
+  - id: admin.kyc-queue-documents-clear-of-actions
+    title: "KYC queue: The documents come before the time and the status"
+    persona: admin
+    priority: P2
+    summary: "The action column covers no document button"
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the queue on a screen that is not wide enough for the table"
+      - "Then the column of the documents comes before the time and the status"
+    tags: [admin, kyc_queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::puts the documents before the time and the status"
+    notes: "seen-on-a-running-system: VERIFIED BY the test above; no e2e scenario."
   - id: admin.kyc-queue-page-boundary
     title: "KYC queue: Page boundary at 20 rows"
     persona: admin
@@ -5782,6 +6661,44 @@ features:
     tests:
       unit:
         - "apps/admin/src/features/admin/kycActions.test.ts::KYC queue: Audit store down fails closed - unavailable gives the audit message and no url"
+  - id: admin.kyc-queue-document-not-shown
+    title: "KYC queue: A document that cannot be shown does not count"
+    persona: admin
+    priority: P1
+    summary: "KYC queue: A document that cannot be shown does not count (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a document cannot be read or drawn"
+      - "Then a retry is offered and 'Duyệt' stays disabled"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::keeps approval closed when the picture cannot be drawn, and offers a retry"
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::draws nothing when the store %s"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.kyc-queue-document-expires
+    title: "KYC queue: An expired document leaves the page"
+    persona: admin
+    priority: P1
+    summary: "KYC queue: An expired document leaves the page (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin, verification]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the link of a shown document expires"
+      - "Then the document and its link are removed"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::takes the document off the page when its link expires"
+        - "contexts/identity/verification/internal/objects/presign_test.go::TestPresignedGetForbidsStoringTheFile"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.kyc-queue-document-button-count
     title: "KYC queue: Document button count matches the document count"
     persona: admin
@@ -6270,7 +7187,7 @@ features:
     services: [admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit` without a `flag` parameter"
-      - "Then the panel shows \"Nhập flag key để xem kết quả\" and `GetExperimentReadout` is not called"
+      - "Then the panel shows \"Nhập mã thử nghiệm để xem kết quả\" and `GetExperimentReadout` is not called"
     tags: [admin, analytics, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/lib/gateway/insights.test.ts` `makes no call without a flag`. Asserts server-side mapping or component rendering that no browser-level e2e can force (upstream errors, parameter allowlists, escaped text)."
@@ -6284,7 +7201,7 @@ features:
     services: [admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?flag=` followed by 65 characters or a value containing a space or markup"
-      - "Then the panel shows \"Flag key không hợp lệ\", `GetExperimentReadout` is not called and the value is rendered as escaped text"
+      - "Then the panel shows \"Mã thử nghiệm không hợp lệ\", `GetExperimentReadout` is not called and the value is rendered as escaped text"
     tags: [admin, analytics, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/insights/ExperimentsPanel.test.tsx` `rejects a malformed flag key`. Asserts server-side mapping or component rendering that no browser-level e2e can force (upstream errors, parameter allowlists, escaped text)."
@@ -6312,7 +7229,7 @@ features:
     services: [admin, gateway, analytics]
     acceptance:
       - "When the readout returns no variants for a valid flag"
-      - "Then the panel shows \"Chưa có lượt hiển thị cho flag này\" and no zero rows"
+      - "Then the panel shows \"Chưa có lượt hiển thị cho mã này\" and no zero rows"
     tags: [admin, analytics, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/insights/ExperimentsPanel.test.tsx` `no variants shows the empty state`. Asserts server-side mapping or component rendering that no browser-level e2e can force (upstream errors, parameter allowlists, escaped text)."
@@ -6767,7 +7684,7 @@ features:
       - "Moderation UI: Reject without a reason is refused"
     tags: [admin, eval, unit]
     status: not-testable
-    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject without a reason`"
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject with the code %j`"
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-the-reason-is-capped-at-2000-code-points
     title: "Moderation UI: The reason is capped at 2000 code points"
@@ -6779,7 +7696,7 @@ features:
       - "Moderation UI: The reason is capped at 2000 code points"
     tags: [admin, eval, unit]
     status: not-testable
-    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `caps the reason at 2000 code points`"
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `caps the note at 500 code points`"
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-a-failing-review-list-does-not-break-the-listing-queue
     title: "Moderation UI: A failing review list does not break the listing queue"
@@ -6792,6 +7709,44 @@ features:
     tags: [admin, eval, unit]
     status: not-testable
     notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/app/admin/listings/page.test.tsx` `keeps listings when review items fail`"
+
+  - id: admin.moderation-replies-read-again
+    title: "Moderation UI: Unread replies are read on the next page"
+    persona: admin
+    priority: P1
+    summary: "Moderation UI: Unread replies are read on the next page (change admin-decisions)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the read of the replies fails and the member follows 'Trang sau'"
+      - "Then the replies are asked for again"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/listings/page.test.tsx::reads the answers again after a failure on %s"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-unread-replies
+    title: "Moderation UI: Unread replies do not make an empty queue"
+    persona: admin
+    priority: P2
+    summary: "Moderation UI: Unread replies do not make an empty queue (change admin-lists)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the assistant replies are not read and no listing waits"
+      - "Then a retry is offered and the queue is not called empty"
+    tags: [admin, eval, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/listings/page.test.tsx::does not call the queue empty when the answers were not read"
+        - "apps/admin/src/app/admin/listings/page.test.tsx::offers a retry on a later page of answers only"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-a-reply-already-resolved-elsewhere-is-dropped
     title: "Moderation UI: A reply already resolved elsewhere is dropped"
@@ -9668,6 +10623,42 @@ features:
         - "apps/admin/src/features/orders/actions.test.ts::calls an answered claim a request"
     notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seen-on-a-running-system.plain-words-for-missing-metrics
+    title: "The metrics source is down"
+    persona: admin
+    priority: P2
+    summary: "The metrics source is down (change seen-on-a-running-system)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The metrics source is down"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::shows no numbers when every source is down (server-fetched payload)"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.padding-from-shell
+    title: "The pages of admin"
+    persona: admin
+    priority: P2
+    summary: "The pages of admin (change seen-on-a-running-system)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The pages of admin"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/pageHeaders.test.ts::leaves the side and top padding of a page to the shell"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: admin.undo-screens.return-lines-the-card-says-what-a-claim-without-goods-excludes
     title: "Return lines: The card says what a claim without goods excludes"
     persona: admin
@@ -9687,3 +10678,41 @@ features:
         - "apps/admin/src/features/undos/UndoWorkView.test.tsx::says what a claim without goods excludes"
         - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::says what a claim without goods excludes"
     notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.refusal-words.the-admin-app-shows-them
+    title: "Refusal words: The admin app shows them"
+    persona: admin
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/admin"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a refusal with an admin audience reaches a screen of the admin app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/refusals.contract.test.ts::$reason has its own text"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.refusal-words.a-saga-step-reads-its-code
+    title: "Refusal words: A saga step reads its code"
+    persona: admin
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/admin/orders"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open the saga of an order"
+      - "Then the detail of each step is the words of its code"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/orders.saga.test.ts::words the detail code of a step"
+    notes: "VERIFIED BY the test above; no e2e scenario."

@@ -66,7 +66,7 @@ func TestLogisticsFixedSets(t *testing.T) {
 		logistics + "ParcelReason":    prefixed("PARCEL_REASON_", "NO_ANSWER", "REFUSED", "WRONG_ADDRESS", "RESCHEDULED", "PICKUP_FAILED", "OTHER"),
 		logistics + "MoveRefusal":     prefixed("MOVE_REFUSAL_", "VERSION_CHANGED", "MOVE_NOT_ALLOWED", "REASON_REQUIRED", "NOT_FOUND"),
 		"platform.order.v1.CancelReason": prefixed("CANCEL_REASON_", "CHANGED_MIND", "WRONG_ITEM", "DAMAGED", "DELIVERY_DELAY", "OTHER",
-			"PAYMENT_EXPIRED", "ADMIN_FORCE_FAIL", "SELLER_UNAVAILABLE", "PARCEL_RETURNED", "PARCEL_LOST", "PARCEL_DAMAGED", "PICKUP_FAILED"),
+			"PAYMENT_EXPIRED", "ADMIN_FORCE_FAIL", "SELLER_UNAVAILABLE", "PARCEL_RETURNED", "PARCEL_LOST", "PARCEL_DAMAGED", "PICKUP_FAILED", "WRONG_ADDRESS"),
 	} {
 		if got := enumValueNames(t, name); !slices.Equal(got, want) {
 			t.Errorf("%s = %v, want %v", name, got, want)

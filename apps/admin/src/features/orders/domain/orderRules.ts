@@ -1,3 +1,4 @@
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import {
   OrderStatus,
   ReturnReason,
@@ -63,15 +64,7 @@ export const REJECT_REASONS = [
   ReturnRejectReason.OTHER,
 ];
 
-export const CASH_NOTE_MAX = 500;
-
-export function cashNoteError(note: string): string | undefined {
-  const length = note.trim().length;
-  if (length === 0) return "Vui lòng nhập ghi chú.";
-  return length > CASH_NOTE_MAX
-    ? `Ghi chú tối đa ${CASH_NOTE_MAX} ký tự.`
-    : undefined;
-}
+export const CASH_NOTE_MAX = FIELD_LIMITS["order.cash_note"].max;
 
 export function returnReasonText(undo: Pick<ViewUndo, "returnReason">): string {
   return undo.returnReason === ReturnReason.UNSPECIFIED

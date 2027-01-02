@@ -2,7 +2,7 @@
 
 The shop of a seller: name, slug, sending place, look and whether it is open (ADR-0026). A shop has its own id; one owner has one shop.
 
-Port 50068, database `shop_db`, contract `platform.shop.v1`. It calls only `audit`. `ward_code` and the suspension reason go only to the owner and to staff with `shop.view`; a suspension needs `shop.suspend` and is audited first.
+Port 50068, database `shop_db`, contract `platform.shop.v1`. It calls only `audit`. `ward_code` and the suspension reason code go only to the owner and to staff with `shop.view`, and the staff note only to staff with `shop.view`; a suspension needs `shop.suspend`, a reason code (a note of at most 500 characters, required for `other`) and is audited first. Name and tagline are refused when they hold contact details or a word of `packages/go/pkg/textcheck/words.txt`. Every refused rule sends an ErrorInfo reason of `contracts/testdata/refusal-reasons.json`.
 
 ## Erasure
 

@@ -37,7 +37,7 @@ func NewSharingHandler(svc *sharelink.Service, logger *slog.Logger) (*SharingHan
 		grpcx.Rule{Target: sharelink.ErrTargetIDTooLong, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: sharelink.ErrInvalidUTM, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: sharelink.ErrShareLinkNotFound, Code: codes.NotFound},
-		grpcx.Rule{Target: sharelink.ErrInviteLink, Code: codes.FailedPrecondition},
+		grpcx.Rule{Target: sharelink.ErrInviteLink, Code: codes.FailedPrecondition, Reason: "INVITE_LINK_NOT_DELETABLE", Domain: reasonDomain},
 		grpcx.Rule{Target: sharelink.ErrUserErased, Code: codes.NotFound, Message: "user not found"},
 	)
 	if err != nil {

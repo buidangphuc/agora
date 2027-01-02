@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionError } from "@/components/ActionError";
+
 import {
   subscribeAlertAction,
   unsubscribeAlertAction,
@@ -51,6 +53,7 @@ function ToggleButton({
   const [subId, setSubId] = useState<string | undefined>(initialSubId);
   const [pending, start] = useTransition();
   const toast = useToast();
+  const [failure, setFailure] = useState("");
   const active = Boolean(subId);
 
   function toggle() {
@@ -58,6 +61,7 @@ function ToggleButton({
       toast.info("Vui lòng đăng nhập để nhận thông báo.");
       return;
     }
+    setFailure("");
     start(async () => {
       if (active && subId) {
         const res = await unsubscribeAlertAction(subId, listingId);
@@ -65,7 +69,7 @@ function ToggleButton({
           setSubId(undefined);
           toast.info(`Đã tắt thông báo ${meta.label.toLowerCase()}.`);
         } else {
-          toast.error(res.message || "Hủy thông báo thất bại.");
+          setFailure(res.message || "Hủy thông báo thất bại.");
         }
       } else {
         const res = await subscribeAlertAction(listingId, meta.type);
@@ -77,32 +81,35 @@ function ToggleButton({
           });
           toast.success(`✓ Sẽ báo khi ${meta.label.toLowerCase()}!`);
         } else {
-          toast.error(res.message || "Đăng ký thông báo thất bại.");
+          setFailure(res.message || "Đăng ký thông báo thất bại.");
         }
       }
     });
   }
 
   return (
-    <button
-      type="button"
-      data-testid="alert-toggle"
-      data-type={kind}
-      data-active={active ? "true" : "false"}
-      aria-pressed={active}
-      onClick={toggle}
-      disabled={pending}
-      className={`inline-flex min-h-touch items-center gap-2 rounded-xl border px-4 text-sm font-medium transition disabled:opacity-60 ${
-        active
-          ? "border-action-primary bg-primary-50 text-action-primary"
-          : "border-border-strong text-text-secondary hover:border-action-primary hover:text-action-primary"
-      }`}
-    >
-      <span>{meta.icon}</span>
-      <span>
-        {active ? "Đang theo dõi" : "Báo tôi khi"} {meta.label.toLowerCase()}
-      </span>
-    </button>
+    <span className="inline-flex flex-col items-start gap-1">
+      <button
+        type="button"
+        data-testid="alert-toggle"
+        data-type={kind}
+        data-active={active ? "true" : "false"}
+        aria-pressed={active}
+        onClick={toggle}
+        disabled={pending}
+        className={`inline-flex min-h-touch items-center gap-2 rounded-xl border px-4 text-sm font-medium transition disabled:opacity-60 ${
+          active
+            ? "border-action-primary bg-surface-brand text-action-primary"
+            : "border-border-strong text-text-secondary hover:border-action-primary hover:text-action-primary"
+        }`}
+      >
+        <span>{meta.icon}</span>
+        <span>
+          {active ? "Đang theo dõi" : "Báo tôi khi"} {meta.label.toLowerCase()}
+        </span>
+      </button>
+      <ActionError message={failure} />
+    </span>
   );
 }
 

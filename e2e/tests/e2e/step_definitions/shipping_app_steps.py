@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from playwright.sync_api import expect
-from pytest_bdd import given, parsers, then
+from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.core.base_page import goto_streamed
@@ -48,3 +48,22 @@ def admitted(world: World, heading: str) -> None:
     expect(world.page.get_by_role("heading", name=heading)).to_be_visible(
         timeout=timeouts.NAVIGATION
     )
+
+
+def menu_link(world: World, label: str):
+    menu = world.page.get_by_role("navigation", name="Chuồn Chuồn")
+    return menu.get_by_role("link", name=label, exact=True)
+
+
+@when(parsers.parse('the member opens "{label}" from the menu of the shipping app'))
+def open_from_menu(world: World, label: str) -> None:
+    open_overview(world, "with")
+    menu_link(world, label).click()
+
+
+@then(parsers.parse('the shipping menu marks "{label}" as the current page'))
+def marked(world: World, label: str) -> None:
+    expect(world.page.get_by_role("heading", name=label)).to_be_visible(
+        timeout=timeouts.NAVIGATION
+    )
+    expect(menu_link(world, label)).to_have_attribute("aria-current", "page")

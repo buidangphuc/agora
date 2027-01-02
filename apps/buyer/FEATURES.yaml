@@ -47,8 +47,791 @@ features:
     status: automated
     covered_by: "frontend/shell.feature::Home landing renders the catalog"
 
+  - id: nav.phone-header
+    title: "A phone shows menu, search and cart"
+    persona: buyer
+    priority: P2
+    summary: "A phone shows menu, search and cart (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::is one row below lg: the utility row gives way to the menu, and the logo shows from md"
+        - "apps/buyer/src/features/search/SearchBar.test.tsx::leaves the room of a phone to the query: an icon button and no lead icon"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: nav.phone-menu
+    title: "The menu holds the rest"
+    persona: buyer
+    priority: P2
+    summary: "The menu holds the rest (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::holds the rest of the header for a signed-in buyer"
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::offers a guest sign-up and sign-in, and no account links"
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::closes when a link is chosen"
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::closes when the buyer signs out on the page it is on"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: nav.shell-links
+    title: "No dead or misleading entry is left"
+    persona: buyer
+    priority: P2
+    summary: "No dead or misleading entry is left (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::has no control that does nothing and no link that leads elsewhere than its label"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.confirm.cart-clear
+    title: "Clearing the cart asks in a dialog"
+    persona: buyer
+    priority: P2
+    summary: "Clearing the cart asks in a dialog (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/ClearCartButton.test.tsx::asks in a dialog, is busy while pending, then toasts and closes"
+        - "apps/buyer/src/features/cart/ClearCartButton.test.tsx::does nothing when the confirmation is declined"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.confirm.failure-stays
+    title: "A refused action stays in the dialog"
+    persona: buyer
+    priority: P2
+    summary: "A refused action stays in the dialog (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/ClearCartButton.test.tsx::keeps the dialog with the error on failure"
+        - "apps/buyer/src/features/address/address.test.tsx::a failed delete keeps the confirm open with the error"
+        - "apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx::Order lifecycle: a refused confirm shows the server error - keeps the dialog with the action error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.read-failure.retry
+    title: "A failed read offers a retry"
+    persona: buyer
+    priority: P2
+    summary: "A failed read offers a retry (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/ReadFailure.test.tsx::shows what failed and reads again on Thử lại"
+        - "apps/buyer/src/components/ReadFailure.test.tsx::keeps Thử lại busy while the page is read again"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::[Dispute list failure leaves the order page intact] shows only the error text when the load failed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.touch.chat
+    title: "The chat reads at body size"
+    persona: buyer
+    priority: P2
+    summary: "The chat reads at body size (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/ChatView.test.tsx::reads at body size and gives each control 44 px"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.touch.assistant
+    title: "The assistant reads at body size"
+    persona: buyer
+    priority: P2
+    summary: "The assistant reads at body size (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChatView.test.tsx::reads at body size and gives each control 44 px"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.touch.small-buttons
+    title: "Small buttons are 44 px"
+    persona: buyer
+    priority: P2
+    summary: "Small buttons are 44 px (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/shop/AddBundleButton.test.tsx::is 44 px high"
+        - "apps/buyer/src/features/engagement/LoyaltyWidget.test.tsx::has a 44 px check-in button"
+        - "apps/buyer/src/features/engagement/FollowSellerButton.test.tsx::is 44 px high and shows the shared generic text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.wording.plain
+    title: "No developer words or hand-typed generic sentence"
+    persona: buyer
+    priority: P2
+    summary: "No developer words or hand-typed generic sentence (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/wording.test.ts::types no generic sentence of its own"
+        - "apps/buyer/src/app/wording.test.ts::shows no developer words to a shopper"
+        - "apps/buyer/src/features/assistant/AssistantChatView.test.tsx::speaks to a shopper, without developer words"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.checkout.idle-after-leave
+    title: "The form goes while an order is placed"
+    persona: buyer
+    priority: P2
+    summary: "The form goes while an order is placed (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::goes back to idle when the form is gone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.checkout.success-after-form-gone
+    title: "The order succeeds after the form went"
+    persona: buyer
+    priority: P2
+    summary: "The order succeeds after the form went (change buyer-screens)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::goes back to idle when the form is gone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-screens.dispute.in-its-refund
+    title: "Dispute stands with its refund"
+    persona: buyer
+    priority: P2
+    summary: "Dispute stands with its refund (change buyer-screens)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::stands inside the card of its refund"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::leaves no separate list when every dispute has its card"
+    notes: "VERIFIED BY the tests above; the e2e scenario of the ruling reads the same entry."
+
+  - id: buyer-forms.pictures.signed-address
+    title: "Buyer pictures: A picture goes to its signed address"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A picture goes to its signed address (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A picture goes to its signed address"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/upload/pictures.test.ts::puts the file with its type and If-None-Match and answers the key"
+        - "apps/buyer/src/lib/upload/actions.test.ts::asks for an address of %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.progress-retry-removal
+    title: "Buyer pictures: Progress, retry and removal"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: Progress, retry and removal (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: Progress, retry and removal"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/upload/pictures.test.ts::reports the percent sent"
+        - "apps/buyer/src/components/PictureField.test.tsx::offers a retry after a failed upload"
+        - "apps/buyer/src/components/PictureField.test.tsx::uploads, reports the keys and drops a removed picture"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.refused-address
+    title: "Buyer pictures: A refused address says why"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A refused address says why (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A refused address says why"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/PictureField.test.tsx::shows the words of a refused grant"
+        - "apps/buyer/src/lib/upload/pictures.test.ts::gives the words of a refused grant and puts nothing"
+        - "apps/buyer/src/components/PictureField.test.tsx::drops the words of a refused grant with the removed picture"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.address-limits
+    title: "Buyer forms: The address form checks name, street and phone"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: The address form checks name, street and phone (change buyer-forms)."
+    entry_route: /account/addresses
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: The address form checks name, street and phone"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/domain/validation.test.ts::takes mobile numbers only"
+        - "apps/buyer/src/features/address/domain/validation.test.ts::limits the name to 80 and the street to 200 characters"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.text-limits
+    title: "Buyer forms: Questions, answers and collection names stop at their limits"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Questions, answers and collection names stop at their limits (change buyer-forms)."
+    entry_route: /favorites
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Questions, answers and collection names stop at their limits"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/formLimits.test.tsx::address name and street"
+        - "apps/buyer/src/features/formLimits.test.tsx::collection name, in both forms"
+        - "apps/buyer/src/features/formLimits.test.tsx::question and answer are counted"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.saved-search-filters
+    title: "Buyer forms: A saved search keeps its filters"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: A saved search keeps its filters (change buyer-forms)."
+    entry_route: /search
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: A saved search keeps its filters"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/domain/savedFilters.test.ts::are kept under the keys of the search service"
+        - "apps/buyer/src/features/search/domain/savedFilters.test.ts::come back when the saved search is opened"
+        - "apps/buyer/src/app/(shop)/search/page.test.tsx::gives the panel the filters of the URL"
+        - "apps/buyer/src/features/search/SavedSearches.test.tsx::saves the filters and links the saved row with them"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.brand-filter
+    title: "Buyer forms: Search is filtered by brand"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Search is filtered by brand (change buyer-forms)."
+    entry_route: /search
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Search is filtered by brand"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/brandFilter.test.tsx::offers the brands of the facet by their names"
+        - "apps/buyer/src/features/search/brandFilter.test.tsx::shows the chosen brand as a removable filter"
+        - "apps/buyer/src/features/search/SearchBlocks.test.tsx::names the chosen brand in the active filters"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.attributes
+    title: "Buyer forms: The product page lists brand, origin and weight"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: The product page lists brand, origin and weight (change buyer-forms)."
+    entry_route: /listing/{id}
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: The product page lists brand, origin and weight"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/attributes.test.tsx::lists brand, origin and weight"
+        - "apps/buyer/src/features/listing/attributes.test.tsx::omits what the seller did not give"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.shipping-amounts
+    title: "Buyer forms: Shipping amounts come from the order service"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Shipping amounts come from the order service (change buyer-forms)."
+    entry_route: /listing/{id}
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Shipping amounts come from the order service"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/shippingRule.test.tsx::shows the range and threshold of the quote"
+        - "apps/buyer/src/features/listing/shippingRule.test.tsx::names no amount without a quote"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.referral-age
+    title: "Buyer forms: The age limit of a referral code comes from the service"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: The age limit of a referral code comes from the service (change buyer-forms)."
+    entry_route: /account/referral
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: The age limit of a referral code comes from the service"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/referral/redeemAge.test.tsx::states the days of the service"
+        - "apps/buyer/src/features/account/referral/redeemAge.test.tsx::states no number when the service gave none"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.gone-variant
+    title: "Buyer forms: A cart line whose variant is gone is marked"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: A cart line whose variant is gone is marked (change buyer-forms)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: A cart line whose variant is gone is marked"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/goneVariant.test.tsx::is named by the refusal of order"
+        - "apps/buyer/src/features/cart/goneVariant.test.tsx::is marked in the cart"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.redirect-not-a-failure
+    title: "Buyer forms: A redirect of an action is not shown as a failure"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: A redirect of an action is not shown as a failure (change buyer-forms)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: A redirect of an action is not shown as a failure"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::lets a redirect of the action pass without a message"
+        - "packages/web/contract/src/views/server-action-catches.test.ts::lets the control errors of Next pass"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: seen-on-a-running-system.checkout-heading
+    title: "The heading of the checkout"
+    persona: buyer
+    priority: P2
+    summary: "The heading of the checkout (change seen-on-a-running-system)."
+    entry_route: /checkout
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "The heading of the checkout"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::names the page with one level-1 heading"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.page-keeps-server-markup
+    title: "The child of an element arrives after hydration started"
+    persona: buyer
+    priority: P1
+    summary: "The child of an element arrives after hydration started (change seen-on-a-running-system)."
+    entry_route: /account/security
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "The child of an element arrives after hydration started"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/patch-hydration.test.mjs::%s keeps the server DOM when the child of an element arrives late"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: buyer-forms.forms.saved-search-names
+    title: "Buyer forms: Saved searches of one keyword are told apart"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Saved searches of one keyword are told apart (change buyer-forms)."
+    entry_route: /search
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Saved searches of one keyword are told apart"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/SavedSearches.test.tsx::tells apart the rows and delete buttons of one keyword by their filters"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-picture-uploads.page-drops-an-ended-link
+    title: "Picture uploads: A page does not keep a picture whose link has ended"
+    persona: buyer
+    priority: P1
+    summary: "Picture uploads: A page does not keep a picture whose link has ended (change buyer-picture-uploads)."
+    entry_route: /account/orders
+    services: [buyer, admin]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Picture uploads: A page does not keep a picture whose link has ended"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ExpiringLink.test.tsx::removes a signed picture when its link ends and asks for a new one"
+        - "packages/web/ui/src/adapters/ExpiringLink.test.tsx::removes a signed picture that the store no longer answers"
+        - "packages/web/ui/src/adapters/ExpiringLink.test.tsx::keeps a public picture"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::removes a picture of the evidence when its link has ended"
+        - "apps/admin/src/features/blockingDecisions.test.tsx::removes a picture of the evidence on the staff page when its link has ended"
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::removes the link of a hidden picture when it has ended"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.errors-in-place
+    title: "Buyer forms: An error is a message in place"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: An error is a message in place (change buyer-forms)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: An error is a message in place"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/noErrorToast.test.ts::are messages in place, never error toasts"
+        - "apps/buyer/src/features/order/CancelDialog.test.tsx::says in the dialog that no answer came when the cancel throws"
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::says in place that no answer came when the action throws"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.forms.confirm-dialogs
+    title: "Buyer forms: Cancel order and delete account confirm in a dialog"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: Cancel order and delete account confirm in a dialog (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: Cancel order and delete account confirm in a dialog"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/CancelDialog.test.tsx::shows a refused cancel in the dialog and asks the quote again"
+        - "apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx::PV18 confirm is disabled for an empty password"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.uploaded-to-store
+    title: "Buyer pictures: An uploaded review picture is shown from the store"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: An uploaded review picture is shown from the store (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: An uploaded review picture is shown from the store"
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/review_integrity_ui.feature::A review is sent with a picture that is uploaded to the store"
+
+  - id: buyer-forms.pictures.review-keys
+    title: "Buyer pictures: A review sends its keys"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A review sends its keys (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A review sends its keys"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/ReviewModal.test.tsx::sends the keys of the uploaded pictures"
+        - "apps/buyer/src/features/review/ReviewModal.test.tsx::does not send while a picture is still uploading"
+        - "apps/buyer/src/features/review/ReviewModal.test.tsx::does not send while a picture has failed to upload"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.dispute-code-and-evidence
+    title: "Buyer pictures: A dispute sends its code and evidence"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A dispute sends its code and evidence (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A dispute sends its code and evidence"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::sends a code without a note and the keys of the evidence"
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::does not send while evidence is still uploading"
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::does not send while a picture has failed to upload"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.review-links
+    title: "Buyer pictures: A review shows the links of the store"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A review shows the links of the store (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A review shows the links of the store"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/reviews.test.ts::shows the links of the store and not the keys"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.dispute-shown
+    title: "Buyer pictures: A dispute shows its reason and evidence"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: A dispute shows its reason and evidence (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: A dispute shows its reason and evidence"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/disputes.test.ts::reads the reason code and the evidence links of a dispute"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::shows the reason of the code and the pictures of the evidence"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer-forms.pictures.store-reachable
+    title: "Buyer pictures: The store is in the policy and answers the app"
+    persona: buyer
+    priority: P1
+    summary: "Buyer pictures: The store is in the policy and answers the app (change buyer-forms)."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer pictures: The store is in the policy and answers the app"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/next.config.test.ts::is allowed for uploads and pictures in %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: nav.shell-touch
+    title: "Controls of the shell are 44 px"
+    persona: buyer
+    priority: P2
+    summary: "Controls of the shell are 44 px (change buyer-phone-shell)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::gives every header and footer control 44 px"
+        - "apps/buyer/src/features/search/SearchBar.test.tsx::has a 44 px input"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.one-action
+    title: "The page holds no second button"
+    persona: buyer
+    priority: P2
+    summary: "The page holds no second button (change buyer-phone-shell)."
+    entry_route: /checkout
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/CheckoutSteps.test.tsx::hides the in-page continue below lg, where the bottom bar holds it"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::hides the in-page button below lg, where the bottom bar holds it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.bar-progress
+    title: "The button of the bar shows the order is being placed"
+    persona: buyer
+    priority: P2
+    summary: "The button of the bar shows the order is being placed (change buyer-phone-shell)."
+    entry_route: /checkout
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::the button of the bar shows that the order is being placed, and only until it is placed"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::Thử lại focuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promo.voucher-card-link
+    title: "A card links only to where its label says"
+    persona: buyer
+    priority: P2
+    summary: "A card links only to where its label says (change buyer-phone-shell)."
+    entry_route: /vouchers
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'VERIFIED BY the unit tests of the scenario'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::a shop voucher leads to its shop, and no card has a link that drops the code"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promo.vouchers-page
-    title: Vouchers hub browse
+    title: "Visitor browses available vouchers"
     persona: guest
     priority: P2
     summary: Visitors can browse available vouchers on the Vouchers Hub.
@@ -68,7 +851,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/app/(shop)/vouchers/page.test.tsx::renders the real vouchers filtered by ?type="
-        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::shows real figures: code, discount, min spend, expiry, usage, and Dùng ngay"
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::shows real figures: code, discount, min spend, expiry, usage, and no link that drops the code"
         - "apps/buyer/src/features/voucher/VouchersView.test.tsx::never touches localStorage"
       contract:
         - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListVouchersHidesOwnedAndOwnerIDs"
@@ -130,6 +913,196 @@ features:
       unit:
         - "apps/buyer/src/features/shop/ShopHeaderCard.test.tsx::falls back to Shop # plus 6 characters for an empty or missing name"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.assistant-buy-now-checks-out-the-card
+    title: "Assistant buy now checks out the card only"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now checks out the card only (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a signed-in buyer clicks Mua Ngay on a card of the assistant'
+      - 'Then one unit of that listing is in the cart and the checkout holds that line only'
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/buyer_stop_harm.feature::Assistant buy now checks out the card only"
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::buys one unit of the card and opens the checkout of that line"
+        - "apps/buyer/src/features/assistant/actions.test.ts::adds one unit and answers the line of the cart"
+
+  - id: ai.assistant-buy-now-opens-the-listing
+    title: "Assistant buy now with a variant or no stock opens the listing"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now with a variant or no stock opens the listing (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the listing has variants or no stock, its page opens and nothing is added'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/actions.test.ts::adds nothing when the listing %s"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::opens the listing when the buyer has to choose there"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.assistant-buy-now-guest
+    title: "Assistant buy now as a guest goes to the login"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now as a guest goes to the login (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a guest clicks Mua Ngay, the login opens with the listing as return address'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/actions.test.ts::tells that the caller is a guest"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::sends a guest to the login and back to the listing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.assistant-buy-now-refusal
+    title: "Assistant buy now shows a refusal on the card"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now shows a refusal on the card (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the cart refuses or the call throws, the card shows the reason and the page stays'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/actions.test.ts::passes the refusal of the service on"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::shows the refusal on the card and stays"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::shows a failure when the call throws"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.assistant-buy-now-second-click
+    title: "Assistant buy now ignores a second click"
+    persona: buyer
+    priority: P1
+    summary: "Assistant buy now ignores a second click (change buyer-stop-harm)."
+    entry_route: /assistant
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the buyer clicks again while the purchase runs or the next page loads, no second call and no second event is made'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::ignores a second click while it runs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cart.phone-nothing-chosen
+    title: "A phone cart with nothing chosen says why and keeps the chat off its bar"
+    persona: buyer
+    priority: P1
+    summary: "A phone cart with nothing chosen says why and keeps the chat off its bar (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    no_backend: true
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a buyer on a phone unticks every line'
+      - 'Then the bar says to choose a product above the disabled button and the chat bubble stands above the bar'
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat off its bar"
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartSelection.test.tsx::asks for a product when nothing is chosen"
+
+  - id: cart.phone-checkout-off
+    title: "The phone cart says that checkout is off"
+    persona: buyer
+    priority: P1
+    summary: "The phone cart says that checkout is off (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When checkout is off, the bar and the card both say so'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartSelection.test.tsx::says that checkout is off, above the disabled button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cart.phone-discount-later
+    title: "The phone cart says that the discount comes at checkout"
+    persona: buyer
+    priority: P1
+    summary: "The phone cart says that the discount comes at checkout (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a voucher is applied and only some lines are chosen, the bar says that the discount is worked out at checkout'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartSelection.test.tsx::says that the discount is worked out at checkout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cart.phone-end-of-page
+    title: "The end of the page stays clear of the taller cart bar"
+    persona: buyer
+    priority: P1
+    summary: "The end of the page stays clear of the taller cart bar (change buyer-stop-harm)."
+    entry_route: /cart
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the bar has a notice, the page is padded below lg by the height of the bar'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::keeps the end of the page clear of the taller bar below lg"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cart.phone-chat-bubble
+    title: "The chat bubble gives way to the cart bar"
+    persona: buyer
+    priority: P1
+    summary: "The chat bubble gives way to the cart bar (change buyer-phone-shell)."
+    entry_route: /cart
+    services: [buyer]
+    no_backend: true
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a page below lg has the bar, the bubble stands above it'
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/buyer_stop_harm.feature::A phone cart with nothing chosen says why and keeps the chat off its bar"
+    tests:
+      unit:
+        - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::gives way to the cart bar below lg, whatever its height"
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::is held below lg by the style sheet alone, on a page with a bar"
 
   - id: cart.item-management
     title: Cart quantity and item clearing
@@ -253,6 +1226,42 @@ features:
       unit:
         - "apps/buyer/src/lib/gateway/cart.test.ts::batch failure -> items still returned with empty names"
         - "apps/buyer/src/features/cart/CartGroups.test.tsx::falls back to Shop #<6 chars> only for an empty name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.claims-no-one-online
+    title: "The chat claims no one is online"
+    persona: buyer
+    priority: P1
+    summary: "The chat claims no one is online (change buyer-stop-harm)."
+    entry_route: /chat
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When a buyer opens a conversation, no online label or dot is shown'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/ChatView.test.tsx::claims no one is online"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.bubble-does-not-pulse
+    title: "The chat bubble does not pulse"
+    persona: buyer
+    priority: P1
+    summary: "The chat bubble does not pulse (change buyer-stop-harm)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the bubble is drawn, it does not pulse'
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::shows no pulse, because no presence data stands behind it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.floating-bubble
@@ -425,6 +1434,179 @@ features:
     tests:
       unit:
         - "apps/buyer/src/lib/check-tokens.test.ts::finds no violation in the current source tree"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-raw-palette
+    title: "Ui checks: A raw palette class"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A raw palette class"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a class names a palette colour and not a semantic token"
+      - "Then the check fails with the rule `raw-palette`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-raw-control
+    title: "Ui checks: A raw control"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A raw control"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a screen draws its own `textarea` or `select`"
+      - "Then the check fails with the rule `raw-control`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-browser-confirm
+    title: "Ui checks: The confirm of the browser"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: The confirm of the browser"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a screen calls `window.confirm` or `confirm` with a text"
+      - "Then the check fails with the rule `browser-confirm`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-hand-made-h1
+    title: "Ui checks: A hand-made title"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A hand-made title"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a screen draws an `h1` and the exception list does not name it"
+      - "Then the check fails with the rule `hand-made-h1`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-second-money-formatter
+    title: "Ui checks: A second money formatter"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A second money formatter"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a screen formats money or xu by itself"
+      - "Then the check fails with the rule `second-money-formatter`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-direct-next-link
+    title: "Ui checks: A direct next/link"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: A direct next/link"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When an app imports `next/link`"
+      - "Then the check fails with the rule `direct-next-link`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-other-spelling
+    title: "Ui checks: The other spelling"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: The other spelling"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a text reads \"Huỷ\""
+      - "Then the check fails with the rule `other-spelling`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-exceptions
+    title: "Ui checks: An exception has a cause"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: An exception has a cause"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a file is in the exception list"
+      - "Then only its named rule is dropped, and an entry that nothing uses fails"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::gives each exception a cause and drops the excepted rule only"
+        - "packages/web/checks/src/ui.test.mjs::keeps no exception that nothing uses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.checks-wired
+    title: "Ui checks: The apps run the check"
+    persona: guest
+    priority: P2
+    summary: "Ui checks: The apps run the check"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `npm run check` of an app runs"
+      - "Then `fe-checks ui` runs and the tree has no violation"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::is part of the check of each app"
+        - "packages/web/checks/src/ui.test.mjs::the apps and the shared packages pass"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.action-result-typed
@@ -617,6 +1799,367 @@ features:
         - "packages/web/ui/src/adapters/Button.test.tsx::a loading button shows a spinner, keeps its label and blocks clicks"
         - "packages/web/ui/src/ui.test.tsx::keeps the label in layout under the spinner so the width does not change"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui.controls-disabled-button
+    title: "Controls: Disabled button"
+    persona: guest
+    priority: P2
+    summary: "A disabled or loading button is faded and has no hover"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A disabled or loading button is faded and has no hover"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::is faded and loses its hover in every variant"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.controls-invalid-field
+    title: "Controls: Invalid field"
+    persona: guest
+    priority: P2
+    summary: "An invalid field has a red border"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "An invalid field has a red border"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::gives a field a red border only when it is invalid"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.readable-one-label-style
+    title: "Readable text: One label style"
+    persona: guest
+    priority: P2
+    summary: "Labels have one style"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Labels have one style"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::is shared by Input, NativeSelect, FormItem and the Radio legend"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.readable-disabled-colour
+    title: "Readable text: Disabled colour is rejected for information"
+    persona: guest
+    priority: P2
+    summary: "Information is not written in the disabled colour"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Information is not written in the disabled colour"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/disabled-colour.test.ts::is used by the apps only for disabled controls and icons"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.money-one-form
+    title: "Money: One form"
+    persona: guest
+    priority: P2
+    summary: "Amounts read as 100.000đ"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Amounts read as 100.000đ"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/money.test.ts::writes money and xu in one way"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.money-missing-amount
+    title: "Money: A missing or invalid amount"
+    persona: guest
+    priority: P2
+    summary: "No amount is drawn in place of a zero"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "No amount is drawn in place of a zero"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/money.test.ts::draws no amount in place of a zero"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.confirm-success
+    title: "Confirm dialog: Success"
+    persona: guest
+    priority: P2
+    summary: "The action runs once and the dialog closes"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The action runs once and the dialog closes"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ConfirmDialog.test.tsx::runs once, closes and gives the focus back"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.confirm-failure
+    title: "Confirm dialog: Failure"
+    persona: guest
+    priority: P2
+    summary: "The dialog stays open with the input and the error"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The dialog stays open with the input and the error"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ConfirmDialog.test.tsx::stays open with the input after a failure or a throw"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.refund-all-parts
+    title: "Refund quote: All parts"
+    persona: guest
+    priority: P2
+    summary: "Every part of a refund is shown"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Every part of a refund is shown"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/RefundQuote.test.tsx::shows every part of the refund"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.refund-missing-part
+    title: "Refund quote: A missing part"
+    persona: guest
+    priority: P2
+    summary: "A missing part draws no line"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A missing part draws no line"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/RefundQuote.test.tsx::draws no line for a missing part"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-money
+    title: "Entry fields: Money"
+    persona: guest
+    priority: P2
+    summary: "A typed amount keeps the caret and is sent as a whole number"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A typed amount keeps the caret and is sent as a whole number"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::keeps the caret and submits a whole number"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-failed-upload
+    title: "Entry fields: A failed upload"
+    persona: guest
+    priority: P2
+    summary: "A failed upload can be tried again"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A failed upload can be tried again"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FileUpload.test.tsx::refuses a large file and retries a failed one"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-pasted-money
+    title: "Entry fields: Pasted or dropped money"
+    persona: guest
+    priority: P2
+    summary: "Only the inserted text loses its decimals and replaces the selection"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Only the inserted text loses its decimals and replaces the selection"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::normalises only the pasted text when part of the amount is replaced"
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::takes a dropped amount without its decimals"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-not-an-amount
+    title: "Entry fields: Money that is not an amount"
+    persona: guest
+    priority: P2
+    summary: "The field keeps its old amount"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The field keeps its old amount"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::keeps the old amount when %s is pasted or dropped"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-kept-file
+    title: "Entry fields: A replacement that is not uploaded"
+    persona: guest
+    priority: P2
+    summary: "The held file stays until a new upload succeeds"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The held file stays until a new upload succeeds"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FileUpload.test.tsx::keeps the stored file when the new one is refused or fails"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-other-reason
+    title: "Entry fields: Other reason without a note"
+    persona: guest
+    priority: P2
+    summary: "OTHER requires a note"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "OTHER requires a note"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ReasonField.test.tsx::requires a note for OTHER"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-long-text
+    title: "Entry fields: Long text"
+    persona: guest
+    priority: P2
+    summary: "A long text stops at its limit"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A long text stops at its limit"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Textarea.test.tsx::counts and stops at the limit"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.forms-first-invalid
+    title: "Forms: First invalid field"
+    persona: guest
+    priority: P2
+    summary: "The first invalid field gets the focus"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The first invalid field gets the focus"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/focusFirstError.test.tsx::focuses the first invalid field"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.toast-time
+    title: "Toast: Time"
+    persona: guest
+    priority: P2
+    summary: "A toast stays at least 5 seconds"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A toast stays at least 5 seconds"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ToastProvider.test.tsx::stays at least 5 s and stops on hover and focus"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.toast-error
+    title: "Toast: An error is not a toast"
+    persona: guest
+    priority: P2
+    summary: "An error is shown at the place of the action"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "An error is shown at the place of the action"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ConfirmDialog.test.tsx::stays open with the input after a failure or a throw"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
 
   - id: account.register-enforces-the-minimum-lengths
     title: "Register enforces the minimum lengths"
@@ -2338,6 +3881,223 @@ features:
         - "apps/buyer/src/features/listing/ListingCard.test.tsx::loads the first 6 images eagerly and the rest lazily"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: discovery.saved-hearts-start-full
+    title: "A saved listing has a full heart"
+    persona: buyer
+    priority: P1
+    summary: "A saved listing has a full heart"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a signed-in buyer opens a page with cards of a listing that he saved and of one that he did not"
+      - "Then the saved ids are read once after the page is shown, the heart of the saved one is full with `aria-pressed=\"true\"` and the name \"Bỏ thích\", and the other one is empty with the name \"Yêu thích\""
+    tags: [buyer, engagement]
+    status: automated
+    covered_by: "engagement/favourite_hearts.feature::A saved listing has a full heart and a click empties it"
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::fills the hearts of saved listings with one read for the page"
+    notes: "VERIFIED BY the tests above and the e2e scenario."
+
+  - id: discovery.saved-hearts-stop-at-500
+    title: "The read of saved ids stops at 500"
+    persona: buyer
+    priority: P1
+    summary: "The read of saved ids stops at 500"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer has saved more than 500 listings"
+      - "Then the ids are read in pages of 100 and the reading stops at 500"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/actions.test.ts::walks the cursor in pages of 100 until the last one"
+        - "apps/buyer/src/features/engagement/actions.test.ts::stops at 500 ids"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-hearts-neutral
+    title: "A heart works before the ids are known"
+    persona: buyer
+    priority: P1
+    summary: "A heart works before the ids are known"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer clicks a heart while the saved ids are not yet read"
+      - "Then the heart carries no `aria-pressed` before the click and the listing is saved"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::is neutral until the ids are known and still saves on a click"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-hearts-failed-read
+    title: "A failed read leaves the hearts empty"
+    persona: buyer
+    priority: P1
+    summary: "A failed read leaves the hearts empty"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the read of the saved ids fails"
+      - "Then the hearts are empty and no error is shown"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::leaves hearts empty and says nothing when the read fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-hearts-guest
+    title: "A guest who clicks a heart goes to the login"
+    persona: buyer
+    priority: P1
+    summary: "A guest who clicks a heart goes to the login"
+    entry_route: /search
+    services: [buyer, gateway, identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a guest clicks a heart"
+      - "Then he goes to the login with the current page as return address, no toast is shown, and no read or write of favorites is made"
+    tags: [buyer, engagement]
+    status: automated
+    covered_by: "engagement/favourite_hearts.feature::A guest who clicks a heart signs in and comes back"
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::sends a guest to the login, without a read, a call or a toast"
+    notes: "VERIFIED BY the tests above and the e2e scenario."
+
+  - id: discovery.saved-hearts-together
+    title: "All hearts of a listing change at once"
+    persona: buyer
+    priority: P1
+    summary: "All hearts of a listing change at once"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer clicks one of two hearts of one listing"
+      - "Then both change at once and take no second click, and the success toast appears only after the answer"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::changes all hearts of a listing at once and tells success after the answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-hearts-rollback
+    title: "A failed save puts the hearts back"
+    persona: buyer
+    priority: P1
+    summary: "A failed save puts the hearts back"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the call of a heart fails"
+      - "Then every heart of the listing goes back, an error toast is shown and no success toast"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::goes back in every heart when the call fails"
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::puts back what the heart was, so that later ids still decide"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-hearts-product-page
+    title: "The product page starts from its server value"
+    persona: buyer
+    priority: P1
+    summary: "The product page starts from its server value"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the product page renders a listing that the server says is saved"
+      - "Then its heart is full, and the other hearts of that listing are full too; when the server cannot read it, the saved ids decide"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::starts the product page from its server value and shares it"
+        - "apps/buyer/src/lib/gateway/engagement.test.ts::isFavorite says nothing when the call fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-hearts-favorites-page
+    title: "The favourites page starts full"
+    persona: buyer
+    priority: P1
+    summary: "The favourites page starts full"
+    entry_route: /favorites
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer opens `/favorites`, or one of its collections"
+      - "Then every heart of `/favorites` is full at once, and a heart of a collection item that is not saved is empty"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/favorites/page.hearts.test.tsx::starts every heart full"
+        - "apps/buyer/src/app/(shop)/favorites/page.hearts.test.tsx::does not claim a heart for an item of a collection"
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::starts full every heart of a listing the page names as saved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-hearts-account-change
+    title: "Another account sees none of the hearts"
+    persona: buyer
+    priority: P1
+    summary: "Another account sees none of the hearts"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the session of one buyer ends in a tab that showed his hearts"
+      - "Then the hearts are empty, and a late answer for that buyer changes no heart of the next one"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::forgets the hearts of one account when another signs in"
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::drops a late answer of the account that left"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-hearts-touch-size
+    title: "A heart is large enough to touch"
+    persona: buyer
+    priority: P1
+    summary: "A heart is large enough to touch"
+    entry_route: /search
+    services: [buyer, engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a heart is rendered"
+      - "Then its button is at least 44 px high and wide"
+    tags: [buyer, engagement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoritesProvider.test.tsx::is at least 44 px to touch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: discovery.empty-grid-offers-a-way-out
     title: "Empty grid offers a way out"
     persona: buyer
@@ -3939,7 +5699,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/listing/qa/actions.test.ts::returns the error message when the gateway throws"
-        - "apps/buyer/src/features/listing/qa/QA.test.tsx::reports a failure with an error toast and an inline Alert, keeping the text"
+        - "apps/buyer/src/features/listing/qa/QA.test.tsx::reports a failure with an inline Alert, keeping the text"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.the-shop-card-shows-the-real-shop-name
@@ -5140,7 +6900,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.double-submit-guard
-    title: Place order cannot create two orders
+    title: "Rapid double click creates one order"
     persona: buyer
     priority: P0
     summary: Double-clicking Đặt hàng calls the order action once and creates exactly one order.
@@ -5550,7 +7310,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer applies an expired platform voucher, and one below its minimum spend, on the payment step"
-      - "Then \"Mã giảm giá đã hết hạn.\" and \"Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.\" show, and no discount is applied"
+      - "Then \"Mã giảm giá đã hết hạn.\" and \"Đơn hàng chưa đạt giá trị tối thiểu 999.000.000đ của mã giảm giá.\" show, and no discount is applied"
     tags: [buyer, promo]
     status: automated
     covered_by: "frontend/ui_checkout_flow.feature::A refused voucher shows its Vietnamese text at checkout"
@@ -5785,6 +7545,110 @@ features:
     tags: [buyer]
     status: automated
     covered_by: "frontend/ui_checkout_flow.feature::Mobile summary bar and drawer"
+
+  - id: ui-frames.floating-layers-follow-one-scale
+    title: "An overlay lies over a bar and a toast over an overlay"
+    persona: guest
+    priority: P2
+    summary: "An overlay lies over a bar and a toast over an overlay (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the classes of the layers are compiled"
+      - "Then each layer is higher than the one before it and dialog, drawer and toast use theirs"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/tokens/src/tokens.test.mjs::orders the floating layers from content to toast"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.bottom-bar-publishes-its-height
+    title: "The height of the bar is published"
+    persona: guest
+    priority: P2
+    summary: "The height of the bar is published (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a bar of 96 px is drawn with a reason and later removed"
+      - "Then the root holds its height while it is drawn and the reason stands before the action"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::publishes its height on the root while it is drawn"
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::shows the reason before the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.bottom-bar-shows-its-reason
+    title: "The reason stands above the action"
+    persona: guest
+    priority: P2
+    summary: "The reason stands above the action (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a bar has a reason and a disabled action"
+      - "Then the reason is shown before the action as a status"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::shows the reason before the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.failed-read-offers-a-retry
+    title: "A failed read offers a retry"
+    persona: buyer
+    priority: P2
+    summary: "A failed read offers a retry (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a read fails with a request id"
+      - "Then the words, the id and a retry are shown, and the retry runs the read again"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ErrorState.test.tsx::shows the words, the request id and a retry"
+        - "packages/web/ui/src/adapters/ErrorState.test.tsx::shows the retry as busy while it runs"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.undo-card-speaks-to-its-reader
+    title: "Staff read their own badge"
+    persona: buyer
+    priority: P2
+    summary: "Staff read their own badge (change ui-frames)"
+    entry_route: /
+    services: [buyer, admin]
+    acceptance:
+      - "When the same undo is drawn for a buyer and for staff"
+      - "Then the badge of staff agrees with the sentence for staff and both show the time of the state"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/UndoCard.test.tsx::the badge follows the reader and the state has its time"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.catalogue-lists-the-adapters
+    title: "A facade is found by its name"
+    persona: guest
+    priority: P2
+    summary: "A facade is found by its name (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the catalogue is generated"
+      - "Then it holds the adapters with their props"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/catalog.test.mjs::lists the adapters with their props"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
 
   - id: uicc.button-is-disabled-while-pending
     title: "Button is disabled while pending"
@@ -8939,20 +10803,137 @@ features:
     title: "First visit shows banner and contacts no Google host"
     persona: guest
     priority: P1
-    summary: "With no agora_consent cookie the banner shows three groups and 0 requests go to Google hosts."
+    summary: "With no agora_consent cookie the banner offers three groups and 0 requests go to Google hosts."
     entry_route: "/"
     services: [buyer, gateway]
     preconditions:
       login: guest
     acceptance:
       - "When a buyer with no cookie loads the home page with NEXT_PUBLIC_GTM_ID=GTM-TEST"
-      - "Then the banner is visible with three groups, the DOM has 0 googletagmanager.com scripts and 0 requests go to googletagmanager.com and google-analytics.com"
+      - "Then the banner is visible and offers three groups under Tùy chỉnh, the DOM has 0 googletagmanager.com scripts and 0 requests go to googletagmanager.com and google-analytics.com"
     tags: [tracking, consent]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::injects no googletagmanager/google-analytics script and no request"
         - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::no cookie: mounting adds no script"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.banner-first-view-is-compact
+    title: "The first view is compact"
+    persona: guest
+    priority: P2
+    summary: "The first view shows refuse, accept and customise and no group."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the banner opens with no cookie"
+      - "Then the sentence names the three purposes, no group shows before Tùy chỉnh and nothing is stored"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::shows refuse, accept and customise, and no group before customise is chosen"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.banner-opening-the-groups-stores-nothing
+    title: "Opening the groups stores nothing"
+    persona: guest
+    priority: P2
+    summary: "Customise opens the groups and never saves."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor presses Tùy chỉnh, also twice in a row"
+      - "Then nothing is stored and the focus moves to the first group"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::stores nothing when customise is double clicked"
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::moves the focus to the first group and marks customise as expanded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.banner-refuse-and-accept-weigh-the-same
+    title: "Refuse and accept weigh the same"
+    persona: guest
+    priority: P2
+    summary: "Refuse and accept look the same and are 44 px high."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the banner is shown"
+      - "Then refuse and accept have the same look and a touch height"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::gives refuse and accept the same weight and a touch height"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.banner-stands-above-a-bottom-bar
+    title: "The banner stands above a bottom bar"
+    persona: guest
+    priority: P2
+    summary: "The banner does not cover a bottom bar."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a page publishes the height of its bottom bar"
+      - "Then the banner lies above it on the notice layer and fits the screen above the bar"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::stands above a bottom bar, on the notice layer"
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::is never taller than the screen above the bottom bar"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.project-notice-one-line
+    title: "One line with a link"
+    persona: guest
+    priority: P2
+    summary: "The shell shows one line and a link."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a page of the consumer shell renders"
+      - "Then the notice is one line with a link to the full text"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notice/ProjectNotice.test.tsx::says what the site is and links to the full text"
+        - "apps/buyer/src/features/notice/ProjectNotice.test.tsx::the consumer shell shows the notice and no longer holds the long text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.project-notice-full-text
+    title: "The full text is one tap away"
+    persona: guest
+    priority: P2
+    summary: "The linked page holds the whole statement."
+    entry_route: "/"
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor follows the link of the notice"
+      - "Then the page shows the whole statement"
+    tags: [consent]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notice/ProjectNotice.test.tsx::the notice page holds the whole statement"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: consent.accept-analytics-loads-gtm
@@ -12403,6 +14384,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code`. Not producible end to end through the browser (unit level)."
 
+  - id: frontend.olc-a-wrong-address-has-its-own-reason
+    title: "Order lifecycle: a wrong address has its own reason"
+    persona: buyer
+    priority: P1
+    summary: "Order lifecycle: a wrong address has its own reason (change ruled-cash-and-cancel-words)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the buyer picks the wrong-address choice and confirms"
+      - "Then `cancelOrder` is called with `CancelReason.WRONG_ADDRESS`"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::cancel sends the reason code for"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: frontend.olc-an-unknown-cancel-reason-is-refused-before-any-call
     title: "Order lifecycle: an unknown cancel reason is refused before any call"
     persona: buyer
@@ -12774,6 +14772,22 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `confirm after auto-complete is explained`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.olc-a-refusal-stays-readable
+    title: "Order lifecycle: a refusal stays readable until the dialog is left"
+    persona: buyer
+    priority: P2
+    summary: "Unit-verified scenario of change buyer-screens."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "Order lifecycle: a refusal stays readable until the dialog is left"
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx::keeps a refusal readable and reads the order again only when the dialog is left"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-confirm-before-delivery-is-explained
     title: "Order lifecycle: a confirm before delivery is explained"
@@ -13616,6 +15630,23 @@ features:
     tags: [buyer, checkout, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `invalid voucher shows its reason`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.cc-a-refused-voucher-names-its-minimum-spend
+    title: "Checkout coherence: a refused voucher names its minimum spend"
+    persona: buyer
+    priority: P1
+    summary: "Checkout coherence: a refused voucher names its minimum spend (change ruled-cash-and-cancel-words)"
+    entry_route: /checkout
+    services: [buyer]
+    acceptance:
+      - "When the quote refuses a voucher below a minimum spend of 200000"
+      - "Then the buyer reads the minimum as `200.000đ`"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/VoucherModal.test.tsx::names the minimum spend of a refused voucher"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: frontend.cc-only-valid-vouchers-are-placed
     title: "Checkout coherence: only valid vouchers are placed"
@@ -17050,7 +19081,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer removes one line of a bundle or changes its quantity"
-      - "Then the cart shows \"Combo đã bị huỷ, các sản phẩm tính giá thường\" and no \"Combo\" label remains for the remaining lines"
+      - "Then the cart shows \"Combo đã bị hủy, các sản phẩm tính giá thường\" and no \"Combo\" label remains for the remaining lines"
     tags: [buyer]
     status: not-testable
     tests:
@@ -18034,7 +20065,7 @@ features:
       login: buyer
     acceptance:
       - "When the gateway answers `FailedPrecondition` with the reason `WALLET_DEBT`"
-      - "Then the modal shows \"Chưa thể xóa tài khoản: ví đang nợ tiền hoàn cho người mua.\" without an amount"
+      - "Then the modal shows \"Chưa thể xóa tài khoản: ví đang âm.\" without an amount"
     tags: [buyer, privacy]
     status: not-testable
     tests:
@@ -21015,3 +23046,41 @@ features:
     tags: [return-lines]
     status: automated
     covered_by: "order/return_lines.feature::Return lines: One of two units comes back and is on sale again"
+
+  - id: buyer.refusal-words.the-buyer-app-shows-them
+    title: "Refusal words: The buyer app shows them"
+    persona: buyer
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/cart"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a refusal with a buyer audience reaches a screen of the buyer app"
+      - "Then the screen shows the words of the reason and no server text"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/refusals.contract.test.ts::$reason has its own text"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: buyer.refusal-words.an-app-meets-a-reason-without-words
+    title: "Refusal words: An app meets a reason without words"
+    persona: buyer
+    priority: P2
+    summary: "Change refusal-words."
+    entry_route: "/checkout"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a refusal reaches a screen without words for its domain and reason"
+      - "Then the screen does not show it as another refusal"
+    tags: [refusal-words]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::a reason of another service is not read as an order reason"
+    notes: "VERIFIED BY the test above; no e2e scenario."

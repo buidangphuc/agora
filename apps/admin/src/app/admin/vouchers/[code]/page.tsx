@@ -16,6 +16,7 @@ import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
@@ -83,16 +84,15 @@ export default async function VoucherDetailPage({
   const now = new Date();
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 md:gap-8">
-      <header className="flex flex-col items-start gap-3">
-        <div className="-ml-4">
-          <Link href="/admin/vouchers" variant="ghost" size="sm">
-            Về danh sách voucher sàn
-          </Link>
-        </div>
-        <h1 className="break-all text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-          Voucher {result.status === "ok" ? result.voucher.code : code}
-        </h1>
-      </header>
+      <PageHeader
+        app="work"
+        back={{ href: "/admin/vouchers", label: "Về danh sách voucher sàn" }}
+        title={
+          <span className="break-all">
+            Voucher {result.status === "ok" ? result.voucher.code : code}
+          </span>
+        }
+      />
       {result.status === "ok" ? (
         <>
           <Card padded>

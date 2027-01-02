@@ -63,7 +63,7 @@ export type MoveProblem =
 
 export type MoveOutcome =
   | { ok: true; results: MoveResultRow[] }
-  | { ok: false; problem: MoveProblem };
+  | { ok: false; problem: MoveProblem; words?: string };
 
 export function newRequestKey(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>

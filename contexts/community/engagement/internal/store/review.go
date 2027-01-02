@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,6 +26,9 @@ var ErrReviewNotFound = errors.New("review not found")
 // ErrDuplicateReview is returned when a verified review already exists for the
 // same (order, listing).
 var ErrDuplicateReview = errors.New("review already exists for this order and listing")
+
+// ErrPictureTaken is returned when another review already holds a picture key.
+var ErrPictureTaken = errors.New("another review holds the picture")
 
 // ErrReplyExists is returned for a second reply to a review.
 var ErrReplyExists = errors.New("review already has a reply")
@@ -48,8 +52,10 @@ type Review struct {
 	HiddenAt         *time.Time
 	HiddenBy         string
 	HideReason       string
+	HideReasonCode   string
 	ReplyBody        string
 	ReplyAt          *time.Time
+	PictureLocation  string
 }
 
 type RatingBreakdown struct {
@@ -88,7 +94,7 @@ type ReviewRepository interface {
 	GetReview(ctx context.Context, id string) (Review, error)
 	// HideReview hides a review. Idempotent: changed=false when already hidden
 	// (existing hidden_* state is kept). ErrReviewNotFound if absent.
-	HideReview(ctx context.Context, id, adminID, reason string) (bool, error)
+	HideReview(ctx context.Context, id, adminID, reasonCode, reason string) (bool, error)
 	// UnhideReview shows a hidden review again. Idempotent: changed=false when it
 	// is visible. ErrReviewNotFound if absent.
 	UnhideReview(ctx context.Context, id string) (bool, error)
@@ -110,15 +116,15 @@ func NewPostgresReviewRepository(pool *pgxpool.Pool, ob *outbox.Store) *Postgres
 	return &PostgresReviewRepository{pool: pool, outbox: ob}
 }
 
-const reviewColumns = `id, listing_id, user_id, user_name, order_id, rating, comment, media_urls, helpful_count, verified_purchase, seller_id, created_at, hidden_at, hidden_by, hide_reason, COALESCE(reply_body, ''), reply_at`
+const reviewColumns = `id, listing_id, user_id, user_name, order_id, rating, comment, media_urls, helpful_count, verified_purchase, seller_id, created_at, hidden_at, hidden_by, hide_reason, hide_reason_code, COALESCE(reply_body, ''), reply_at, picture_location`
 
 const reviewTable = `reviews LEFT JOIN (SELECT review_id, body AS reply_body, created_at AS reply_at FROM review_replies) replies ON replies.review_id = reviews.id`
 
 func scanReview(row pgx.Row, rev *Review) error {
 	return row.Scan(&rev.ID, &rev.ListingID, &rev.UserID, &rev.UserName, &rev.OrderID,
 		&rev.Rating, &rev.Comment, &rev.MediaURLs, &rev.HelpfulCount, &rev.VerifiedPurchase,
-		&rev.SellerID, &rev.CreatedAt, &rev.HiddenAt, &rev.HiddenBy, &rev.HideReason,
-		&rev.ReplyBody, &rev.ReplyAt)
+		&rev.SellerID, &rev.CreatedAt, &rev.HiddenAt, &rev.HiddenBy, &rev.HideReason, &rev.HideReasonCode,
+		&rev.ReplyBody, &rev.ReplyAt, &rev.PictureLocation)
 }
 
 func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Review) (Review, error) {
@@ -126,6 +132,7 @@ func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Revi
 		review.ID = uuid.NewString()
 	}
 	review.CreatedAt = time.Now()
+	review.PictureLocation = PicturesPublic
 	if review.MediaURLs == nil {
 		review.MediaURLs = []string{}
 	}
@@ -144,6 +151,9 @@ func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Revi
 				return ErrDuplicateReview
 			}
 			return fmt.Errorf("insert review: %w", err)
+		}
+		if err := claimPictures(ctx, tx, review.ID, review.MediaURLs); err != nil {
+			return err
 		}
 		// Seller comes from the verified order; else from our own seller_listings
 		// projection; empty when unknown. No review text travels in the fact.
@@ -264,6 +274,26 @@ func (r *PostgresReviewRepository) enqueueRatingChanged(ctx context.Context, tx 
 	})
 }
 
+func claimPictures(ctx context.Context, tx pgx.Tx, reviewID string, keys []string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	for _, key := range slices.Sorted(slices.Values(keys)) {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, "review_picture:"+key); err != nil {
+			return fmt.Errorf("lock review picture: %w", err)
+		}
+	}
+	var taken bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reviews WHERE media_urls && $2 AND id <> $1)`,
+		reviewID, keys).Scan(&taken); err != nil {
+		return fmt.Errorf("look for the holder of a review picture: %w", err)
+	}
+	if taken {
+		return ErrPictureTaken
+	}
+	return nil
+}
+
 func lockListingRating(ctx context.Context, tx pgx.Tx, listingID string) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, listingID); err != nil {
 		return fmt.Errorf("lock listing rating: %w", err)
@@ -329,12 +359,12 @@ func (r *PostgresReviewRepository) GetReview(ctx context.Context, id string) (Re
 	return rev, nil
 }
 
-func (r *PostgresReviewRepository) HideReview(ctx context.Context, id, adminID, reason string) (bool, error) {
+func (r *PostgresReviewRepository) HideReview(ctx context.Context, id, adminID, reasonCode, reason string) (bool, error) {
 	return r.moderate(ctx, id, func(tx pgx.Tx, listingID string) (proto.Message, error) {
 		var at time.Time
 		err := tx.QueryRow(ctx,
-			`UPDATE reviews SET hidden_at = clock_timestamp(), hidden_by = $2, hide_reason = $3 WHERE id = $1 AND hidden_at IS NULL RETURNING hidden_at`,
-			id, adminID, reason).Scan(&at)
+			`UPDATE reviews SET hidden_at = clock_timestamp(), hidden_by = $2, hide_reason = $3, hide_reason_code = $4 WHERE id = $1 AND hidden_at IS NULL RETURNING hidden_at`,
+			id, adminID, reason, reasonCode).Scan(&at)
 		return &engagementv1.ReviewHidden{ReviewId: id, ListingId: listingID, HiddenAt: timestamppb.New(at)}, err
 	})
 }
@@ -343,7 +373,7 @@ func (r *PostgresReviewRepository) UnhideReview(ctx context.Context, id string) 
 	return r.moderate(ctx, id, func(tx pgx.Tx, listingID string) (proto.Message, error) {
 		var at time.Time
 		err := tx.QueryRow(ctx,
-			`UPDATE reviews SET hidden_at = NULL, hidden_by = '', hide_reason = '' WHERE id = $1 AND hidden_at IS NOT NULL RETURNING clock_timestamp()`,
+			`UPDATE reviews SET hidden_at = NULL, hidden_by = '', hide_reason = '', hide_reason_code = '' WHERE id = $1 AND hidden_at IS NOT NULL RETURNING clock_timestamp()`,
 			id).Scan(&at)
 		return &engagementv1.ReviewUnhidden{ReviewId: id, ListingId: listingID, UnhiddenAt: timestamppb.New(at)}, err
 	})

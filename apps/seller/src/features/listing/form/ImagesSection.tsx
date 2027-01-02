@@ -38,7 +38,7 @@ export function ImagesSection({
                 <Button
                   size="xs"
                   variant="white"
-                  aria-label={`Xoá ảnh ${idx + 1}`}
+                  aria-label={`Xóa ảnh ${idx + 1}`}
                   onClick={() =>
                     setImageKeys(imageKeys.filter((_, i) => i !== idx))
                   }

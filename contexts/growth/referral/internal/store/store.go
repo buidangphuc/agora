@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -39,6 +40,9 @@ var (
 	ErrNotRegistered    = errors.New("no registration stored for user")
 	ErrSelfReferral     = errors.New("cannot redeem your own referral code")
 	ErrNotEligible      = errors.New("account is not eligible to redeem a referral code")
+	ErrAccountUnknown   = fmt.Errorf("%w: its registration has not arrived", ErrNotEligible)
+	ErrAccountTooOld    = fmt.Errorf("%w: the account is too old", ErrNotEligible)
+	ErrAlreadyPurchased = fmt.Errorf("%w: it has a completed order", ErrNotEligible)
 	ErrReferrerCapped   = errors.New("referral code owner reached the lifetime cap")
 	ErrUserErased       = errors.New("user is erased")
 )

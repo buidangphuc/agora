@@ -24,17 +24,18 @@ import (
 func TestDisputeService(t *testing.T) {
 	ctx := context.Background()
 	repo := storetest.NewFakeDisputeRepository()
-	svc := engagement.NewDisputeService(repo, heldBy("seller-101"), auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), nil)
+	svc := engagement.NewDisputeService(repo, heldBy("seller-101"), auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), nil).
+		WithPictures(uploaded(t, "buyer-101", store.UploadPurposeEvidence, "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"))
 
 	t.Run("CreateDispute Validations", func(t *testing.T) {
 		for _, c := range []struct {
 			in   engagement.DisputeInput
 			want error
 		}{
-			{engagement.DisputeInput{ReturnID: "r-1", BuyerID: "buyer-1", Reason: "x"}, engagement.ErrEmptyOrderID},
-			{engagement.DisputeInput{OrderID: "order-1", BuyerID: "buyer-1", Reason: "x"}, engagement.ErrEmptyReturnID},
-			{engagement.DisputeInput{OrderID: "order-1", ReturnID: "r-1", Reason: "x"}, engagement.ErrEmptyClaimantID},
-			{engagement.DisputeInput{OrderID: "order-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "   "}, engagement.ErrEmptyReason},
+			{engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, ReturnID: "r-1", BuyerID: "buyer-1", Reason: "x"}, engagement.ErrEmptyOrderID},
+			{engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "order-1", BuyerID: "buyer-1", Reason: "x"}, engagement.ErrEmptyReturnID},
+			{engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "order-1", ReturnID: "r-1", Reason: "x"}, engagement.ErrEmptyClaimantID},
+			{engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "order-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "   "}, engagement.ErrDisputeNoteRequired},
 		} {
 			if _, err := svc.CreateDispute(ctx, c.in); !errors.Is(err, c.want) {
 				t.Fatalf("want %v, got %v", c.want, err)
@@ -44,8 +45,9 @@ func TestDisputeService(t *testing.T) {
 
 	t.Run("Lifecycle: Create -> Get -> Resolve", func(t *testing.T) {
 		disp, err := svc.CreateDispute(ctx, engagement.DisputeInput{
-			OrderID: "order-101", ReturnID: "r-101", BuyerID: "buyer-101", Reason: "Sản phẩm bị trầy xước nặng",
-			EvidenceURLs: []string{"https://img.com/scratch.png"},
+			ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER,
+			OrderID:    "order-101", ReturnID: "r-101", BuyerID: "buyer-101", Reason: "Sản phẩm bị trầy xước nặng",
+			EvidenceURLs: []string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg"},
 		})
 		if err != nil {
 			t.Fatalf("unexpected error creating dispute: %v", err)
@@ -260,7 +262,7 @@ func TestResolveDisputeAuditBeforeUpdateAndEvent(t *testing.T) {
 	if ev.ActorID != "adm-1" || ev.Action != "dispute.resolve" || ev.TargetType != "dispute" || ev.TargetID != id {
 		t.Errorf("unexpected event %+v", ev)
 	}
-	want := map[string]string{"resolution": "refund buyer", "order_id": "o-1", "status": "resolved", "ruling": "buyer_favour", "return_id": "r-1", "awarded_value": "429000"}
+	want := map[string]string{"resolution": "refund buyer", "order_id": "o-1", "status": "resolved", "ruling": "buyer_favour", "return_id": "r-1", "awarded_value": "429000", "about_user_ids": "buyer-1,seller-1"}
 	if len(ev.Metadata) != len(want) {
 		t.Errorf("metadata = %v, want %v", ev.Metadata, want)
 	}
@@ -473,7 +475,7 @@ func TestResolveDisputeNoteTrimmedAndEmptyAuditedService(t *testing.T) {
 // Scenario: Dispute escalation: GetDispute shows the link and the ruling (service half: create carries return_id)
 func TestCreateDisputeCarriesReturnID(t *testing.T) {
 	f := newDisputeFixture()
-	d, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{OrderID: "o-1", ReturnID: " r-9 ", BuyerID: "buyer-1", Reason: "broken"})
+	d, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "o-1", ReturnID: " r-9 ", BuyerID: "buyer-1", Reason: "broken"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -488,10 +490,10 @@ func TestCreateDisputeCarriesReturnID(t *testing.T) {
 // Scenario: Dispute escalation: Second dispute on the same return is refused while one is open
 func TestCreateDisputeSecondOpenForReturnRefusedService(t *testing.T) {
 	f := newDisputeFixture()
-	if _, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{OrderID: "o-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "a"}); err != nil {
+	if _, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "o-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "a"}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{OrderID: "o-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "b"})
+	_, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "o-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "b"})
 	if !errors.Is(err, store.ErrOpenDisputeExists) {
 		t.Fatalf("want ErrOpenDisputeExists, got %v", err)
 	}
@@ -503,14 +505,14 @@ func TestListOrderDisputesNewestFirst(t *testing.T) {
 	ctx := context.Background()
 	var ids []string
 	for i := 0; i < 3; i++ {
-		d, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"})
+		d, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		ids = append(ids, d.ID)
 		time.Sleep(2 * time.Millisecond)
 	}
-	if _, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{OrderID: "o-2", ReturnID: "r-other", BuyerID: "buyer-1", Reason: "other"}); err != nil {
+	if _, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "o-2", ReturnID: "r-other", BuyerID: "buyer-1", Reason: "other"}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := f.svc.ListOrderDisputes(ctx, "o-1")
@@ -535,7 +537,7 @@ func TestListDisputesOldestFirstAndWritesNoAudit(t *testing.T) {
 	ctx := context.Background()
 	var ids []string
 	for i := 0; i < 3; i++ {
-		d, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"})
+		d, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -559,7 +561,7 @@ func TestListDisputesPaginationService(t *testing.T) {
 	f := newDisputeFixture()
 	ctx := context.Background()
 	for i := 0; i < 3; i++ {
-		if _, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"}); err != nil {
+		if _, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"}); err != nil {
 			t.Fatal(err)
 		}
 		time.Sleep(2 * time.Millisecond)
@@ -622,10 +624,12 @@ func (unstoredRepo) CreateDispute(context.Context, store.Dispute) (store.Dispute
 func TestAHoldWithoutADisputeIsLoggedWithoutThePerson(t *testing.T) {
 	var out bytes.Buffer
 	svc := engagement.NewDisputeService(unstoredRepo{storetest.NewFakeDisputeRepository()}, heldBy("seller-9"),
-		auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), slog.New(slog.NewTextHandler(&out, nil)))
+		auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), slog.New(slog.NewTextHandler(&out, nil))).
+		WithPictures(uploaded(t, "buyer-9", store.UploadPurposeEvidence, "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"))
 	_, err := svc.CreateDispute(context.Background(), engagement.DisputeInput{
-		OrderID: "o-1", ReturnID: "r-1", BuyerID: "buyer-9", Reason: "typed-reason",
-		EvidenceURLs: []string{"https://img.example/typed-link.png"},
+		ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER,
+		OrderID:    "o-1", ReturnID: "r-1", BuyerID: "buyer-9", Reason: "typed-reason",
+		EvidenceURLs: []string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg"},
 	})
 	if err == nil {
 		t.Fatal("CreateDispute succeeded although the write failed")

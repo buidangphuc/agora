@@ -1,23 +1,27 @@
 "use server";
 
+import { read, wordsFor } from "@/lib/gateway/words";
+import { NO_PERMISSION } from "@fe-platform/contract/views/access";
 import { revalidatePath } from "next/cache";
 
+import { isReason, noteError } from "@/domain/reasonCodes";
 import { requirePermission } from "@/lib/gateway/permission";
 import {
   type RefundResolutionName,
   type ResolveRefundStatus,
   resolveProviderRefund,
 } from "@/lib/gateway/providerRefunds";
+import { RefundByHandReason } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
-import { bankReferenceError, refundNoteError } from "./domain/refundParams";
+import { REFUND_NOTE_MAX, bankReferenceError } from "./domain/refundParams";
 
 export type ResolveRefundActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string; handled?: true };
 
 const PATH = "/admin/payouts/refunds";
-const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const PERM = NO_PERMISSION;
 const REFUSED = "Dữ liệu không hợp lệ; khoản hoàn tiền không thay đổi.";
 
 const DONE: Record<RefundResolutionName, string> = {
@@ -30,8 +34,7 @@ const FAILED: Record<
   string
 > = {
   handled: "Khoản hoàn tiền này đã được xử lý.",
-  already_paid:
-    "Đơn vị thanh toán đã trả hoặc đang trả khoản này. Không trả thủ công.",
+  already_paid: wordsFor("payment/REFUND_ALREADY_PAID"),
   refused: REFUSED,
   not_found: "Không tìm thấy khoản hoàn tiền này.",
   forbidden: PERM,
@@ -45,25 +48,21 @@ async function resolve(
   resolution: RefundResolutionName,
   note: string,
   bankReference: string,
+  reason?: RefundByHandReason,
 ): Promise<ResolveRefundActionResult> {
   const { principal, allowed } = requirePermission("refund.decide");
   if (!principal) return redirectGuestToLogin(PATH);
   if (!allowed) return { ok: false, error: PERM };
   if (typeof id !== "string" || !id) return { ok: false, error: REFUSED };
-  const status = await resolveProviderRefund(
-    id,
-    resolution,
-    note,
-    bankReference,
+  const { status, words } = read(
+    await resolveProviderRefund(id, resolution, note, bankReference, reason),
   );
   if (status === "unauthenticated") return redirectGuestToLogin(PATH);
-  if (status === "ok" || status === "handled" || status === "already_paid") {
-    revalidatePath(PATH);
-  }
+  if (status === "ok") revalidatePath(PATH);
   if (status === "ok") return { ok: true, message: DONE[resolution] };
   return status === "handled" || status === "already_paid"
-    ? { ok: false, handled: true, error: FAILED[status] }
-    : { ok: false, error: FAILED[status] };
+    ? { ok: false, handled: true, error: words ?? FAILED[status] }
+    : { ok: false, error: words ?? FAILED[status] };
 }
 
 export async function retryRefundAction(
@@ -74,13 +73,20 @@ export async function retryRefundAction(
 
 export async function refundPaidByHandAction(
   id: string,
+  reason: RefundByHandReason,
   note: string,
   bankReference: string,
 ): Promise<ResolveRefundActionResult> {
   const invalid =
-    typeof note === "string" && typeof bankReference === "string"
-      ? (refundNoteError(note) ?? bankReferenceError(bankReference))
+    isReason(RefundByHandReason, reason) &&
+    typeof note === "string" &&
+    typeof bankReference === "string"
+      ? (noteError(
+          note,
+          reason === RefundByHandReason.OTHER,
+          REFUND_NOTE_MAX,
+        ) ?? bankReferenceError(bankReference))
       : REFUSED;
   if (invalid) return { ok: false, error: invalid };
-  return resolve(id, "PAID_BY_HAND", note.trim(), bankReference.trim());
+  return resolve(id, "PAID_BY_HAND", note.trim(), bankReference.trim(), reason);
 }

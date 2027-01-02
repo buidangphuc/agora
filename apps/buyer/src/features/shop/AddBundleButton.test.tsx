@@ -103,3 +103,12 @@ describe("AddBundleButton", () => {
     expect(screen.queryByText(/Đã thêm combo/)).toBeNull();
   });
 });
+
+describe("AddBundleButton size", () => {
+  it("is 44 px high", () => {
+    render(<AddBundleButton bundleId="b1" shopId="s1" />);
+    expect(
+      screen.getByRole("button", { name: "Thêm combo vào giỏ" }),
+    ).toHaveClass("min-h-touch");
+  });
+});

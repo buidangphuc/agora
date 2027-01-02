@@ -30,7 +30,7 @@ func TestSetUserStatusNamesTheErasedAccountAsTheReason(t *testing.T) {
 	if got := refusal(e.seedStatus("deleted")); len(got) != 1 || got[0] != "identity.platform/USER_ERASED" {
 		t.Errorf("reasons for an erased account = %v, want identity.platform/USER_ERASED", got)
 	}
-	if got := refusal(e.adminID); len(got) != 0 {
-		t.Errorf("reasons for the own account = %v, want none", got)
+	if got := refusal(e.adminID); len(got) != 1 || got[0] != "identity/OWN_STATUS" {
+		t.Errorf("reasons for the own account = %v, want identity/OWN_STATUS", got)
 	}
 }

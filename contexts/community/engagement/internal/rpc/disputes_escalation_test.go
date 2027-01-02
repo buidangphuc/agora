@@ -111,6 +111,11 @@ type escFixture struct {
 
 func newEscFixture(t *testing.T) *escFixture {
 	t.Helper()
+	return newEscFixtureWith(t, uploadedPictures(t, "buyer-1", store.UploadPurposeEvidence, pictureKey))
+}
+
+func newEscFixtureWith(t *testing.T, pictures *engagement.Pictures) *escFixture {
+	t.Helper()
 	repo := &factRepo{FakeDisputeRepository: storetest.NewFakeDisputeRepository()}
 	audit := &auditSpy{}
 	orders := &countingOrders{orders: fakeOrders{
@@ -123,8 +128,9 @@ func newEscFixture(t *testing.T) *escFixture {
 		"r-other": {orderID: "o-2", canEscalate: true},
 	}}
 	h := newHandler(t, deps{
-		disputes: engagement.NewDisputeService(repo, holds, auditx.NewGate(audit, nil), nil),
+		disputes: engagement.NewDisputeService(repo, holds, auditx.NewGate(audit, nil), nil).WithPictures(pictures),
 		orders:   orders,
+		options:  []rpc.Option{rpc.WithPictures(pictures)},
 	})
 	return &escFixture{h: h, repo: repo, audit: audit, orders: orders, holds: holds}
 }
@@ -163,7 +169,7 @@ func (f *escFixture) stored(t *testing.T, id string) store.Dispute {
 }
 
 func (f *escFixture) create(ctx context.Context, orderID, returnID string) (*engagementv1.CreateDisputeResponse, error) {
-	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: orderID, Reason: "broken", ReturnId: returnID})
+	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderId: orderID, Reason: "broken", ReturnId: returnID})
 }
 
 func (f *escFixture) rule(ctx context.Context, id string, st engagementv1.DisputeStatus, ruling engagementv1.DisputeRuling) (*engagementv1.ResolveDisputeResponse, error) {
@@ -313,7 +319,7 @@ func TestCreateDisputeNeedsAReturn(t *testing.T) {
 func TestARefusedInputHoldsNothing(t *testing.T) {
 	long := func(n int) string { return strings.Repeat("ă", n) }
 	base := func() *engagementv1.CreateDisputeRequest {
-		return &engagementv1.CreateDisputeRequest{OrderId: "o-1", ReturnId: "r-1", Reason: "broken"}
+		return &engagementv1.CreateDisputeRequest{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderId: "o-1", ReturnId: "r-1", Reason: "broken"}
 	}
 	for name, spoil := range map[string]func(r *engagementv1.CreateDisputeRequest){
 		"no order":       func(r *engagementv1.CreateDisputeRequest) { r.OrderId = " " },
@@ -816,16 +822,16 @@ func TestListDisputesNonAdminDenied(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute and QA access: The seller does not read what was typed
-func TestTheSellerGetsNoTypedText(t *testing.T) {
+// Scenario: Dispute and QA access: The seller reads the reason but no pictures or staff note
+func TestTheSellerReadsTheReasonButNoPicturesOrStaffNote(t *testing.T) {
 	f := newEscFixture(t)
 	id := f.seed(t, store.Dispute{
 		ReturnID: "r-1", Status: store.DisputeStatusResolved, Ruling: rulingBuyer, AwardedValue: 200000, AwardLimit: heldLimit,
-		Reason: "typed reason", EvidenceURLs: []string{"https://img.example/a.png"}, Resolution: "typed resolution",
+		Reason: "typed reason", EvidenceURLs: []string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg"}, Resolution: "typed resolution",
 	})
 	for name, c := range map[string]struct {
-		ctx   context.Context
-		typed bool
+		ctx context.Context
+		all bool
 	}{
 		"buyer":  {userCtx("buyer-1"), true},
 		"staff":  {careMember(staffperm.DisputeView), true},
@@ -843,9 +849,9 @@ func TestTheSellerGetsNoTypedText(t *testing.T) {
 			if d.GetStatus() != stResolved || d.GetRuling() != rulingBuyer || d.GetAwardedValue() != 200000 || d.GetAwardLimit() != heldLimit {
 				t.Fatalf("%s: dispute = %v", name, d)
 			}
-			read := d.GetReason() == "typed reason" && len(d.GetEvidenceUrls()) == 1 && d.GetResolution() == "typed resolution"
-			empty := d.GetReason() == "" && len(d.GetEvidenceUrls()) == 0 && d.GetResolution() == ""
-			if (c.typed && !read) || (!c.typed && !empty) {
+			whole := d.GetReason() == "typed reason" && len(d.GetEvidenceUrls()) == 1 && d.GetResolution() == "typed resolution"
+			reasonOnly := d.GetReason() == "typed reason" && len(d.GetEvidenceUrls()) == 0 && d.GetResolution() == ""
+			if (c.all && !whole) || (!c.all && !reasonOnly) {
 				t.Fatalf("%s: typed fields = %v", name, d)
 			}
 		}
@@ -869,7 +875,7 @@ func TestAWriteThatHangsIsGivenUp(t *testing.T) {
 	answer := make(chan error, 1)
 	start := time.Now()
 	go func() {
-		_, err := h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "o-1", ReturnId: "r-1", Reason: "broken"})
+		_, err := h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderId: "o-1", ReturnId: "r-1", Reason: "broken"})
 		answer <- err
 	}()
 	select {

@@ -1,6 +1,9 @@
 "use client";
 
-import type { ActionResult } from "@/lib/action-result";
+import { unstable_rethrow } from "next/navigation";
+
+import { type ActionResult, NO_ANSWER } from "@/lib/action-result";
+import type { SellerDisputeRead } from "@/lib/gateway/disputes";
 import type { UndoList } from "@/lib/gateway/undos";
 import {
   UndoAction,
@@ -14,8 +17,11 @@ import type { ViewUndo } from "@fe-platform/contract/views/undos";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  ConfirmDialog,
+  type ConfirmResult,
+} from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { UndoCard } from "@fe-platform/ui/adapters/UndoCard";
 import React, { useState } from "react";
@@ -23,6 +29,7 @@ import React, { useState } from "react";
 import { GoodsBackDialog } from "./GoodsBackDialog";
 import { RefundConfirmDialog } from "./RefundConfirmDialog";
 import { RejectReturnDialog } from "./RejectReturnDialog";
+import { DisputeRecord, SellerDisputes } from "./SellerDisputes";
 import {
   approveReturnAction,
   recordGoodsBackAction,
@@ -61,76 +68,81 @@ export function SellerReturns({
   orderId,
   method,
   list,
+  disputes = { status: "ok", disputes: [] },
 }: {
   orderId: string;
   method: PaymentMethod;
   list: UndoList;
+  disputes?: SellerDisputeRead;
 }) {
   const toast = useToast();
   const { isRunning: pending, run } = useAsyncAction();
-  const [busyKey, setBusyKey] = useState("");
   const [asking, setAsking] = useState<Asking | null>(null);
-  const [goodsBackError, setGoodsBackError] = useState("");
+  const [failed, setFailed] = useState("");
 
   async function act(
-    key: string,
     success: string,
     call: () => Promise<ActionResult<unknown>>,
-  ) {
-    if (pending) return;
-    setBusyKey(key);
-    const ran = await run(call);
-    if (!ran.ok) return;
-    setBusyKey("");
-    setAsking(null);
-    if (ran.value.ok) toast.success(success);
-    else toast.error(ran.value.error);
+  ): Promise<ConfirmResult> {
+    const res = await call().catch((thrown) => {
+      unstable_rethrow(thrown);
+      return {
+        ok: false as const,
+        error: NO_ANSWER,
+      };
+    });
+    if (!res.ok) return { ok: false, error: res.error };
+    toast.success(success);
+    return { ok: true };
   }
 
-  function press(action: UndoAction, undo: ViewUndo) {
-    if (action === UndoAction.APPROVE) {
-      void act(undo.key, "Đã duyệt yêu cầu.", () =>
-        approveReturnAction(undo.returnId, orderId),
-      );
-    } else {
-      setGoodsBackError("");
-      setAsking({ action, undo });
-    }
-  }
-
-  async function sayGoodsBack(
+  async function recordGoodsBack(
     undo: ViewUndo,
     lines: { orderItemId: string; quantity: number }[],
   ) {
-    if (pending) return;
-    setBusyKey(undo.key);
-    setGoodsBackError("");
+    setFailed("");
     const ran = await run(() =>
-      recordGoodsBackAction(undo.returnId, orderId, lines).catch(() => ({
-        ok: false as const,
-        error: "Chưa nhận được kết quả. Vui lòng thử lại.",
-      })),
+      act("Đã ghi nhận số lượng bán lại.", () =>
+        recordGoodsBackAction(undo.returnId, orderId, lines),
+      ),
     );
     if (!ran.ok) return;
-    setBusyKey("");
-    if (ran.value.ok) {
-      setAsking(null);
-      toast.success("Đã ghi nhận số lượng bán lại.");
-    } else {
-      setGoodsBackError(ran.value.error);
-      toast.error(ran.value.error);
-    }
+    if (ran.value.ok) setAsking(null);
+    else setFailed(ran.value.error);
+  }
+
+  function press(action: UndoAction, undo: ViewUndo) {
+    setFailed("");
+    setAsking({ action, undo });
   }
 
   const close = () => {
-    if (!pending) setAsking(null);
+    if (pending) return;
+    setAsking(null);
   };
+
+  const records = disputes.status === "ok" ? disputes.disputes : [];
+  const returnIds = new Set(
+    list.status === "ok" ? list.undos.map((u) => u.returnId) : [],
+  );
+  returnIds.delete("");
+  const unmatched: SellerDisputeRead =
+    disputes.status === "ok"
+      ? {
+          status: "ok",
+          disputes: records.filter((d) => !returnIds.has(d.returnId)),
+        }
+      : disputes;
 
   return (
     <div data-testid="seller-returns" className="space-y-4">
+      <SellerDisputes
+        read={unmatched}
+        retryHref={`/seller/orders/${orderId}?tab=returns`}
+      />
       {list.status === "unavailable" ? (
         <Alert
-          type="warning"
+          type="error"
           description="Chưa tải được phần hoàn và trả."
           action={<a href={`/seller/orders/${orderId}?tab=returns`}>Thử lại</a>}
         />
@@ -144,39 +156,64 @@ export function SellerReturns({
           return (
             <div
               key={undo.key}
-              data-testid="seller-return"
-              data-return-id={undo.returnId}
-              className="rounded-xl border border-border-subtle bg-surface-card p-4"
+              data-testid="seller-return-entry"
+              className="space-y-2"
             >
-              <UndoCard undo={undo} reader="seller" method={method}>
-                {acts.length > 0
-                  ? acts.map((a) => (
-                      <Button
-                        key={a.action}
-                        data-testid={a.testId}
-                        variant={
-                          a.action === UndoAction.REJECT ? "outline" : "primary"
-                        }
-                        isLoading={pending && busyKey === undo.key}
-                        disabled={pending}
-                        onClick={() => press(a.action, undo)}
-                      >
-                        {labelOf("undoAction", a.label)}
-                      </Button>
-                    ))
-                  : null}
-              </UndoCard>
+              <div
+                data-testid="seller-return"
+                data-return-id={undo.returnId}
+                className="rounded-xl border border-border-subtle bg-surface-card p-4"
+              >
+                <UndoCard undo={undo} reader="seller" method={method}>
+                  {acts.length > 0
+                    ? acts.map((a) => (
+                        <Button
+                          key={a.action}
+                          data-testid={a.testId}
+                          variant={
+                            a.action === UndoAction.REJECT
+                              ? "danger"
+                              : "primary"
+                          }
+                          onClick={() => press(a.action, undo)}
+                        >
+                          {labelOf("undoAction", a.label)}
+                        </Button>
+                      ))
+                    : null}
+                </UndoCard>
+              </div>
+              {records
+                .filter((d) => undo.returnId && d.returnId === undo.returnId)
+                .map((d) => (
+                  <DisputeRecord key={d.id} dispute={d} />
+                ))}
             </div>
           );
         })
       )}
 
+      {asking?.action === UndoAction.APPROVE && (
+        <RefundConfirmDialog
+          key={asking.undo.key}
+          orderId={orderId}
+          returnId={asking.undo.returnId}
+          title="Duyệt yêu cầu này?"
+          consequence="Khoản hoàn cho người mua được tính như dưới đây."
+          confirmText="Xác nhận duyệt"
+          onClose={close}
+          onConfirm={() =>
+            act("Đã duyệt yêu cầu.", () =>
+              approveReturnAction(asking.undo.returnId, orderId),
+            )
+          }
+        />
+      )}
       {asking?.action === UndoAction.REJECT && (
         <RejectReturnDialog
-          isRunning={pending}
           onClose={close}
           onConfirm={(reason) =>
-            act(asking.undo.key, "Đã từ chối yêu cầu.", () =>
+            act("Đã từ chối yêu cầu.", () =>
               rejectReturnAction(asking.undo.returnId, orderId, reason),
             )
           }
@@ -187,10 +224,12 @@ export function SellerReturns({
           key={asking.undo.key}
           orderId={orderId}
           returnId={asking.undo.returnId}
-          isRunning={pending}
+          title="Hoàn tiền cho yêu cầu này?"
+          consequence="Thao tác này không thể hoàn tác."
+          confirmText="Xác nhận hoàn tiền"
           onClose={close}
           onConfirm={() =>
-            act(asking.undo.key, "Đã gửi yêu cầu hoàn tiền.", () =>
+            act("Đã gửi yêu cầu hoàn tiền.", () =>
               refundReturnAction(asking.undo.returnId, orderId),
             )
           }
@@ -201,41 +240,24 @@ export function SellerReturns({
           key={asking.undo.key}
           lines={asking.undo.lines}
           isRunning={pending}
-          error={goodsBackError}
+          error={failed}
           onClose={close}
-          onConfirm={(lines) => sayGoodsBack(asking.undo, lines)}
+          onConfirm={(lines) => recordGoodsBack(asking.undo, lines)}
         />
       )}
       {asking?.action === UndoAction.REPORT_CASH_PAID && (
-        <Modal
+        <ConfirmDialog
           isOpen
           onClose={close}
-          size="sm"
           title="Báo đã trả tiền mặt?"
-          description={`Chỉ xác nhận khi bạn đã trả ${formatMoney(asking.undo.money)} cho người mua.`}
-          footer={
-            <>
-              <Button variant="outline" disabled={pending} onClick={close}>
-                Huỷ
-              </Button>
-              <Button
-                data-testid="return-cash-paid-confirm"
-                isLoading={pending}
-                onClick={() =>
-                  act(asking.undo.key, "Đã ghi nhận bạn đã trả tiền mặt.", () =>
-                    reportCashPaidAction(asking.undo.returnId, orderId),
-                  )
-                }
-              >
-                Xác nhận đã trả
-              </Button>
-            </>
+          consequence={`Chỉ xác nhận khi bạn đã trả ${formatMoney(asking.undo.money)} cho người mua. Thao tác này không thể hoàn tác.`}
+          confirmText="Xác nhận đã trả"
+          onConfirm={() =>
+            act("Đã ghi nhận bạn đã trả tiền mặt.", () =>
+              reportCashPaidAction(asking.undo.returnId, orderId),
+            )
           }
-        >
-          <p className="text-sm text-text-secondary">
-            Thao tác này không thể hoàn tác.
-          </p>
-        </Modal>
+        />
       )}
     </div>
   );

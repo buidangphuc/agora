@@ -39,7 +39,7 @@ def _listing_body(title: str) -> dict:
         "listing": {
             "title": title,
             "description": "listing moderation e2e",
-            "categoryId": "cat-laptop",
+            "categoryId": "cat-electronics",
             "price": 100000,
             "stock": 3,
             "status": "LISTING_STATUS_PUBLISHED",

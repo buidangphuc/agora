@@ -162,7 +162,7 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			_, err := svc.RequestPayout(ctx, "seller-1", 100, "VCB", "1", "A", fmt.Sprintf("k-conc-%d", i))
+			_, err := svc.RequestPayout(ctx, "seller-1", 100, "VCB", "100001", "A", fmt.Sprintf("k-conc-%d", i))
 			switch {
 			case err == nil:
 				ok.Add(1)

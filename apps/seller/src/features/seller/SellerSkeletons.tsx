@@ -4,13 +4,9 @@ import { GettingStartedPanel } from "./GettingStartedCard";
 import { KpiRow } from "./KpiRow";
 import { GETTING_STARTED_STEPS } from "./domain/gettingStarted";
 
-/** Same footprint as SellerPageHeader: breadcrumb line, title, description. */
 export function HeaderSkeleton() {
   return (
     <div className="space-y-3">
-      <div className="w-40">
-        <Skeleton variant="text" lines={1} />
-      </div>
       <div className="w-64">
         <Skeleton variant="text" lines={1} />
       </div>

@@ -87,13 +87,13 @@ func (c *InMemoryCorrections) book(in store.AdjustmentAsked) (store.AdjustmentRe
 	}
 	balance := money.balanceOf(in.SellerID)
 	if balance != in.ExpectedBalance {
-		return none, store.ErrAdjustmentBalanceChanged
+		return none, refused(store.ErrAdjustmentBalanceChanged, "balance", balance)
 	}
 	if in.Reason != paymentv1.AdjustmentReason_ADJUSTMENT_REASON_WRONG_BOOKING {
 		money.openDebtRow(in.SellerID)
 		switch {
 		case in.Reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_WRITTEN_OFF && !store.WithinDebt(balance, in.Amount):
-			return none, store.ErrAdjustmentAboveDebt
+			return none, refused(store.ErrAdjustmentAboveDebt, "debt", max(-balance, 0))
 		case in.Reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_REPAID && erased && !store.WithinDebt(balance, in.Amount):
 			return none, store.ErrAdjustmentSellerErased
 		}

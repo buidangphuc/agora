@@ -113,7 +113,7 @@ def orders_cls_zero(world: World) -> None:
 @then("no recipient, item or amount of that order appears in the page")
 def forbidden_leaks_nothing(world: World) -> None:
     body = world.page.locator("main").inner_text()
-    for needle in ("Nguyen Van A", "Phường Ngọc Hà", "Order #", "Tổng thanh toán", "x1"):
+    for needle in ("Nguyen Van A", "Phường Ngọc Hà", "Mã đơn: #", "Tổng thanh toán", "x1"):
         assert needle not in body, f"{needle!r} leaked into the 403 page"
 
 
@@ -169,7 +169,7 @@ def confirm_detail_cancel(world: World) -> None:
     page.wait_for_timeout(500)
     button.click()
     expect(page.get_by_role("dialog")).to_be_visible(timeout=timeouts.DEFAULT)
-    page.get_by_test_id("cancel-confirm").click()
+    page.get_by_role("dialog").get_by_role("button", name="Xác nhận hủy đơn").click()
 
 
 @then('the cancel action was sent once, a success toast shows and the header badge reads "Đã hủy"')

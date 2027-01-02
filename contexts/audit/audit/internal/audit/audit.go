@@ -77,5 +77,9 @@ func (s *Service) Query(ctx context.Context, f Filter) ([]Event, int64, error) {
 	if f.Offset < 0 {
 		f.Offset = 0
 	}
-	return s.repo.Query(ctx, f)
+	events, total, err := s.repo.Query(ctx, f)
+	for _, ev := range events {
+		delete(ev.Metadata, auditx.MetadataErasureReporterID)
+	}
+	return events, total, err
 }

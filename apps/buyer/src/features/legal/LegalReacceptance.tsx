@@ -1,7 +1,7 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
-import { usePathname } from "next/navigation";
+import { unstable_rethrow, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { logoutAction } from "@/features/auth/actions";
@@ -39,7 +39,9 @@ export function LegalReacceptance() {
         if (r.needsAcceptance) setNeeds(true);
         else sessionStorage.setItem(KEY, currentValue());
       })
-      .catch(() => {});
+      .catch((thrown) => {
+        unstable_rethrow(thrown);
+      });
     return () => {
       live = false;
     };

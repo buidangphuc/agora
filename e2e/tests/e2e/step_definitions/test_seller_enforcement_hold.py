@@ -53,7 +53,7 @@ def _make_seller(world: World, key: str) -> None:
             "listing": {
                 "title": f"Clean laptop stand {unique}",
                 "description": "seller enforcement hold e2e",
-                "categoryId": "cat-laptop",
+                "categoryId": "cat-electronics",
                 "price": 100000,
                 "stock": 3,
                 "status": "LISTING_STATUS_PUBLISHED",

@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { errorText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -8,7 +9,6 @@ import {
   type OfferResultView,
   batchUpdateOffers,
 } from "@/lib/gateway/listings-offers";
-import { GENERIC_ERROR_MESSAGE } from "@fe-platform/contract/action-result";
 import { NO_ANSWER_MESSAGE } from "./domain/offerEdit";
 
 export type OfferSaveResult =
@@ -32,7 +32,7 @@ export async function updateOffersAction(
     return { ok: true, results };
   } catch (err) {
     if (err instanceof ConnectError && REFUSALS.has(err.code)) {
-      return { ok: false, error: GENERIC_ERROR_MESSAGE };
+      return { ok: false, error: errorText(err, "seller") };
     }
     return { ok: false, error: NO_ANSWER_MESSAGE, unanswered: true };
   }

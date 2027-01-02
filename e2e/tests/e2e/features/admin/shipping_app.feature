@@ -8,3 +8,8 @@ Feature: Shipping app
     And a staff member with the right to see parcels
     Then the shipping app says "Không có quyền" to the first member
     And the shipping app shows "Tổng quan" to the second member
+
+  Scenario: Shipping app: The menu marks the page
+    Given a staff member with the right to see parcels
+    When the member opens "Kiện hàng" from the menu of the shipping app
+    Then the shipping menu marks "Kiện hàng" as the current page
