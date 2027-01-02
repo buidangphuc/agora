@@ -1,6 +1,7 @@
 UPDATE payout_requests SET
     account_number = regexp_replace(account_number, '[^0-9]', '', 'g'),
-    account_name = btrim(regexp_replace(upper(translate(regexp_replace(normalize(account_name, NFD), '[\u0300-\u036F]', '', 'g'), 'đĐ', 'DD')), '\s+', ' ', 'g'));
+    account_name = btrim(regexp_replace(upper(translate(regexp_replace(normalize(account_name, NFD), '[\u0300-\u036F]', '', 'g'), 'đĐ', 'DD')), '\s+', ' ', 'g'))
+    WHERE account_number <> '' OR account_name <> '';
 UPDATE payout_requests SET account_number = '', account_name = ''
     WHERE account_number !~ '^[0-9]{6,19}$' OR account_name = '' OR account_name ~ '[\u00C0-\u024F\u1E00-\u1EFF]';
 UPDATE payout_requests SET bank_code = 'VCB'
@@ -31,7 +32,7 @@ ALTER TABLE payout_requests
 
 ALTER TABLE provider_refunds ADD COLUMN by_hand_reason TEXT NOT NULL DEFAULT '';
 UPDATE provider_refunds SET by_hand_reason = 'other', note = CASE WHEN note = '' THEN '-' ELSE note END WHERE paid_by_hand;
-UPDATE provider_refunds SET bank_reference = upper(regexp_replace(bank_reference, '\s', '', 'g'));
+UPDATE provider_refunds SET bank_reference = upper(regexp_replace(bank_reference, '\s', '', 'g')) WHERE bank_reference <> '';
 UPDATE provider_refunds p SET bank_reference = left(p.bank_reference, 55) || '-DUP' || d.n
     FROM (SELECT id, row_number() OVER (PARTITION BY bank_reference ORDER BY created_at, id) AS n
           FROM provider_refunds WHERE bank_reference <> '') d

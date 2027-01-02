@@ -1,0 +1,66 @@
+## ADDED Requirements
+
+### Requirement: A payout account has one form
+
+The service SHALL accept an account number of 6 to 19 digits and SHALL store the holder name upper-case, without accents and without doubled spaces, at most 128 characters. It SHALL refuse a wrong value with its own reason, and the table SHALL refuse another spelling.
+
+#### Scenario: A wrong account is refused with its cause
+- **WHEN** a seller sends 5 digits, or a name with a letter that keeps its mark
+- **THEN** `PAYOUT_ACCOUNT_NUMBER_INVALID` or `PAYOUT_ACCOUNT_NAME_INVALID` answers, and a name with accents is stored plain
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestAWrongAccountIsRefusedWithItsCause`; `contexts/payment/payment/internal/payment/account_test.go` `TestAnAccountHolderNameHasOneSpelling`; `contexts/payment/payment/internal/payment/account_test.go` `TestAnAccountNumberIsSixToNineteenDigits`
+
+#### Scenario: The tables refuse another spelling
+- **WHEN** a row is written with another spelling
+- **THEN** the database refuses it
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/causes_pg_test.go` `TestTheTablesRefuseAnotherSpellingOfTheAccountAndTheReference`
+
+### Requirement: The last account is offered to its owner
+
+`GetSellerWallet` SHALL give the seller the account of the newest payout that was neither failed nor rejected, with the number masked, and `RequestPayout` SHALL pay to the account of a payout of the same seller that it names.
+
+#### Scenario: The account is offered masked and used again
+- **WHEN** a seller reads the wallet after a payout and names that payout in the next one
+- **THEN** the number shows its last 4 digits, the payout goes to the full account, staff get none and another seller gets NotFound
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestTheLastAccountIsOfferedMaskedAndCanBeUsedAgain`
+
+#### Scenario: A rejected payout offers no account
+- **WHEN** the only payout is rejected
+- **THEN** no account is offered
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestARefusedOrFailedPayoutDoesNotOfferItsAccount`
+
+### Requirement: A refund paid by hand names its cause and its transfer
+
+Recording a refund as paid by hand SHALL need a reason of `RefundByHandReason`, a note when it is OTHER, and a bank reference that is upper-cased without spaces and that no other refund has.
+
+#### Scenario: The cause and the reference are checked
+- **WHEN** staff record without a reason, with OTHER and no note, or with a used reference
+- **THEN** each is refused, the last with `BANK_REFERENCE_TAKEN`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestARefundPaidByHandNamesItsCause`; `contexts/payment/payment/internal/payment/account_test.go` `TestABankReferenceHasOneSpelling`
+
+### Requirement: A limit refusal says its numbers
+
+A refusal for a balance, a hold, a debt or a deadline SHALL carry it as `ErrorInfo` metadata, and the limits a form needs SHALL be in `contracts/testdata/payment-limits.json`.
+
+#### Scenario: A payout above the balance
+- **WHEN** a seller asks for more than the wallet holds
+- **THEN** the refusal carries the balance
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestAShortWalletSaysHowMuchThereIs`
+
+#### Scenario: The published limits
+- **WHEN** the limits file is read
+- **THEN** it holds the limits of the service
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/account_test.go` `TestTheLimitsOfTheFormsAreTheLimitsOfTheService`
+
+### Requirement: Code columns take only known codes
+
+Each code column of `payment` SHALL have a CHECK with the codes of the service, and the migration SHALL clean older rows first.
+
+#### Scenario: The lists of the tables
+- **WHEN** the CHECKs are read
+- **THEN** each allows exactly the codes of the service
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/causes_pg_test.go` `TestTheCodeListsOfTheTablesAreTheListsOfTheCode`
+
+#### Scenario: Older rows
+- **WHEN** the migration runs over rows of before
+- **THEN** they are cleaned and the constraints hold
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/causes_pg_test.go` `TestTheMigrationCleansTheRowsFromBeforeTheChecks`

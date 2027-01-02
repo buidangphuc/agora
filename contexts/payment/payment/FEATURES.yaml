@@ -61,6 +61,88 @@ features:
         - "apps/seller/src/app/seller/accounts.test.tsx::shows the balance and enables payout when positive"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.causes-and-codes.one-spelling-of-an-account
+    title: "Causes and codes: one spelling of a payout account"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When a seller asks for a payout to an account"
+      - "Then a number that is not 6 to 19 digits is refused and the name is stored upper-case without accents"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/causes_test.go::TestAWrongAccountIsRefusedWithItsCause"
+        - "contexts/payment/payment/internal/payment/account_test.go::TestAnAccountHolderNameHasOneSpelling"
+        - "contexts/payment/payment/internal/payment/account_test.go::TestAnAccountNumberIsSixToNineteenDigits"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.the-last-account-is-offered
+    title: "Causes and codes: the last account is offered masked"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When a seller reads the wallet after a payout"
+      - "Then the account is offered masked and a payout can name it"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/causes_test.go::TestTheLastAccountIsOfferedMaskedAndCanBeUsedAgain"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.a-rejected-account-is-not-offered
+    title: "Causes and codes: a rejected payout offers no account"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When the only payout of a seller is rejected"
+      - "Then no account is offered"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/causes_test.go::TestARefusedOrFailedPayoutDoesNotOfferItsAccount"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.a-refusal-says-its-numbers
+    title: "Causes and codes: a refusal says its numbers"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When a payout is above the balance"
+      - "Then the refusal carries the balance"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/causes_test.go::TestAShortWalletSaysHowMuchThereIs"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.the-limits-are-published
+    title: "Causes and codes: the limits of the forms are published"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When a form reads the limits"
+      - "Then they are the limits of the service"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/account_test.go::TestTheLimitsOfTheFormsAreTheLimitsOfTheService"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.payout
     title: Request a bank payout
     persona: seller
@@ -11486,6 +11568,71 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestPayingByHandNeedsABankReference"
     notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.a-refund-by-hand-names-its-cause
+    title: "Causes and codes: a refund by hand names its cause"
+    persona: buyer
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When staff record a refund as paid by hand"
+      - "Then a reason is required, a note for OTHER, and a used bank reference is refused"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/causes_test.go::TestARefundPaidByHandNamesItsCause"
+        - "contexts/payment/payment/internal/payment/account_test.go::TestABankReferenceHasOneSpelling"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.the-tables-refuse-another-spelling
+    title: "Causes and codes: the tables refuse another spelling"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When a row is written with another spelling of an account, no cause or a used reference"
+      - "Then the database refuses it"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/causes_pg_test.go::TestTheTablesRefuseAnotherSpellingOfTheAccountAndTheReference"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.the-code-lists-are-the-lists-of-the-code
+    title: "Causes and codes: the code lists of the tables"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When the CHECKs of the code columns are read"
+      - "Then each allows exactly the codes of the service"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/causes_pg_test.go::TestTheCodeListsOfTheTablesAreTheListsOfTheCode"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.the-rows-from-before-are-cleaned
+    title: "Causes and codes: rows from before the checks are cleaned"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When the migration runs over older rows"
+      - "Then they are cleaned and the CHECKs hold"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/causes_pg_test.go::TestTheMigrationCleansTheRowsFromBeforeTheChecks"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider-refund.a-refund-paid-by-hand-is-never-sent-again
     title: "Provider refund: a refund paid by hand is never sent again"
