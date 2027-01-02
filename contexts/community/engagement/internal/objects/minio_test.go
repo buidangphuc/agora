@@ -28,7 +28,7 @@ func TestSignedAndPublicAddressesNameTheBucketAndThePublicHost(t *testing.T) {
 		t.Fatal(err)
 	}
 	const base = "https://storage.example.test/dispute-evidence/a.jpg"
-	if !strings.HasPrefix(put, base+"?") || !strings.Contains(put, "X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost") {
+	if !strings.HasPrefix(put, base+"?") || !strings.Contains(put, "X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost%3Bif-none-match") {
 		t.Errorf("put = %q", put)
 	}
 	if !strings.HasPrefix(get, base+"?") || !strings.Contains(get, "X-Amz-Expires=300") || !strings.Contains(get, "X-Amz-Signature=") {

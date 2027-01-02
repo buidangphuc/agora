@@ -37,6 +37,11 @@ func TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure(t *testing.T) {
 	if err := repo.CreateUpload(ctx, up(uploadD, "victim", store.UploadPurposeReview), 3); !errors.Is(err, store.ErrUploadLimit) {
 		t.Errorf("past the cap: %v", err)
 	}
+	renewed := up(uploadD, "victim", store.UploadPurposeReview)
+	renewed.CreatedAt = now.Add(time.Hour)
+	if err := repo.CreateUpload(ctx, renewed, 3); !errors.Is(err, store.ErrUploadLimit) {
+		t.Errorf("past the cap with expired uploads that are not swept: %v", err)
+	}
 	if err := repo.CreateUpload(ctx, up(uploadD, "other", store.UploadPurposeReview), 3); err != nil {
 		t.Fatal(err)
 	}
@@ -73,5 +78,43 @@ func TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure(t *testing.T) {
 	}
 	if n := countWhere(t, pool, "picture_uploads", "user_id = 'other'"); n != 1 {
 		t.Errorf("uploads of another user = %d", n)
+	}
+
+	if due, err := repo.ExpiredUploads(ctx, now, "", 10); err != nil || len(due) != 0 {
+		t.Errorf("before expiry: %+v, %v", due, err)
+	}
+	later := now.Add(time.Hour)
+	first, err := repo.ExpiredUploads(ctx, later, "", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []store.ExpiredUpload{
+		{Key: uploadA, Purpose: store.UploadPurposeReview, Attached: true},
+		{Key: uploadB, Purpose: store.UploadPurposeReview},
+	}
+	if !slices.Equal(first, want) {
+		t.Errorf("first page = %+v", first)
+	}
+	rest, err := repo.ExpiredUploads(ctx, later, uploadB, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want = []store.ExpiredUpload{
+		{Key: uploadC, Purpose: store.UploadPurposeEvidence},
+		{Key: uploadD, Purpose: store.UploadPurposeReview},
+	}
+	if !slices.Equal(rest, want) {
+		t.Errorf("uploads of the erased account are still due = %+v", rest)
+	}
+	seedDispute(t, pool, "d-2", "other", "seller", "OPEN")
+	exec(t, pool, `UPDATE disputes SET evidence_urls = $1 WHERE id = 'd-2'`, []string{uploadC})
+	if held, err := repo.ExpiredUploads(ctx, later, uploadB, 1); err != nil || len(held) != 1 || !held[0].Attached {
+		t.Errorf("evidence of a dispute = %+v, %v", held, err)
+	}
+	if err := repo.DeleteUpload(ctx, uploadC); err != nil {
+		t.Fatal(err)
+	}
+	if n := countWhere(t, pool, "picture_uploads", "object_key = '"+uploadC+"'"); n != 0 {
+		t.Errorf("swept grant left = %d", n)
 	}
 }

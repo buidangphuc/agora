@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 
@@ -160,11 +161,74 @@ func TestErasingAnAccountDeletesItsObjectsBeforeItsKeys(t *testing.T) {
 	}
 }
 
+func TestTheSweepRemovesExpiredUploadsAndKeepsAttachedPictures(t *testing.T) {
+	w := newPictureWorld()
+	ctx := context.Background()
+	add := func(purpose string) string {
+		t.Helper()
+		p := reviewPurpose
+		if purpose == store.UploadPurposeEvidence {
+			p = evidencePurpose
+		}
+		up, err := w.pictures.CreateUpload(ctx, "buyer-1", p, "image/png", 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.review.Put(up.Key, "image/png", 10)
+		w.evidence.Put(up.Key, "image/png", 10)
+		return up.Key
+	}
+	unused, evidence, attached := add(store.UploadPurposeReview), add(store.UploadPurposeEvidence), add(store.UploadPurposeReview)
+	w.repo.Attached = map[string]bool{attached: true}
+	due := time.Now().Add(engagement.PictureUploadTTL + engagement.PictureSweepAfter + time.Minute)
+
+	if n, err := w.pictures.Sweep(ctx, time.Now().Add(engagement.PictureUploadTTL+engagement.PictureAttachWindow)); err != nil || n != 0 {
+		t.Fatalf("a key that a form can still send: swept %d, %v", n, err)
+	}
+	w.evidence.SetError(errors.New("storage down"))
+	if n, err := w.pictures.Sweep(ctx, due); err == nil || n != 2 {
+		t.Fatalf("storage down: swept %d, %v", n, err)
+	}
+	w.evidence.SetError(nil)
+	if n, err := w.pictures.Sweep(ctx, due); err != nil || n != 1 {
+		t.Fatalf("retry: swept %d, %v", n, err)
+	}
+	if w.review.Has(unused) || w.evidence.Has(evidence) || !w.review.Has(attached) {
+		t.Errorf("unused %v evidence %v attached %v", w.review.Has(unused), w.evidence.Has(evidence), w.review.Has(attached))
+	}
+	if n, err := w.pictures.Sweep(ctx, due); err != nil || n != 0 {
+		t.Errorf("again: swept %d, %v", n, err)
+	}
+}
+
+func TestAKeyThatNoFormAttachedInTimeIsRefused(t *testing.T) {
+	w := newPictureWorld()
+	ctx := context.Background()
+	add := func(key string, expired time.Duration) {
+		t.Helper()
+		if err := w.repo.CreateUpload(ctx, store.Upload{
+			Key: key, UserID: "buyer-1", Purpose: store.UploadPurposeReview, ContentType: "image/png", Size: 10,
+			ExpiresAt: time.Now().Add(-expired),
+		}, 100); err != nil {
+			t.Fatal(err)
+		}
+		w.review.Put(key, "image/png", 10)
+	}
+	add("slow.png", engagement.PictureAttachWindow-time.Minute)
+	add("late.png", engagement.PictureAttachWindow+time.Minute)
+	if err := w.pictures.Check(ctx, "buyer-1", store.UploadPurposeReview, []string{"slow.png"}); err != nil {
+		t.Errorf("inside the window: %v", err)
+	}
+	if err := w.pictures.Check(ctx, "buyer-1", store.UploadPurposeReview, []string{"late.png"}); !errors.Is(err, engagement.ErrPictureNotUploaded) {
+		t.Errorf("past the window: %v", err)
+	}
+}
+
 func uploaded(t *testing.T, user, purpose, key string) *engagement.Pictures {
 	t.Helper()
 	w := newPictureWorld()
 	if err := w.repo.CreateUpload(context.Background(), store.Upload{
-		Key: key, UserID: user, Purpose: purpose, ContentType: "image/jpeg", Size: 10,
+		Key: key, UserID: user, Purpose: purpose, ContentType: "image/jpeg", Size: 10, ExpiresAt: time.Now().Add(time.Minute),
 	}, 100); err != nil {
 		t.Fatal(err)
 	}
