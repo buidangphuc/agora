@@ -7,6 +7,7 @@ import {
   type ProviderRefundError,
   ProviderRefundResolution,
   ProviderRefundStatus,
+  type RefundByHandReason,
   type UnmatchedMoneyReason,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
@@ -126,6 +127,7 @@ export async function resolveProviderRefund(
   resolution: RefundResolutionName,
   note: string,
   bankReference: string,
+  reason?: RefundByHandReason,
 ): Promise<Answer<ResolveRefundStatus>> {
   try {
     await makeClients(getToken()).payment.resolveProviderRefund(
@@ -134,6 +136,7 @@ export async function resolveProviderRefund(
         resolution: ProviderRefundResolution[resolution],
         note,
         bankReference,
+        reason,
       },
       { timeoutMs: RESOLVE_TIMEOUT_MS },
     );

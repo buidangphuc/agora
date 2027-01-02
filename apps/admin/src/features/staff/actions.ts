@@ -108,7 +108,7 @@ export async function createStaffAction(input: {
     return { ok: true, data: { oneTimePassword: res.oneTimePassword } };
   }
   if (res.status === "already_exists") {
-    return fieldFail("identifier", "Tài khoản đã tồn tại");
+    return fieldFail("identifier", res.words ?? "Tài khoản đã tồn tại");
   }
   return failed(res, STAFF_PATH);
 }
@@ -141,7 +141,7 @@ export async function createGroupAction(input: {
     return { ok: true, data: null };
   }
   if (res.status === "already_exists") {
-    return fieldFail("name", "Tên nhóm đã được dùng");
+    return fieldFail("name", res.words ?? "Tên nhóm đã được dùng");
   }
   return failed(res, GROUPS_PATH);
 }
@@ -186,7 +186,7 @@ export async function updateGroupAction(input: {
     return { ok: true, data: null };
   }
   if (res.status === "already_exists") {
-    return fieldFail("name", "Tên nhóm đã được dùng");
+    return fieldFail("name", res.words ?? "Tên nhóm đã được dùng");
   }
   return failed(res, path, NO_GROUP);
 }

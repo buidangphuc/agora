@@ -16,7 +16,7 @@ GATEWAY_FANOUT = re.compile(r"^UPSTREAM_")
 FRONTEND_ARGS = {
     "buyer": {"NEXT_PUBLIC_GTM_ID": "GTM-E2E0001", "NEXT_PUBLIC_GATEWAY_URL": "gw", "NEXT_PUBLIC_MEDIA_BASE_URL": "media", "NEXT_PUBLIC_SELLER_APP_URL": "seller", "NEXT_PUBLIC_SITE_URL": "buyer"},
     "seller": {"NEXT_PUBLIC_GATEWAY_URL": "gw", "NEXT_PUBLIC_MEDIA_BASE_URL": "media", "NEXT_PUBLIC_BUYER_APP_URL": "buyer"},
-    "admin": {"NEXT_PUBLIC_GATEWAY_URL": "gw"},
+    "admin": {"NEXT_PUBLIC_GATEWAY_URL": "gw", "NEXT_PUBLIC_MEDIA_BASE_URL": "media"},
     "shipping": {"NEXT_PUBLIC_GATEWAY_URL": "gw"},
 }
 FRONTEND_ORIGINS = {

@@ -59,7 +59,7 @@ class AdminPayoutsPage(BasePage):
     @property
     def dialog(self) -> Locator:
         return self.page.get_by_role("dialog").filter(
-            has=self.page.get_by_role("button", name="Huỷ", exact=True)
+            has=self.page.get_by_role("button", name="Hủy", exact=True)
         )
 
     def row(self, account_name: str) -> Locator:

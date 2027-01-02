@@ -1,4 +1,5 @@
 const SEPARATOR = "~";
+export const UNREAD_FROM_START = "*";
 
 export function joinQueueCursor(listing: string, review: string): string {
   return review ? `${listing}${SEPARATOR}${review}` : listing;

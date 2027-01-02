@@ -25,6 +25,8 @@ const columns = (
   { canOpen, canDecide }: { canOpen: boolean; canDecide: boolean },
   changed: Record<string, string>,
   onChanged: (id: string, error: string) => void,
+  opened: Record<string, number[]>,
+  onOpened: (id: string, index: number) => void,
 ): TableColumn<KycSubmissionView>[] => [
   {
     key: "id",
@@ -68,17 +70,19 @@ const columns = (
           item={it}
           changedError={changed[it.id]}
           onChanged={(error) => onChanged(it.id, error)}
+          onOpened={(index) => onOpened(it.id, index)}
         />
       ) : (
         <KycDocumentCount item={it} changedError={changed[it.id]} />
       ),
   },
-  ...(canDecide ? [actions(changed, onChanged)] : []),
+  ...(canDecide ? [actions(changed, onChanged, opened)] : []),
 ];
 
 const actions = (
   changed: Record<string, string>,
   onChanged: (id: string, error: string) => void,
+  opened: Record<string, number[]>,
 ): TableColumn<KycSubmissionView> => ({
   key: "actions",
   title: "Thao tác",
@@ -87,6 +91,7 @@ const actions = (
       <KycRowControls
         item={it}
         documentChanged={it.id in changed}
+        allOpened={(opened[it.id]?.length ?? 0) >= it.documentCount}
         onChanged={(error) => onChanged(it.id, error)}
       />
     ) : null,
@@ -110,6 +115,7 @@ export function KycQueueView({
   trail?: Trail;
 }) {
   const [changed, setChanged] = useState<Record<string, string>>({});
+  const [opened, setOpened] = useState<Record<string, number[]>>({});
   return (
     <div className="mt-6 space-y-4">
       <PageHeader app="work" title="Hồ sơ xác minh" />
@@ -130,8 +136,16 @@ export function KycQueueView({
         ) : (
           <Table<KycSubmissionView>
             caption="Hồ sơ xác minh người bán"
-            columns={columns({ canOpen, canDecide }, changed, (id, error) =>
-              setChanged((c) => ({ ...c, [id]: error })),
+            columns={columns(
+              { canOpen, canDecide },
+              changed,
+              (id, error) => setChanged((c) => ({ ...c, [id]: error })),
+              opened,
+              (id, index) =>
+                setOpened((o) => ({
+                  ...o,
+                  [id]: [...new Set([...(o[id] ?? []), index])],
+                })),
             )}
             dataSource={items}
             rowKey="id"

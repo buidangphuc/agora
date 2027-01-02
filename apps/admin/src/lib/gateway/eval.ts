@@ -3,9 +3,12 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
+import { errorMetadata } from "@fe-platform/contract/errors";
+
 import {
   Audience,
   type Card,
+  ReviewRejectReason,
   Verdict,
 } from "@fe-platform/contract/platform/eval/v1/eval_pb";
 
@@ -66,7 +69,6 @@ export type CreateLabelerResult =
 
 const PAGE_SIZE = 20;
 const TIMEOUT_MS = 5000;
-const FIELD_MESSAGE = /^([a-z][a-z0-9_]*):\s/;
 
 const VERDICTS: Record<VerdictName, Verdict> = {
   pass: Verdict.PASS,
@@ -93,8 +95,8 @@ function failureOf(err: unknown): EvalFailure {
     case Code.AlreadyExists:
       return { status: "already_exists" };
     case Code.InvalidArgument: {
-      const m = FIELD_MESSAGE.exec(err.rawMessage);
-      return m ? { status: "invalid", field: m[1] } : { status: "invalid" };
+      const { field } = errorMetadata(err, "eval");
+      return field ? { status: "invalid", field } : { status: "invalid" };
     }
     default:
       return { status: "unavailable" };
@@ -216,6 +218,7 @@ export async function listReviewItems(
 export async function resolveReviewItem(input: {
   itemId: string;
   verdict: VerdictName;
+  reasonCode: ReviewRejectReason;
   reason: string;
 }): Promise<ResolveReviewItemResult> {
   try {
@@ -224,6 +227,7 @@ export async function resolveReviewItem(input: {
       {
         itemId: input.itemId,
         verdict: VERDICTS[input.verdict],
+        reasonCode: input.reasonCode,
         reason: input.reason,
       },
       { timeoutMs: TIMEOUT_MS },

@@ -1,164 +1,117 @@
 "use client";
 
 import { formatMoney } from "@/features/finance/domain/amounts";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { reasonOptions } from "@/domain/reasonCodes";
 import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
-import { useAsyncAction } from "@fe-platform/ui";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { RefundByHandReason } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { type Reason, ReasonField } from "@fe-platform/ui/adapters/ReasonField";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
-import {
-  BANK_REFERENCE_MAX,
-  REFUND_NOTE_MAX,
-  bankReferenceError,
-  refundNoteError,
-} from "./domain/refundParams";
+import { BANK_REFERENCE_MAX, REFUND_NOTE_MAX } from "./domain/refundParams";
 import {
   type ResolveRefundActionResult,
   refundPaidByHandAction,
   retryRefundAction,
 } from "./refundActions";
 
-const fieldClass =
-  "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
+const CODES = reasonOptions(RefundByHandReason, "refundByHandReason");
+const NONE: Reason = { code: "", note: "" };
 
 export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState("");
-  const [fieldError, setFieldError] = useState("");
+  const [open, setOpen] = useState<"retry" | "manual" | null>(null);
+  const [reason, setReason] = useState(NONE);
   const [reference, setReference] = useState("");
-  const [referenceError, setReferenceError] = useState("");
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
+  const [stale, setStale] = useState(false);
+  const router = useRouter();
   const toast = useToast();
-  const id = `refund-${refund.id}`;
+  const complete =
+    reference.trim() !== "" &&
+    reason.code !== "" &&
+    (Number(reason.code) !== RefundByHandReason.OTHER ||
+      reason.note.trim() !== "");
 
-  async function submit(action: () => Promise<ResolveRefundActionResult>) {
-    if (pending) return;
-    setError("");
-    const result = await run(action);
-    if (!result.ok) return;
-    const res = result.value;
-    if (res.ok) {
-      setOpen(false);
-      toast.success(res.message);
-    } else if (res.handled || !open) {
-      setOpen(false);
-      toast.error(res.error);
-    } else {
-      setError(res.error);
-    }
+  async function settle(action: Promise<ResolveRefundActionResult>) {
+    const res = await action;
+    if (res.ok) toast.success(res.message);
+    else if (res.handled) setStale(true);
+    return res;
   }
 
-  function payByHand() {
-    const invalid = refundNoteError(note);
-    setFieldError(invalid ?? "");
-    const invalidReference = bankReferenceError(reference);
-    setReferenceError(invalidReference ?? "");
-    if (invalid || invalidReference) return;
-    void submit(() => refundPaidByHandAction(refund.id, note, reference));
+  function close() {
+    setOpen(null);
+    if (stale) {
+      setStale(false);
+      router.refresh();
+    }
   }
 
   return (
     <>
       <div className="flex gap-2">
-        <Button
-          size="sm"
-          isLoading={pending && !open}
-          disabled={pending}
-          onClick={() => submit(() => retryRefundAction(refund.id))}
-        >
+        <Button size="sm" onClick={() => setOpen("retry")}>
           Gửi lại
         </Button>
         <Button
           size="sm"
           variant="outline"
-          disabled={pending}
           onClick={() => {
-            setNote("");
+            setReason(NONE);
             setReference("");
-            setReferenceError("");
-            setError("");
-            setFieldError("");
-            setOpen(true);
+            setOpen("manual");
           }}
         >
           Đã trả thủ công
         </Button>
       </div>
-      <Modal
-        isOpen={open}
-        onClose={() => {
-          if (!pending) setOpen(false);
-        }}
-        size="sm"
+      <ConfirmDialog
+        isOpen={open === "retry"}
+        onClose={close}
+        title="Gửi lại khoản hoàn tiền"
+        consequence="Khoản hoàn được gửi lại sang cổng thanh toán."
+        facts={[{ label: "Số tiền", value: formatMoney(refund.amount) }]}
+        confirmText="Xác nhận gửi lại"
+        onConfirm={() => settle(retryRefundAction(refund.id))}
+      />
+      <ConfirmDialog
+        isOpen={open === "manual"}
+        onClose={close}
         title="Ghi nhận trả tiền thủ công"
-        description={`Chỉ xác nhận sau khi đã chuyển ${formatMoney(refund.amount)} cho người mua. Hệ thống sẽ không gửi khoản này nữa.`}
-        footer={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => setOpen(false)}
-              disabled={pending}
-            >
-              Huỷ
-            </Button>
-            <Button onClick={payByHand} isLoading={pending} disabled={pending}>
-              Xác nhận đã trả tiền
-            </Button>
-          </>
+        consequence={`Chỉ xác nhận sau khi đã chuyển ${formatMoney(refund.amount)} cho người mua. Hệ thống sẽ không gửi khoản này nữa.`}
+        confirmText="Xác nhận đã trả tiền"
+        disabled={!complete}
+        onConfirm={() =>
+          settle(
+            refundPaidByHandAction(
+              refund.id,
+              Number(reason.code),
+              reason.note,
+              reference,
+            ),
+          )
         }
       >
-        <div className="space-y-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-reference`} className="text-xs">
-              Mã giao dịch ngân hàng
-            </label>
-            <input
-              id={`${id}-reference`}
-              value={reference}
-              maxLength={BANK_REFERENCE_MAX}
-              required
-              autoComplete="off"
-              aria-invalid={referenceError ? true : undefined}
-              aria-describedby={
-                referenceError ? `${id}-reference-error` : undefined
-              }
-              onChange={(e) => setReference(e.target.value)}
-              className={fieldClass}
-            />
-          </div>
-          {referenceError ? (
-            <p id={`${id}-reference-error`} className="text-sm text-danger">
-              {referenceError}
-            </p>
-          ) : null}
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-note`} className="text-xs">
-              Ghi chú
-            </label>
-            <textarea
-              id={`${id}-note`}
-              value={note}
-              maxLength={REFUND_NOTE_MAX}
-              required
-              aria-invalid={fieldError ? true : undefined}
-              aria-describedby={fieldError ? `${id}-error` : undefined}
-              onChange={(e) => setNote(e.target.value)}
-              className={fieldClass}
-            />
-          </div>
-          {fieldError ? (
-            <p id={`${id}-error`} className="text-sm text-danger">
-              {fieldError}
-            </p>
-          ) : null}
-          {error ? <Alert type="error" description={error} /> : null}
-        </div>
-      </Modal>
+        <Input
+          label="Mã giao dịch ngân hàng"
+          value={reference}
+          maxLength={BANK_REFERENCE_MAX}
+          required
+          autoComplete="off"
+          onChange={(e) => setReference(e.target.value)}
+        />
+        <ReasonField
+          codes={CODES}
+          otherValue={String(RefundByHandReason.OTHER)}
+          noteLimit={REFUND_NOTE_MAX}
+          value={reason}
+          onValueChange={setReason}
+        />
+      </ConfirmDialog>
     </>
   );
 }

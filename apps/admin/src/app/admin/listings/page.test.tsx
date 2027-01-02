@@ -185,6 +185,32 @@ describe("ListingsPage review items", () => {
     expect(screen.queryByText("Hàng chờ trống")).toBeNull();
   });
 
+  it.each([
+    ["the first page", {}, ""],
+    ["a later page", { cursor: "L2~R2" }, "R2"],
+  ])(
+    "reads the answers again after a failure on %s",
+    async (_, params, token) => {
+      vi.mocked(listModerationQueue).mockResolvedValue({
+        status: "ok",
+        items: [item],
+        nextCursor: "L3",
+      } as never);
+      vi.mocked(listReviewItems)
+        .mockResolvedValueOnce({ status: "unavailable" } as never)
+        .mockResolvedValueOnce(reviewPage("a", 1, "") as never);
+      const first = render(
+        await ListingsPage({ searchParams: Promise.resolve(params) }),
+      );
+      const sp = nextSearchParams();
+      first.unmount();
+
+      render(await ListingsPage({ searchParams: Promise.resolve(sp) }));
+      expect(vi.mocked(listReviewItems).mock.calls[1]?.[0]).toBe(token);
+      expect(screen.getByText("Trả lời số a0")).toBeInTheDocument();
+    },
+  );
+
   it("loads the answers of the assistant only with eval.admin", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u-mod",

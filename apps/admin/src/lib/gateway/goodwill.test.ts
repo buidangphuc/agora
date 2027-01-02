@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
+  GoodwillReason,
   UndoBearer,
   UndoChannel,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -34,7 +35,9 @@ const fails = (
     reason ? [new ErrorInfo({ reason, domain: "order", metadata })] : undefined,
   );
 
-const ask = () => createGoodwillRefund("o-1", "id-1", 10, 20, "n", "seller");
+const LATE = GoodwillReason.LATE_DELIVERY;
+const ask = () =>
+  createGoodwillRefund("o-1", "id-1", 10, 20, LATE, "n", "seller");
 
 describe("the goodwill refund call of the admin app", () => {
   it("sends the order, both amounts and the note", async () => {
@@ -46,12 +49,13 @@ describe("the goodwill refund call of the admin app", () => {
         refundId: "id-1",
         goodsAmount: 10n,
         shippingAmount: 20n,
+        reasonCode: LATE,
         note: "n",
         borneBy: UndoBearer.SELLER,
       },
       expect.anything(),
     );
-    await createGoodwillRefund("o-1", "id-1", 10, 20, "n", "agora");
+    await createGoodwillRefund("o-1", "id-1", 10, 20, LATE, "n", "agora");
     expect(refund).toHaveBeenLastCalledWith(
       expect.objectContaining({ borneBy: UndoBearer.AGORA }),
       expect.anything(),

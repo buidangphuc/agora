@@ -1,14 +1,22 @@
 "use client";
 
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import { ReviewRejectReason } from "@fe-platform/contract/platform/eval/v1/eval_pb";
 import { useAsyncAction } from "@fe-platform/ui";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
+import { type Reason, ReasonField } from "@fe-platform/ui/adapters/ReasonField";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useState } from "react";
 
+import { reasonOptions } from "@/domain/reasonCodes";
 import type { ReviewItemView } from "@/lib/gateway/eval";
 
-import { Button } from "@fe-platform/ui/adapters/Button";
-import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
-
 import { resolveReviewItemAction } from "./reviewItemActions";
+
+const CODES = reasonOptions(ReviewRejectReason, "reviewRejectReason");
+const NONE: Reason = { code: "", note: "" };
 
 export function ReviewItemControls({
   item,
@@ -18,78 +26,81 @@ export function ReviewItemControls({
   onResolved: (id: string) => void;
 }) {
   const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(NONE);
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
+  const complete =
+    reason.code !== "" &&
+    (Number(reason.code) !== ReviewRejectReason.OTHER ||
+      reason.note.trim() !== "");
 
-  async function resolve(verdict: "pass" | "fail") {
-    if (pending) return;
-    if (verdict === "fail" && !reason.trim()) {
-      setError("Cần nhập lý do");
-      return;
-    }
+  function done(message: string) {
+    toast.success(message);
+    onResolved(item.itemId);
+  }
+
+  async function approve() {
     setError("");
     const ran = await run(() =>
       resolveReviewItemAction(
         item.itemId,
-        verdict,
-        verdict === "fail" ? reason : "",
+        "pass",
+        ReviewRejectReason.UNSPECIFIED,
+        "",
       ),
     );
     if (!ran.ok) return;
-    const res = ran.value;
-    if (res.ok) {
-      toast.success(res.message);
-      onResolved(item.itemId);
-    } else if (verdict === "fail") {
-      setError(res.error);
-    } else {
-      toast.error(res.error);
-    }
+    if (ran.value.ok) done(ran.value.message);
+    else setError(ran.value.error);
   }
 
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
-        <Button size="sm" onClick={() => resolve("pass")} disabled={pending}>
+        <Button size="sm" onClick={approve} disabled={pending}>
           Duyệt
         </Button>
         <Button
           size="sm"
           variant="outline"
-          onClick={() => setRejecting(true)}
+          onClick={() => {
+            setError("");
+            setRejecting(true);
+          }}
           disabled={pending}
         >
           Từ chối
         </Button>
       </div>
-      {rejecting ? (
-        <div className="space-y-2">
-          <label className="block text-sm" htmlFor={`reason-${item.itemId}`}>
-            Lý do
-          </label>
-          <textarea
-            id={`reason-${item.itemId}`}
-            className="w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          {error ? (
-            <p role="alert" className="text-sm text-text-secondary">
-              {error}
-            </p>
-          ) : null}
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => resolve("fail")}
-            disabled={pending}
-          >
-            Xác nhận
-          </Button>
-        </div>
-      ) : null}
+      {error ? <Alert type="error" description={error} /> : null}
+      <ConfirmDialog
+        isOpen={rejecting}
+        onClose={() => setRejecting(false)}
+        title="Từ chối câu trả lời"
+        consequence="Câu trả lời được ghi là không đạt, kèm lý do đã chọn."
+        confirmText="Từ chối câu trả lời"
+        tone="danger"
+        disabled={!complete}
+        onConfirm={async () => {
+          const res = await resolveReviewItemAction(
+            item.itemId,
+            "fail",
+            Number(reason.code),
+            reason.note,
+          );
+          if (res.ok) done(res.message);
+          return res;
+        }}
+      >
+        <ReasonField
+          codes={CODES}
+          otherValue={String(ReviewRejectReason.OTHER)}
+          noteLimit={FIELD_LIMITS["eval.review_note"].max}
+          value={reason}
+          onValueChange={setReason}
+        />
+      </ConfirmDialog>
     </div>
   );
 }

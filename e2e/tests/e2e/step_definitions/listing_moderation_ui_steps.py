@@ -280,6 +280,8 @@ def admin_presses(world: World, name: str) -> None:
     row = page.find_row(_x(world)["flagged_title"])
     assert row is not None, "flagged listing is not in the moderation queue"
     page.press(row, name)
+    if name == "Duyệt":
+        page.press(page.dialog, "Xác nhận duyệt")
 
 
 def _report_row(world: World):

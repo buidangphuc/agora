@@ -6,8 +6,9 @@ Reads the data-testids the view exposes: `users-search`, `users-row`, `users-sta
 
 from __future__ import annotations
 
-from playwright.sync_api import Locator
+from playwright.sync_api import Locator, expect
 
+from src.constants import timeouts
 from src.core.base_page import BasePage, wait_streamed
 
 _REASON_VALUES = {
@@ -72,4 +73,7 @@ class AdminUsersPage(BasePage):
         if until_local is not None:
             form.get_by_label("Tạm khóa đến").fill(until_local)
         submit.click()
+        dialog = self.page.get_by_role("dialog", name="Cập nhật trạng thái")
+        dialog.get_by_role("button", name="Xác nhận", exact=True).click()
+        expect(dialog).to_be_hidden(timeout=timeouts.NAVIGATION)
         wait_streamed(self.page)

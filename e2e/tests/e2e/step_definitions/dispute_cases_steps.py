@@ -102,7 +102,8 @@ def detail_shows(world: World, text: str) -> None:
 
 @when(parsers.parse('the admin clicks "{name}" on the dispute detail'))
 def admin_clicks(world: World, name: str) -> None:
-    detail_card(world.page).get_by_role("button", name=name, exact=True).click()
+    scope = world.page.get_by_role("dialog") if name == "Xác nhận" else detail_card(world.page)
+    scope.get_by_role("button", name=name, exact=True).click()
 
 
 @then(parsers.parse('the dispute detail offers "{name}"'))

@@ -13,14 +13,18 @@ import type { ReviewItemView } from "@/lib/gateway/eval";
 
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
+import { ListingPictures } from "./ListingPictures";
 import { ModerationRowControls } from "./ModerationRowControls";
 import { ReviewItemControls } from "./ReviewItemControls";
 
 export interface QueueItem {
   id: string;
   title: string;
+  description?: string;
+  imageUrls?: string[];
   sellerId: string;
   price: number;
   submittedAt: string;
@@ -58,8 +62,14 @@ const COLUMNS: TableColumn<Row>[] = [
       r.kind === "review" ? (
         <ReviewTitle item={r.item} />
       ) : (
-        <span className="block min-w-40 max-w-xs break-words font-semibold">
-          {r.item.title}
+        <span className="block min-w-40 max-w-sm space-y-2 break-words">
+          <Link href={`/admin/listings/${encodeURIComponent(r.item.id)}`}>
+            {r.item.title}
+          </Link>
+          <ListingPictures title={r.item.title} urls={r.item.imageUrls ?? []} />
+          <span className="line-clamp-4 block whitespace-pre-wrap text-sm">
+            {r.item.description}
+          </span>
         </span>
       ),
   },
@@ -132,11 +142,13 @@ export function ModerationQueueView({
     ...items.map((item): Row => ({ kind: "listing", id: item.id, item })),
     ...reviewItems
       .filter((r) => !resolved.includes(r.itemId))
-      .map((item): Row => ({
-        kind: "review",
-        id: `review:${item.itemId}`,
-        item,
-      })),
+      .map(
+        (item): Row => ({
+          kind: "review",
+          id: `review:${item.itemId}`,
+          item,
+        }),
+      ),
   ];
   const actions: TableColumn<Row> = {
     key: "actions",

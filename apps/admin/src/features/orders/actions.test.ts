@@ -1,4 +1,5 @@
 import {
+  CaseCloseReason,
   ReturnDecision,
   ReturnRejectReason,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -42,6 +43,8 @@ beforeEach(() => {
   as("order.force_cancel", "return.decide");
 });
 
+const AGREED = CaseCloseReason.AGREED;
+
 describe("order actions", () => {
   it("reports a cancelled order whose stock release waits", async () => {
     vi.mocked(forceCancelOrder).mockResolvedValue({
@@ -77,7 +80,7 @@ describe("order actions", () => {
     expect(forceCancelOrder).not.toHaveBeenCalled();
     expect((await handOverOrderAction("o-1")).ok).toBe(false);
     expect(handOverOrder).not.toHaveBeenCalled();
-    expect((await closeCashClaimAction("r-1", "lý do")).ok).toBe(false);
+    expect((await closeCashClaimAction("r-1", AGREED, "lý do")).ok).toBe(false);
     expect(decideReturn).not.toHaveBeenCalled();
     expect(closeCashClaim).not.toHaveBeenCalled();
   });
@@ -138,14 +141,21 @@ describe("order actions", () => {
 
   it("closes the cash with the trimmed note", async () => {
     vi.mocked(closeCashClaim).mockResolvedValue({ status: "ok" });
-    expect((await closeCashClaimAction("r-1", "  lý do ")).ok).toBe(true);
-    expect(closeCashClaim).toHaveBeenCalledWith("r-1", "lý do");
+    expect((await closeCashClaimAction("r-1", AGREED, "  lý do ")).ok).toBe(
+      true,
+    );
+    expect(closeCashClaim).toHaveBeenCalledWith("r-1", AGREED, "lý do");
     expect(revalidatePath).toHaveBeenCalledWith("/admin/returns");
   });
 
   it("sends no close without a note or with a long one", async () => {
     for (const note of ["  ", "a".repeat(501)]) {
-      expect((await closeCashClaimAction("r-1", note)).ok).toBe(false);
+      expect(
+        (await closeCashClaimAction("r-1", CaseCloseReason.OTHER, note)).ok,
+      ).toBe(false);
+    }
+    for (const code of [CaseCloseReason.UNSPECIFIED, 99 as CaseCloseReason]) {
+      expect((await closeCashClaimAction("r-1", code, "x")).ok).toBe(false);
     }
     expect(closeCashClaim).not.toHaveBeenCalled();
   });
@@ -158,7 +168,7 @@ describe("order actions", () => {
     ["forbidden", "Bạn không có quyền thực hiện thao tác này."],
   ] as const)("maps a refused cash close: %s", async (status, error) => {
     vi.mocked(closeCashClaim).mockResolvedValue({ status });
-    expect(await closeCashClaimAction("r-1", "lý do")).toEqual({
+    expect(await closeCashClaimAction("r-1", AGREED, "lý do")).toEqual({
       ok: false,
       error,
     });

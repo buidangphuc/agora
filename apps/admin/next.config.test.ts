@@ -36,6 +36,15 @@ describe("admin isolation headers", () => {
     ).toContain("frame-ancestors 'none'");
   });
 
+  it("lets the pages show pictures and documents of the object store", async () => {
+    const csp =
+      (await rules())
+        .flatMap((r) => r.headers)
+        .find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+    expect(csp).toMatch(/img-src [^;]*http:\/\/localhost:9000/);
+    expect(csp).toContain("frame-src 'self' http://localhost:9000 blob:");
+  });
+
   it("disallows every crawler in robots.txt", () => {
     const robots = readFileSync(join(__dirname, "public/robots.txt"), "utf8");
     expect(robots).toMatch(/^User-agent: \*$/m);

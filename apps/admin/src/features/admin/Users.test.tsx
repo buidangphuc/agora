@@ -13,6 +13,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
+const confirmStatus = () =>
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Xác nhận",
+    }),
+  );
+const submitStatus = () => {
+  fireEvent.submit(screen.getByTestId("users-status-form"));
+  confirmStatus();
+};
 // The row form posts to the server action; keep the server-only gateway out.
 vi.mock("./userActions", () => ({
   setUserStatusAction: vi.fn(async () => ({ ok: true, message: "" })),
@@ -269,7 +279,10 @@ describe("UsersView", () => {
     expect(select).not.toHaveAccessibleDescription();
 
     fireEvent.change(select, { target: { value: "banned" } });
-    fireEvent.submit(screen.getByTestId("users-status-form"));
+    fireEvent.change(screen.getByLabelText("Mã lý do"), {
+      target: { value: String(UserStatusReason.FRAUD) },
+    });
+    submitStatus();
     await waitFor(() => expect(screen.queryByText(warning)).toBeNull());
     expect(select).toHaveValue("active");
   });
@@ -287,7 +300,7 @@ describe("UsersView", () => {
     fireEvent.change(screen.getByLabelText("Mã lý do"), {
       target: { value: String(UserStatusReason.FRAUD) },
     });
-    fireEvent.submit(screen.getByTestId("users-status-form"));
+    submitStatus();
 
     expect(await within(flash).findByRole("status")).toHaveTextContent(message);
     const sent = vi.mocked(setUserStatusAction).mock.lastCall?.[0];
@@ -306,10 +319,17 @@ describe("UsersView", () => {
     const flash = screen.getByTestId("users-flash");
     const form = screen.getByTestId("users-status-form");
 
-    fireEvent.submit(form);
+    const send = () => {
+      fireEvent.change(within(form).getByLabelText("Mã lý do"), {
+        target: { value: String(UserStatusReason.FRAUD) },
+      });
+      submitStatus();
+    };
+    send();
     expect(await within(flash).findByRole("status")).toHaveTextContent(message);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    fireEvent.submit(form);
+    send();
     expect(await within(flash).findByRole("alert")).toHaveTextContent(error);
     expect(within(flash).queryByRole("status")).toBeNull();
     expect(flash).not.toHaveTextContent(message);

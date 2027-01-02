@@ -3,8 +3,11 @@
 import { wordsFor } from "@/lib/gateway/words";
 import { revalidatePath } from "next/cache";
 
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import { GoodwillReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
+import { isReason, noteError } from "@/domain/reasonCodes";
 import { orderHref } from "@/features/orders/domain/orderFilters";
 import {
   CANCEL_INSTEAD,
@@ -25,13 +28,13 @@ import {
   isRefundBearer,
   isRefundId,
   isRefundPart,
-  refundReasonError,
 } from "./domain/financeParams";
 
 export type GoodwillRefundActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string; stale?: true };
 
+const REFUND_NOTE_LIMIT = FIELD_LIMITS["order.goodwill_note"].max;
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
 const ACCEPTED = "Đã chấp nhận hoàn tiền.";
@@ -84,6 +87,7 @@ export async function createGoodwillRefundAction(
   refundId: string,
   goods: number,
   shipping: number,
+  reason: GoodwillReason,
   note: string,
   bearer: RefundBearer,
 ): Promise<GoodwillRefundActionResult> {
@@ -100,12 +104,17 @@ export async function createGoodwillRefundAction(
     !isRefundPart(goods) ||
     !isRefundPart(shipping) ||
     goods + shipping === 0 ||
+    !isReason(GoodwillReason, reason) ||
     typeof note !== "string" ||
     !isRefundBearer(bearer)
   ) {
     return { ok: false, error: INVALID };
   }
-  const invalid = refundReasonError(note);
+  const invalid = noteError(
+    note,
+    reason === GoodwillReason.OTHER,
+    REFUND_NOTE_LIMIT,
+  );
   if (invalid) return { ok: false, error: invalid };
 
   const res = await createGoodwillRefund(
@@ -113,6 +122,7 @@ export async function createGoodwillRefundAction(
     refundId,
     goods,
     shipping,
+    reason,
     note.trim(),
     bearer,
   );

@@ -6,6 +6,8 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorMetadata, errorReason } from "@fe-platform/contract/errors";
 import {
+  type CaseCloseReason,
+  type GoodwillReason,
   OrderStatus,
   type ReturnDecision,
   type ReturnRejectReason,
@@ -244,9 +246,13 @@ export function decideReturn(
   });
 }
 
-export function closeCashClaim(returnId: string, note: string) {
+export function closeCashClaim(
+  returnId: string,
+  reasonCode: CaseCloseReason,
+  note: string,
+) {
   return call(async ({ order }) => {
-    await order.closeCashClaim({ returnId, note }, CALL);
+    await order.closeCashClaim({ returnId, reasonCode, note }, CALL);
     return { status: "ok" as const };
   });
 }
@@ -319,6 +325,7 @@ export async function createGoodwillRefund(
   refundId: string,
   goods: number,
   shipping: number,
+  reasonCode: GoodwillReason,
   note: string,
   bearer: RefundBearer,
 ): Promise<GoodwillRefundResult> {
@@ -329,6 +336,7 @@ export async function createGoodwillRefund(
         refundId,
         goodsAmount: BigInt(goods),
         shippingAmount: BigInt(shipping),
+        reasonCode,
         note,
         borneBy: bearer === "agora" ? UndoBearer.AGORA : UndoBearer.SELLER,
       },

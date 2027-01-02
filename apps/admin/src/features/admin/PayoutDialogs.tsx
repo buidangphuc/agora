@@ -1,7 +1,6 @@
 "use client";
 
 import { formatMoney } from "@fe-platform/ui";
-import { useId } from "react";
 
 import { CopyText } from "@/components/CopyText";
 import { formatVnMinutes } from "@/domain/dateTime";
@@ -13,9 +12,11 @@ import {
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
-import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  ConfirmDialog,
+  type ConfirmResult,
+} from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 
 export type PayoutStep = "approve" | "reject" | "pay" | "fail" | "returned";
@@ -166,77 +167,50 @@ function detailsOf(step: PayoutStep, payout: PayoutRow) {
 export function PayoutDialog({
   step,
   payout,
-  pending,
   stale,
-  error,
   reason,
-  reasonError,
   onReason,
   onClose,
   onConfirm,
 }: {
   step: PayoutStep | null;
   payout: PayoutRow;
-  pending: boolean;
   stale: boolean;
-  error: string;
   reason: string;
-  reasonError: string;
   onReason: (reason: string) => void;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => Promise<ConfirmResult>;
 }) {
-  const errorId = useId();
   const shown = step ?? "approve";
   const details = detailsOf(shown, payout);
+  const needsReason = shown === "reject" || shown === "fail";
   return (
-    <Modal
+    <ConfirmDialog
       isOpen={step !== null}
       onClose={onClose}
-      size="sm"
       title={DIALOGS[shown].title}
-      description={describe(shown, payout)}
-      footer={
-        <>
-          <Button variant="outline" onClick={onClose} disabled={pending}>
-            Huỷ
-          </Button>
-          <Button
-            variant={shown === "reject" ? "danger" : "primary"}
-            onClick={onConfirm}
-            isLoading={pending}
-            disabled={pending || stale}
-          >
-            {shown === "approve" && payout.sellerBanned
-              ? "Giải ngân cho người bị khoá"
-              : DIALOGS[shown].confirm}
-          </Button>
-        </>
+      consequence={describe(shown, payout)}
+      confirmText={
+        shown === "approve" && payout.sellerBanned
+          ? "Giải ngân cho người bị khoá"
+          : DIALOGS[shown].confirm
       }
+      tone={shown === "reject" ? "danger" : "normal"}
+      disabled={stale || (needsReason && !reason)}
+      onConfirm={onConfirm}
     >
-      <div className="space-y-3">
-        {warningsOf(shown, payout).map((warning) => (
-          <Alert key={warning} type="warning" description={warning} />
-        ))}
-        {details.length ? <Descriptions column={1} items={details} /> : null}
-        {shown === "reject" || shown === "fail" ? (
-          <>
-            <RadioGroup
-              legend="Lý do (người bán đọc đúng câu này)"
-              options={REASONS[shown]}
-              value={reason}
-              onChange={onReason}
-              aria-describedby={reasonError ? errorId : undefined}
-            />
-            {reasonError ? (
-              <p id={errorId} className="text-sm text-danger">
-                {reasonError}
-              </p>
-            ) : null}
-          </>
-        ) : null}
-        {error ? <Alert type="error" description={error} /> : null}
-      </div>
-    </Modal>
+      {warningsOf(shown, payout).map((warning) => (
+        <Alert key={warning} type="warning" description={warning} />
+      ))}
+      {details.length ? <Descriptions column={1} items={details} /> : null}
+      {needsReason ? (
+        <RadioGroup
+          legend="Lý do (người bán đọc đúng câu này)"
+          options={REASONS[shown]}
+          value={reason}
+          onChange={onReason}
+        />
+      ) : null}
+    </ConfirmDialog>
   );
 }

@@ -35,3 +35,4 @@ class AdminOrdersPage(BasePage):
     def ship(self) -> None:
         self.wait_until_interactive(self.ship_button)
         self.ship_button.click()
+        self.page.get_by_role("button", name="Xác nhận bàn giao").click()

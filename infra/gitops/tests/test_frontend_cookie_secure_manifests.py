@@ -75,7 +75,7 @@ class PublicHosts(unittest.TestCase):
                     self.assertEqual(rendered_in(app, env)["COOKIE_SECURE"], "true", app)
                 self.assertEqual((build["buyer"]["NEXT_PUBLIC_SITE_URL"], build["buyer"]["NEXT_PUBLIC_SELLER_APP_URL"]), (url["buyer"], url["seller"]))
                 self.assertEqual(build["seller"]["NEXT_PUBLIC_BUYER_APP_URL"], url["buyer"])
-                self.assertEqual({build[app]["NEXT_PUBLIC_MEDIA_BASE_URL"] for app in ("buyer", "seller")}, {media})
+                self.assertEqual({build[app]["NEXT_PUBLIC_MEDIA_BASE_URL"] for app in ("buyer", "seller", "admin")}, {media})
                 gateway = rendered_in("gateway", env)
                 self.assertEqual(gateway["CORS_ORIGINS"].split(","), [url[app] for app in APPS])
                 self.assertEqual(gateway["TRUSTED_PROXIES"].split(","), list(APPS))

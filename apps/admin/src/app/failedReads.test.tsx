@@ -85,6 +85,7 @@ describe("a page whose read fails", () => {
         userId: "u-1",
         orderId: "o-1",
         groupId: "g-1",
+        id: "l-1",
         code: "SALE10",
       }),
       searchParams: Promise.resolve({

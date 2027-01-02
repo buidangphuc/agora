@@ -183,6 +183,9 @@ def click_on_row(world: World, label: str, name: str) -> None:
     button = row.get_by_role("button", name=label, exact=True)
     expect(button).to_be_visible(timeout=timeouts.NAVIGATION)
     x["clicked_at"] = time.time()
+    if label == "Duyệt":
+        _page(world).approve(row)
+        return
     button.click()
     if label.startswith("Xem tài liệu"):
         world.page.wait_for_load_state("domcontentloaded")

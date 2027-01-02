@@ -63,6 +63,7 @@ describe("the controls of one order", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     fireEvent.click(button());
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận bàn giao" }));
     expect(
       await screen.findByText("Đã bàn giao. Mã vận đơn: AGR1."),
     ).toBeInTheDocument();
@@ -94,10 +95,11 @@ describe("the controls of one order", () => {
 
   it("two clicks hand over once", async () => {
     open();
-    const hand = button();
-    fireEvent.click(hand);
-    fireEvent.click(hand);
-    await waitFor(() => expect(hand).not.toBeDisabled());
+    fireEvent.click(button());
+    const confirm = screen.getByRole("button", { name: "Xác nhận bàn giao" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(handOverOrderAction).toHaveBeenCalledTimes(1);
   });
 });

@@ -822,6 +822,351 @@ features:
         - "apps/admin/src/app/failedReads.test.tsx::keeps its one title"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
+  - id: admin.decisions-asks-before-resend
+    title: "Admin decisions: A refund is sent again only after a confirmation"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund is sent again only after a confirmation (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff clicks 'Gửi lại' on a failed provider refund"
+      - "Then nothing is sent until 'Xác nhận gửi lại'"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::asks before it sends the refund again"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-ban-names-account
+    title: "Admin decisions: A ban names the account and keeps the form"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A ban names the account and keeps the form (change admin-decisions)."
+    entry_route: /admin/users
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff submits a ban and the call is refused"
+      - "Then nothing was sent before the confirmation that names the account, and the typed note stays"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::names the user and the new status before a ban is sent, and keeps the form on a refusal"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-shop-code
+    title: "Admin decisions: A shop is suspended with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A shop is suspended with a code (change admin-decisions)."
+    entry_route: /admin/shops
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff suspends a shop with 'Khác'"
+      - "Then the confirmation waits for the note, and the code and the note are sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::suspends a shop only with a reason code, and a note for Khác"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-review-code
+    title: "Admin decisions: A review is hidden with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A review is hidden with a code (change admin-decisions)."
+    entry_route: /admin/reviews
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff hides a review"
+      - "Then the confirmation waits for a code, which is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::hides a review with a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-answer-code
+    title: "Admin decisions: An AI answer is rejected with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: An AI answer is rejected with a code (change admin-decisions)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff rejects an AI answer"
+      - "Then the confirmation waits for a code, which is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::rejects an AI answer with a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-flag-handover
+    title: "Admin decisions: A flag and a hand-over are confirmed"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A flag and a hand-over are confirmed (change admin-decisions)."
+    entry_route: /admin/cod-flags
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff closes a cash flag without a note, or hands an order over"
+      - "Then the flag cannot be confirmed, and the order is handed over only after the confirmation"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::asks before a COD flag is closed and before an order is handed over"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-listing-facts
+    title: "Admin decisions: A listing is read before it is approved"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A listing is read before it is approved (change admin-decisions)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the queue holds a listing with a picture and a description"
+      - "Then both are shown with a link to its staff page, and approval asks first"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows pictures, description and a link on a listing to moderate, and asks before approving"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-kyc-opened
+    title: "Admin decisions: Identity documents are opened before approval"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: Identity documents are opened before approval (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a submission has two documents"
+      - "Then each is shown on the page and approval is usable only after both"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows identity documents on the page and approves only after all were opened"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-evidence-pictures
+    title: "Admin decisions: Evidence is seen as pictures"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: Evidence is seen as pictures (change admin-decisions)."
+    entry_route: /admin/disputes
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a dispute has signed evidence links"
+      - "Then each is shown as a picture and no storage key is shown as text"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::shows the evidence of a dispute as pictures"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-reject-needs-reason
+    title: "Admin decisions: A return is rejected only with a reason"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A return is rejected only with a reason (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When no reason is chosen in the dialog of a rejection"
+      - "Then the confirmation is disabled, and with a reason it rejects"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::rejects only with a chosen reason"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-quote-before-decision
+    title: "Admin decisions: The refund is shown before it is decided"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: The refund is shown before it is decided (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff approves or refunds a return"
+      - "Then the dialog names the shipping part and the platform voucher, and a refusal keeps it open"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::shows what is refunded before %s"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-refund-settled-elsewhere
+    title: "Admin decisions: A refund settled elsewhere stays in sight"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund settled elsewhere stays in sight (change admin-decisions)."
+    entry_route: /admin/payouts/refunds
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a provider refund was settled elsewhere and the call is refused"
+      - "Then the dialog stays open and closing it reads the list again"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::keeps the dialog on a refund settled elsewhere and reads the list on close"
+        - "apps/admin/src/features/admin/refundActions.test.ts::reloads the list when the refund is %s"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-no-figure
+    title: "Admin decisions: A refund is not confirmed without its figure"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund is not confirmed without its figure (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the quote of an immediate refund cannot be read"
+      - "Then the confirmation is disabled until a retry succeeds"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::confirms a refund with the amounts of the quote"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-approval-needs-figure
+    title: "Admin decisions: A return is not approved without its figure"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A return is not approved without its figure (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the quote of an approval cannot be read"
+      - "Then the confirmation is disabled"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::does not approve without its figure"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-quote-goodwill
+    title: "Admin decisions: A goodwill refund shows its quote"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A goodwill refund shows its quote (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff confirms a goodwill refund"
+      - "Then the quote is shown and the reason code is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::shows the quote and sends a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-cash-code
+    title: "Admin decisions: A cash claim is closed with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A cash claim is closed with a code (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff closes a cash claim"
+      - "Then the confirmation waits for a code, and for a note with 'Khác'"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::sends a reason code and wants a note only for other"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-hold-code
+    title: "Admin decisions: A hold is closed with a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A hold is closed with a code (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff closes a dispute hold"
+      - "Then the code and the note are sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::sends a reason code with the note"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-hand-code
+    title: "Admin decisions: A refund paid by hand has a code"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A refund paid by hand has a code (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff records a refund paid by hand"
+      - "Then the confirmation waits for the bank reference and a code, and both are sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/decisions.test.tsx::records a payment by hand with a reason code"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-unknown-code
+    title: "Admin decisions: An unknown code is not sent"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: An unknown code is not sent (change admin-decisions)."
+    entry_route: /admin/undos
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a server action gets no code or a code outside the list"
+      - "Then no call is made"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::checks the values before a call"
+        - "apps/admin/src/features/orders/actions.test.ts::sends no close without a note or with a long one"
+        - "apps/admin/src/features/undos/actions.test.ts::sends no empty id and no bad note"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.lists-one-page
     title: "Admin lists: One page has no pager"
     persona: admin
@@ -2477,7 +2822,7 @@ features:
     services: [admin, identity, gateway]
     acceptance:
       - "When an admin submits a status change with no reason code"
-      - "Then the form shows \"Vui lòng chọn mã lý do.\" and `SetUserStatus` is called zero times"
+      - "Then the confirmation is disabled, and the action refuses an empty reason without calling `SetUserStatus`"
     tags: [admin, enforcement]
     status: not-testable
     tests:
@@ -4314,7 +4659,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/ReviewsView.test.tsx::sends 500 characters and refuses 501"
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::cuts the note at 500 characters"
         - "apps/admin/src/features/admin/reviewActions.test.ts::refuses a reason outside 1 to 500 characters without a gateway call"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -5682,8 +6027,8 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When the ruling, note or amount changes while a confirmation is open, or Giải quyết is clicked without a ruling"
-      - "Then the confirmation closes and nothing is sent"
+      - "When a confirmation is open, or Giải quyết is clicked without a ruling"
+      - "Then the fields are out of reach until it is closed, and without a ruling nothing is sent"
     tags: [staff]
     status: not-testable
     tests:
@@ -6227,6 +6572,44 @@ features:
     tests:
       unit:
         - "apps/admin/src/features/admin/kycActions.test.ts::KYC queue: Audit store down fails closed - unavailable gives the audit message and no url"
+  - id: admin.kyc-queue-document-not-shown
+    title: "KYC queue: A document that cannot be shown does not count"
+    persona: admin
+    priority: P1
+    summary: "KYC queue: A document that cannot be shown does not count (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a document cannot be read or drawn"
+      - "Then a retry is offered and 'Duyệt' stays disabled"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::keeps approval closed when the picture cannot be drawn, and offers a retry"
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::draws nothing when the store %s"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.kyc-queue-document-expires
+    title: "KYC queue: An expired document leaves the page"
+    persona: admin
+    priority: P1
+    summary: "KYC queue: An expired document leaves the page (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin, verification]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the link of a shown document expires"
+      - "Then the document and its link are removed"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::takes the document off the page when its link expires"
+        - "contexts/identity/verification/internal/objects/presign_test.go::TestPresignedGetForbidsStoringTheFile"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.kyc-queue-document-button-count
     title: "KYC queue: Document button count matches the document count"
     persona: admin
@@ -7212,7 +7595,7 @@ features:
       - "Moderation UI: Reject without a reason is refused"
     tags: [admin, eval, unit]
     status: not-testable
-    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject without a reason`"
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject with the code %j`"
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-the-reason-is-capped-at-2000-code-points
     title: "Moderation UI: The reason is capped at 2000 code points"
@@ -7224,7 +7607,7 @@ features:
       - "Moderation UI: The reason is capped at 2000 code points"
     tags: [admin, eval, unit]
     status: not-testable
-    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `caps the reason at 2000 code points`"
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/features/admin/reviewItemActions.test.ts` `caps the note at 500 code points`"
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-a-failing-review-list-does-not-break-the-listing-queue
     title: "Moderation UI: A failing review list does not break the listing queue"
@@ -7238,6 +7621,24 @@ features:
     status: not-testable
     notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/app/admin/listings/page.test.tsx` `keeps listings when review items fail`"
 
+  - id: admin.moderation-replies-read-again
+    title: "Moderation UI: Unread replies are read on the next page"
+    persona: admin
+    priority: P1
+    summary: "Moderation UI: Unread replies are read on the next page (change admin-decisions)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the read of the replies fails and the member follows 'Trang sau'"
+      - "Then the replies are asked for again"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/listings/page.test.tsx::reads the answers again after a failure on %s"
+    notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.lists-unread-replies
     title: "Moderation UI: Unread replies do not make an empty queue"
     persona: admin

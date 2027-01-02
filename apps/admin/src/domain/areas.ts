@@ -21,6 +21,13 @@ export const PAGES: readonly AdminPage[] = [
   page("Kiểm duyệt", "/admin/listings", "Kiểm duyệt tin đăng", [
     "moderation.view",
   ]),
+  page(
+    "Kiểm duyệt",
+    "/admin/listings/[id]",
+    "Tin đăng",
+    ["moderation.view"],
+    false,
+  ),
   page("Kiểm duyệt", "/admin/reports", "Báo cáo vi phạm", ["report.view"]),
   page("Kiểm duyệt", "/admin/reviews", "Đánh giá", ["review.view"]),
   page("Chăm sóc khách hàng", "/admin/disputes", "Khiếu nại", ["dispute.view"]),

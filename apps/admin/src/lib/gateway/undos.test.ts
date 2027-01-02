@@ -86,7 +86,7 @@ describe("the undo calls of the admin app", () => {
     });
     expect(await quoteUndo({ orderId: "o-1", returnId: "r-1" })).toMatchObject({
       status: "ok",
-      quote: { money: 7, xu: 1, cash: true },
+      quote: { money: 7, xu: 1, channel: UndoChannel.SELLER_CASH },
     });
     expect(order.quoteUndo).toHaveBeenLastCalledWith(
       { orderId: "o-1", ask: { case: "returnId", value: "r-1" } },

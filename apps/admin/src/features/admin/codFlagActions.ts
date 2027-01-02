@@ -61,7 +61,7 @@ export async function resolveCodFlagAction(
     await resolveCodFlag(id, outcome, note.trim()),
   );
   if (status === "unauthenticated") return redirectGuestToLogin(PATH, {});
-  if (status === "ok" || status === "handled") revalidatePath(PATH);
+  if (status === "ok") revalidatePath(PATH);
   if (status === "ok") return { ok: true, message: DONE[outcome] };
   if (status === "handled")
     return {

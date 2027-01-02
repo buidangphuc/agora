@@ -85,6 +85,7 @@ def approve_in_queue(world: World) -> None:
     row = page.find_row(_bag(world)["flagged_title"])
     assert row is not None, "flagged listing is not in the moderation queue"
     page.press(row, "Duyệt")
+    page.press(page.dialog, "Xác nhận duyệt")
     expect(world.page.get_by_text("Đã duyệt tin đăng.").first).to_be_visible(
         timeout=timeouts.NAVIGATION
     )
@@ -174,7 +175,7 @@ def calls_refused(world: World) -> None:
     calls = {
         QUEUE: {},
         LIST_REPORTS: {},
-        HIDE_REVIEW: {"reviewId": str(uuid.uuid4()), "reason": "Spam"},
+        HIDE_REVIEW: {"reviewId": str(uuid.uuid4()), "reasonCode": "HIDE_REVIEW_REASON_SPAM"},
     }
     for url, body in calls.items():
         resp = ue.call(url, body, token)

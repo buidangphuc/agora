@@ -9,14 +9,14 @@ import {
 import {
   type DisputeRulingName,
   type DisputeStatusName,
-  type ViewDispute,
-  mapDispute,
+  type ViewDispute as SharedDispute,
+  mapDispute as mapShared,
 } from "@fe-platform/contract/views/disputes";
 export type {
   DisputeRulingName,
   DisputeStatusName,
-  ViewDispute,
 } from "@fe-platform/contract/views/disputes";
+export type ViewDispute = SharedDispute & { evidenceLinks?: string[] };
 
 import { Code } from "@connectrpc/connect";
 
@@ -34,6 +34,13 @@ import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 const TIMEOUT_MS = 5000;
+
+function mapDispute(d: Parameters<typeof mapShared>[0]): ViewDispute {
+  return {
+    ...mapShared(d),
+    ...(d.evidenceLinks?.length ? { evidenceLinks: d.evidenceLinks } : {}),
+  };
+}
 const PAGE_SIZE = 20;
 
 const STATUS_BY_NAME: Record<DisputeStatusName, DisputeStatus> = {
@@ -80,7 +87,7 @@ async function fetchDisputes(
     );
     return {
       status: "ok",
-      disputes: res.disputes.map(mapDispute),
+      disputes: res.disputes.map((d) => mapDispute(d)),
       nextCursor: res.page?.nextCursor ?? "",
     };
   } catch (err) {
@@ -107,7 +114,7 @@ export async function listOrderDisputes(
       new ListOrderDisputesRequest({ orderId }),
       { timeoutMs: TIMEOUT_MS },
     );
-    return { status: "ok", disputes: res.disputes.map(mapDispute) };
+    return { status: "ok", disputes: res.disputes.map((d) => mapDispute(d)) };
   } catch (err) {
     return codeOf(err) === Code.Unauthenticated
       ? { status: "unauthenticated" }

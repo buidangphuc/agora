@@ -20,7 +20,7 @@ import { reviewKycAction } from "./kycActions";
 //   Select labelled "Lý do" with a placeholder and one option per KYC_REJECT_REASONS
 //   (value = code, text = kycRejectReasonText(code)). Button "Xác nhận" calls
 //   reviewKycAction(formData) with submissionId, decision "reject", reason.
-//   No reason -> "Vui lòng chọn lý do." and no action call. Success -> toast.success
+//   No reason -> "Xác nhận" is disabled. Success -> toast.success
 //   (message) and onClose(); failure -> alert with the error, dialog stays open.
 
 vi.mock("./kycActions", () => ({
@@ -49,8 +49,8 @@ const confirm = () => screen.getByRole("button", { name: "Xác nhận" });
 describe("KycRejectDialog", () => {
   it("blocks confirm without a reason (KYC queue: Reject without a reason is blocked)", () => {
     open();
+    expect(confirm()).toBeDisabled();
     fireEvent.click(confirm());
-    expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
     expect(reviewKycAction).not.toHaveBeenCalled();
   });
 

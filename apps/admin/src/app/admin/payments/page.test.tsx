@@ -1,3 +1,5 @@
+import { GoodwillReason } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   act,
   cleanup,
@@ -50,9 +52,12 @@ vi.mock("@/features/undos/actions", () => ({
       asked: 1000,
       money: 1000,
       xu: 0,
+      goods: 0,
+      shipping: 0,
+      platformVoucher: 0,
+      channel: UndoChannel.UNSPECIFIED,
       goodsLeft: 420000,
       shippingLeft: 0,
-      cash: false,
     },
   })),
 }));
@@ -121,9 +126,12 @@ beforeEach(() => {
       asked: 0,
       money: 0,
       xu: 0,
+      goods: 0,
+      shipping: 0,
+      platformVoucher: 0,
+      channel: UndoChannel.UNSPECIFIED,
       goodsLeft: 420000,
       shippingLeft: 0,
-      cash: false,
     },
   });
 });
@@ -152,7 +160,10 @@ describe("PaymentsPage", () => {
     fireEvent.change(screen.getByLabelText(/Tiền hàng/), {
       target: { value: "1000" },
     });
-    fireEvent.change(screen.getByLabelText(/Lý do/), {
+    fireEvent.change(screen.getByRole("combobox", { hidden: true }), {
+      target: { value: String(GoodwillReason.LATE_DELIVERY) },
+    });
+    fireEvent.change(screen.getByLabelText(/^Ghi chú/), {
       target: { value: "Hàng lỗi" },
     });
     fireEvent.click(
@@ -165,6 +176,7 @@ describe("PaymentsPage", () => {
       expect.any(String),
       1000,
       0,
+      GoodwillReason.LATE_DELIVERY,
       "Hàng lỗi",
       "seller",
     );
@@ -188,7 +200,10 @@ describe("PaymentsPage", () => {
       fireEvent.change(screen.getByLabelText(/Tiền hàng/), {
         target: { value: "1000" },
       });
-      fireEvent.change(screen.getByLabelText(/Lý do/), {
+      fireEvent.change(screen.getByRole("combobox", { hidden: true }), {
+        target: { value: String(GoodwillReason.LATE_DELIVERY) },
+      });
+      fireEvent.change(screen.getByLabelText(/^Ghi chú/), {
         target: { value: "Hàng lỗi" },
       });
       fireEvent.click(

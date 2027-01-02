@@ -87,7 +87,7 @@ def staff_award(world: World, dh: OicWorld, amount: int) -> None:
     choose_ruling(card, "Người mua thắng")
     card.get_by_label(AWARD_LABEL).fill(str(amount))
     resolve.click()
-    dialog = card.get_by_role("alertdialog")
+    dialog = card.page.get_by_role("dialog")
     expect(dialog).to_contain_text(h.money(amount))
     expect(dialog).not_to_contain_text("toàn bộ")
     dialog.get_by_role("button", name="Xác nhận", exact=True).click()
