@@ -29,4 +29,11 @@ describe("ErrorState", () => {
     expect(screen.getByRole("alert")).not.toHaveTextContent("Mã yêu cầu");
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("shows the retry as busy while it runs", () => {
+    render(<ErrorState error="Không tải được" onRetry={vi.fn()} retrying />);
+    const button = screen.getByRole("button", { name: "Thử lại" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+  });
 });

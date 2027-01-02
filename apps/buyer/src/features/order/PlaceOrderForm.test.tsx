@@ -210,6 +210,11 @@ describe("PlaceOrderForm double-submit guard", () => {
     rerender(tree(false));
     expect(bar()).toBeEnabled();
     expect(bar()).not.toHaveAttribute("aria-busy", "true");
+    await act(async () => {
+      d.resolve({ ok: true, data: { orderIds: ["o1"], nextUrl: "/pay/o1" } });
+      await d.promise;
+    });
+    expect(bar()).toBeEnabled();
   });
 
   it.each([

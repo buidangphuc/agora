@@ -530,8 +530,7 @@ describe("confirmReceiptAction", () => {
     );
     const res = await confirmReceiptAction("o1");
     expect(res).toEqual({ ok: false, error: "Đơn hàng đã được hoàn thành." });
-    expect(revalidatePath).toHaveBeenCalledWith("/account/orders");
-    expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("Order lifecycle: a refused confirm shows the server error - refused confirm returns the server error", async () => {
@@ -564,6 +563,6 @@ describe("confirm before delivery", () => {
       error:
         "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng.",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
