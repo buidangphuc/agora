@@ -55,7 +55,12 @@ const submit = () =>
   );
 
 it.each([
-  ["Giá (đ)", "1000000000001", "1000000000000", PRICE_MESSAGE],
+  [
+    "Giá (đ)",
+    "1000000000001",
+    "1000000000000",
+    `${PRICE_MESSAGE} 1.000.000.000.001đ`,
+  ],
   ["Kho", "2147483648", "2147483647", STOCK_MESSAGE],
 ])(
   "names a variant over the maximum at %s and sends the maximum",

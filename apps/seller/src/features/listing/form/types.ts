@@ -9,6 +9,11 @@ export interface FormVariant {
   stock?: number;
 }
 
+export interface BrandOption {
+  code: string;
+  name: string;
+}
+
 export interface ListingDefaults {
   id?: string;
   title?: string;
@@ -18,6 +23,10 @@ export interface ListingDefaults {
   status?: string;
   imageKeys?: string[];
   categoryId?: string;
+  brandCode?: string;
+  brandOther?: string;
+  originCountry?: string;
+  weightGrams?: number;
   stock?: number;
   variants?: FormVariant[];
 }

@@ -145,9 +145,9 @@ describe("ListingForm limits and counters", () => {
         variants: [{ options: [] }],
       },
     });
-    expect(
-      screen.getByLabelText("Mô tả chi tiết"),
-    ).toHaveAccessibleDescription("3/5000");
+    expect(screen.getByLabelText("Mô tả chi tiết")).toHaveAccessibleDescription(
+      "3/5000",
+    );
     expect(
       screen.getByLabelText("Tên thương hiệu"),
     ).toHaveAccessibleDescription("3/50");
@@ -157,7 +157,9 @@ describe("ListingForm limits and counters", () => {
 
 describe("ListingForm money", () => {
   it("groups the price and the variant price and sends plain numbers", async () => {
-    renderForm({ defaults: { ...valid, variants: [{ id: "v", options: [] }] } });
+    renderForm({
+      defaults: { ...valid, variants: [{ id: "v", options: [] }] },
+    });
     set(/Giá bán/, "29990000");
     set("Giá (đ)", "1500000");
     expect(screen.getByLabelText(/Giá bán/)).toHaveValue("29.990.000");
@@ -183,9 +185,7 @@ describe("ListingForm focus on the first wrong field", () => {
     });
     renderForm({ defaults: valid });
     submit();
-    await waitFor(() =>
-      expect(screen.getByLabelText(/Giá bán/)).toHaveFocus(),
-    );
+    await waitFor(() => expect(screen.getByLabelText(/Giá bán/)).toHaveFocus());
   });
 });
 

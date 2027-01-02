@@ -95,9 +95,18 @@ describe("ListingForm validation", () => {
 
 describe("ListingForm whole dong prices", () => {
   it("names a fraction in the price and sends no request", () => {
-    render(<ListingForm categories={categories} submitLabel="Đăng bán ngay" />);
-    fillValid();
-    fill("Giá bán", "29990.9");
+    render(
+      <ListingForm
+        categories={categories}
+        submitLabel="Đăng bán ngay"
+        defaults={{
+          title: "Phone",
+          categoryId: "cat1",
+          price: 29990.9,
+          stock: 3,
+        }}
+      />,
+    );
     submit();
     expect(screen.getByLabelText(/Giá bán/)).toHaveAccessibleDescription(
       "Giá không hợp lệ.",
@@ -231,7 +240,7 @@ describe("ListingForm submit", () => {
     const bar = screen.getByRole("button", { name: "Đăng bán ngay" })
       .parentElement as HTMLElement;
     expect(bar).toHaveClass("sticky", "bottom-0");
-    expect(within(bar).getByRole("link", { name: "Huỷ" })).toHaveAttribute(
+    expect(within(bar).getByRole("link", { name: "Hủy" })).toHaveAttribute(
       "href",
       "/seller/products",
     );
@@ -296,7 +305,7 @@ describe("Magic Listing", () => {
       "Phone Pro - Chính hãng",
     );
     expect(screen.getByLabelText(/Mô tả chi tiết/)).toHaveValue("Mô tả AI");
-    expect(screen.getByLabelText(/Giá bán/)).toHaveValue(4000000);
+    expect(screen.getByLabelText(/Giá bán/)).toHaveValue("4.000.000");
   });
 
   it("submits the applied suggestion values", async () => {

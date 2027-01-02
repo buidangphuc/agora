@@ -55,6 +55,10 @@ export interface ViewListing {
   imageKeys: string[];
   imageUrl?: string;
   categoryId: string;
+  brandCode?: string;
+  brandOther?: string;
+  originCountry?: string;
+  weightGrams?: number;
   stock: number;
   variants: ViewVariant[];
   shipFromProvince: number;
@@ -148,6 +152,10 @@ export function mapListing(
     imageKeys,
     imageUrl: imageKeys.length > 0 ? imageUrlOf(imageKeys[0]) : undefined,
     categoryId: l.categoryId,
+    brandCode: l.brandCode,
+    brandOther: l.brandOther,
+    originCountry: l.originCountry,
+    weightGrams: l.weightGrams,
     stock: l.stock,
     variants,
     shipFromProvince: l.shipFromProvince,

@@ -83,6 +83,12 @@ function readInput(formData: FormData) {
     imageKeys,
     categoryId: String(formData.get("categoryId") ?? "").trim(),
     stock: Number(formData.get("stock") ?? 0),
+    brandCode: String(formData.get("brandCode") ?? "").trim(),
+    brandOther: String(formData.get("brandOther") ?? "").trim(),
+    originCountry: String(formData.get("originCountry") ?? "").trim(),
+    weightGrams: formData.get("weightGrams")
+      ? Number(formData.get("weightGrams"))
+      : undefined,
     stockDelta: Number(formData.get("stockDelta") || 0),
     variantStockDeltas,
     variants,

@@ -1,6 +1,8 @@
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { variantName } from "@fe-platform/contract/variant-options";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { MoneyField } from "@fe-platform/ui/adapters/MoneyField";
 import { VariantOptionFields } from "../VariantOptionFields";
 import { variantPriceError, variantStockError } from "../domain/validation";
 import { variantOptionErrors } from "../domain/variantOptions";
@@ -47,25 +49,21 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
           />
           <Input
             label="SKU"
+            maxLength={FIELD_LIMITS["listing.sku"].max}
             value={v.sku ?? ""}
             onChange={(e) => patchVariant(key, { sku: e.target.value })}
           />
-          <Input
+          <MoneyField
             label="Giá (đ)"
-            type="number"
-            min={0}
             error={
               touched.variantPrice && isSent({ key, value: v, picked })
                 ? variantPriceError(v.price)
                 : undefined
             }
             onBlur={() => touch("variantPrice")}
-            value={v.price ?? ""}
-            onChange={(e) =>
-              patchVariant(key, {
-                price:
-                  e.target.value === "" ? undefined : Number(e.target.value),
-              })
+            value={v.price ?? null}
+            onValueChange={(next) =>
+              patchVariant(key, { price: next ?? undefined })
             }
           />
           {isEdit && v.id ? (

@@ -1,3 +1,4 @@
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import type { ViewVariantOption } from "@fe-platform/contract/views/listings";
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { OPTION_MESSAGES, variantOptionErrors } from "./variantOptions";
@@ -12,6 +13,8 @@ export type SellField =
   | "stock"
   | "stockDelta"
   | "categoryId"
+  | "brandOther"
+  | "weightGrams"
   | "variantOptions"
   | "variantPrice"
   | "variantStock";
@@ -23,6 +26,8 @@ export interface ListingFields {
   stock: number;
   stockDelta?: number;
   categoryId: string;
+  brandOther?: string;
+  weightGrams?: number;
   variants?: {
     options?: ViewVariantOption[];
     price?: number;
@@ -30,21 +35,27 @@ export interface ListingFields {
   }[];
 }
 
+const MAX_PRICE = FIELD_LIMITS["listing.price"].max;
+export const TITLE_LIMIT = FIELD_LIMITS["listing.title"].max;
+export const BRAND_OTHER_LIMIT = FIELD_LIMITS["listing.brand_other"].max;
+const MAX_WEIGHT = FIELD_LIMITS["listing.weight"].max;
+
 export const FIELD_MESSAGES: Record<SellField, string> = {
   title: "Tiêu đề bắt buộc.",
   price: "Giá không hợp lệ.",
   stock: "Tồn kho không hợp lệ.",
   stockDelta: "Số điều chỉnh phải là số nguyên.",
   categoryId: "Chọn ngành hàng.",
+  brandOther: `Tên thương hiệu tối đa ${BRAND_OTHER_LIMIT} ký tự.`,
+  weightGrams: `Khối lượng phải là số nguyên từ 1 đến ${MAX_WEIGHT.toLocaleString("vi-VN")} gram.`,
   variantOptions: OPTION_MESSAGES.missing,
   variantPrice: "Giá phân loại không hợp lệ.",
   variantStock: "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.",
 };
 
-const MAX_PRICE = 1_000_000_000_000;
 export const MAX_STOCK = 2_147_483_647;
-const VARIANT_PRICE_OVER_MESSAGE = `Giá phân loại tối đa là ${formatMoney(1_000_000_000_000)}.`;
-const PRICE_OVER_MESSAGE = `Giá tối đa là ${formatMoney(1_000_000_000_000)}.`;
+const VARIANT_PRICE_OVER_MESSAGE = `Giá phân loại tối đa là ${formatMoney(MAX_PRICE)}.`;
+const PRICE_OVER_MESSAGE = `Giá tối đa là ${formatMoney(MAX_PRICE)}.`;
 const STOCK_MAX_MESSAGE = "Tồn kho tối đa là 2.147.483.647.";
 export const STOCK_OVER_MESSAGE =
   "Tồn kho sau điều chỉnh tối đa là 2.147.483.647.";
@@ -80,6 +91,22 @@ export function listingStockError(stock: number): string | undefined {
 export function validateListingFields(f: ListingFields): FieldErrors {
   const errors: FieldErrors = {};
   if (!f.title.trim()) errors.title = FIELD_MESSAGES.title;
+  else if ([...f.title.trim()].length > TITLE_LIMIT) {
+    errors.title = `Tiêu đề tối đa ${TITLE_LIMIT} ký tự.`;
+  }
+  if ([...(f.brandOther ?? "").trim()].length > BRAND_OTHER_LIMIT) {
+    errors.brandOther = FIELD_MESSAGES.brandOther;
+  }
+  if (
+    f.weightGrams !== undefined &&
+    !(
+      Number.isInteger(f.weightGrams) &&
+      f.weightGrams >= 1 &&
+      f.weightGrams <= MAX_WEIGHT
+    )
+  ) {
+    errors.weightGrams = FIELD_MESSAGES.weightGrams;
+  }
   const priceError = listingPriceError(f.price);
   if (priceError) errors.price = priceError;
   const stockError = listingStockError(f.stock);
