@@ -1853,6 +1853,24 @@ features:
         - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::stacks the order rows on a phone"
     notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
 
+  - id: seen-on-a-running-system.actions-stay-in-view
+    title: "The actions of a table row stay in view"
+    persona: seller
+    priority: P1
+    summary: "The actions of a table row stay in view (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The actions of a table row stay in view"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a column %s stays at the right edge of a wide screen"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: seller-frames.every-seller-table-stacks
     title: "Every seller table stacks"
     persona: seller

@@ -529,6 +529,24 @@ features:
         - "packages/web/contract/src/views/server-action-catches.test.ts::lets the control errors of Next pass"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: seen-on-a-running-system.page-keeps-server-markup
+    title: "A page keeps its server markup while parts arrive"
+    persona: buyer
+    priority: P1
+    summary: "A page keeps its server markup while parts arrive (change seen-on-a-running-system)."
+    entry_route: /account/security
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "A page keeps its server markup while parts arrive"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/patch-hydration.test.mjs::%s keeps the server DOM when the child of an element arrives late"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: buyer-forms.forms.saved-search-names
     title: "Buyer forms: Saved searches of one keyword are told apart"
     persona: buyer

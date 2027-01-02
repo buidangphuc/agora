@@ -1,0 +1,4 @@
+- [x] 1.1 Red then green: `packages/web/scripts/patch-hydration.test.mjs` (unit)
+- [x] 1.2 `patch-react-dom-replay.mjs` in `patch-next` (unit)
+- [x] 2.1 Red then green: pinned action column in `packages/web/ui/src/adapters/Table.test.tsx` (unit)
+- [x] 2.2 Narrower rows in the seller order table and the verification queue, looked at in a browser (manual)
