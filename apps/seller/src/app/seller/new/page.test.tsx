@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getOwnShop } from "@/lib/gateway/shop-owner";
 
 vi.mock("@/lib/gateway/listings", () => ({
+  listBrands: vi.fn(async () => []),
   listCategories: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/lib/gateway/shop-owner", () => ({ getOwnShop: vi.fn() }));

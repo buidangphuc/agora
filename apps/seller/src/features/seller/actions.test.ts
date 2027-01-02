@@ -319,10 +319,11 @@ describe("createAdCampaignAction", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/seller/ads");
   });
 
-  it("rejects bid below 500 without calling the service (Bid below minimum is rejected)", async () => {
+  it("leaves the lowest bid to promotion (Bid below minimum is rejected)", async () => {
+    vi.mocked(createAdCampaign).mockRejectedValue(new Error("refused"));
     const res = await createAdCampaignAction("l", 5000, 499);
-    expect(res).toEqual({ ok: false, error: "Giá thầu tối thiểu là 500đ." });
-    expect(createAdCampaign).not.toHaveBeenCalled();
+    expect(res.ok).toBe(false);
+    expect(createAdCampaign).toHaveBeenCalledWith("l", 5000, 499);
   });
 
   it("accepts a bid of exactly 500 (Bid of exactly 500 is accepted)", async () => {
@@ -491,15 +492,10 @@ describe("updateShopAction refusals and fields", () => {
     expect(updateShop).not.toHaveBeenCalled();
   });
 
-  it("Seller shop UI: The seventh featured listing is refused - action refuses more than six ids", async () => {
-    const six = ["1", "2", "3", "4", "5", "6"];
-    expect((await save({ featured: six })).ok).toBe(true);
-    vi.mocked(setFeaturedListings).mockClear();
-    expect(await save({ featured: [...six, "7"] })).toMatchObject({
-      ok: false,
-      error: "Tối đa 6 sản phẩm nổi bật.",
-    });
-    expect(setFeaturedListings).not.toHaveBeenCalled();
+  it("Seller shop UI: the featured limit is left to listing, which knows the plan", async () => {
+    const seven = ["1", "2", "3", "4", "5", "6", "7"];
+    expect((await save({ featured: seven })).ok).toBe(true);
+    expect(setFeaturedListings).toHaveBeenCalledWith(expect.anything(), seven);
   });
 
   it("Seller shop UI: a theme outside the set is refused", async () => {

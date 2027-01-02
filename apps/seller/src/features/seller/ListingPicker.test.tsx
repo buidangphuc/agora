@@ -112,14 +112,16 @@ describe("ListingPicker", () => {
     } as never);
     typeText("áo");
     await flush(300);
-    expect(screen.getByText("Không tải được sản phẩm")).toBeInTheDocument();
+    expect(
+      screen.getByText("Không tải được danh sách sản phẩm."),
+    ).toBeInTheDocument();
     const retry = screen.getByRole("button", { name: "Thử lại" });
     const callsBefore = vi.mocked(searchMyListingsAction).mock.calls.length;
     fireEvent.click(retry);
     await flush();
     expect(searchMyListingsAction).toHaveBeenCalledTimes(callsBefore + 1);
     expect(searchMyListingsAction).toHaveBeenLastCalledWith("áo");
-    expect(screen.queryByText("Không tải được sản phẩm")).toBeNull();
+    expect(screen.queryByText("Không tải được danh sách sản phẩm.")).toBeNull();
     expect(screen.getByLabelText("Áo 1")).toBeChecked();
   });
 });

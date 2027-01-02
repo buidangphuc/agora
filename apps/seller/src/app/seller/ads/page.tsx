@@ -52,7 +52,7 @@ export default async function SellerAdsPage({
         title="Quảng cáo sản phẩm"
         description="Tạo chiến dịch để sản phẩm xuất hiện ở vị trí được tài trợ."
       />
-      <AdCampaignForm />
+      <AdCampaignForm limits={result.ok ? result.limits : undefined} />
       <Card>
         <CardHeader>
           <CardTitle>Chiến dịch của bạn</CardTitle>

@@ -40,7 +40,7 @@ async function pick() {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(500);
   });
-  fireEvent.click(screen.getByRole("button", { name: /Áo A/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Áo A/ }));
 }
 
 function fill(
@@ -211,7 +211,7 @@ describe("FlashSaleForm", () => {
     expect(
       screen.getByText("Giá flash sale phải thấp hơn giá niêm yết"),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Giá flash sale/)).toHaveValue(50000);
+    expect(screen.getByLabelText(/Giá flash sale/)).toHaveValue("50.000");
     expect(screen.getByLabelText(/Số lượng tối đa/)).toHaveValue(10);
   });
 });

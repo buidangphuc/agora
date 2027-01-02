@@ -1,10 +1,11 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { ListingForm } from "@/features/listing/ListingForm";
+import { originOptions } from "@/features/listing/domain/countries";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { OpenShopForm } from "@/features/seller/OpenShopForm";
 import { PRODUCTS_HREF } from "@/features/seller/nav";
-import { listCategories } from "@/lib/gateway/listings";
+import { listBrands, listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -18,8 +19,9 @@ export default async function SellerNewPage() {
   const me = getPrincipal();
   if (!me) redirectGuestToLogin("/seller/new");
   if (!hasScope("listing.write")) return null;
-  const [categories, shop] = await Promise.all([
+  const [categories, brands, shop] = await Promise.all([
     listCategories(),
+    listBrands(),
     getOwnShop(me.id),
   ]);
 
@@ -40,7 +42,12 @@ export default async function SellerNewPage() {
           <OpenShopForm />
         </>
       ) : (
-        <ListingForm categories={categories} submitLabel="Đăng bán ngay" />
+        <ListingForm
+          categories={categories}
+          brands={brands}
+          countries={originOptions()}
+          submitLabel="Đăng bán ngay"
+        />
       )}
     </>
   );

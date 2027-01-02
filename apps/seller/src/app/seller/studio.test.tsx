@@ -18,6 +18,7 @@ vi.mock("@/lib/gateway/session", () => ({
 }));
 vi.mock("@/lib/gateway/listings", () => ({
   getListing: vi.fn(),
+  listBrands: vi.fn(async () => []),
   listCategories: vi.fn(),
 }));
 vi.mock("@/features/listing/actions", () => ({

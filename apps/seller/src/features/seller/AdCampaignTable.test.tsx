@@ -141,7 +141,7 @@ describe("AdCampaignTable", () => {
     render(<AdCampaignTable campaigns={[row(AdCampaignStatus.PAUSED)]} />);
     fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy.",
       ),
     );

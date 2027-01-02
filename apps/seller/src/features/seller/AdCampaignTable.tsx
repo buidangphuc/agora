@@ -13,6 +13,8 @@ import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { pauseAdCampaignAction, resumeAdCampaignAction } from "./actions";
 
 export type AdCampaignRow = ViewAdCampaign & { listingTitle?: string };
@@ -31,6 +33,7 @@ export function AdCampaignTable({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const [failure, setFailure] = useState("");
   const [overrides, setOverrides] = useState<Record<string, ViewAdCampaign>>(
     {},
   );
@@ -44,6 +47,7 @@ export function AdCampaignTable({
   ) {
     if (inFlight.current.has(id)) return;
     inFlight.current.add(id);
+    setFailure("");
     setBusy((b) => ({ ...b, [id]: true }));
     try {
       const res = await action(id);
@@ -53,7 +57,7 @@ export function AdCampaignTable({
         toast.success(success);
         router.refresh();
       } else {
-        toast.error(res.error);
+        setFailure(res.error);
       }
     } finally {
       inFlight.current.delete(id);
@@ -162,13 +166,16 @@ export function AdCampaignTable({
   ];
 
   return (
-    <Table
-      caption="Chiến dịch quảng cáo"
-      columns={columns}
-      dataSource={rows}
-      rowKey="id"
-      emptyText="Chưa có chiến dịch nào"
-      stack
-    />
+    <>
+      {failure && <Alert type="error" description={failure} />}
+      <Table
+        caption="Chiến dịch quảng cáo"
+        columns={columns}
+        dataSource={rows}
+        rowKey="id"
+        emptyText="Chưa có chiến dịch nào"
+        stack
+      />
+    </>
   );
 }

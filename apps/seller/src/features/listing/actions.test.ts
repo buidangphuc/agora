@@ -1,5 +1,6 @@
 import { Message, proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfo as ContractErrorInfo } from "@fe-platform/contract/errors";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -421,6 +422,48 @@ function refusal(code: Code, reason?: string): ConnectError {
       : undefined,
   );
 }
+
+describe("saveListingAction refusals of a field", () => {
+  const refused = (reason: string, metadata: Record<string, string> = {}) =>
+    new ConnectError("refused", Code.InvalidArgument, undefined, [
+      {
+        type: "google.rpc.ErrorInfo",
+        value: new ContractErrorInfo({
+          reason,
+          domain: "listing",
+          metadata,
+        }).toBinary(),
+      } as never,
+    ]);
+
+  it.each([
+    ["BRAND_UNKNOWN", {}, "brandCode"],
+    ["BRAND_OTHER_TOO_LONG", { max: "50" }, "brandOther"],
+    ["ORIGIN_COUNTRY_INVALID", {}, "originCountry"],
+    ["WEIGHT_OUT_OF_RANGE", { min: "1", max: "1000000" }, "weightGrams"],
+    ["PRICE_OUT_OF_RANGE", { min: "1", max: "1000" }, "price"],
+    ["SKU_INVALID", { max: "64" }, "variantSku"],
+    ["SKU_TAKEN", { sku: "A1" }, "variantSku"],
+  ])("%s names its field", async (reason, metadata, field) => {
+    vi.mocked(createListing).mockRejectedValue(refused(reason, metadata));
+    const res = await saveListingAction(initial, form(validListing));
+    expect(res.fieldErrors).toEqual({ [field]: res.error });
+    expect(res.sku).toBe((metadata as { sku?: string }).sku);
+  });
+
+  it("marks an edit that waits for review", async () => {
+    vi.mocked(updateListing).mockResolvedValue({
+      id: "l1",
+      title: "Phone",
+      status: "pending_review",
+    } as never);
+    const res = await saveListingAction(
+      initial,
+      form({ ...validListing, id: "l1" }),
+    );
+    expect(res.inReview).toBe(true);
+  });
+});
 
 describe("saveListingAction plan cap", () => {
   it("plan listing limit returns an upgrade url", async () => {

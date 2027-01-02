@@ -159,7 +159,6 @@ describe("/seller/marketing page", () => {
     vi.mocked(listMyCampaigns).mockResolvedValue({
       ok: false,
       code: "unavailable",
-      message: "down",
     });
     await renderPage({ tab: "flashsale" });
     expect(screen.getByText("Thử lại")).toBeInTheDocument();
@@ -178,7 +177,6 @@ describe("/seller/marketing page", () => {
     vi.mocked(listMyShopVouchers).mockResolvedValue({
       ok: false,
       code: "invalid",
-      message: "bad cursor",
     });
     await renderPage({ cursor: "!!bad" });
     expect(vi.mocked(listMyShopVouchers).mock.calls[0][0]).toMatchObject({
