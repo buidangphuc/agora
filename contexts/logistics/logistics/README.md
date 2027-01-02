@@ -15,7 +15,7 @@ Port 50069, database `logistics_db`, contract `platform.logistics.v1`. It calls 
 | `delivery_failed` | `out_for_delivery` (below 3 failed attempts), `returning`, `lost`, `damaged` |
 | `returning` | `returned`, `lost`, `damaged` |
 
-The other states are final. A move needs `shipment.edit`, writes the audit action `parcel.move` (target state, reason, expected version and request key) first and fails closed, then in one transaction changes the parcel, adds one `parcel_events` row and one outbox row, and at `delivered` with an amount to collect one `cod_cash` row. A repeated `request_key` answers the present parcel and changes nothing; the same key with another move is refused as `MOVE_NOT_ALLOWED`.
+The other states are final. A move needs `shipment.edit`, writes the audit action `parcel.move` (target state, reason, expected version and request key) first and fails closed, then in one transaction changes the parcel, adds one `parcel_events` row and one outbox row, and at `delivered` with an amount to collect one `cod_cash` row. A repeated `request_key` answers the present parcel and changes nothing; the same key with another move is refused as `MOVE_NOT_ALLOWED`. A note over 200 characters and a batch outside 1 to 50 moves send an ErrorInfo reason (`PARCEL_NOTE_LENGTH`, `PARCEL_MOVES_COUNT`).
 
 ## Events
 
