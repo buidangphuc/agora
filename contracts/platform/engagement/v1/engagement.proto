@@ -22,6 +22,12 @@ service EngagementService {
   rpc GetRecentlyViewed(GetRecentlyViewedRequest) returns (GetRecentlyViewedResponse);
 
   // ── Reviews & Ratings ──
+  // A signed address to upload one picture of a review form or of a dispute form (scope engagement:write).
+  // The address takes one PUT with the given Content-Type and size before expires_at. The key is then accepted
+  // only from the same caller, for the same purpose, after the object exists with that type and size.
+  // INVALID_ARGUMENT for an unspecified purpose, and with reason PICTURE_TYPE_NOT_ALLOWED or PICTURE_SIZE
+  // (metadata max_bytes); RESOURCE_EXHAUSTED with reason PICTURE_UPLOAD_LIMIT (metadata limit).
+  rpc CreatePictureUpload(CreatePictureUploadRequest) returns (CreatePictureUploadResponse);
   rpc CreateReview(CreateReviewRequest) returns (CreateReviewResponse);
   rpc ListReviews(ListReviewsRequest) returns (ListReviewsResponse);
   rpc GetListingRatingSummary(GetListingRatingSummaryRequest) returns (GetListingRatingSummaryResponse);
@@ -203,6 +209,29 @@ message Review {
   ReviewReply reply = 12;           // unset when the seller has not replied
   // The author was erased.
   bool author_erased = 13;
+  // The public address of each key of media_urls, in the same order.
+  repeated string media_links = 14;
+}
+
+enum PicturePurpose {
+  PICTURE_PURPOSE_UNSPECIFIED = 0;
+  PICTURE_PURPOSE_REVIEW = 1;
+  PICTURE_PURPOSE_DISPUTE_EVIDENCE = 2;
+}
+
+message CreatePictureUploadRequest {
+  PicturePurpose purpose = 1;
+  // image/jpeg, image/png or image/webp.
+  string content_type = 2;
+  // 1 to 5242880.
+  int64 size_bytes = 3;
+}
+
+message CreatePictureUploadResponse {
+  string upload_url = 1;
+  // Goes into media_urls or evidence_urls.
+  string key = 2;
+  google.protobuf.Timestamp expires_at = 3;
 }
 
 // The final reply of the seller to a review.
@@ -238,7 +267,9 @@ message CreateReviewRequest {
   // (empty: InvalidArgument; ineligible: FailedPrecondition; duplicate for the
   // same order and listing: AlreadyExists; order service unavailable: Unavailable)
   string order_id = 4;
-  // At most 5 keys of uploaded pictures.
+  // At most 5 keys that CreatePictureUpload gave the caller for PICTURE_PURPOSE_REVIEW. INVALID_ARGUMENT
+  // with reason PICTURE_NOT_YOURS for another key; FAILED_PRECONDITION with PICTURE_NOT_UPLOADED when the
+  // object does not exist and PICTURE_OBJECT_MISMATCH when its type or size differs.
   repeated string media_urls = 5;
 }
 
@@ -466,6 +497,9 @@ message Dispute {
   bool award_fixed = 15;    // only all of award_limit can be awarded
   int32 version = 16;       // 1 when opened, one more with every change of status
   DisputeReason reason_code = 17;
+  // A signed read address of each key of evidence_urls, in the same order, valid for 5 minutes. Only for the
+  // claimant and for a caller with dispute.view.
+  repeated string evidence_links = 18;
 }
 
 enum DisputeReason {
@@ -492,7 +526,8 @@ message CreateDisputeRequest {
   string order_id = 1;
   // The buyer's words, at most 1000 characters; required with OTHER.
   string reason = 3;
-  // At most 5 keys of uploaded pictures.
+  // At most 5 keys that CreatePictureUpload gave the caller for PICTURE_PURPOSE_DISPUTE_EVIDENCE, refused
+  // like the media_urls of CreateReview.
   repeated string evidence_urls = 4;
   string return_id = 5;
   DisputeReason reason_code = 6;
