@@ -38,6 +38,8 @@ var (
 	ErrVariantInvalid  = errors.New("variant id does not belong to the listing")
 	ErrVariantReserved = errors.New("variant has an active reservation")
 
+	ErrSKUTaken = errors.New("the seller already uses this sku")
+
 	// ErrListingCapReached: the seller is at or over the plan listing cap.
 	ErrListingCapReached = errors.New("seller listing cap reached")
 )
@@ -207,3 +209,9 @@ const (
 	// ReleaseUnknown: no reservation with that id exists; nothing changed.
 	ReleaseUnknown
 )
+
+type SKUTakenError struct{ SKU string }
+
+func (e *SKUTakenError) Error() string { return ErrSKUTaken.Error() }
+
+func (e *SKUTakenError) Unwrap() error { return ErrSKUTaken }
