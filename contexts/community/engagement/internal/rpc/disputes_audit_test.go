@@ -176,7 +176,7 @@ func TestResolveDisputeAuditDownIsUnavailable(t *testing.T) {
 func TestDisputeReadWriteIndependentOfAudit(t *testing.T) {
 	f := newDisputeAuditFixture(t)
 	f.audit.err = errors.New("audit down")
-	res, err := f.h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "order-1", Reason: "broken", ReturnId: "r-1"})
+	res, err := f.h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderId: "order-1", Reason: "broken", ReturnId: "r-1"})
 	if err != nil {
 		t.Fatalf("CreateDispute: %v", err)
 	}

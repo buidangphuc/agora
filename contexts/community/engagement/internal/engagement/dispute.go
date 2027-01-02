@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -22,12 +23,12 @@ var (
 	ErrEmptyDisputeID       = errors.New("dispute_id is required")
 	ErrEmptyOrderID         = errors.New("order_id is required")
 	ErrEmptyClaimantID      = errors.New("claimant_id is required")
-	ErrEmptyReason          = errors.New("reason is required")
 	ErrInvalidDisputeStatus = errors.New("invalid dispute status")
 	ErrDisputeClosed        = errors.New("dispute is already closed")
 	ErrInvalidTransition    = errors.New("invalid dispute status transition")
 	ErrRulingRequired       = errors.New("ruling is required to resolve a return-linked dispute")
 	ErrRulingNotAllowed     = errors.New("ruling is only allowed when resolving")
+	ErrResolutionTooLong    = errors.New("resolution must be at most 1000 characters")
 	ErrAwardInvalid         = errors.New("awarded_value is outside what can be awarded")
 )
 
@@ -100,6 +101,7 @@ func (s *DisputeService) CreateDispute(ctx context.Context, in DisputeInput) (st
 		OrderID:      in.OrderID,
 		ClaimantID:   in.BuyerID,
 		DefendantID:  sellerID,
+		ReasonCode:   code(in.ReasonCode),
 		Reason:       in.Reason,
 		ReturnID:     in.ReturnID,
 		EvidenceURLs: in.EvidenceURLs,
@@ -185,6 +187,11 @@ func (s *DisputeService) ResolveDispute(
 		return store.Dispute{}, ErrInvalidDisputeStatus
 	}
 
+	resolution = strings.TrimSpace(resolution)
+	if utf8.RuneCountInString(resolution) > MaxResolutionRunes {
+		return store.Dispute{}, ErrResolutionTooLong
+	}
+
 	existing, err := s.repo.GetDispute(ctx, id)
 	if err != nil {
 		return store.Dispute{}, err
@@ -207,7 +214,7 @@ func (s *DisputeService) ResolveDispute(
 
 	prev := existing.Status
 	existing.Status = status
-	existing.Resolution = strings.TrimSpace(resolution)
+	existing.Resolution = resolution
 	existing.Ruling = ruling
 	if !awardAccepted(existing, awardedValue) {
 		return store.Dispute{}, &AwardError{Limit: existing.AwardLimit, Fixed: existing.AwardFixed}

@@ -11,14 +11,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 )
 
 // fakeVerifier is a stand-in for internal/upstream.OrderClient (true external
@@ -62,7 +62,7 @@ func TestCreateReviewVerifiedStoresVerified(t *testing.T) {
 	svc := engagement.NewReviewService(repo, verifier, quietGate(), nil)
 
 	rev, err := svc.CreateReview(ctx, "listing-1", "buyer-1", "Buyer", "order-1", 5, "Tuyệt vời",
-		[]string{"https://cdn/x.jpg", "https://cdn/y.jpg"})
+		[]string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg", "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"})
 	if err != nil {
 		t.Fatalf("CreateReview: %v", err)
 	}
@@ -248,12 +248,12 @@ type spyRepo struct {
 	hideErr error
 }
 
-func (r *spyRepo) HideReview(ctx context.Context, id, adminID, reason string) (bool, error) {
+func (r *spyRepo) HideReview(ctx context.Context, id, adminID, reasonCode, reason string) (bool, error) {
 	r.log.calls = append(r.log.calls, "hide")
 	if r.hideErr != nil {
 		return false, r.hideErr
 	}
-	return r.FakeReviewRepository.HideReview(ctx, id, adminID, reason)
+	return r.FakeReviewRepository.HideReview(ctx, id, adminID, reasonCode, reason)
 }
 
 type hideFixture struct {
@@ -291,7 +291,7 @@ func (f *hideFixture) hiddenAt(ctx context.Context, t *testing.T) *time.Time {
 
 func TestHideReviewAuditBeforeHide(t *testing.T) {
 	f := newHideFixture(t.Context(), t)
-	if err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, "spam link"); err != nil {
+	if err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam link"); err != nil {
 		t.Fatalf("HideReview: %v", err)
 	}
 	if got := f.log.calls; len(got) != 2 || got[0] != "audit" || got[1] != "hide" {
@@ -310,7 +310,7 @@ func TestHideReviewAuditBeforeHide(t *testing.T) {
 func TestHideReviewAuditFailureFailsClosed(t *testing.T) {
 	f := newHideFixture(t.Context(), t)
 	f.audit.err = errors.New("audit down")
-	err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, "spam")
+	err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam")
 	requireAuditUnavailable(t, err)
 	if f.hiddenAt(t.Context(), t) != nil {
 		t.Fatal("review hidden although audit failed")
@@ -329,14 +329,14 @@ func TestHideReviewUpdateFailureInternalThenRetry(t *testing.T) {
 	f := newHideFixture(t.Context(), t)
 	boom := errors.New("db down")
 	f.repo.hideErr = boom
-	err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, "spam")
+	err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam")
 	if err == nil || !errors.Is(err, boom) {
 		t.Fatalf("want the raw repository error (mapped to Internal by the handler), got %v", err)
 	}
 	if status.Code(err) == codes.Unavailable {
 		t.Fatalf("update failure must not look like an audit outage: %v", err)
 	}
-	for _, s := range []error{engagement.ErrEmptyReason, engagement.ErrReasonTooLong, engagement.ErrEmptyReviewID, store.ErrReviewNotFound} {
+	for _, s := range []error{engagement.ErrModerationNoteRequired, engagement.ErrReasonTooLong, engagement.ErrEmptyReviewID, store.ErrReviewNotFound} {
 		if errors.Is(err, s) {
 			t.Fatalf("update failure must not be classified as %v", s)
 		}
@@ -346,7 +346,7 @@ func TestHideReviewUpdateFailureInternalThenRetry(t *testing.T) {
 	}
 
 	f.repo.hideErr = nil
-	if err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, "spam"); err != nil {
+	if err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam"); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 	if f.hiddenAt(t.Context(), t) == nil {
@@ -359,10 +359,10 @@ func TestHideReviewUpdateFailureInternalThenRetry(t *testing.T) {
 
 func TestHideReviewIdempotentNoSecondAudit(t *testing.T) {
 	f := newHideFixture(t.Context(), t)
-	if err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, "first"); err != nil {
+	if err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "first"); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.HideReview(context.Background(), "adm-2", f.review.ID, "second"); err != nil {
+	if err := f.svc.HideReview(context.Background(), "adm-2", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "second"); err != nil {
 		t.Fatalf("re-hide must be OK, got %v", err)
 	}
 	if len(f.audit.events) != 1 {
@@ -376,7 +376,7 @@ func TestHideReviewIdempotentNoSecondAudit(t *testing.T) {
 
 func TestHideReviewReasonTrimmedBeforeStoring(t *testing.T) {
 	f := newHideFixture(t.Context(), t)
-	if err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, "  spam \n"); err != nil {
+	if err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "  spam \n"); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := f.repo.GetReview(context.Background(), f.review.ID)
@@ -391,8 +391,8 @@ func TestHideReviewReasonValidation(t *testing.T) {
 		reason string
 		want   error
 	}{
-		{"empty", "", engagement.ErrEmptyReason},
-		{"whitespace", "   \t", engagement.ErrEmptyReason},
+		{"empty", "", engagement.ErrModerationNoteRequired},
+		{"whitespace", "   \t", engagement.ErrModerationNoteRequired},
 		{"500 ascii ok", strings.Repeat("a", 500), nil},
 		{"500 runes multibyte ok", strings.Repeat("ạ", 500), nil},
 		{"500 runes padded with spaces ok", "  " + strings.Repeat("a", 500) + "  ", nil},
@@ -402,7 +402,7 @@ func TestHideReviewReasonValidation(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			f := newHideFixture(t.Context(), t)
-			err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, c.reason)
+			err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, c.reason)
 			if !errors.Is(err, c.want) || (c.want == nil && err != nil) {
 				t.Fatalf("want %v, got %v", c.want, err)
 			}
@@ -415,10 +415,10 @@ func TestHideReviewReasonValidation(t *testing.T) {
 
 func TestHideReviewUnknownAndEmptyID(t *testing.T) {
 	f := newHideFixture(t.Context(), t)
-	if err := f.svc.HideReview(context.Background(), "adm-1", "nope", "spam"); !errors.Is(err, store.ErrReviewNotFound) {
+	if err := f.svc.HideReview(context.Background(), "adm-1", "nope", engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam"); !errors.Is(err, store.ErrReviewNotFound) {
 		t.Fatalf("want ErrReviewNotFound, got %v", err)
 	}
-	if err := f.svc.HideReview(context.Background(), "adm-1", "", "spam"); !errors.Is(err, engagement.ErrEmptyReviewID) {
+	if err := f.svc.HideReview(context.Background(), "adm-1", "", engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam"); !errors.Is(err, engagement.ErrEmptyReviewID) {
 		t.Fatalf("want ErrEmptyReviewID, got %v", err)
 	}
 	if len(f.audit.events) != 0 {
@@ -533,7 +533,7 @@ func TestHideReviewAuditFailureNoFact(t *testing.T) {
 	}
 	failing := engagement.NewReviewService(repo, &fakeVerifier{},
 		auditx.NewGate(&spyAudit{log: &callLog{}, err: errors.New("audit down")}, nil), nil)
-	err = failing.HideReview(ctx, "adm-1", rev.ID, "spam")
+	err = failing.HideReview(ctx, "adm-1", rev.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam")
 	requireAuditUnavailable(t, err)
 	got, err := repo.GetReview(ctx, rev.ID)
 	if err != nil || got.HiddenAt != nil {
@@ -545,7 +545,7 @@ func TestHideReviewAuditFailureNoFact(t *testing.T) {
 	// Control: with a working audit the same review hides and emits exactly one fact,
 	// so the zero count above is not a vacuous result of a broken outbox query.
 	ok := engagement.NewReviewService(repo, &fakeVerifier{}, auditx.NewGate(&spyAudit{log: &callLog{}}, nil), nil)
-	if err := ok.HideReview(ctx, "adm-1", rev.ID, "spam"); err != nil {
+	if err := ok.HideReview(ctx, "adm-1", rev.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam"); err != nil {
 		t.Fatal(err)
 	}
 	if n := reviewHiddenCount(t, pool); n != 1 {

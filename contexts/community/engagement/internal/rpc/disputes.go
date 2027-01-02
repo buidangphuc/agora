@@ -27,6 +27,7 @@ func (h *Handler) CreateDispute(
 		OrderID:      req.GetOrderId(),
 		ReturnID:     req.GetReturnId(),
 		BuyerID:      userID(ctx),
+		ReasonCode:   req.GetReasonCode(),
 		Reason:       req.GetReason(),
 		EvidenceURLs: req.GetEvidenceUrls(),
 	})
@@ -66,7 +67,7 @@ func (h *Handler) GetDispute(
 
 	wire := toWireDispute(disp)
 	if caller.ID != disp.ClaimantID && !staff {
-		withoutTypedText(wire)
+		asSeller(wire)
 	}
 	return &engagementv1.GetDisputeResponse{
 		Dispute: wire,
@@ -133,7 +134,7 @@ func (h *Handler) ListOrderDisputes(
 	for _, d := range ds {
 		wire := toWireDispute(d)
 		if !buyer && !staff {
-			withoutTypedText(wire)
+			asSeller(wire)
 		}
 		out = append(out, wire)
 	}
@@ -157,8 +158,8 @@ func (h *Handler) ListDisputes(
 	return &engagementv1.ListDisputesResponse{Disputes: out, Page: &commonv1.PageResponse{NextCursor: next}}, nil
 }
 
-func withoutTypedText(d *engagementv1.Dispute) {
-	d.Reason, d.EvidenceUrls, d.Resolution = "", nil, ""
+func asSeller(d *engagementv1.Dispute) {
+	d.EvidenceUrls, d.Resolution = nil, ""
 }
 
 func toWireDispute(d store.Dispute) *engagementv1.Dispute {
@@ -167,6 +168,7 @@ func toWireDispute(d store.Dispute) *engagementv1.Dispute {
 		OrderId:      d.OrderID,
 		ClaimantId:   d.ClaimantID,
 		DefendantId:  d.DefendantID,
+		ReasonCode:   wireStatus[engagementv1.DisputeReason](d.ReasonCode),
 		Reason:       d.Reason,
 		EvidenceUrls: d.EvidenceURLs,
 		Status:       toProtoDisputeStatus(d.Status),

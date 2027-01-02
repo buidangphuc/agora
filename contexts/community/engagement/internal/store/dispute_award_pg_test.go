@@ -16,11 +16,12 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
-const insertAwardRow = `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, status, return_id, ruling, awarded_value, award_limit)
-	VALUES ($1, 'o-1', 'buyer-1', 'seller-1', 'x', $2, $3, $4, $5, $6)`
+const insertAwardRow = `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason_code, reason, status, return_id, ruling, awarded_value, award_limit)
+	VALUES ($1, 'o-1', 'buyer-1', 'seller-1', 'OTHER', 'x', $2, $3, $4, $5, $6)`
 
 // Scenario: Dispute escalation: The database refuses a dispute that no ruling could fit
 func TestTheDatabaseRefusesADisputeWithoutAReturnOrAboveItsLimit(t *testing.T) {
@@ -47,8 +48,8 @@ func TestTheDatabaseRefusesADisputeWithoutAReturnOrAboveItsLimit(t *testing.T) {
 	if _, err := pool.Exec(ctx, insertAwardRow, "whole", "RESOLVED", "r-1", 1, 10, 10); err != nil {
 		t.Errorf("an award of the whole limit: %v", err)
 	}
-	_, err := pool.Exec(ctx, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, return_id)
-		VALUES ('d-nolimit', 'o-1', 'buyer-1', 'seller-1', 'x', 'r-2')`)
+	_, err := pool.Exec(ctx, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason_code, reason, return_id)
+		VALUES ('d-nolimit', 'o-1', 'buyer-1', 'seller-1', 'OTHER', 'x', 'r-2')`)
 	if err == nil {
 		t.Error("a row without award_limit was stored")
 	}
@@ -192,14 +193,16 @@ func TestTheDatabaseTakesEveryTextThatPassesTheCheck(t *testing.T) {
 			return "https://e/" + text(t, "path", 490)
 		}), 0, 11).Draw(rt, "links")
 		in, err := engagement.CheckDispute(engagement.DisputeInput{
-			OrderID: text(rt, "order", 64), ReturnID: text(rt, "return", 64), BuyerID: "buyer-1",
+			ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER,
+			OrderID:    text(rt, "order", 64), ReturnID: text(rt, "return", 64), BuyerID: "buyer-1",
 			Reason: text(rt, "reason", 1000), EvidenceURLs: links,
 		})
 		if err != nil {
 			return
 		}
 		_, err = repo.CreateDispute(callerCtx(), store.Dispute{
-			OrderID: in.OrderID, ReturnID: in.ReturnID, ClaimantID: in.BuyerID, DefendantID: "seller-1",
+			ReasonCode: "OTHER",
+			OrderID:    in.OrderID, ReturnID: in.ReturnID, ClaimantID: in.BuyerID, DefendantID: "seller-1",
 			Reason: in.Reason, EvidenceURLs: in.EvidenceURLs,
 		})
 		if errors.Is(err, store.ErrOpenDisputeExists) {

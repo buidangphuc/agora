@@ -28,7 +28,7 @@ func TestListDisputesByUserPagesNewestFirst(t *testing.T) {
 		{"d-5", "u-2", "u-3", store.DisputeStatusOpen, 1},
 	} {
 		at := base.Add(time.Duration(r.hour) * time.Hour)
-		if _, err := repo.CreateDispute(ctx, store.Dispute{ID: r.id, OrderID: "o-" + r.id, ClaimantID: r.claimant, DefendantID: r.defendant, Reason: "x", ReturnID: "r-" + r.id, Status: r.status, CreatedAt: at, UpdatedAt: at}); err != nil {
+		if _, err := repo.CreateDispute(ctx, store.Dispute{ReasonCode: "OTHER", ID: r.id, OrderID: "o-" + r.id, ClaimantID: r.claimant, DefendantID: r.defendant, Reason: "x", ReturnID: "r-" + r.id, Status: r.status, CreatedAt: at, UpdatedAt: at}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -61,8 +61,8 @@ func TestListDisputesByUserPagesNewestFirst(t *testing.T) {
 func TestListDisputesByUserUsesThePartyIndexes(t *testing.T) {
 	_, owner := testPools(t)
 	ctx := context.Background()
-	if _, err := owner.Exec(ctx, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, status, created_at, updated_at, return_id, award_limit)
-		SELECT 'd' || n, 'o' || n, 'b' || (n % 2000), 's' || (n % 500), 'x',
+	if _, err := owner.Exec(ctx, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason_code, reason, status, created_at, updated_at, return_id, award_limit)
+		SELECT 'd' || n, 'o' || n, 'b' || (n % 2000), 's' || (n % 500), 'OTHER', 'x',
 		       (ARRAY['OPEN','INVESTIGATING','RESOLVED','REJECTED'])[1 + n % 4],
 		       now() - n * interval '1 second', now(), 'r' || n, 1
 		FROM generate_series(1, 20000) n`); err != nil {

@@ -28,10 +28,7 @@ var (
 	ErrResolutionNoteRequired = errors.New("resolution_note is required")
 	ErrResolutionNoteTooLong  = errors.New("resolution_note must be at most 500 characters")
 	ErrReportClosed           = errors.New("report is already closed")
-)
-
-const (
-	maxReportNoteRunes = 500
+	ErrReportNoteRequired     = errors.New("note is required with OTHER")
 )
 
 func reportable(reasonCode string) bool {
@@ -60,8 +57,11 @@ func (s *ReportService) CreateReport(ctx context.Context, reporterID, targetID, 
 		return store.Report{}, ErrInvalidReportReason
 	}
 	note = strings.TrimSpace(note)
-	if utf8.RuneCountInString(note) > maxReportNoteRunes {
+	if utf8.RuneCountInString(note) > MaxReportNoteRunes {
 		return store.Report{}, ErrReportNoteTooLong
+	}
+	if reasonCode == enumtext.Of(listingv1.ModerationReason_MODERATION_REASON_OTHER) && note == "" {
+		return store.Report{}, ErrReportNoteRequired
 	}
 	own, err := s.repo.HasSellerListing(ctx, reporterID, targetID)
 	if err != nil {
@@ -107,7 +107,7 @@ func (s *ReportService) ResolveReport(ctx context.Context, adminID, id string, s
 	if note == "" {
 		return store.Report{}, ErrResolutionNoteRequired
 	}
-	if utf8.RuneCountInString(note) > maxReportNoteRunes {
+	if utf8.RuneCountInString(note) > MaxReportNoteRunes {
 		return store.Report{}, ErrResolutionNoteTooLong
 	}
 	existing, err := s.repo.GetReport(ctx, id)

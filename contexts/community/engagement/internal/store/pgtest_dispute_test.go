@@ -19,7 +19,8 @@ const disputeChangedType = "platform.engagement.v1.DisputeChanged"
 
 func disputeRow(id, order, returnID string, st store.DisputeStatus, at time.Time) store.Dispute {
 	return store.Dispute{
-		ID: id, OrderID: order, ClaimantID: "buyer-1", DefendantID: "seller-1",
+		ReasonCode: "OTHER",
+		ID:         id, OrderID: order, ClaimantID: "buyer-1", DefendantID: "seller-1",
 		Reason: "not as described", ReturnID: returnID, Status: st, CreatedAt: at, UpdatedAt: at,
 	}
 }
@@ -60,7 +61,7 @@ func TestCreateDisputeUniqueOpenPerReturnConcurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			_, errs[i] = repo.CreateDispute(ctx, store.Dispute{OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1"})
+			_, errs[i] = repo.CreateDispute(ctx, store.Dispute{ReasonCode: "OTHER", OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1"})
 		}()
 	}
 	close(start)
@@ -93,7 +94,7 @@ func TestCreateDisputeRefusedWhileOpenOrInvestigating(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 	ctx := callerCtx()
-	in := store.Dispute{OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1"}
+	in := store.Dispute{ReasonCode: "OTHER", OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1"}
 	d, err := repo.CreateDispute(ctx, in)
 	if err != nil {
 		t.Fatal(err)
@@ -120,7 +121,7 @@ func TestCreateDisputeAfterClosedDisputeOnReturn(t *testing.T) {
 			pool := testPool(t)
 			repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 			ctx := callerCtx()
-			in := store.Dispute{OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1"}
+			in := store.Dispute{ReasonCode: "OTHER", OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1"}
 			d, err := repo.CreateDispute(ctx, in)
 			if err != nil {
 				t.Fatal(err)
@@ -148,7 +149,7 @@ func TestDisputeReturnIDAndRulingRoundTrip(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 	ctx := callerCtx()
-	d, err := repo.CreateDispute(ctx, store.Dispute{OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-9", Status: store.DisputeStatusInvestigating})
+	d, err := repo.CreateDispute(ctx, store.Dispute{ReasonCode: "OTHER", OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-9", Status: store.DisputeStatusInvestigating})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +171,7 @@ func TestDisputeReturnIDAndRulingRoundTrip(t *testing.T) {
 
 func seedInvestigating(t *testing.T, repo *store.PostgresDisputeRepository) store.Dispute {
 	t.Helper()
-	d, err := repo.CreateDispute(callerCtx(), store.Dispute{OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1", Status: store.DisputeStatusInvestigating, AwardLimit: 500})
+	d, err := repo.CreateDispute(callerCtx(), store.Dispute{ReasonCode: "OTHER", OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1", Status: store.DisputeStatusInvestigating, AwardLimit: 500})
 	if err != nil {
 		t.Fatal(err)
 	}

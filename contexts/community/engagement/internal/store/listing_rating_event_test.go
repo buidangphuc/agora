@@ -80,7 +80,7 @@ func addReview(t *testing.T, repo *store.PostgresReviewRepository, id, listing s
 
 func hideReview(t *testing.T, repo *store.PostgresReviewRepository, id string) {
 	t.Helper()
-	if changed, err := repo.HideReview(callerCtx(), id, "admin-1", "reason"); err != nil || !changed {
+	if changed, err := repo.HideReview(callerCtx(), id, "admin-1", "SPAM", "reason"); err != nil || !changed {
 		t.Fatalf("hide %s: changed=%v err=%v", id, changed, err)
 	}
 }
@@ -234,14 +234,14 @@ func TestNoOpWritesPublishNoRatingEvent(t *testing.T) {
 	if n := len(ratingEvents(t, pool, "L1")); n != 2 {
 		t.Fatalf("control: rating events after first hide = %d, want 2", n)
 	}
-	if changed, err := repo.HideReview(callerCtx(), "r1", "admin-2", "again"); err != nil || changed {
+	if changed, err := repo.HideReview(callerCtx(), "r1", "admin-2", "SPAM", "again"); err != nil || changed {
 		t.Fatalf("re-hide changed=%v err=%v", changed, err)
 	}
 	if n := len(ratingEvents(t, pool, "L1")); n != 2 {
 		t.Fatalf("rating events after re-hide = %d, want 2", n)
 	}
 
-	if _, err := repo.HideReview(callerCtx(), "missing", "admin-1", "x"); err == nil {
+	if _, err := repo.HideReview(callerCtx(), "missing", "admin-1", "SPAM", "x"); err == nil {
 		t.Fatal("hiding an unknown review succeeded")
 	}
 	if n := len(factsOfType(t, pool, listingRatingChangedType)); n != 2 {
@@ -304,7 +304,7 @@ func TestListingRatingChangedEnvelopeCarriesNoPersonalData(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if changed, err := repo.HideReview(adminCtx("admin-id-5e8f"), "review-id-7f3a", "admin-id-5e8f", "lý do vi phạm"); err != nil || !changed {
+	if changed, err := repo.HideReview(adminCtx("admin-id-5e8f"), "review-id-7f3a", "admin-id-5e8f", "SPAM", "lý do vi phạm"); err != nil || !changed {
 		t.Fatalf("hide changed=%v err=%v", changed, err)
 	}
 

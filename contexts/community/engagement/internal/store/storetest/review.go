@@ -168,7 +168,7 @@ func (r *FakeReviewRepository) GetReview(_ context.Context, id string) (store.Re
 	return store.Review{}, store.ErrReviewNotFound
 }
 
-func (r *FakeReviewRepository) HideReview(_ context.Context, id, adminID, reason string) (bool, error) {
+func (r *FakeReviewRepository) HideReview(_ context.Context, id, adminID, reasonCode, reason string) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for i := range r.data {
@@ -180,6 +180,7 @@ func (r *FakeReviewRepository) HideReview(_ context.Context, id, adminID, reason
 		}
 		now := time.Now()
 		r.data[i].HiddenAt, r.data[i].HiddenBy, r.data[i].HideReason = &now, adminID, reason
+		r.data[i].HideReasonCode = reasonCode
 		return true, nil
 	}
 	return false, store.ErrReviewNotFound
@@ -196,6 +197,7 @@ func (r *FakeReviewRepository) UnhideReview(_ context.Context, id string) (bool,
 			return false, nil
 		}
 		r.data[i].HiddenAt, r.data[i].HiddenBy, r.data[i].HideReason = nil, "", ""
+		r.data[i].HideReasonCode = ""
 		return true, nil
 	}
 	return false, store.ErrReviewNotFound

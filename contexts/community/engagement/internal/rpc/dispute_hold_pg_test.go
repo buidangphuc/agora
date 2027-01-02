@@ -102,7 +102,7 @@ func newHoldFixture(t *testing.T) *holdFixture {
 }
 
 func (f *holdFixture) create(ctx context.Context) (*engagementv1.CreateDisputeResponse, error) {
-	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: "o-1", ReturnId: "r-1", Reason: "broken"})
+	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderId: "o-1", ReturnId: "r-1", Reason: "broken"})
 }
 
 func (f *holdFixture) stored(t *testing.T) (disputes, events []string) {

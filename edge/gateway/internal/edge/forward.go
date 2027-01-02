@@ -467,7 +467,8 @@ func toConnectErr(err error) error {
 	for _, d := range st.Details() {
 		if info, ok := d.(*errdetails.ErrorInfo); ok {
 			var public map[string]string
-			if st.Code() == codes.FailedPrecondition {
+			switch st.Code() {
+			case codes.FailedPrecondition, codes.InvalidArgument, codes.ResourceExhausted:
 				public = publicMetadata(info)
 			}
 			addErrorDetail(ce, &errdetails.ErrorInfo{Domain: info.GetDomain(), Reason: info.GetReason(), Metadata: public})
@@ -481,6 +482,21 @@ type metadataKey struct{ domain, reason, key string }
 // publicMetadataKeys is all upstream metadata a client may see; the rest is dropped.
 var publicMetadataKeys = []metadataKey{
 	{"order", "FLASH_BUYER_LIMIT", "allowed"},
+	{"engagement", "QUESTION_TOO_LONG", "limit"},
+	{"engagement", "ANSWER_TOO_LONG", "limit"},
+	{"engagement", "COLLECTION_NAME_TOO_LONG", "limit"},
+	{"engagement", "REVIEW_COMMENT_TOO_LONG", "limit"},
+	{"engagement", "REVIEW_PICTURES_TOO_MANY", "limit"},
+	{"engagement", "REPLY_TOO_LONG", "limit"},
+	{"engagement", "MODERATION_NOTE_TOO_LONG", "limit"},
+	{"engagement", "DISPUTE_NOTE_TOO_LONG", "limit"},
+	{"engagement", "EVIDENCE_TOO_MANY", "limit"},
+	{"engagement", "RESOLUTION_TOO_LONG", "limit"},
+	{"engagement", "REPORT_NOTE_TOO_LONG", "limit"},
+	{"engagement", "REPORT_RESOLUTION_TOO_LONG", "limit"},
+	{"engagement", "REPORT_CAP_REACHED", "limit"},
+	{"engagement", "AWARD_INVALID", "award_limit"},
+	{"engagement", "AWARD_INVALID", "award_fixed"},
 }
 
 func publicMetadata(info *errdetails.ErrorInfo) map[string]string {

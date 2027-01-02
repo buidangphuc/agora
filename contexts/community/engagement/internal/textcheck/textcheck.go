@@ -5,6 +5,7 @@ package textcheck
 import (
 	_ "embed"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -29,6 +30,9 @@ var (
 	link  = regexp.MustCompile(`https?://|\bwww\.|[a-z0-9]\.(?:com|vn|net|org)\b|[a-z0-9]\.[a-z]{2,}/[a-z0-9]`)
 	email = regexp.MustCompile(`[a-z0-9._%+\-]+@[a-z0-9\-]+\.[a-z]{2,}`)
 	date  = regexp.MustCompile(`\b\d{1,2}[./\-]\d{1,2}[./\-]20\d\d\b`)
+	acdc  = regexp.MustCompile(`\bac/dc\b`)
+	group = regexp.MustCompile(`\d+`)
+	rest  = regexp.MustCompile(`^\d*`)
 	// A mobile number has 9 digits after the 0 or 84, a landline 10 that start with 2.
 	phone = regexp.MustCompile(`(?:(?:\+|00)?84` + sep + `0?|0)` + sep +
 		`(?:2(?:` + sep + `\d){9}|[35789](?:` + sep + `\d){8})`)
@@ -44,7 +48,7 @@ func Refused(text string) bool {
 		}
 		return r
 	}, text)))
-	return link.MatchString(text) || email.MatchString(text) || hasWord(text) || hasPhone(date.ReplaceAllString(text, "#"))
+	return link.MatchString(acdc.ReplaceAllString(text, "#")) || email.MatchString(text) || hasWord(text) || hasPhone(date.ReplaceAllString(text, "#"))
 }
 
 func hasWord(text string) bool {
@@ -56,8 +60,9 @@ func hasWord(text string) bool {
 	return false
 }
 
-// hasPhone skips a match inside a longer code: digits on either side, a letter
-// behind it, or letters before it that are no contact word ("DH0912345678").
+// hasPhone skips a list of sizes or ages and a match inside a longer code: digits
+// on either side, a letter behind it, or letters before it that are no contact
+// word ("DH0912345678").
 func hasPhone(text string) bool {
 	for start := 0; start < len(text); {
 		at := phone.FindStringIndex(text[start:])
@@ -65,7 +70,8 @@ func hasPhone(text string) bool {
 			return false
 		}
 		before, after := text[:start+at[0]], text[start+at[1]:]
-		if !partOfCode(before, after) {
+		number := text[start+at[0]:start+at[1]] + rest.FindString(after)
+		if !partOfCode(before, after) && !countingList(number) {
 			return true
 		}
 		start += at[0] + 1
@@ -80,4 +86,16 @@ func partOfCode(before, after string) bool {
 		return true
 	}
 	return unicode.IsLetter(prev) && !contactWord.MatchString(before)
+}
+
+func countingList(number string) bool {
+	last := -1
+	for i, digits := range group.FindAllString(number, -1) {
+		value, err := strconv.Atoi(digits)
+		if err != nil || len(digits) > 2 || i > 0 && (value <= last || value > last+3) {
+			return false
+		}
+		last = value
+	}
+	return true
 }
