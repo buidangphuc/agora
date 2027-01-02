@@ -2587,6 +2587,23 @@ features:
         - "apps/seller/src/features/seller/sellerFormRules.test.tsx::link to the product list"
     notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.listing-part-dong-refused
+    title: "A part of a dong is refused"
+    persona: seller
+    priority: P2
+    summary: "A part of a dong is refused (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a listing holds a variant price that is not whole and the seller saves"
+      - "Then the save is refused at that field and no request is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::names a fraction at the variant that has it and sends no request"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller.listing-attributes-sent
     title: "The picked attributes are sent"
     persona: seller

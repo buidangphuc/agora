@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../actions", () => ({
   createCampaignAction: vi.fn(),
   cancelCampaignAction: vi.fn(),
-  searchMyListingsAction: vi.fn(),
+  searchMyListingsAction: vi.fn().mockResolvedValue({ ok: false, error: "x" }),
 }));
 
 beforeEach(() => {
