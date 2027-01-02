@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
@@ -21,31 +20,20 @@ export function OrderControls({
   shipped: boolean;
 }) {
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(false);
-  const { isRunning: pending, run } = useAsyncAction();
-
-  async function send(action: () => ReturnType<typeof handOverOrderAction>) {
-    if (pending) return;
-    setError("");
-    setMessage("");
-    const ran = await run(action);
-    if (!ran.ok) return;
-    if (ran.value.ok) setMessage(ran.value.data.message);
-    else setError(ran.value.error);
-  }
+  const [handing, setHanding] = useState(false);
 
   return (
     <div className="space-y-3">
       {message ? <Alert type="success" description={message} /> : null}
-      {error ? <Alert type="error" description={error} /> : null}
       <div className="flex flex-wrap gap-3">
         {canShip ? (
           <Button
             type="button"
-            isLoading={pending}
-            disabled={pending}
-            onClick={() => send(() => handOverOrderAction(orderId))}
+            onClick={() => {
+              setMessage("");
+              setHanding(true);
+            }}
           >
             Bàn giao vận chuyển
           </Button>
@@ -60,6 +48,19 @@ export function OrderControls({
           </Button>
         ) : null}
       </div>
+      <ConfirmDialog
+        isOpen={handing}
+        onClose={() => setHanding(false)}
+        title="Bàn giao vận chuyển"
+        consequence="Đơn chuyển sang đang giao và người mua được báo."
+        facts={[{ label: "Mã đơn", value: orderId }]}
+        confirmText="Xác nhận bàn giao"
+        onConfirm={async () => {
+          const result = await handOverOrderAction(orderId);
+          if (result.ok) setMessage(result.data.message);
+          return result;
+        }}
+      />
       <ConfirmDialog
         isOpen={cancelling}
         onClose={() => setCancelling(false)}

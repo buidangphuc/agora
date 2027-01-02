@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import type { Trail } from "@/domain/cursorTrail";
 import { customerHref } from "@/domain/customer";
 import { formatVnMinutes } from "@/domain/dateTime";
@@ -7,6 +5,7 @@ import { accountMeaning } from "@/domain/statusMeaning";
 import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import type { ConfirmResult } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
@@ -15,96 +14,10 @@ import { Select } from "@fe-platform/ui/adapters/Select";
 import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { CALLER_STATUS_REASONS, statusReasonText } from "./domain/codeLabels";
+import { UserStatusForm } from "./UserStatusForm";
+import { statusReasonText } from "./domain/codeLabels";
 import type { UserFilters } from "./domain/userFilters";
-import { userStatusText } from "./domain/userStatusLabel";
-
-const STATUS_ORDER: UserStatusName[] = [
-  "active",
-  "restricted",
-  "suspended",
-  "banned",
-];
-const inputClass =
-  "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
-
-function RowForm({
-  userId,
-  onSetStatus,
-}: {
-  userId: string;
-  onSetStatus: (fd: FormData) => Promise<void>;
-}) {
-  const [banning, setBanning] = useState(false);
-  const id = (n: string) => `users-${userId}-${n}`;
-  return (
-    <form
-      data-testid="users-status-form"
-      className="flex flex-col gap-2"
-      action={onSetStatus}
-      onReset={() => setBanning(false)}
-    >
-      <input type="hidden" name="userId" value={userId} />
-      <label htmlFor={id("status")} className="text-xs text-text-secondary">
-        Trạng thái mới
-      </label>
-      <select
-        id={id("status")}
-        name="status"
-        className={inputClass}
-        aria-describedby={banning ? id("ban-warning") : undefined}
-        onChange={(e) => setBanning(e.target.value === "banned")}
-      >
-        {STATUS_ORDER.map((s) => (
-          <option key={s} value={s}>
-            {userStatusText(s)}
-          </option>
-        ))}
-      </select>
-      {banning ? (
-        <p id={id("ban-warning")} className="text-xs text-text-primary">
-          Cấm sẽ hủy mọi đơn chưa giao của người bán này và hoàn tiền các đơn đã
-          thanh toán. Bỏ cấm không khôi phục đơn đã hủy.
-        </p>
-      ) : null}
-      <label htmlFor={id("reason")} className="text-xs text-text-secondary">
-        Mã lý do
-      </label>
-      <select id={id("reason")} name="reason" className={inputClass}>
-        <option value="">Chọn lý do</option>
-        {CALLER_STATUS_REASONS.map((r) => (
-          <option key={r} value={r}>
-            {statusReasonText(r)}
-          </option>
-        ))}
-      </select>
-      <label htmlFor={id("until")} className="text-xs text-text-secondary">
-        Tạm khóa đến
-      </label>
-      <input
-        id={id("until")}
-        name="until"
-        type="datetime-local"
-        className={inputClass}
-      />
-      <label htmlFor={id("note")} className="text-xs text-text-secondary">
-        Ghi chú (tối đa 500 ký tự)
-      </label>
-      <textarea
-        id={id("note")}
-        name="note"
-        maxLength={500}
-        className={inputClass}
-      />
-      <button
-        type="submit"
-        className="rounded-md bg-action-primary px-3 py-1.5 text-sm text-text-inverse hover:bg-action-primary-hover"
-      >
-        Cập nhật trạng thái
-      </button>
-    </form>
-  );
-}
+import { STATUS_ORDER, userStatusText } from "./domain/userStatusLabel";
 
 const isWorkAccount = (u: AdminUserView) =>
   u.roles.includes("admin") || u.roles.includes("staff");
@@ -124,7 +37,7 @@ export interface UsersViewProps {
   canLinkStaff: boolean;
   error?: "unavailable";
   flash: UserFlash | null;
-  onSetStatus: (fd: FormData) => Promise<void>;
+  onSetStatus: (fd: FormData) => Promise<ConfirmResult>;
 }
 
 export function UsersView({
@@ -247,7 +160,11 @@ export function UsersView({
                   isWorkAccount(u) ||
                   u.status === "deleted" ||
                   u.status === "unknown" ? null : (
-                    <RowForm userId={u.id} onSetStatus={onSetStatus} />
+                    <UserStatusForm
+                      userId={u.id}
+                      name={u.displayName}
+                      onSetStatus={onSetStatus}
+                    />
                   ),
               },
             ]}

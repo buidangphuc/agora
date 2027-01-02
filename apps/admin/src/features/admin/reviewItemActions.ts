@@ -2,8 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 
+import { isReason, noteError } from "@/domain/reasonCodes";
 import { resolveReviewItem } from "@/lib/gateway/eval";
 import { requirePermission } from "@/lib/gateway/permission";
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
+import { ReviewRejectReason } from "@fe-platform/contract/platform/eval/v1/eval_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type ResolveReviewItemActionResult =
@@ -11,7 +14,6 @@ export type ResolveReviewItemActionResult =
   | { ok: false; error: string };
 
 const PATH = "/admin/listings";
-const MAX_REASON = 2000;
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 
 const fail = (error: string): ResolveReviewItemActionResult => ({
@@ -22,7 +24,8 @@ const fail = (error: string): ResolveReviewItemActionResult => ({
 export async function resolveReviewItemAction(
   itemId: string,
   verdict: "pass" | "fail",
-  reason: string,
+  code: ReviewRejectReason,
+  note: string,
 ): Promise<ResolveReviewItemActionResult> {
   const { principal, allowed } = requirePermission("eval.admin");
   if (!principal) redirectGuestToLogin(PATH);
@@ -31,16 +34,27 @@ export async function resolveReviewItemAction(
     return fail("Dữ liệu không hợp lệ; mục không thay đổi.");
   }
 
-  let sent = "";
-  if (verdict === "fail") {
-    sent = reason.trim();
-    if (!sent) return fail("Cần nhập lý do");
-    if ([...sent].length > MAX_REASON) return fail("Lý do tối đa 2000 ký tự.");
+  const rejected = verdict === "fail";
+  if (rejected) {
+    if (!isReason(ReviewRejectReason, code)) {
+      return fail("Dữ liệu không hợp lệ; mục không thay đổi.");
+    }
+    const invalid = noteError(
+      note,
+      code === ReviewRejectReason.OTHER,
+      FIELD_LIMITS["eval.review_note"].max,
+    );
+    if (invalid) return fail(invalid);
   }
 
   let res: Awaited<ReturnType<typeof resolveReviewItem>>;
   try {
-    res = await resolveReviewItem({ itemId, verdict, reason: sent });
+    res = await resolveReviewItem({
+      itemId,
+      verdict,
+      reasonCode: rejected ? code : ReviewRejectReason.UNSPECIFIED,
+      reason: rejected ? note.trim() : "",
+    });
   } catch {
     res = { status: "unavailable" };
   }

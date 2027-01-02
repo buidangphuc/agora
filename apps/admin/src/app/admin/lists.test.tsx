@@ -83,7 +83,7 @@ const users = (over: Partial<Parameters<typeof UsersView>[0]> = {}) => (
     canSetStatus={false}
     canLinkStaff={false}
     flash={null}
-    onSetStatus={async () => {}}
+    onSetStatus={async () => ({ ok: true })}
     {...over}
   />
 );

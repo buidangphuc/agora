@@ -151,7 +151,7 @@ describe("ReportsView", () => {
     fireEvent.change(within(dialog).getByLabelText("Quyết định"), {
       target: { value: "ban" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Lý do"), {
+    fireEvent.change(within(dialog).getByLabelText(/Lý do/), {
       target: { value: String(ModerationReason.PROHIBITED_ITEM) },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận" }));

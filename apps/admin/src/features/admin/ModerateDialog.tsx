@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import {
   DECISION_REASONS,
   moderationReasonText,
 } from "@fe-platform/contract/views/moderation";
-import { useAsyncAction } from "@fe-platform/ui";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
-import { Button } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
+import { type Reason, ReasonField } from "@fe-platform/ui/adapters/ReasonField";
+import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import {
@@ -19,9 +19,11 @@ import {
 
 export type FixedDecision = "reject" | "ban";
 
-const MAX_NOTE = 500;
-const fieldClass =
-  "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
+const CODES = DECISION_REASONS.map((r) => ({
+  value: String(r),
+  label: moderationReasonText(r),
+}));
+const NONE: Reason = { code: "", note: "" };
 
 export function ModerateDialog({
   listingId,
@@ -37,120 +39,53 @@ export function ModerateDialog({
   onResult?: (res: ModerateListingActionResult) => void;
 }) {
   const [picked, setPicked] = useState("");
-  const [reason, setReason] = useState("");
-  const [note, setNote] = useState("");
-  const [fieldError, setFieldError] = useState("");
-  const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
+  const [reason, setReason] = useState(NONE);
   const toast = useToast();
   const chosen = decision ?? picked;
 
-  function close() {
-    if (pending) return;
-    setError("");
-    setFieldError("");
-    onClose();
-  }
-
-  async function onConfirm() {
-    if (pending) return;
-    setError("");
-    if (!chosen) return setFieldError("Vui lòng chọn quyết định.");
-    if (!reason) return setFieldError("Vui lòng chọn lý do.");
-    setFieldError("");
-    const result = await run(() =>
-      moderateListingAction(
-        listingId,
-        chosen as FixedDecision,
-        Number(reason),
-        note.trim(),
-      ),
-    );
-    if (!result.ok) return;
-    const res = result.value;
-    onResult?.(res);
-    if (res.ok) {
-      toast.success(res.message);
-      onClose();
-    } else {
-      setError(res.error);
-    }
-  }
-
-  const id = `moderate-${listingId}`;
   return (
-    <Modal
+    <ConfirmDialog
       isOpen={isOpen}
-      onClose={close}
-      size="sm"
+      onClose={onClose}
       title="Xử lý tin đăng"
-      footer={
-        <>
-          <Button variant="outline" onClick={close} disabled={pending}>
-            Huỷ
-          </Button>
-          <Button onClick={onConfirm} isLoading={pending} disabled={pending}>
-            Xác nhận
-          </Button>
-        </>
+      consequence={
+        decision === "ban"
+          ? "Tin đăng bị khóa và người bán không sửa được nữa."
+          : "Tin đăng không được bán. Người bán xem được lý do và ghi chú."
       }
+      confirmText="Xác nhận"
+      tone="danger"
+      disabled={!chosen || !reason.code}
+      onConfirm={async () => {
+        const res = await moderateListingAction(
+          listingId,
+          chosen as FixedDecision,
+          Number(reason.code),
+          reason.note.trim(),
+        );
+        onResult?.(res);
+        if (res.ok) toast.success(res.message);
+        return res;
+      }}
     >
-      <div className="space-y-3">
-        {decision ? null : (
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-decision`} className="text-xs">
-              Quyết định
-            </label>
-            <select
-              id={`${id}-decision`}
-              value={picked}
-              onChange={(e) => setPicked(e.target.value)}
-              className={fieldClass}
-            >
-              <option value="">Chọn quyết định</option>
-              <option value="reject">Từ chối</option>
-              <option value="ban">Khóa</option>
-            </select>
-          </div>
-        )}
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-reason`} className="text-xs">
-            Lý do
-          </label>
-          <select
-            id={`${id}-reason`}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className={fieldClass}
-          >
-            <option value="">Chọn lý do</option>
-            {DECISION_REASONS.map((r) => (
-              <option key={r} value={r}>
-                {moderationReasonText(r)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-note`} className="text-xs">
-            Ghi chú (tối đa 500 ký tự)
-          </label>
-          <textarea
-            id={`${id}-note`}
-            value={note}
-            maxLength={MAX_NOTE}
-            onChange={(e) => setNote(e.target.value.slice(0, MAX_NOTE))}
-            className={fieldClass}
-          />
-          <span className="text-xs text-text-secondary">
-            {note.length}/{MAX_NOTE}
-          </span>
-        </div>
-        {fieldError ? (
-          <p className="text-sm text-danger">{fieldError}</p>
-        ) : null}
-        {error ? <Alert type="error" description={error} /> : null}
-      </div>
-    </Modal>
+      {decision ? null : (
+        <Select
+          label="Quyết định"
+          value={picked}
+          onChange={(e) => setPicked(e.target.value)}
+          options={[
+            { value: "", label: "Chọn quyết định" },
+            { value: "reject", label: "Từ chối" },
+            { value: "ban", label: "Khóa" },
+          ]}
+        />
+      )}
+      <ReasonField
+        codes={CODES}
+        noteLimit={FIELD_LIMITS["listing.moderation_note"].max}
+        value={reason}
+        onValueChange={setReason}
+      />
+    </ConfirmDialog>
   );
 }

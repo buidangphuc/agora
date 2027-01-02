@@ -46,14 +46,18 @@ export function KycDocuments({
   item,
   changedError,
   onChanged,
+  onOpened,
 }: {
   item: KycSubmissionView;
   changedError?: string;
   onChanged: (error: string) => void;
+  onOpened: (index: number) => void;
 }) {
   const [revealed, setRevealed] = useState<{
+    index: number;
     url: string;
     expiresAt: string;
+    framed: boolean;
   } | null>(null);
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
@@ -68,7 +72,13 @@ export function KycDocuments({
     const result = await run(() => viewKycDocumentAction(fd));
     if (!result.ok) return;
     const res = result.value;
-    if (res.ok) setRevealed({ url: res.url, expiresAt: res.expiresAt });
+    if (res.ok)
+      setRevealed({
+        index,
+        url: res.url,
+        expiresAt: res.expiresAt,
+        framed: false,
+      });
     else if (res.documentChanged) onChanged(res.error);
     else setError(res.error);
   }
@@ -90,7 +100,27 @@ export function KycDocuments({
           ),
         )}
       </div>
-      {revealed ? (
+      {revealed && !changedError ? (
+        revealed.framed ? (
+          <iframe
+            key={revealed.url}
+            src={revealed.url}
+            title={`Tài liệu ${revealed.index + 1}`}
+            className="h-96 w-80 max-w-full rounded-md border border-border-strong"
+            onLoad={() => onOpened(revealed.index)}
+          />
+        ) : (
+          <img
+            key={revealed.url}
+            src={revealed.url}
+            alt={`Tài liệu ${revealed.index + 1}`}
+            className="max-h-96 w-80 max-w-full rounded-md object-contain"
+            onLoad={() => onOpened(revealed.index)}
+            onError={() => setRevealed({ ...revealed, framed: true })}
+          />
+        )
+      ) : null}
+      {revealed && !changedError ? (
         <p className="text-sm">
           <a
             href={revealed.url}

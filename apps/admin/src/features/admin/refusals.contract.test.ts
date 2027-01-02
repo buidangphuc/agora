@@ -345,7 +345,7 @@ async function reviewItemText(err: ConnectError) {
   vi.mocked(makeClients).mockReturnValue({
     evalAdmin: { resolveReviewItem },
   } as never);
-  const res = await resolveReviewItemAction("i1", "pass", "");
+  const res = await resolveReviewItemAction("i1", "pass", 0, "");
   return res.ok ? res.message : res.error;
 }
 
@@ -354,7 +354,7 @@ async function suspendText(err: ConnectError) {
   vi.mocked(makeClients).mockReturnValue({
     shop: { setShopSuspension },
   } as never);
-  const res = await setShopSuspensionAction("s1", false, "");
+  const res = await setShopSuspensionAction("s1", false, 0, "");
   return res.ok ? "" : res.error;
 }
 

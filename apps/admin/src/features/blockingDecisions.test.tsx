@@ -1,7 +1,7 @@
-import { ShopSuspensionReason } from "@fe-platform/contract/platform/shop/v1/shop_pb";
 import { HideReviewReason } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import { ReviewRejectReason } from "@fe-platform/contract/platform/eval/v1/eval_pb";
 import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
+import { ShopSuspensionReason } from "@fe-platform/contract/platform/shop/v1/shop_pb";
 import {
   cleanup,
   fireEvent,
@@ -64,10 +64,9 @@ const click = (name: string, scope?: HTMLElement) =>
     (scope ? within(scope) : screen).getByRole("button", { name }),
   );
 const pick = (label: string | RegExp, value: string | number) =>
-  fireEvent.change(
-    within(screen.getByRole("dialog")).getByLabelText(label),
-    { target: { value: String(value) } },
-  );
+  fireEvent.change(within(screen.getByRole("dialog")).getByLabelText(label), {
+    target: { value: String(value) },
+  });
 
 describe("blocking decisions", () => {
   it("names the user and the new status before a ban is sent, and keeps the form on a refusal", async () => {
@@ -272,10 +271,9 @@ describe("case facts", () => {
       />,
     );
     expect(screen.getByText("Gỗ sồi đã qua sử dụng")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Ảnh 1 của Ghế gỗ" })).toHaveAttribute(
-      "src",
-      "https://media.test/a.jpg",
-    );
+    expect(
+      screen.getByRole("img", { name: "Ảnh 1 của Ghế gỗ" }),
+    ).toHaveAttribute("src", "https://media.test/a.jpg");
     expect(screen.getByRole("link", { name: "Ghế gỗ" })).toHaveAttribute(
       "href",
       "/admin/listings/l1",

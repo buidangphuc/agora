@@ -94,7 +94,13 @@ export default async function ListingsPage({
         trail={trailOf(sp)}
         canDecide={principal.scopes.includes("moderation.decide")}
         reviewItems={reviews?.status === "ok" ? reviews.items : []}
-        reviewNextToken={reviews?.status === "ok" ? reviews.nextToken : ""}
+        reviewNextToken={
+          reviews?.status === "ok"
+            ? reviews.nextToken
+            : reviews?.status === "unavailable"
+              ? reviewToken
+              : ""
+        }
         reviewsFailed={reviews?.status === "unavailable"}
       />
     </div>

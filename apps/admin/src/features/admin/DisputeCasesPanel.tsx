@@ -21,14 +21,18 @@ import {
 } from "@/features/dispute/domain/award";
 import { ageText } from "@/features/undos/domain/queues";
 import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
+import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { ConfirmDialog } from "@fe-platform/ui/adapters/ConfirmDialog";
 import { FilterBar } from "@fe-platform/ui/adapters/FilterBar";
+import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Select } from "@fe-platform/ui/adapters/Select";
 import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
+import { Textarea } from "@fe-platform/ui/adapters/Textarea";
 
 export type DisputeFilter = "open" | "investigating" | "resolved" | "rejected";
 
@@ -107,9 +111,7 @@ function DisputeCard({
     : parseAward(amount, dispute.awardLimit);
   const noteId = `note-${dispute.id}${detail ? "-detail" : ""}`;
   const rulingId = `ruling-${dispute.id}${detail ? "-detail" : ""}`;
-  const noteHelpId = `${noteId}-help`;
   const amountId = `amount-${dispute.id}`;
-  const amountHelpId = `${amountId}-help`;
 
   function question() {
     if (confirming === "reject") return REFUSE_TEXT;
@@ -189,7 +191,21 @@ function DisputeCard({
       {dispute.resolution ? (
         <p className="mt-1 text-text-secondary">{dispute.resolution}</p>
       ) : null}
-      {dispute.evidenceUrls.length > 0 ? (
+      {dispute.evidenceLinks?.length ? (
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {dispute.evidenceLinks.map((u, i) => (
+            <li key={u}>
+              <a href={u} target="_blank" rel="noopener noreferrer">
+                <img
+                  src={u}
+                  alt={`Ảnh bằng chứng ${i + 1}`}
+                  className="h-32 w-32 rounded-md object-cover"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : dispute.evidenceUrls.length > 0 ? (
         <ul className="mt-2 space-y-1">
           {dispute.evidenceUrls.map((u) => (
             <li key={u}>
@@ -210,41 +226,28 @@ function DisputeCard({
           {settled ? (
             <p>Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại.</p>
           ) : null}
-          <div>
-            <label htmlFor={noteId} className="block text-xs">
-              Ghi chú xử lý
-            </label>
-            <textarea
-              id={noteId}
-              aria-describedby={noteHelpId}
-              className="w-full rounded border p-1"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-            <p id={noteHelpId} className="text-xs text-text-secondary">
-              Người mua đọc được ghi chú này.
-            </p>
-          </div>
+          <Textarea
+            id={noteId}
+            label="Ghi chú xử lý"
+            helperText="Người mua đọc được ghi chú này."
+            limit={FIELD_LIMITS["engagement.dispute_resolution"].max}
+            value={note}
+            onValueChange={setNote}
+          />
           {detail && actions.includes("resolve") ? (
-            <div>
-              <label htmlFor={rulingId} className="block text-xs">
-                Phán quyết
-              </label>
-              <select
-                id={rulingId}
-                className="rounded border p-1"
-                value={ruling}
-                onChange={(e) => setRuling(e.target.value as DisputeRulingName)}
-              >
-                <option value="">Chọn phán quyết</option>
-                <option value="BUYER_FAVOUR">
-                  {labelOf("disputeRuling", "BUYER_FAVOUR")}
-                </option>
-                <option value="SELLER_FAVOUR">
-                  {labelOf("disputeRuling", "SELLER_FAVOUR")}
-                </option>
-              </select>
-            </div>
+            <Select
+              id={rulingId}
+              label="Phán quyết"
+              value={ruling}
+              onChange={(e) => setRuling(e.target.value as DisputeRulingName)}
+              options={[
+                { value: "", label: "Chọn phán quyết" },
+                ...(["BUYER_FAVOUR", "SELLER_FAVOUR"] as const).map((v) => ({
+                  value: v,
+                  label: labelOf("disputeRuling", v),
+                })),
+              ]}
+            />
           ) : null}
           {detail &&
           actions.includes("resolve") &&
@@ -252,22 +255,14 @@ function DisputeCard({
             dispute.awardFixed ? (
               <p>{`Số tiền người mua được nhận: ${formatMoney(dispute.awardLimit)}`}</p>
             ) : (
-              <div>
-                <label htmlFor={amountId} className="block text-xs">
-                  Số tiền người mua được nhận
-                </label>
-                <input
-                  id={amountId}
-                  inputMode="numeric"
-                  aria-describedby={amountHelpId}
-                  className="rounded border p-1"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                />
-                <p id={amountHelpId} className="text-xs text-text-secondary">
-                  {`Gồm tiền và xu, nhiều nhất ${formatMoney(dispute.awardLimit)}.`}
-                </p>
-              </div>
+              <Input
+                id={amountId}
+                label="Số tiền người mua được nhận"
+                inputMode="numeric"
+                helperText={`Gồm tiền và xu, nhiều nhất ${formatMoney(dispute.awardLimit)}.`}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
             )
           ) : null}
           <div className="flex gap-2">

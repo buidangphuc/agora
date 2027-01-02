@@ -68,6 +68,24 @@ const view = (items: ReturnType<typeof row>[], extra = {}) =>
     />,
   );
 
+async function openAllDocuments(
+  scope: Pick<typeof screen, "getAllByRole"> = screen,
+) {
+  vi.mocked(viewKycDocumentAction).mockResolvedValue({
+    ok: true,
+    url: "https://files.test/doc",
+    expiresAt: "2026-12-01T00:05:00Z",
+  });
+  const buttons = scope.getAllByRole("button", { name: /Xem tài liệu/ });
+  for (const [i, button] of buttons.entries()) {
+    fireEvent.click(button);
+    fireEvent.load(
+      await screen.findByRole("img", { name: `Tài liệu ${i + 1}` }),
+    );
+    await waitFor(() => expect(button).not.toBeDisabled());
+  }
+}
+
 describe("KycQueueView", () => {
   it("draws files and decisions only with their permission", () => {
     const only = view([row()], { canOpen: false, canDecide: false });
@@ -201,7 +219,9 @@ describe("KycQueueView", () => {
     });
     view([row()]);
     expect(screen.getByRole("button", { name: "Từ chối" })).toBeInTheDocument();
+    await openAllDocuments();
     fireEvent.click(screen.getByRole("button", { name: "Duyệt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận duyệt" }));
     await waitFor(() => expect(reviewKycAction).toHaveBeenCalledTimes(1));
     const fd = vi.mocked(reviewKycAction).mock.calls[0][0] as FormData;
     expect(fd.get("submissionId")).toBe("k-1");
@@ -212,8 +232,9 @@ describe("KycQueueView", () => {
     view([row()]);
     fireEvent.click(screen.getByRole("button", { name: "Từ chối" }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận" }));
-    expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Xác nhận" }),
+    ).toBeDisabled();
     expect(reviewKycAction).not.toHaveBeenCalled();
   });
 });
@@ -238,7 +259,15 @@ describe("KycQueueView with a document that changed after the submission", () =>
         row({ id: "k-1", userId: "u-a" }),
         row({ id: "k-2", userId: "u-b" }),
       ]);
-      fireEvent.click(rowOf("u-a").getByRole("button", { name: button }));
+      if (button === "Duyệt") {
+        await openAllDocuments(rowOf("u-a"));
+        await openAllDocuments(rowOf("u-b"));
+        vi.mocked(viewKycDocumentAction).mockClear();
+        fireEvent.click(rowOf("u-a").getByRole("button", { name: button }));
+        fireEvent.click(screen.getByRole("button", { name: "Xác nhận duyệt" }));
+      } else {
+        fireEvent.click(rowOf("u-a").getByRole("button", { name: button }));
+      }
 
       const alerts = await screen.findAllByRole("alert");
       expect(alerts.map((a) => a.textContent)).toEqual([
@@ -246,7 +275,9 @@ describe("KycQueueView with a document that changed after the submission", () =>
       ]);
       expect(rowOf("u-a").getByRole("alert")).toBe(alerts[0]);
       expect(rowOf("u-a").queryByRole("button", { name: "Duyệt" })).toBeNull();
-      expect(screen.queryByRole("link", { name: "Mở tài liệu" })).toBeNull();
+      expect(
+        rowOf("u-a").queryByRole("link", { name: "Mở tài liệu" }),
+      ).toBeNull();
       expect(
         rowOf("u-b").getByRole("button", { name: "Duyệt" }),
       ).toBeInTheDocument();
@@ -271,8 +302,9 @@ describe("KycQueueView accessibility", () => {
     view([row(), row({ id: "k-2" })], { nextCursor: "c1" });
     expect(await violations(document.body)).toEqual([]);
     fireEvent.click(screen.getAllByRole("button", { name: "Từ chối" })[0]);
-    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
-    expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Xác nhận" }),
+    ).toBeDisabled();
     expect(await violations(document.body)).toEqual([]);
   });
 });
