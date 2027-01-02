@@ -84,6 +84,8 @@ func TestTheLimitsOfEngagementRefusalsReachTheClient(t *testing.T) {
 		"COLLECTION_NAME_TOO_LONG":   {codes.InvalidArgument, "limit"},
 		"REVIEW_COMMENT_TOO_LONG":    {codes.InvalidArgument, "limit"},
 		"REVIEW_PICTURES_TOO_MANY":   {codes.InvalidArgument, "limit"},
+		"PICTURE_SIZE":               {codes.InvalidArgument, "max_bytes"},
+		"PICTURE_UPLOAD_LIMIT":       {codes.ResourceExhausted, "limit"},
 		"REPLY_TOO_LONG":             {codes.InvalidArgument, "limit"},
 		"MODERATION_NOTE_TOO_LONG":   {codes.InvalidArgument, "limit"},
 		"DISPUTE_NOTE_TOO_LONG":      {codes.InvalidArgument, "limit"},
