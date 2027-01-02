@@ -157,7 +157,7 @@ describe("access log redacts seller search and cursor", () => {
   it("[Search text stays out of the server logs] q and cursor on seller pages are redacted", async () => {
     await middleware(
       new NextRequest(
-        "http://app.test/seller/orders?status=shipped&q=0901234567&cursor=CUR123",
+        "http://app.test/seller/orders?status=shipped&q=0901234567&cursor=CUR123&back=BACKONE&back=BACKTWO&page=4",
       ),
     );
     const line = lines.find((l) => l.includes("/seller/orders"));
@@ -168,6 +168,9 @@ describe("access log redacts seller search and cursor", () => {
     const all = lines.join("\n");
     expect(all).not.toContain("0901234567");
     expect(all).not.toContain("CUR123");
+    expect(line).toContain("back=REDACTED");
+    expect(all).not.toContain("BACKONE");
+    expect(all).not.toContain("BACKTWO");
   });
 
   it("[Search text stays out of the server logs] the dashboard query is redacted", async () => {

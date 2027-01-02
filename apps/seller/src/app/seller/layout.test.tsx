@@ -219,6 +219,13 @@ describe("SellerLayout", () => {
     expect(screen.getByRole("complementary")).toHaveClass("w-20");
   });
 
+  it("folds the menu below lg when no choice is stored", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    await renderLayout();
+    expect(screen.getByRole("complementary")).toHaveClass("w-20");
+    vi.unstubAllGlobals();
+  });
+
   it("replaces the sidebar with a menu button and its drawer below the md breakpoint", async () => {
     await renderLayout();
     expect(screen.getByRole("complementary")).toHaveClass("hidden", "md:flex");
