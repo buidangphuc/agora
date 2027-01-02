@@ -1978,6 +1978,160 @@ features:
         - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestAnOrderThatCannotShipIsRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.causes-saga-view-holds-codes
+    title: "The saga view holds codes and no sentence"
+    persona: buyer
+    priority: P1
+    summary: "The saga view holds codes and no sentence (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the buyer reads the saga view of a pending order and again after cancelling it"
+      - "Then every step has its detail code and no text"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestTheSagaViewIsCodes"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-fee-answer-of-each-zone
+    title: "The fee answer of each zone"
+    persona: buyer
+    priority: P1
+    summary: "The fee answer of each zone (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the fee is asked without login"
+      - "Then the answer has the fee, the zone, the fee range and the threshold and no sentence"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestTheShippingFeeAnswerIsCodesAndNumbers"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-order-names-the-window
+    title: "An order answer names the window"
+    persona: buyer
+    priority: P1
+    summary: "An order answer names the window (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the buyer reads an order"
+      - "Then it carries the return window in seconds"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestAnOrderCarriesTheReturnWindow"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-late-claim-names-the-window
+    title: "A late claim names the window and its end"
+    persona: buyer
+    priority: P1
+    summary: "A late claim names the window and its end (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When the buyer claims after the window ended"
+      - "Then RETURN_WINDOW_CLOSED carries window_seconds and ends_at"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestOrderRefusalsOfALimitCarryTheNumbers"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-limit-sent-with-its-number
+    title: "A limit is sent with its number"
+    persona: buyer
+    priority: P1
+    summary: "A limit is sent with its number (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a claim or a search is above a limit"
+      - "Then the refusal carries its reason and the number"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestOrderRefusalsOfALimitCarryTheNumbers"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-staff-note-too-long
+    title: "A note of staff that is too long"
+    persona: buyer
+    priority: P1
+    summary: "A note of staff that is too long (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When staff send a note above the limit"
+      - "Then it is refused with NOTE_TOO_LONG and max"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestNotesOfStaffThatAreTooLongCarryTheLimit"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-bundle-without-stock
+    title: "A bundle without stock or in a wrong number"
+    persona: buyer
+    priority: P1
+    summary: "A bundle without stock or in a wrong number (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a buyer adds too many bundles"
+      - "Then the refusal carries the number"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/codes_test.go::TestBundleRefusalsCarryTheNumbers"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-taken-tracking-code
+    title: "A taken tracking code"
+    persona: buyer
+    priority: P1
+    summary: "A taken tracking code (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a seller ships with a tracking code in use"
+      - "Then the refusal carries TRACKING_CODE_IN_USE"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/errors_test.go::TestATakenTrackingCodeHasAReason"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.causes-two-causes-two-reasons
+    title: "Two causes do not share a reason"
+    persona: buyer
+    priority: P1
+    summary: "Two causes do not share a reason (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a return of a cancelled order is decided or a voucher is named twice"
+      - "Then each cause has its own reason"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/errors_test.go::TestAReturnOfACancelledOrderHasItsOwnReason"
+        - "contexts/ordering/order/internal/rpc/reasons_test.go::TestCheckoutRefusalsCarryAReason"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
   # ---- port-order-inventory-correctness / order-read-access (written from the spec; planned until the code lands).
 
   - id: order.oic-saga-a-pending-order-s-saga-view-shows-payment-pendin
@@ -2260,7 +2414,7 @@ features:
     services: [order]
     acceptance:
       - "When the saga view of a cancelled order with a written-off reservation is read"
-      - "Then compensation is `COMPENSATED` and its detail says that no stock was returned"
+      - "Then compensation is `COMPENSATED` and its detail code is GOODS_WRITTEN_OFF"
     tags: [order]
     status: not-testable
     tests:

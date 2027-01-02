@@ -48,8 +48,11 @@ func (h *OrderHandler) CloseDisputeHold(ctx context.Context, req *orderv1.CloseD
 		return nil, status.Error(codes.InvalidArgument, "return_id is required")
 	}
 	note := strings.TrimSpace(req.GetNote())
-	if note == "" || utf8.RuneCountInString(note) > holdNoteLimit {
+	if note == "" {
 		return nil, status.Error(codes.InvalidArgument, "note takes 1 to 500 characters")
+	}
+	if utf8.RuneCountInString(note) > holdNoteLimit {
+		return nil, h.fail(ctx, errNoteTooLong, noteTooLongRefusal("note takes 1 to 500 characters", holdNoteLimit))
 	}
 	ret, err := h.loadReturn(ctx, req.GetReturnId())
 	if err != nil {

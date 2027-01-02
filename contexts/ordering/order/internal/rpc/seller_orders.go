@@ -24,6 +24,9 @@ func (h *OrderHandler) ListSellerOrders(ctx context.Context, req *orderv1.ListSe
 		return nil, err
 	}
 	f, err := sellerOrdersFilter(req)
+	if errors.Is(err, errQueryTooLong) {
+		return nil, h.fail(ctx, err)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +36,7 @@ func (h *OrderHandler) ListSellerOrders(ctx context.Context, req *orderv1.ListSe
 	}
 	wireOrders := make([]*orderv1.Order, 0, len(res.Orders))
 	for _, o := range res.Orders {
-		wireOrders = append(wireOrders, toWireOrder(o))
+		wireOrders = append(wireOrders, toWireOrder(o, h.svc.ReturnWindow()))
 	}
 	out := &orderv1.ListSellerOrdersResponse{Orders: wireOrders}
 	out.Page = &commonv1.PageResponse{Total: res.Total}
@@ -75,7 +78,7 @@ func sellerOrdersFilter(req *orderv1.ListSellerOrdersRequest) (store.SellerOrder
 	var f store.SellerOrdersFilter
 	q := strings.TrimSpace(req.GetQuery())
 	if utf8.RuneCountInString(q) > maxSellerOrdersQueryRunes {
-		return f, status.Error(codes.InvalidArgument, "query is too long")
+		return f, errQueryTooLong
 	}
 	f.Query = q
 	if sts := req.GetStatuses(); len(sts) > 0 {

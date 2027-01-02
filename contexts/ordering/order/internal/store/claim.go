@@ -61,6 +61,25 @@ var claimReasons = map[orderv1.ReturnKind][]orderv1.ReturnReason{
 	},
 }
 
+const (
+	MaxClaimLines = maxClaimLines
+	MaxClaimNote  = maxClaimNote
+)
+
+var (
+	ErrClaimTooManyLines = invalidClaim("a return of goods names 1 to 200 lines and no amount")
+	ErrClaimNoteTooLong  = invalidClaim("the note is too long")
+)
+
+// ClaimAboveError is ErrReturnExceedsRemainder with the amount that can still be claimed.
+type ClaimAboveError struct{ Asked, Left int64 }
+
+func (e *ClaimAboveError) Error() string {
+	return fmt.Sprintf("%v: requested %d, remaining %d", ErrReturnExceedsRemainder, e.Asked, e.Left)
+}
+
+func (e *ClaimAboveError) Unwrap() error { return ErrReturnExceedsRemainder }
+
 func invalidClaim(why string) error { return fmt.Errorf("%w: %s", ErrInvalidClaim, why) }
 
 func (a ClaimAsk) CheckContent() error {
@@ -77,7 +96,10 @@ func (a ClaimAsk) CheckContent() error {
 		}
 		return nil
 	}
-	if a.Amount != 0 || len(a.Lines) == 0 || len(a.Lines) > maxClaimLines {
+	if a.Amount == 0 && len(a.Lines) > maxClaimLines {
+		return ErrClaimTooManyLines
+	}
+	if a.Amount != 0 || len(a.Lines) == 0 {
 		return invalidClaim("a return of goods names 1 to 200 lines and no amount")
 	}
 	seen := map[string]bool{}
@@ -96,7 +118,7 @@ func (a ClaimAsk) CheckRequest() error {
 	}
 	switch {
 	case utf8.RuneCountInString(a.Note) > maxClaimNote:
-		return invalidClaim("the note is too long")
+		return ErrClaimNoteTooLong
 	case a.Reason == orderv1.ReturnReason_RETURN_REASON_OTHER && strings.TrimSpace(a.Note) == "":
 		return invalidClaim("the reason needs a note")
 	case !requestKeyForm.MatchString(a.Key):
@@ -281,7 +303,7 @@ func PlanClaim(in UndoInput, ask ClaimAsk, now time.Time) (OrderReturn, error) {
 		case limit == 0:
 			return OrderReturn{}, ErrNoReturnableRemainder
 		case ask.Amount > limit:
-			return OrderReturn{}, fmt.Errorf("%w: requested %d, remaining %d", ErrReturnExceedsRemainder, ask.Amount, limit)
+			return OrderReturn{}, &ClaimAboveError{Asked: ask.Amount, Left: limit}
 		}
 		claim.RefundAmount, claim.GoodsAmount = ask.Amount, ask.Amount
 		return claim, nil

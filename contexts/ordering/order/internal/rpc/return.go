@@ -45,7 +45,7 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 		if errors.Is(err, order.ErrUnauthorizedReturn) {
 			return nil, status.Error(codes.PermissionDenied, "only the buyer can request a return for this order")
 		}
-		if errors.Is(err, store.ErrInvalidClaim) {
+		if errors.Is(err, store.ErrInvalidClaim) && !overClaimLimit(err) {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 		return nil, h.fail(ctx, err)
@@ -54,6 +54,10 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 	return &orderv1.CreateReturnRequestResponse{
 		ReturnRequest: toWireOrderReturn(ret),
 	}, nil
+}
+
+func overClaimLimit(err error) bool {
+	return errors.Is(err, store.ErrClaimNoteTooLong) || errors.Is(err, store.ErrClaimTooManyLines)
 }
 
 func claimLines(lines []*orderv1.OrderItemUnits) []store.ClaimLine {
@@ -228,8 +232,10 @@ func (h *OrderHandler) CloseCashClaim(ctx context.Context, req *orderv1.CloseCas
 	switch {
 	case req.GetReturnId() == "":
 		return nil, status.Error(codes.InvalidArgument, "return id is required")
-	case note == "" || utf8.RuneCountInString(note) > maxCashNoteChars:
+	case note == "":
 		return nil, status.Error(codes.InvalidArgument, "note must have 1 to 500 characters")
+	case utf8.RuneCountInString(note) > maxCashNoteChars:
+		return nil, h.fail(ctx, errNoteTooLong, noteTooLongRefusal("note must have 1 to 500 characters", maxCashNoteChars))
 	}
 	existing, err := h.loadReturn(ctx, req.GetReturnId())
 	if err != nil {

@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -50,8 +51,10 @@ func goodwillFromRequest(req *orderv1.CreateGoodwillRefundRequest) (store.Goodwi
 		message = "refund_id is required: 1-64 characters of [A-Za-z0-9._:-]"
 	case g.Goods < 0 || g.Shipping < 0 || g.Goods == 0 && g.Shipping == 0:
 		message = "the amounts must not be negative and their sum must be above 0"
-	case g.Note == "" || utf8.RuneCountInString(g.Note) > maxGoodwillNoteChars:
+	case g.Note == "":
 		message = "note must have 1 to 200 characters"
+	case utf8.RuneCountInString(g.Note) > maxGoodwillNoteChars:
+		return store.Goodwill{}, errNoteTooLong
 	case !knownBearer:
 		message = "unknown borne_by"
 	default:
@@ -66,6 +69,9 @@ func (h *OrderHandler) CreateGoodwillRefund(ctx context.Context, req *orderv1.Cr
 		return nil, err
 	}
 	g, err := goodwillFromRequest(req)
+	if errors.Is(err, errNoteTooLong) {
+		return nil, h.fail(ctx, err, noteTooLongRefusal("note must have 1 to 200 characters", maxGoodwillNoteChars))
+	}
 	if err != nil {
 		return nil, err
 	}

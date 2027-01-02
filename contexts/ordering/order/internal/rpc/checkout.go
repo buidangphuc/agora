@@ -83,7 +83,7 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 
 	wireOrders := make([]*orderv1.Order, 0, len(orders))
 	for _, o := range orders {
-		wireOrders = append(wireOrders, toWireOrder(o))
+		wireOrders = append(wireOrders, toWireOrder(o, h.svc.ReturnWindow()))
 	}
 	return &orderv1.CreateOrderResponse{Orders: wireOrders}, nil
 }
@@ -176,7 +176,7 @@ func idempotencyKeyFromContext(ctx context.Context) (string, error) {
 }
 
 func (h *OrderHandler) CalculateShippingFee(_ context.Context, req *orderv1.CalculateShippingFeeRequest) (*orderv1.CalculateShippingFeeResponse, error) {
-	fee, isFree, msg, days, at := h.svc.CalculateShippingFee(req.GetShipFromProvince(), req.GetProvince(), req.GetItemsSubtotal())
+	fee, isFree, zone, days, at := h.svc.CalculateShippingFee(req.GetShipFromProvince(), req.GetProvince(), req.GetItemsSubtotal())
 	var etaAt *timestamppb.Timestamp
 	if adminunits.HasProvince(req.GetProvince()) {
 		etaAt = timestamppb.New(at)
@@ -184,10 +184,12 @@ func (h *OrderHandler) CalculateShippingFee(_ context.Context, req *orderv1.Calc
 		days = 0
 	}
 	return &orderv1.CalculateShippingFeeResponse{
-		ShippingFee:    fee,
-		IsFreeShipping: isFree,
-		Message:        msg,
-
+		ShippingFee:           fee,
+		IsFreeShipping:        isFree,
+		Zone:                  zone,
+		MinFee:                order.MinShippingFee,
+		MaxFee:                order.MaxShippingFee,
+		FreeShippingFrom:      order.FreeShippingFrom,
 		EstimatedDeliveryDays: days,
 		EstimatedDeliveryAt:   etaAt,
 	}, nil

@@ -9,26 +9,20 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-// CompensationReasonCancelled is the neutral compensation reason of a cancelled
-// order (the view does not guess why it was cancelled).
-const CompensationReasonCancelled = "order cancelled"
-
 // SagaStepView is one step; At is nil when the time was not recorded (a time is
 // never invented).
 type SagaStepView struct {
 	Kind   orderv1.SagaStepKind
 	Status orderv1.SagaStepStatus
-	Detail string
+	Detail orderv1.SagaStepDetail
 	At     *time.Time
 }
 
 // SagaView is what GetSagaState reports, built only from persisted facts: the
 // order row, its reservations and orders.paid_at.
 type SagaView struct {
-	CurrentStep        string
-	Steps              []SagaStepView
-	IsCompensated      bool
-	CompensationReason string
+	Steps         []SagaStepView
+	IsCompensated bool
 	// ReleasePending: the order is Cancelled and a reservation is not released yet.
 	ReleasePending bool
 }
@@ -57,12 +51,12 @@ func (s *OrderService) SagaView(ctx context.Context, order store.Order) (SagaVie
 	created := order.CreatedAt
 	view := SagaView{Steps: []SagaStepView{{
 		Kind: orderv1.SagaStepKind_SAGA_STEP_KIND_ORDER_CREATED, Status: orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, At: &created,
-		Detail: "Đơn hàng được ghi trên Order DB",
+		Detail: orderv1.SagaStepDetail_SAGA_STEP_DETAIL_ORDER_RECORDED,
 	}}}
 
 	reserved := SagaStepView{Kind: orderv1.SagaStepKind_SAGA_STEP_KIND_STOCK_RESERVED, Status: orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS}
 	if len(reservations) == 0 {
-		reserved.Detail = "Không có bản ghi giữ tồn kho (đơn có từ trước khi theo dõi saga)"
+		reserved.Detail = orderv1.SagaStepDetail_SAGA_STEP_DETAIL_NO_RESERVATION_RECORD
 	} else {
 		first := reservations[0].CreatedAt
 		for _, r := range reservations {
@@ -71,7 +65,7 @@ func (s *OrderService) SagaView(ctx context.Context, order store.Order) (SagaVie
 			}
 		}
 		reserved.At = &first
-		reserved.Detail = "Đã giữ tồn kho ở listing"
+		reserved.Detail = orderv1.SagaStepDetail_SAGA_STEP_DETAIL_STOCK_HELD
 	}
 	view.Steps = append(view.Steps, reserved)
 
@@ -80,36 +74,33 @@ func (s *OrderService) SagaView(ctx context.Context, order store.Order) (SagaVie
 	switch {
 	case order.PaidAt != nil:
 		paidAt := *order.PaidAt
-		payment.Status, payment.At, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, &paidAt, "Thanh toán đã được xác nhận"
+		payment.Status, payment.At, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, &paidAt, orderv1.SagaStepDetail_SAGA_STEP_DETAIL_PAYMENT_CONFIRMED
 	case order.Status == store.OrderStatusPending:
-		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, "Đang chờ thanh toán"
+		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, orderv1.SagaStepDetail_SAGA_STEP_DETAIL_PAYMENT_AWAITED
 	case cancelled:
-		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SKIPPED, "Đơn bị hủy trước khi có thanh toán"
+		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SKIPPED, orderv1.SagaStepDetail_SAGA_STEP_DETAIL_CANCELLED_BEFORE_PAYMENT
 	case order.Status == store.OrderStatusShipped && order.PaymentMethod == paymentMethodCOD && order.DeliveredAt == nil:
-		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, "Thu tiền khi giao hàng (COD)"
+		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, orderv1.SagaStepDetail_SAGA_STEP_DETAIL_CASH_ON_DELIVERY_DUE
 	case order.PaymentMethod == paymentMethodCOD && order.DeliveredAt != nil:
-		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, "Đã thu tiền khi giao hàng (COD)"
+		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, orderv1.SagaStepDetail_SAGA_STEP_DETAIL_CASH_ON_DELIVERY_COLLECTED
 	default:
-		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, "Thanh toán đã hoàn tất (không ghi nhận thời điểm)"
+		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, orderv1.SagaStepDetail_SAGA_STEP_DETAIL_PAID_TIME_NOT_RECORDED
 	}
 	view.Steps = append(view.Steps, payment)
 
 	if !cancelled {
-		confirmation := SagaStepView{Kind: orderv1.SagaStepKind_SAGA_STEP_KIND_CONFIRMATION, Status: orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, Detail: "Đơn hàng đã được xác nhận"}
+		confirmation := SagaStepView{Kind: orderv1.SagaStepKind_SAGA_STEP_KIND_CONFIRMATION, Status: orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, Detail: orderv1.SagaStepDetail_SAGA_STEP_DETAIL_ORDER_CONFIRMED}
 		if order.Status == store.OrderStatusPending {
-			confirmation.Status, confirmation.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, "Chờ xác nhận"
+			confirmation.Status, confirmation.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, orderv1.SagaStepDetail_SAGA_STEP_DETAIL_CONFIRMATION_AWAITED
 		}
 		view.Steps = append(view.Steps, confirmation)
-		view.CurrentStep = currentStepFor(order.Status)
 		return view, nil
 	}
 
-	view.CompensationReason = CompensationReasonCancelled
 	compensation := SagaStepView{Kind: orderv1.SagaStepKind_SAGA_STEP_KIND_COMPENSATION}
 	if len(reservations) == 0 {
 		compensation.Status = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SKIPPED
-		compensation.Detail = "Không có bản ghi giữ tồn kho để hoàn trả"
-		view.CurrentStep = "Đã Hủy (Cancelled)"
+		compensation.Detail = orderv1.SagaStepDetail_SAGA_STEP_DETAIL_NO_STOCK_TO_GIVE_BACK
 		view.Steps = append(view.Steps, compensation)
 		return view, nil
 	}
@@ -127,33 +118,17 @@ func (s *OrderService) SagaView(ctx context.Context, order store.Order) (SagaVie
 	}
 	if allEnded {
 		compensation.Status = orderv1.SagaStepStatus_SAGA_STEP_STATUS_COMPENSATED
-		compensation.Detail = "Đã hoàn trả toàn bộ tồn kho (ReleaseStock)"
+		compensation.Detail = orderv1.SagaStepDetail_SAGA_STEP_DETAIL_STOCK_GIVEN_BACK
 		if writtenOff {
-			compensation.Detail = "Hàng mất hoặc hỏng trên đường, không hoàn tồn kho"
+			compensation.Detail = orderv1.SagaStepDetail_SAGA_STEP_DETAIL_GOODS_WRITTEN_OFF
 		}
 		compensation.At = &lastRelease
 		view.IsCompensated = true
-		view.CurrentStep = "Đã Hoàn Tác (Compensated)"
 	} else {
 		compensation.Status = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING
-		compensation.Detail = "Đơn đã hủy; hoàn trả tồn kho đang chờ thử lại (stock release pending retry)"
+		compensation.Detail = orderv1.SagaStepDetail_SAGA_STEP_DETAIL_STOCK_RELEASE_PENDING
 		view.ReleasePending = true
-		view.CurrentStep = "Đang Hoàn Tác (Compensation pending)"
 	}
 	view.Steps = append(view.Steps, compensation)
 	return view, nil
-}
-
-func currentStepFor(st store.OrderStatus) string {
-	switch st {
-	case store.OrderStatusPending:
-		return "3. Chờ Thanh Toán (Awaiting Payment)"
-	case store.OrderStatusPaid:
-		return "4. Đã Thanh Toán (Paid)"
-	case store.OrderStatusShipped:
-		return "4. Đang Giao Hàng (Shipped)"
-	case store.OrderStatusCompleted:
-		return "4. Đơn Hàng Hoàn Tất (Completed)"
-	}
-	return ""
 }
