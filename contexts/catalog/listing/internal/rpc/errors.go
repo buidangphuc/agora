@@ -124,12 +124,11 @@ func withDetail(out, err error) error {
 		if !ok {
 			continue
 		}
-		merged := maps.Clone(info.GetMetadata())
-		if merged == nil {
-			merged = map[string]string{}
+		if info.Metadata == nil {
+			info.Metadata = map[string]string{}
 		}
-		maps.Copy(merged, meta)
-		full, derr := status.New(st.Code(), st.Message()).WithDetails(&errdetails.ErrorInfo{Reason: info.GetReason(), Domain: info.GetDomain(), Metadata: merged})
+		maps.Copy(info.Metadata, meta)
+		full, derr := status.New(st.Code(), st.Message()).WithDetails(info)
 		if derr != nil {
 			return out
 		}
