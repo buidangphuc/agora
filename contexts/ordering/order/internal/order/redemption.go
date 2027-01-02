@@ -90,6 +90,7 @@ type voucherOutcome struct {
 	valid         bool
 	refusal       promotionv1.VoucherRefusal
 	discount      int64
+	minSpend      int64
 	scope         orderv1.CheckoutVoucherScope
 	reservationID string
 }
@@ -169,7 +170,7 @@ func (s *OrderService) routeVoucher(ctx context.Context, buyerID, code, reservat
 		return o, fmt.Errorf("%w: validate voucher: %w", ErrPromotionUnavailable, err)
 	}
 	if !resp.GetValid() {
-		o.refusal = resp.GetRefusal()
+		o.refusal, o.minSpend = resp.GetRefusal(), resp.GetMinSpend()
 		return o, nil
 	}
 	var got orderv1.CheckoutVoucherScope

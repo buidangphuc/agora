@@ -56,7 +56,7 @@ The button "Ghi sổ lại" is shown only for a refused undo, one that has waite
 `subject_id` is `<order>/<undo>`. When only the cash part of a compensation is missing: ask again first, the question carries the state of the cash. Everything else is a bug: open it, then correct the wallet. One item holds all faults of one undo, and one correction carries their sum.
 
 ### `cash_debt`: the wallet of a seller is held for a ruling and should not be, or the other way round
-`subject_id` is `<order>/<undo>`. An open debt must exist exactly for the cash that `order` calls `SELLER_OWES_RULED`. Ask again: the question carries the state of the cash. Another amount, or an undo that `order` does not name: a bug. Keep the item.
+`subject_id` is `<order>/<undo>`. An open debt must exist exactly for the cash that `order` calls `SELLER_OWES_RULED`, and for the cash it calls `SELLER_SAYS_PAID` with `cash_ruled` (a ruling made the seller owe it, and he reported it as paid). Ask again: the question carries the state of the cash. Another amount, or an undo that `order` does not name: a bug. Keep the item.
 
 ### `released_order`: only one service released the order
 `subject_id` is the order. Released in `payment` only is a bug or a change by hand. Released in `order` only means that the `OrderReturnsClosed` was parked, and the money of the seller is held until it comes:

@@ -252,9 +252,15 @@ func TestAnAnswerBeforeTheCashKeepsTheQuestion(t *testing.T) {
 
 func TestAnAnswerBeforeTheRulingKeepsTheQuestion(t *testing.T) {
 	for name, c := range map[string]struct {
-		ruled   bool
-		booking paymentv1.UndoBookingState
-	}{"answer first": {false, bookedBooking}, "ruling first": {true, bookedBooking}, "refused": {true, refusedBooking}} {
+		ruled    bool
+		reported bool
+		booking  paymentv1.UndoBookingState
+	}{
+		"answer first":              {booking: bookedBooking},
+		"ruling first":              {ruled: true, booking: bookedBooking},
+		"reported after the ruling": {ruled: true, reported: true, booking: bookedBooking},
+		"refused":                   {ruled: true, booking: refusedBooking},
+	} {
 		r := newHoldRig(t)
 		ret := r.cashIn("owes")
 		answer := func() {
@@ -263,6 +269,11 @@ func TestAnAnswerBeforeTheRulingKeepsTheQuestion(t *testing.T) {
 		rule := func() { r.rule(ret.ID) }
 		if c.ruled && c.booking == bookedBooking {
 			rule()
+			if c.reported {
+				if _, err := r.returns.ReportCashPaid(t.Context(), ret.ID, bySeller); err != nil {
+					t.Fatal(err)
+				}
+			}
 			answer()
 		} else {
 			answer()

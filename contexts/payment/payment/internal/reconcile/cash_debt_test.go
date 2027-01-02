@@ -57,6 +57,26 @@ func TestAWrongCashDebtIsFound(t *testing.T) {
 	r.want()
 }
 
+func (r *moneyRig) reported(o *orderv1.OrderMoney, undoID string, ruled bool) {
+	for _, u := range o.GetUndos() {
+		if u.GetUndoId() == undoID {
+			u.MoneyState, u.CashRuled = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID, ruled
+		}
+	}
+}
+
+func TestReportedRuledCashKeepsItsDebt(t *testing.T) {
+	r := newMoneyRig(t)
+	r.reported(r.cashReturn("ruled"), "return:ruled", true)
+	r.reported(r.cashReturn("plain"), "return:plain", false)
+	r.debt("return:plain", 500)
+	r.want(debtOf("ruled"), debtOf("plain"))
+
+	r.debt("return:ruled", 500)
+	r.closeDebt("return:plain")
+	r.want()
+}
+
 func TestAMissingDebtStaysAnOpenItem(t *testing.T) {
 	r := newMoneyRig(t)
 	r.ruled(r.cashReturn("o1"), "return:o1")

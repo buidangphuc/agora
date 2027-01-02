@@ -369,6 +369,7 @@ describe("orders gateway wrapper", () => {
             valid: false,
             refusal: VoucherRefusal.BELOW_MIN_SPEND,
             discountAmount: 0n,
+            minSpend: 900000n,
           },
         ],
         itemsSubtotal: 700000n,
@@ -439,6 +440,7 @@ describe("orders gateway wrapper", () => {
         valid: false,
         refusal: VoucherRefusal.BELOW_MIN_SPEND,
         discountAmount: 0,
+        minSpend: 900000,
       },
     ]);
     expect(res).toMatchObject({

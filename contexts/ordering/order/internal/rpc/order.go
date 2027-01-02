@@ -231,7 +231,8 @@ func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrder
 		orderv1.CancelReason_CANCEL_REASON_WRONG_ITEM,
 		orderv1.CancelReason_CANCEL_REASON_DAMAGED,
 		orderv1.CancelReason_CANCEL_REASON_DELIVERY_DELAY,
-		orderv1.CancelReason_CANCEL_REASON_OTHER:
+		orderv1.CancelReason_CANCEL_REASON_OTHER,
+		orderv1.CancelReason_CANCEL_REASON_WRONG_ADDRESS:
 	default:
 		return nil, status.Error(codes.PermissionDenied, "reason code is reserved for system use")
 	}

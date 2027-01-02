@@ -189,6 +189,8 @@ message VoucherQuote {
   int64 discount_amount = 6;
   // Set exactly when valid=false.
   platform.promotion.v1.VoucherRefusal refusal = 7;
+  // The minimum spend of the voucher, set with VOUCHER_REFUSAL_BELOW_MIN_SPEND.
+  int64 min_spend = 8;
 }
 
 // Every amount is an integer VND.
@@ -531,8 +533,8 @@ message ConfirmReceiptResponse {
   Order order = 1;
 }
 
-// Why an order was cancelled. FE strings (changed_mind, wrong_item, damaged,
-// delivery_delay) map to the matching values. Values above 5 are never accepted from buyers.
+// Why an order was cancelled. FE strings (changed_mind, wrong_address, wrong_item, damaged,
+// delivery_delay) map to the matching values. Values 6 to 12 are never accepted from buyers.
 enum CancelReason {
   CANCEL_REASON_UNSPECIFIED = 0;
   CANCEL_REASON_CHANGED_MIND = 1;
@@ -553,6 +555,8 @@ enum CancelReason {
   CANCEL_REASON_PARCEL_LOST = 10;
   CANCEL_REASON_PARCEL_DAMAGED = 11;
   CANCEL_REASON_PICKUP_FAILED = 12;
+  // The buyer gave a wrong delivery address.
+  CANCEL_REASON_WRONG_ADDRESS = 13;
 }
 
 // Who completed an order.

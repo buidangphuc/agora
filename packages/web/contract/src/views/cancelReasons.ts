@@ -33,6 +33,7 @@ export const BUYER_CANCEL_TEXT: Record<Lang, Record<CancelReason, string>> = {
     [CancelReason.DAMAGED]: BUYER_STOCK_BACK.vi,
     [CancelReason.DELIVERY_DELAY]: BUYER_STOCK_BACK.vi,
     [CancelReason.OTHER]: BUYER_STOCK_BACK.vi,
+    [CancelReason.WRONG_ADDRESS]: BUYER_STOCK_BACK.vi,
     [CancelReason.PAYMENT_EXPIRED]:
       "Đơn hàng đã hết hạn thanh toán và được hệ thống hủy tự động.",
     [CancelReason.ADMIN_FORCE_FAIL]: "Agora đã hủy đơn hàng này.",
@@ -50,6 +51,7 @@ export const BUYER_CANCEL_TEXT: Record<Lang, Record<CancelReason, string>> = {
     [CancelReason.DAMAGED]: BUYER_STOCK_BACK.en,
     [CancelReason.DELIVERY_DELAY]: BUYER_STOCK_BACK.en,
     [CancelReason.OTHER]: BUYER_STOCK_BACK.en,
+    [CancelReason.WRONG_ADDRESS]: BUYER_STOCK_BACK.en,
     [CancelReason.PAYMENT_EXPIRED]:
       "The payment time ran out, so the system cancelled the order.",
     [CancelReason.ADMIN_FORCE_FAIL]: "Agora cancelled this order.",
@@ -70,6 +72,7 @@ export const SELLER_CANCEL_TEXT: Record<Lang, Record<CancelReason, string>> = {
     [CancelReason.DAMAGED]: SELLER_STOCK_BACK.vi,
     [CancelReason.DELIVERY_DELAY]: SELLER_STOCK_BACK.vi,
     [CancelReason.OTHER]: SELLER_STOCK_BACK.vi,
+    [CancelReason.WRONG_ADDRESS]: SELLER_STOCK_BACK.vi,
     [CancelReason.PAYMENT_EXPIRED]:
       "Đơn hàng bị hủy vì người mua không thanh toán đúng hạn. Tồn kho đã được hoàn lại.",
     [CancelReason.ADMIN_FORCE_FAIL]: "Agora đã hủy đơn hàng này.",
@@ -87,6 +90,7 @@ export const SELLER_CANCEL_TEXT: Record<Lang, Record<CancelReason, string>> = {
     [CancelReason.DAMAGED]: SELLER_STOCK_BACK.en,
     [CancelReason.DELIVERY_DELAY]: SELLER_STOCK_BACK.en,
     [CancelReason.OTHER]: SELLER_STOCK_BACK.en,
+    [CancelReason.WRONG_ADDRESS]: SELLER_STOCK_BACK.en,
     [CancelReason.PAYMENT_EXPIRED]:
       "The order was cancelled because the buyer did not pay in time. The stock was added back.",
     [CancelReason.ADMIN_FORCE_FAIL]: "Agora cancelled this order.",

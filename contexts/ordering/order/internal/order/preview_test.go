@@ -17,6 +17,7 @@ package order_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -494,6 +495,26 @@ func TestPreviewCheckoutIgnoresAnotherBuyersCart_MultishopCheckout(t *testing.T)
 	}
 	if got := r.cartSnapshot(t, "buyer_1"); len(got) != 3 {
 		t.Fatalf("buyer_1 cart = %v, want its 3 lines", got)
+	}
+}
+
+func TestPreviewCheckoutPassesTheMinimumSpendOn(t *testing.T) {
+	catalog := msCatalog()
+	catalog["SHOPA"] = msVoucher{scope: promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, sellerID: "sa", discount: 500, minSpend: 300000}
+	catalog["PLAT"] = msVoucher{scope: promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM, discount: 1000, minSpend: 900000}
+	r := pvNew(t, pvOpts{addrs: []*identityv1.Address{pvHome()}, vouchers: catalog})
+
+	resp, err := r.svc.PreviewCheckout(context.Background(), "buyer_1", "", nil,
+		order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sa", Code: "SHOPA"}}, "PLAT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []int64
+	for _, v := range resp.GetVouchers() {
+		got = append(got, v.GetMinSpend())
+	}
+	if !slices.Equal(got, []int64{300000, 900000}) {
+		t.Fatalf("min_spend = %v, want 300000 of the shop voucher and 900000 of the platform one", got)
 	}
 }
 

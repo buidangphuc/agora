@@ -52,9 +52,9 @@ func drawPricedCheckout(t *rapid.T, tb testing.TB) *pricedCheckout {
 		province: rapid.SampledFrom([]identityv1.Province{identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_DA_NANG}).Draw(t, "province"),
 		stock:    map[string]int32{},
 		vouchers: voucherBook{holdBook{}, map[string]msVoucher{
-			"SHOPA": {promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, "sa", rapid.Int64Range(1, 100).Draw(t, "shopPercentA")},
-			"SHOPB": {promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, "sb", rapid.Int64Range(1, 100).Draw(t, "shopPercentB")},
-			"PLAT":  {promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM, "", rapid.Int64Range(1, 100).Draw(t, "platformPercent")},
+			"SHOPA": {promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, "sa", rapid.Int64Range(1, 100).Draw(t, "shopPercentA"), 0},
+			"SHOPB": {promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, "sb", rapid.Int64Range(1, 100).Draw(t, "shopPercentB"), 0},
+			"PLAT":  {promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM, "", rapid.Int64Range(1, 100).Draw(t, "platformPercent"), 0},
 		}},
 	}
 	origin := rapid.SampledFrom([]identityv1.Province{identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HAI_PHONG, identityv1.Province_PROVINCE_DA_NANG})

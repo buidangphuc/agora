@@ -6353,7 +6353,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer applies an expired platform voucher, and one below its minimum spend, on the payment step"
-      - "Then \"Mã giảm giá đã hết hạn.\" and \"Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.\" show, and no discount is applied"
+      - "Then \"Mã giảm giá đã hết hạn.\" and \"Đơn hàng chưa đạt giá trị tối thiểu 999.000.000đ của mã giảm giá.\" show, and no discount is applied"
     tags: [buyer, promo]
     status: automated
     covered_by: "frontend/ui_checkout_flow.feature::A refused voucher shows its Vietnamese text at checkout"
@@ -13309,6 +13309,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code`. Not producible end to end through the browser (unit level)."
 
+  - id: frontend.olc-a-wrong-address-has-its-own-reason
+    title: "Order lifecycle: a wrong address has its own reason"
+    persona: buyer
+    priority: P1
+    summary: "Order lifecycle: a wrong address has its own reason (change ruled-cash-and-cancel-words)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the buyer picks the wrong-address choice and confirms"
+      - "Then `cancelOrder` is called with `CancelReason.WRONG_ADDRESS`"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::cancel sends the reason code for"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: frontend.olc-an-unknown-cancel-reason-is-refused-before-any-call
     title: "Order lifecycle: an unknown cancel reason is refused before any call"
     persona: buyer
@@ -14522,6 +14539,23 @@ features:
     tags: [buyer, checkout, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `invalid voucher shows its reason`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.cc-a-refused-voucher-names-its-minimum-spend
+    title: "Checkout coherence: a refused voucher names its minimum spend"
+    persona: buyer
+    priority: P1
+    summary: "Checkout coherence: a refused voucher names its minimum spend (change ruled-cash-and-cancel-words)"
+    entry_route: /checkout
+    services: [buyer]
+    acceptance:
+      - "When the quote refuses a voucher below a minimum spend of 200000"
+      - "Then the buyer reads the minimum as `200.000đ`"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/VoucherModal.test.tsx::names the minimum spend of a refused voucher"
+    notes: "Change ruled-cash-and-cancel-words: VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: frontend.cc-only-valid-vouchers-are-placed
     title: "Checkout coherence: only valid vouchers are placed"

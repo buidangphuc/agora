@@ -150,6 +150,11 @@
 - **THEN** `cash_debt` names each undo, and finds nothing once each is right
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/cash_debt_test.go` `TestAWrongCashDebtIsFound`
 
+#### Scenario: Money reconciliation: Reported ruled cash keeps its debt
+- **WHEN** `order` says SELLER_SAYS_PAID with `cash_ruled` for a cash without a debt, and SELLER_SAYS_PAID without it for a cash with an open one
+- **THEN** `cash_debt` names both, and finds nothing once the first has its debt and the second is closed
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/cash_debt_test.go` `TestReportedRuledCashKeepsItsDebt`
+
 #### Scenario: Money reconciliation: An open debt is compared whatever its age
 
 - **WHEN** a debt is open whose order, undo and payment did not change in the period, more of them than one page holds, and `order` says that the cash is done, or does not know the order or the undo

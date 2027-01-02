@@ -31,6 +31,15 @@ describe("voucherRefusalText", () => {
     expect(Object.fromEntries(shown)).toEqual(TEXTS);
   });
 
+  it("names the minimum spend when the quote sends it", () => {
+    expect(
+      voucherRefusalText(VoucherRefusal.BELOW_MIN_SPEND, "vi", 200000),
+    ).toBe("Đơn hàng chưa đạt giá trị tối thiểu 200.000đ của mã giảm giá.");
+    expect(voucherRefusalText(VoucherRefusal.EXPIRED, "vi", 200000)).toBe(
+      TEXTS.EXPIRED,
+    );
+  });
+
   it("shows the generic text for a refusal that this build does not know", () => {
     expect(voucherRefusalText(99 as VoucherRefusal)).toBe(
       "Mã giảm giá không hợp lệ.",
