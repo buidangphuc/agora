@@ -53,7 +53,7 @@ func (r *PostgresRepository) CreateUpload(ctx context.Context, u Upload, limit i
 		}
 		var open int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM picture_uploads u WHERE user_id = $1
-			AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.user_id = $1 AND u.object_key = ANY(r.media_urls))
+			AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.user_id = $1 AND r.media_urls @> ARRAY[u.object_key::text])
 			AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.claimant_id = $1 AND u.object_key = ANY(d.evidence_urls))`, u.UserID).Scan(&open); err != nil {
 			return fmt.Errorf("count picture uploads: %w", err)
 		}
@@ -96,7 +96,7 @@ func (r *PostgresRepository) PicturesToErase(ctx context.Context, userID string)
 		return nil, nil, err
 	}
 	review, err := r.keys(ctx, `SELECT object_key FROM picture_uploads u WHERE user_id = $1 AND purpose = 'REVIEW'
-		AND NOT EXISTS (SELECT 1 FROM reviews WHERE u.object_key = ANY(media_urls))`, userID)
+		AND NOT EXISTS (SELECT 1 FROM reviews WHERE media_urls @> ARRAY[u.object_key::text])`, userID)
 	if err != nil {
 		return nil, nil, err
 	}
