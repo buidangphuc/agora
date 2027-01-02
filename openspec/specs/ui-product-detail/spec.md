@@ -142,7 +142,7 @@ quantity to 1.
 `Mua ngay` as `Button`s. Both buttons SHALL be disabled when the selected stock is 0; while an add request is
 pending both SHALL be disabled and the clicked one SHALL show `isLoading` with its width preserved. The add SHALL
 be a Server Action returning `{ ok, error?, data? }` that calls `revalidatePath`; success SHALL show a success
-toast and fire `trackEcommerce("add_to_cart")` once, failure SHALL show an error toast and re-enable the
+toast and fire `trackEcommerce("add_to_cart")` once, failure SHALL show a message in place and re-enable the
 buttons. `Mua ngay` SHALL add the selected variant and quantity and then navigate to `/checkout`. The add SHALL
 use the selected variant id, not the first variant.
 
@@ -156,7 +156,7 @@ use the selected variant id, not the first variant.
 #### Scenario: Add to cart failure is reported and recoverable
 
 - **WHEN** the add action returns `{ ok: false, error: "..." }`
-- **THEN** an error toast with that message appears, no `add_to_cart` event is fired, and both buttons are
+- **THEN** a message in place with that message appears, no `add_to_cart` event is fired, and both buttons are
   enabled again
 - **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `reports a failure with an error toast, fires no event and re-enables the buttons`, `apps/buyer/src/features/cart/actions.test.ts` `returns the error message when the gateway throws`
 
@@ -234,7 +234,7 @@ The "Đánh giá" section SHALL show the average with a read-only `Rate`, the co
 bars, and filter controls for All and 5..1 stars that write `?rating=`. The list SHALL show each review with an
 `Avatar`, a read-only `Rate`, the comment, photos as `Image` (fixed 64px box, lazy), the "Đã mua hàng" `Tag` when
 verified, and a helpful button. The list SHALL be paginated at 10 per page with a link-based `Pagination`
-(`?rpage=`). Marking a review helpful SHALL be a Server Action with pending state and an error toast on failure.
+(`?rpage=`). Marking a review helpful SHALL be a Server Action with pending state and a message in place on failure.
 "Viết đánh giá" SHALL open the review `Modal` whose rating input is `Rate`; submit shows pending, then a success
 toast and the new review after `revalidatePath`, or an inline `Alert` on error.
 
@@ -255,7 +255,7 @@ toast and the new review after `revalidatePath`, or an inline `Alert` on error.
 
 - **WHEN** the buyer clicks `review-helpful` on a review and the action succeeds
 - **THEN** the count increases by one and the button is disabled; if the action fails the count reverts and an
-  error toast is shown
+  message in place is shown
 - **VERIFIED BY**: `apps/buyer/src/features/review/ReviewHelpfulButton.test.tsx` `bumps the count at once, takes the authoritative count and cannot be voted again`, `contexts/community/engagement/internal/engagement/review_test.go` `TestMarkHelpfulIdempotentPerUser`
 
 #### Scenario: Reviews paginate at 10
@@ -277,7 +277,7 @@ The "Hỏi đáp" section SHALL list questions and answers (`Avatar`, "Shop" `Ta
 `data-testid` values `qa-item`, `qa-answer`, `qa-ask-form`, `qa-login-prompt`, `qa-empty` and `qa-answer-toggle`.
 Asking and answering SHALL be Server Actions returning `{ ok, error?, data? }` with `revalidatePath`, a pending
 `Button isLoading`, a disabled submit while the text is empty or pending, a success toast, and on failure an
-error toast plus an inline `Alert`. A logged-out visitor SHALL see a login prompt linking to
+message in place plus an inline `Alert`. A logged-out visitor SHALL see a login prompt linking to
 `/login?returnUrl=/listing/<id>`. With no questions the section SHALL show an `Empty` with an ask action.
 
 #### Scenario: Asking a question shows pending and a toast
@@ -412,7 +412,7 @@ route. The existing `message` field MAY remain as a deprecated alias in this pha
 
 - **WHEN** `askQuestionAction` is called and the gateway rejects it
 - **THEN** it resolves to `{ ok: false, error: <non-empty string> }` and does not throw
-- **VERIFIED BY**: `apps/buyer/src/features/listing/qa/actions.test.ts` `returns the error message when the gateway throws`, `apps/buyer/src/features/listing/qa/QA.test.tsx` `reports a failure with an error toast and an inline Alert, keeping the text`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/qa/actions.test.ts` `returns the error message when the gateway throws`, `apps/buyer/src/features/listing/qa/QA.test.tsx` `reports a failure with an inline Alert, keeping the text`
 
 #### Scenario: A successful mutation revalidates the page
 

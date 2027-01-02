@@ -45,34 +45,75 @@ Every error that a handler gets back from the service layer or the store SHALL b
 
 | Sentinel | Code | Message |
 |---|---|---|
-| `ErrOrderNotEligible` | `FailedPrecondition` | `order is not eligible for review` |
+| `ErrOrderNotEligible` | `FailedPrecondition`, reason REVIEW_NOT_ELIGIBLE | `order is not eligible for review` |
 | `ErrOrderUnavailable` | `Unavailable` | `order verification unavailable` |
-| `ErrDuplicateReview` | `AlreadyExists` | `review already exists for this order and listing` |
-| `ErrOpenDisputeExists`, `upstream.ErrDisputeOpen` | `AlreadyExists`, reason DISPUTE_OPEN | `an open dispute already exists for this return` |
-| `ErrInvalidCursor` (the malformed feed cursor of `ListFollowedListings`, the only RPC that returns it) | `InvalidArgument` | `invalid cursor` |
-| `ErrReviewNotFound` | `NotFound` | `review not found` |
-| `ErrQuestionNotFound` | `NotFound` | `question not found` |
-| `ErrCollectionNotFound` | `NotFound` | `collection not found` |
-| `ErrReportNotFound` | `NotFound` | `report not found` |
-| `ErrDisputeNotFound` | `NotFound` | `dispute not found` |
-| `upstream.ErrOrderNotFound` | `NotFound` | `order not found` |
-| `upstream.ErrReturnNotFound` | `NotFound` | `return not found` |
-| `upstream.ErrDisputeNotAllowed` | `FailedPrecondition`, reason DISPUTE_NOT_ALLOWED | `return cannot be escalated` |
-| `upstream.ErrHoldUnavailable` | `Unavailable` | `return verification unavailable` |
-| `ErrDisputeClosed` | `FailedPrecondition` | `dispute is already closed` |
-| `ErrInvalidTransition` | `FailedPrecondition` | `invalid dispute status transition` |
-| `ErrDisputeNotInState` | `FailedPrecondition` | `dispute is not in the expected status` |
-| `ErrReportClosed` | `FailedPrecondition` | `report is already closed` |
-| `ErrOwnListing` | `FailedPrecondition` | the sentinel text |
-| `ErrInvalidDisputeStatus` | `InvalidArgument` | `invalid dispute status` |
-| `ErrRulingRequired`, `ErrRulingNotAllowed` | `InvalidArgument` | the sentinel text |
+| `ErrDuplicateReview` | `AlreadyExists`, reason REVIEW_EXISTS | the sentinel text |
+| `ErrTextRefused` | `InvalidArgument`, reason REVIEW_TEXT_REFUSED | the sentinel text |
+| `ErrEmptyReply` | `InvalidArgument` | the sentinel text |
+| `ErrReplyTooLong` | `InvalidArgument`, reason REPLY_TOO_LONG with `limit` | the sentinel text |
+| `ErrReplyExists` | `AlreadyExists`, reason REVIEW_REPLY_EXISTS | the sentinel text |
+| `ErrNotReviewSeller` | `PermissionDenied` | the sentinel text |
+| `ErrOpenDisputeExists` | `AlreadyExists`, reason DISPUTE_OPEN | the sentinel text |
+| `upstream.ErrDisputeOpen` | `AlreadyExists`, reason DISPUTE_OPEN | the sentinel text |
+| `ErrInvalidCursor` | `InvalidArgument` | `invalid cursor` |
+| `ErrReviewNotFound` | `NotFound` | the sentinel text |
+| `ErrQuestionNotFound` | `NotFound` | the sentinel text |
+| `ErrCollectionNotFound` | `NotFound` | the sentinel text |
+| `ErrReportNotFound` | `NotFound` | the sentinel text |
+| `ErrDisputeNotFound` | `NotFound` | the sentinel text |
+| `upstream.ErrOrderNotFound` | `NotFound` | the sentinel text |
+| `upstream.ErrReturnNotFound` | `NotFound` | the sentinel text |
+| `upstream.ErrDisputeNotAllowed` | `FailedPrecondition`, reason DISPUTE_NOT_ALLOWED | the sentinel text |
+| `upstream.ErrHoldUnavailable` | `Unavailable` | the sentinel text |
+| `ErrDisputeClosed` | `FailedPrecondition`, reason DISPUTE_CLOSED | the sentinel text |
+| `ErrInvalidTransition` | `FailedPrecondition`, reason DISPUTE_TRANSITION_NOT_ALLOWED | the sentinel text |
+| `ErrDisputeNotInState` | `FailedPrecondition`, reason DISPUTE_STATE_CHANGED | the sentinel text |
+| `ErrReportClosed` | `FailedPrecondition`, reason REPORT_CLOSED | the sentinel text |
+| `ErrOwnListing` | `FailedPrecondition`, reason REPORT_OWN_LISTING | the sentinel text |
+| `ErrInvalidDisputeStatus` | `InvalidArgument` | the sentinel text |
+| `ErrRulingRequired` | `InvalidArgument` | the sentinel text |
+| `ErrRulingNotAllowed` | `InvalidArgument` | the sentinel text |
 | `ErrAwardInvalid` | `InvalidArgument`, reason AWARD_INVALID with `award_limit` and `award_fixed` | the sentinel text |
-| `ErrInvalidRating`, `ErrEmptyListing`, `ErrEmptyReviewID`, `ErrEmptySeller`, `ErrReasonTooLong` (review) | `InvalidArgument` | the sentinel text |
-| `ErrEmptyQuestionText`, `ErrEmptyAnswerText`, `ErrEmptyQuestionID`, `ErrEmptyUserID` (Q&A) | `InvalidArgument` | the sentinel text |
-| `ErrEmptyDisputeID`, `ErrEmptyOrderID`, `ErrEmptyReturnID`, `ErrEmptyClaimantID`, `ErrEmptyReason`, `ErrDisputeIDTooLong`, `ErrDisputeReasonTooLong`, `ErrDisputeTextInvalid`, `ErrTooManyEvidenceLinks`, `ErrEvidenceLinkInvalid` (dispute) | `InvalidArgument` | the sentinel text |
-| `ErrEmptyCollectionName`, `ErrEmptyCollectionID` (wishlist) | `InvalidArgument` | the sentinel text |
-| `ErrInvalidReportTarget`, `ErrInvalidReportReason`, `ErrReportNoteTooLong`, `ErrEmptyReportID`, `ErrInvalidReportStatus`, `ErrResolutionNoteRequired`, `ErrResolutionNoteTooLong` (report) | `InvalidArgument` | the sentinel text |
-| `ErrReportCapReached` | `ResourceExhausted` | the sentinel text |
+| `ErrInvalidRating` | `InvalidArgument` | the sentinel text |
+| `ErrEmptyListing` | `InvalidArgument` | the sentinel text |
+| `ErrEmptyReviewID` | `InvalidArgument` | the sentinel text |
+| `ErrEmptySeller` | `InvalidArgument` | the sentinel text |
+| `ErrReasonTooLong` | `InvalidArgument`, reason MODERATION_NOTE_TOO_LONG with `limit` | the sentinel text |
+| `ErrEmptyQuestionText` | `InvalidArgument` | the sentinel text |
+| `ErrEmptyAnswerText` | `InvalidArgument` | the sentinel text |
+| `ErrQuestionTooLong` | `InvalidArgument`, reason QUESTION_TOO_LONG with `limit` | the sentinel text |
+| `ErrAnswerTooLong` | `InvalidArgument`, reason ANSWER_TOO_LONG with `limit` | the sentinel text |
+| `ErrQATextRefused` | `InvalidArgument`, reason QA_TEXT_REFUSED | the sentinel text |
+| `ErrEmptyQuestionID` | `InvalidArgument` | the sentinel text |
+| `ErrEmptyUserID` | `InvalidArgument` | the sentinel text |
+| `ErrEmptyDisputeID` | `InvalidArgument` | the sentinel text |
+| `ErrEmptyOrderID` | `InvalidArgument` | the sentinel text |
+| `ErrEmptyClaimantID` | `InvalidArgument` | the sentinel text |
+| `ErrModerationNoteRequired` | `InvalidArgument`, reason MODERATION_NOTE_REQUIRED | the sentinel text |
+| `ErrModerationReasonRequired` | `InvalidArgument` | the sentinel text |
+| `ErrCommentTooLong` | `InvalidArgument`, reason REVIEW_COMMENT_TOO_LONG with `limit` | the sentinel text |
+| `ErrTooManyPictures` | `InvalidArgument`, reason REVIEW_PICTURES_TOO_MANY with `limit` | the sentinel text |
+| `ErrPictureKeyInvalid` | `InvalidArgument` | the sentinel text |
+| `ErrEmptyReturnID` | `InvalidArgument` | the sentinel text |
+| `ErrDisputeIDTooLong` | `InvalidArgument` | the sentinel text |
+| `ErrDisputeReasonTooLong` | `InvalidArgument`, reason DISPUTE_NOTE_TOO_LONG with `limit` | the sentinel text |
+| `ErrDisputeNoteRequired` | `InvalidArgument`, reason DISPUTE_NOTE_REQUIRED | the sentinel text |
+| `ErrDisputeCodeRequired` | `InvalidArgument` | the sentinel text |
+| `ErrResolutionTooLong` | `InvalidArgument`, reason RESOLUTION_TOO_LONG with `limit` | the sentinel text |
+| `ErrDisputeTextInvalid` | `InvalidArgument` | the sentinel text |
+| `ErrTooManyEvidence` | `InvalidArgument`, reason EVIDENCE_TOO_MANY with `limit` | the sentinel text |
+| `ErrEmptyCollectionName` | `InvalidArgument` | the sentinel text |
+| `ErrCollectionNameLong` | `InvalidArgument`, reason COLLECTION_NAME_TOO_LONG with `limit` | the sentinel text |
+| `ErrEmptyCollectionID` | `InvalidArgument` | the sentinel text |
+| `ErrInvalidReportTarget` | `InvalidArgument` | the sentinel text |
+| `ErrInvalidReportReason` | `InvalidArgument` | the sentinel text |
+| `ErrReportNoteTooLong` | `InvalidArgument`, reason REPORT_NOTE_TOO_LONG with `limit` | the sentinel text |
+| `ErrReportNoteRequired` | `InvalidArgument`, reason REPORT_NOTE_REQUIRED | the sentinel text |
+| `ErrEmptyReportID` | `InvalidArgument` | the sentinel text |
+| `ErrInvalidReportStatus` | `InvalidArgument` | the sentinel text |
+| `ErrResolutionNoteRequired` | `InvalidArgument` | the sentinel text |
+| `ErrResolutionNoteTooLong` | `InvalidArgument`, reason REPORT_RESOLUTION_TOO_LONG with `limit` | the sentinel text |
+| `ErrReportCapReached` | `ResourceExhausted`, reason REPORT_CAP_REACHED with `limit` | the sentinel text |
 
 `upstream.ErrOrderIDRequired` has no rule: it is a guard of the verifier, and the review service rejects an empty order id with `ErrEmptyOrderID` before it calls the verifier, so it never reaches the table (if it did it would become `Internal` `internal error`). `ErrAuditUnavailable` and `ErrOrderClientNotConfigured` are deleted. Cursor errors keep exactly today's behaviour, RPC by RPC: `ListFollowedListings` answers `InvalidArgument` `invalid cursor` through `ErrInvalidCursor` (the table row); `ListReports` answers `InvalidArgument` `invalid cursor` and `ListReviews` `InvalidArgument` `invalid page cursor` for an offset cursor that is not a non-negative integer, both as explicit status errors written by the handler (not table rows, not `ErrInvalidCursor`); `ListDisputes` with a cursor that is not base64url of `<unix-micro>|<id>` returns `Internal` `internal error` today, because the store's parse error is not a sentinel, and it SHALL keep doing so (accepted: no behaviour change, no new sentinel); `ListFavorites`, `ListFollowedSellers`, `GetRecentlyViewed` and `ListCollectionItems` use an id keyset cursor that is never validated (`ListCollections` has no paging), and answer OK with an empty page for a cursor that matches nothing.
 

@@ -9,7 +9,7 @@ When a seller with an unusual share of cash-on-delivery refunds gets a flag, and
 
 When a seller reports the cash of a return as paid (`ReportCashPaid`), and when a ruling makes him owe cash, `order` SHALL count, in the same transaction, the seller's settled and delivered orders since the start of the
 window. The window SHALL start at the later of now minus `COD_REFUND_FLAG_WINDOW` and the seller's last resolved flag. Settled orders are the distinct
-orders with the undo of a return, or of a goodwill refund that the seller decided, whose cash was reported as paid after that start, and the orders whose cash a ruling made him owe after it, whoever decided the refund; each order SHALL count once. A goodwill refund that staff decided SHALL NOT count by a report. Delivered orders are the distinct cash-on-delivery orders completed after it, plus the
+orders with the undo of a return, or of a goodwill refund that the seller decided, whose cash was reported as paid after that start and before any ruling on it, and the orders whose cash a ruling made him owe after it, whoever decided the refund; each order SHALL count once. A goodwill refund that staff decided SHALL NOT count by a report, and neither SHALL a report that follows a ruling: its cash counts by the ruling, and is listed with the time of the ruling. Delivered orders are the distinct cash-on-delivery orders completed after it, plus the
 settled orders not among them. With at least `COD_REFUND_FLAG_MIN` settled orders and a share above `COD_REFUND_FLAG_PERCENT` percent it SHALL create the
 seller's OPEN flag, or refresh the counts of the one that exists. A seller SHALL have at most one OPEN flag. Settlements of one seller SHALL be
 serialised. No penalty SHALL be automatic, and an online refund SHALL NOT count.
@@ -65,6 +65,16 @@ serialised. No penalty SHALL be automatic, and an online refund SHALL NOT count.
 - **WHEN** a seller reports the cash of four orders and loses a dispute about each of them
 - **THEN** the settled count is 4 and no flag exists, and the fifth ruling, at the same time as a report of a sixth order, raises one flag without a deadlock
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestAReportAndItsRulingCountOnce`
+
+#### Scenario: A report after a resolved ruling
+- **WHEN** rulings on five orders raised a flag, staff resolved it, and the seller then reports the five as paid
+- **THEN** no new flag exists
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestAReportAfterAResolvedRulingRaisesNoNewFlag`
+
+#### Scenario: A report after a ruling keeps the listed time
+- **WHEN** rulings raised a flag and the seller reports the cash as paid while it is open
+- **THEN** the counts stay and each return is listed with the time of its ruling
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestAReportAfterARulingKeepsTheTimeOfTheRuling`
 
 ### Requirement: Only an admin reads and resolves the flags
 

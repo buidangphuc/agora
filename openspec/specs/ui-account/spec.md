@@ -87,7 +87,7 @@ render an `Alert type="error"` with `role="alert"` above the submit button; succ
 default) with a primary "Thêm địa chỉ mới" `Button`. Create and edit SHALL open a `Modal` form built from
 `Input` and the unit lists of `address-administrative-units`; delete SHALL open a confirm `Modal` (no `window.confirm`). Every action SHALL be a Server
 Action returning `{ ok, error?, data? }`, call `revalidatePath("/account/addresses")`, show a pending state on
-its button, and finish with a success or error toast.
+its button, and finish with a success toast or a message in place.
 
 #### Scenario: Adding an address
 
@@ -106,7 +106,7 @@ its button, and finish with a success or error toast.
 #### Scenario: A failed mutation reports an error and keeps state
 
 - **WHEN** set-default fails because the gateway returns an error
-- **THEN** an error toast is shown, the previous default keeps its "Mặc định" `Tag`, and the button is enabled
+- **THEN** a message in place is shown, the previous default keeps its "Mặc định" `Tag`, and the button is enabled
   again
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/address_pg_test.go` `TestSetDefaultOnDeletedAddressKeepsCurrentDefault`, `apps/buyer/src/features/address/address.test.tsx` `a failed set-default shows an error toast and re-enables the button`
 
@@ -225,7 +225,7 @@ use `Image` with a fixed aspect; images below the fold SHALL be lazy.
 Every Server Action used by these routes SHALL return `{ ok: boolean; error?: string; data?: T }` (with
 `loginAction`/`registerAction` allowed to `redirect()` on success) and call `revalidatePath` for the route
 that shows the changed data. Every control that triggers one SHALL show a pending state, be disabled while
-pending, and end with a success or error toast (or inline `Alert` for the login/register forms).
+pending, and end with a success toast or a message in place (or inline `Alert` for the login/register forms).
 
 #### Scenario: Action result shape
 
@@ -312,7 +312,7 @@ with pending state and a toast on save, SHALL offer no digest frequency, because
 #### Scenario: Saving preferences
 
 - **WHEN** a buyer changes a toggle and presses "Lưu"
-- **THEN** the button is pending, then a success toast appears; on failure an error toast appears and the
+- **THEN** the button is pending, then a success toast appears; on failure a message in place appears and the
   toggles keep the unsaved values
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `the save button is busy and disabled until the preferences action resolves`
 
@@ -337,7 +337,7 @@ The server action for one notification SHALL refuse an empty id without a gatewa
 marks every notification of the caller.
 
 While the caller's `total_unread` is above 0, the page SHALL show "Đánh dấu tất cả đã đọc", which marks all of
-the caller's notifications as read, is pending while it runs, and ends with a success or an error toast.
+the caller's notifications as read, is pending while it runs, and ends with a success toast or a message in place.
 
 #### Scenario: A buyer clears unread notifications without touching another user
 
@@ -398,7 +398,7 @@ the caller's notifications as read, is pending while it runs, and ends with a su
 
 - **WHEN** a buyer presses "Đánh dấu tất cả đã đọc"
 - **THEN** the button is pending and a second press makes no second call, then a success toast appears; on
-  failure an error toast appears and the unread rows stay unread
+  failure a message in place appears and the unread rows stay unread
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `mark all as read is pending while it runs, then toasts success`, `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `a failed mark all as read toasts the error and keeps the unread rows`
 
 ### Requirement: Buyers give, change and confirm an email address
@@ -484,7 +484,7 @@ first read. Redeem SHALL be a Server Action with pending state and toasts and SH
 #### Scenario: Redeeming an invalid code
 
 - **WHEN** a buyer redeems a code the server rejects
-- **THEN** an error toast is shown and the redeem `FormItem` displays the server message as help with
+- **THEN** a message in place is shown and the redeem `FormItem` displays the server message as help with
   `aria-invalid="true"`
 - **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`
 

@@ -59,55 +59,6 @@ Escalating a return to a dispute, its persistence and its state machine in `enga
 - **THEN** `engagement.events` holds exactly 2 envelopes of type `platform.engagement.v1.DisputeChanged` for it, both keyed by the order id, OPEN with version 1 before RESOLVED, and no other envelope about the dispute
 - **VERIFIED BY**: `contexts/community/engagement/internal/app/broker_test.go` `TestTheRunningServicePublishesEachFactOnceToItsTopic`; `contexts/community/engagement/internal/store/facts_pg_test.go` `TestARulingEnqueuesOneDisputeChanged`
 
-### Requirement: Parties and admins list the disputes of an order
-
-`EngagementService.ListOrderDisputes` SHALL require scope `engagement:read` of a party, SHALL return the disputes of `order_id` newest first to the order's buyer, the order's seller or a user with `dispute.view`, who needs no `engagement:read`, and SHALL return `PERMISSION_DENIED` to any other caller, also when the order does not exist. A non-admin check SHALL use the order's parties from `order` and SHALL fail closed. The answer to the seller SHALL have `reason`, `evidence_urls` and `resolution` empty in every dispute, unless he holds `dispute.view`.
-
-#### Scenario: Dispute escalation: Buyer and seller list the order's disputes newest first
-- **WHEN** the buyer, then the seller, of an order with 2 disputes call ListOrderDisputes
-- **THEN** each response holds the 2 disputes with the newer first
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesPartiesNewestFirst`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestListDisputesByOrderNewestFirst`, `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesPartiesNewestFirst`
-
-#### Scenario: Dispute escalation: The list gives the seller no typed text
-- **WHEN** the buyer, the seller, and the seller with `dispute.view` call ListOrderDisputes for an order whose 2 disputes have a reason, a link and a resolution
-- **THEN** the first and the last read all three of each dispute, and the seller without the permission reads both disputes with all three empty
-- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestTheSellerGetsNoTypedText`
-
-#### Scenario: Dispute escalation: Admin lists any order's disputes
-- **WHEN** a member with `dispute.view` calls ListOrderDisputes for an order they are not a party of while `order` is down
-- **THEN** the response holds the order's disputes and `order` receives 0 calls
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesAdminNoUpstream`
-
-#### Scenario: Dispute escalation: Non-party is denied
-- **WHEN** a signed-in user who is neither buyer nor seller of the order calls ListOrderDisputes
-- **THEN** the call returns `PERMISSION_DENIED` and no dispute is returned
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesNonPartyDenied`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesNonPartyDenied`
-
-#### Scenario: Dispute escalation: Unknown order gives the same answer as a foreign order
-- **WHEN** a non-admin calls ListOrderDisputes with an order id `order` does not know
-- **THEN** the call returns `PERMISSION_DENIED`
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesUnknownOrderDenied`
-
-#### Scenario: Dispute escalation: Order without disputes lists empty
-- **WHEN** the buyer calls ListOrderDisputes for their order that has no dispute
-- **THEN** the response holds 0 disputes and the status is OK
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesEmpty`
-
-#### Scenario: Dispute escalation: List needs an order id and a login
-- **WHEN** a signed-in user calls ListOrderDisputes with an empty order_id, and an anonymous caller calls it with an order id
-- **THEN** the first call returns `INVALID_ARGUMENT` and the second returns `UNAUTHENTICATED`
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesValidationAndAnonymous`
-
-#### Scenario: Dispute escalation: List without engagement read scope is denied
-- **WHEN** a signed-in buyer of the order whose token lacks scope `engagement:read` calls ListOrderDisputes
-- **THEN** the call returns `PERMISSION_DENIED`, no dispute is returned and `order` receives 0 calls
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesMissingScopeDenied`
-
-#### Scenario: Dispute escalation: Order down blocks a non-admin list
-- **WHEN** the buyer calls ListOrderDisputes while `order` is down
-- **THEN** the call returns `UNAVAILABLE`
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesUpstreamUnavailable`
-
 ### Requirement: Admins list disputes by status
 
 `EngagementService.ListDisputes` SHALL require a user with `dispute.view`, SHALL filter by `status` (unspecified = every status), SHALL return disputes oldest first by creation time with a cursor page, SHALL default the page size to 20 and clamp it to 100, and SHALL write no audit event.
@@ -249,10 +200,10 @@ The dispute row and its `DisputeChanged` with status OPEN SHALL be written in on
 
 ### Requirement: Input that cannot be stored is refused before the hold
 
-`CreateDispute` SHALL check its input before it reads or calls anything: `order_id` and `return_id` of 1 to 64 characters, a reason of 1 to 1000 characters after spaces around it are cut, and at most 10 evidence links, each an http or https address with a host and at most 500 characters. Blank links SHALL be left out. Text that is not valid UTF-8 or holds a NUL character SHALL be refused. Each refusal SHALL be `INVALID_ARGUMENT` with a message that names the field and does not repeat what was typed. No input that passes SHALL be refused by the database.
+`CreateDispute` SHALL check its input before it reads or calls anything: `order_id` and `return_id` of 1 to 64 characters, a reason code, a reason of at most 1000 characters after spaces around it are cut (required with OTHER), and at most 5 picture keys. Blank keys SHALL be left out. Text that is not valid UTF-8 or holds a NUL character SHALL be refused. Each refusal SHALL be `INVALID_ARGUMENT` with a message that names the field and does not repeat what was typed. No input that passes SHALL be refused by the database.
 
 #### Scenario: Dispute input: Each limit holds on both sides
-- **WHEN** each field is sent at its limit and one step beyond it: an id of 64 and 65 characters, a reason of 1000 and 1001 characters with Vietnamese letters, 10 and 11 links, a link of 500 and 501 characters, a reason of spaces only, a link with another scheme and one without a host, and a NUL character in each text
+- **WHEN** each field is sent at its limit and one step beyond it: an id of 64 and 65 characters, a reason of 1000 and 1001 characters with Vietnamese letters, 5 and 6 keys, a reason of spaces only with OTHER, an address in place of a key, no code, and a NUL character in each text
 - **THEN** the first of each pair is accepted, every other is refused, and `order` receives 0 calls for each refusal
 - **VERIFIED BY**: `contexts/community/engagement/internal/engagement/dispute_input_test.go` `TestTheInputOfADisputeIsCheckedAtItsLimits`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestARefusedInputHoldsNothing`
 
@@ -369,3 +320,52 @@ Every row of `disputes` SHALL have a `return_id`, and SHALL carry `ruling`, `awa
 - **WHEN** the repository `UpdateDispute` is called with an id that does not exist
 - **THEN** it returns `ErrDisputeNotFound` and not `ErrDisputeNotInState`
 - **VERIFIED BY**: `engagement` `internal/store` `TestUpdateDisputeMissingIsNotFound`
+
+### Requirement: Parties and staff list the disputes of an order
+
+`EngagementService.ListOrderDisputes` SHALL require scope `engagement:read` of a party, SHALL return the disputes of `order_id` newest first to the order's buyer, the order's seller or a user with `dispute.view`, who needs no `engagement:read`, and SHALL return `PERMISSION_DENIED` to any other caller, also when the order does not exist. A non-admin check SHALL use the order's parties from `order` and SHALL fail closed. The answer to the seller SHALL have `evidence_urls` and `resolution` empty in every dispute, and `reason_code` and `reason` as the buyer sent them, unless he holds `dispute.view`.
+
+#### Scenario: Dispute escalation: Buyer and seller list the order's disputes newest first
+- **WHEN** the buyer, then the seller, of an order with 2 disputes call ListOrderDisputes
+- **THEN** each response holds the 2 disputes with the newer first
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesPartiesNewestFirst`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestListDisputesByOrderNewestFirst`, `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesPartiesNewestFirst`
+
+#### Scenario: Dispute escalation: The list gives the seller no pictures or staff note
+- **WHEN** the buyer, the seller, and the seller with `dispute.view` call ListOrderDisputes for an order whose 2 disputes have a reason, a link and a resolution
+- **THEN** the first and the last read all three of each dispute, and the seller without the permission reads both disputes with the reason and with the links and the resolution empty
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestTheSellerReadsTheReasonButNoPicturesOrStaffNote`
+
+#### Scenario: Dispute escalation: Admin lists any order's disputes
+- **WHEN** a member with `dispute.view` calls ListOrderDisputes for an order they are not a party of while `order` is down
+- **THEN** the response holds the order's disputes and `order` receives 0 calls
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesAdminNoUpstream`
+
+#### Scenario: Dispute escalation: Non-party is denied
+- **WHEN** a signed-in user who is neither buyer nor seller of the order calls ListOrderDisputes
+- **THEN** the call returns `PERMISSION_DENIED` and no dispute is returned
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesNonPartyDenied`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesNonPartyDenied`
+
+#### Scenario: Dispute escalation: Unknown order gives the same answer as a foreign order
+- **WHEN** a non-admin calls ListOrderDisputes with an order id `order` does not know
+- **THEN** the call returns `PERMISSION_DENIED`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesUnknownOrderDenied`
+
+#### Scenario: Dispute escalation: Order without disputes lists empty
+- **WHEN** the buyer calls ListOrderDisputes for their order that has no dispute
+- **THEN** the response holds 0 disputes and the status is OK
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesEmpty`
+
+#### Scenario: Dispute escalation: List needs an order id and a login
+- **WHEN** a signed-in user calls ListOrderDisputes with an empty order_id, and an anonymous caller calls it with an order id
+- **THEN** the first call returns `INVALID_ARGUMENT` and the second returns `UNAUTHENTICATED`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesValidationAndAnonymous`
+
+#### Scenario: Dispute escalation: List without engagement read scope is denied
+- **WHEN** a signed-in buyer of the order whose token lacks scope `engagement:read` calls ListOrderDisputes
+- **THEN** the call returns `PERMISSION_DENIED`, no dispute is returned and `order` receives 0 calls
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesMissingScopeDenied`
+
+#### Scenario: Dispute escalation: Order down blocks a non-admin list
+- **WHEN** the buyer calls ListOrderDisputes while `order` is down
+- **THEN** the call returns `UNAVAILABLE`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesUpstreamUnavailable`

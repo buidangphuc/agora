@@ -107,3 +107,14 @@ rules that breaks them, and no migration or write SHALL remove or alter such a b
 - **WHEN** a caller requests `GetBundle` with an id that does not exist
 - **THEN** the call fails with `NOT_FOUND`
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/bundle_pg_test.go` `TestPostgresBundleGetUnknownIsNotFound`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB13_UnknownBundleNotFound`
+
+### Requirement: A bundle title is limited and screened
+
+`CreateBundle` SHALL store a trimmed title of 1 to 120 characters that the listing screen allows, and SHALL refuse the
+call when the screen does not answer. Each refusal of a bundle SHALL carry its own reason.
+
+#### Scenario: A refused bundle names its cause
+
+- **WHEN** a seller creates a bundle with a blank, long or listed title, too few listings, a repeated listing or no discount
+- **THEN** the call fails with the reason of that cause and no bundle is stored
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/refusal_causes_test.go` `TestBundleRefusalsNameTheirCause`

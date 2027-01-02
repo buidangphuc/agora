@@ -56,7 +56,7 @@ quantity, `PriceTag`), the order total and actions: "Xem chi tiết" (link to `/
 lại", "Hủy đơn" (only where cancel is offered today) and "Đánh giá" (opens the existing `ReviewModal`).
 "Mua lại" and cancel SHALL be Server Actions returning `{ ok, error?, data? }` that call `revalidatePath`; each
 SHALL show a pending state (`isLoading`, width preserved), disable the row's actions while pending, and show a
-success or error toast. Cancel confirmation SHALL be a `Modal`, not `window.confirm`. The client SHALL NOT keep a
+success toast or a message in place. Cancel confirmation SHALL be a `Modal`, not `window.confirm`. The client SHALL NOT keep a
 local copy of the orders array.
 
 #### Scenario: Reordering shows pending then success
@@ -69,7 +69,7 @@ local copy of the orders array.
 #### Scenario: Reorder failure is reported and recoverable
 
 - **WHEN** the reorder action returns `{ ok: false, error }`
-- **THEN** an error toast shows the error, the button becomes enabled again, and the buyer stays on the list
+- **THEN** a message in place shows the error, the button becomes enabled again, and the buyer stays on the list
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/cart_test.go` `TestCartService_Reorder_DeletedListingFails`, `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `toasts the error and stays put on failure`
 
 #### Scenario: Cancelling an order uses a confirmation Modal
@@ -82,7 +82,7 @@ local copy of the orders array.
 #### Scenario: Cancel failure keeps the Modal open
 
 - **WHEN** the cancel action returns `{ ok: false, error }`
-- **THEN** an error toast shows and the Modal stays open with the confirm button enabled
+- **THEN** a message in place shows and the Modal stays open with the confirm button enabled
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `keeps the Modal open and enabled when the action fails`, `contexts/ordering/order/internal/order/transitions_test.go` `TestAllowedFrom_MatchesTheTableForEveryPair`
 
 ### Requirement: Order screens show only real data
@@ -294,7 +294,7 @@ its product, its variant and a quantity from 0 to what the quote leaves; without
 and at most what the quote leaves).
 While a field is missing or wrong, submitting SHALL show an error at each such field, move the focus to the first and call nothing; with a complete form the button SHALL be disabled until its quote is shown, except the unchanged content of a lost answer, which goes with its key. Submitting SHALL call `createReturnRequestAction` with the kind, the reason as `ReturnReason`, the units or the amount, the note and the request key and, while pending, show `isLoading` on the submit
 button, disable the fields and prevent dismissing the Modal. Success SHALL close the Modal, show a success
-toast and refresh the section from revalidated data; failure SHALL keep the Modal open and show an error toast.
+toast and refresh the section from revalidated data; failure SHALL keep the Modal open and show a message in place.
 The buyer's section SHALL NOT offer any refund control: refunding is an act of the seller. The testids `return-section`, `return-reason`,
 `return-amount` and `return-submit` SHALL be kept, and the list SHALL have `return-lines`; the stage has `undo-badge` and `undo-sentence`.
 
@@ -314,7 +314,7 @@ The buyer's section SHALL NOT offer any refund control: refunding is an act of t
 #### Scenario: A failed submission keeps the Modal open
 
 - **WHEN** `createReturnRequestAction` returns `{ ok: false, error }`
-- **THEN** an error toast shows the error, the Modal stays open and the submit button is enabled again
+- **THEN** a message in place shows the error, the Modal stays open and the submit button is enabled again
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `keeps the Modal open and toasts the error when the action fails`, `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
 
 #### Scenario: The buyer sees the return status without a refund button

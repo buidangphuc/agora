@@ -70,7 +70,7 @@ The shop as an entity of its own: opening, editing, closing and suspending it, i
 
 ### Requirement: Closing and suspending are two facts
 
-A shop SHALL store `closed_by_owner` and `suspended`. Its status SHALL be SUSPENDED when it is suspended, else CLOSED when the owner closed it, else ACTIVE. `CloseShop` and `ReopenShop` SHALL change only the first. `SetShopSuspension` SHALL need a user with `shop.suspend`, SHALL change only the second and SHALL store a reason of 1 to 500 characters. It SHALL write the audit entry `shop.set_suspension` with the target type `shop`, the shop id, `suspended` and the length of the reason before the commit; IF that fails, THEN it SHALL be `UNAVAILABLE` with nothing changed.
+A shop SHALL store `closed_by_owner` and `suspended`. Its status SHALL be SUSPENDED when it is suspended, else CLOSED when the owner closed it, else ACTIVE. `CloseShop` and `ReopenShop` SHALL change only the first. `SetShopSuspension` SHALL need a user with `shop.suspend`, SHALL change only the second and SHALL store a reason code (`prohibited_goods`, `counterfeit`, `fraud`, `undelivered_orders`, `complaints`, `identity_unverified`, `other`) and a note of at most 500 characters, which is required for `other`. The database SHALL hold the same rules. It SHALL write the audit entry `shop.set_suspension` with the target type `shop`, the shop id, `suspended`, the reason code and the length of the note before the commit; IF that fails, THEN it SHALL be `UNAVAILABLE` with nothing changed.
 
 #### Scenario: Status: Suspend, close, reopen
 - **WHEN** staff suspend a shop, the owner closes and reopens it, and staff lift the suspension
@@ -92,9 +92,15 @@ A shop SHALL store `closed_by_owner` and `suspended`. Its status SHALL be SUSPEN
 - **THEN** a visitor reads the status SUSPENDED until the member lifts it, and the audit log has both changes
 - **VERIFIED BY**: `e2e/tests/e2e/features/shop/shop_service.feature` `Shop: From the owner to the staff`
 
+#### Scenario: Status: A suspension needs a code
+
+- **WHEN** staff suspend without a known code, with `other` and no note, or with a note over 500 characters
+- **THEN** each is `INVALID_ARGUMENT` with its own reason; with a code the owner reads it, a visitor does not, and the lift clears it
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/refusal_test.go` `TestASuspensionNeedsACodeAndOtherNeedsANote`
+
 ### Requirement: Everybody reads a shop, and only some read where it sends from
 
-`GetShop` SHALL find a shop by id, slug or owner id and `BatchGetShops` SHALL return id, owner, name and slug for at most 100 ids in all, with one query, leaving out unknown ones. Both SHALL need `shop.read`. `ward_code` and `suspend_reason` SHALL be set only when the caller is the owner or a user with `shop.view`. `ListMyShops` SHALL return a list. An id, slug or query with a NUL character SHALL be `INVALID_ARGUMENT`. `ListShopsForStaff` SHALL need a user with `shop.view` and filter by the start of the name, the slug, the owner and the status, newest first, using an index.
+`GetShop` SHALL find a shop by id, slug or owner id and `BatchGetShops` SHALL return id, owner, name and slug for at most 100 ids in all, with one query, leaving out unknown ones. Both SHALL need `shop.read`. `ward_code` and `suspend_reason_code` SHALL be set only when the caller is the owner or a user with `shop.view`. `suspend_reason`, the note of staff, SHALL be set only for a user with `shop.view`. `ListMyShops` SHALL return a list. An id, slug or query with a NUL character SHALL be `INVALID_ARGUMENT`. `ListShopsForStaff` SHALL need a user with `shop.view` and filter by the start of the name, the slug, the owner and the status, newest first, using an index.
 
 #### Scenario: Read a shop: A visitor
 - **WHEN** a visitor reads a shop by id, by slug and by owner
@@ -103,7 +109,7 @@ A shop SHALL store `closed_by_owner` and `suspended`. Its status SHALL be SUSPEN
 
 #### Scenario: Read a shop: The owner and staff
 - **WHEN** the owner and a member with `shop.view` read a suspended shop
-- **THEN** both see the ward and the reason
+- **THEN** both see the ward and the reason code, and only the member sees the note
 - **VERIFIED BY**: `contexts/shop/shop/internal/rpc/read_shop_test.go` `TestTheOwnerAndStaffSeeTheWard`
 
 #### Scenario: Read a shop: Too many ids
@@ -226,3 +232,41 @@ The command `shop resend` SHALL write one `ShopChanged` with the present values 
 - **WHEN** the program is started with an unknown command
 - **THEN** it ends with an error and serves nothing
 - **VERIFIED BY**: `contexts/shop/shop/internal/app/resend_test.go` `TestAnUnknownCommandIsRefused`
+
+### Requirement: A refused shop call names its reason
+
+Every refusal of a shop rule SHALL carry an ErrorInfo reason of the domain `shop`, with the limit as metadata where the rule has one. Two causes SHALL NOT share a reason.
+
+#### Scenario: Refusals: A shop field names its reason
+
+- **WHEN** a seller sends a name, tagline, slug or banner key that breaks one rule
+- **THEN** the call is `INVALID_ARGUMENT` with the reason of that rule
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/refusal_test.go` `TestARefusedShopFieldNamesItsReason`
+
+#### Scenario: Refusals: A taken slug and a stale version
+
+- **WHEN** a slug is taken or the expected version is old
+- **THEN** the reasons are `SLUG_TAKEN` and `SHOP_CHANGED`
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/refusal_test.go` `TestATakenSlugAndAStaleVersionNameTheirReasons`
+
+#### Scenario: Refusals: A refused banner upload
+
+- **WHEN** a banner of a wrong type or over 10 MiB is asked for
+- **THEN** the reasons are `BANNER_TYPE` and `BANNER_SIZE`
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/refusal_test.go` `TestABannerUploadNamesWhatIsWrong`
+
+### Requirement: The name and tagline of a shop are screened
+
+A shop name or tagline that holds a phone number, a link, an email address or a listed word SHALL be refused, and the database SHALL hold the suspension codes and the ward format.
+
+#### Scenario: Screening: A new shop is screened
+
+- **WHEN** a shop is opened with a phone number in its name, or with a ward of another province
+- **THEN** it is refused with `SHOP_NAME_REFUSED` or `WARD_NOT_IN_PROVINCE`
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/refusal_test.go` `TestACreatedShopIsScreened`
+
+#### Scenario: Screening: The database holds the codes
+
+- **WHEN** a row with an unknown code, a suspension without a code, `other` without a note or a bad ward is written
+- **THEN** the database refuses it
+- **VERIFIED BY**: `contexts/shop/shop/internal/store/checks_pg_test.go` `TestTheChecksOfAShopMatchTheGoRules`

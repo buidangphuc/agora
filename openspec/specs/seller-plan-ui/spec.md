@@ -7,11 +7,11 @@ Defines the seller centre plans page: each plan's price per term, the seller's c
 
 ### Requirement: The plans page shows each plan's price per term and the seller's current plan with its period
 
-`/seller/plans` SHALL read `ListPlans`, `GetMySubscription` and `GetEntitlements` through the gateway in parallel. Each plan card SHALL show `formatPrice(plan.price)` followed by `/ {term_days} ngày` (integer VND, never scaled), the benefits written from the `limits` of that plan, and, on the current plan only, the listing cap from the entitlement `limits`. The current plan SHALL be the tier of the seller's subscription, or FREE when `GetMySubscription` returns none. The current plan card SHALL carry the `Gói hiện tại` Tag and a disabled button; a paid current plan SHALL also show `Hết hạn ngày dd/MM/yyyy` from `current_period_end` and `Tự động gia hạn: Bật` or `Tắt` from `auto_renew`.
+`/seller/plans` SHALL read `ListPlans`, `GetMySubscription` and `GetEntitlements` through the gateway in parallel. Each plan card SHALL show `formatMoney(plan.price)` followed by `/ {term_days} ngày` (integer VND, never scaled), the benefits written from the `limits` of that plan, and, on the current plan only, the listing cap from the entitlement `limits`. The current plan SHALL be the tier of the seller's subscription, or FREE when `GetMySubscription` returns none. The current plan card SHALL carry the `Gói hiện tại` Tag and a disabled button; a paid current plan SHALL also show `Hết hạn ngày dd/MM/yyyy` from `current_period_end` and `Tự động gia hạn: Bật` or `Tắt` from `auto_renew`.
 
 #### Scenario: Paid plan prices show as whole VND per term
 - **WHEN** a seller opens `/seller/plans` and the catalog has PRO 199000 and PREMIUM 499000 with term_days 30
-- **THEN** the PRO card shows `₫199.000/ 30 ngày` and the PREMIUM card shows `₫499.000/ 30 ngày` and no card shows a price above `₫499.000`
+- **THEN** the PRO card shows `199.000đ/ 30 ngày` and the PREMIUM card shows `499.000đ/ 30 ngày` and no card shows a price above `499.000đ`
 - **VERIFIED BY**: apps/seller `src/app/seller/plans/page.test.tsx` `renders prices per term in whole VND`
 
 #### Scenario: Active PRO seller sees period end and renewal state
@@ -41,11 +41,11 @@ Defines the seller centre plans page: each plan's price per term, the seller's c
 
 ### Requirement: Subscribing states the charge and handles the server refusal
 
-Choosing a non-current plan SHALL open a confirm dialog before any write. The dialog SHALL state the plan price per term and that it is debited from the wallet balance, held money included. For a plan above the current tier it SHALL read `Nâng cấp có hiệu lực ngay, tính đủ giá gói mới, không hoàn tiền phần còn lại, chu kỳ 30 ngày mới.`; for a plan below the current tier it SHALL read `Hạ gói có hiệu lực từ ngày dd/MM/yyyy (hết chu kỳ hiện tại).`, with the day in Vietnam time. Confirming SHALL call the `subscribeAction` Server Action once; its button SHALL be disabled while pending. On success the page SHALL revalidate and compare the plan id of the returned subscription with the requested one. When they are equal it SHALL show the success toast `Đã đăng ký gói <tên gói>`. When the returned subscription is not active, it SHALL show the warning toast `Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.` and no success toast. When the seller asked for a lower plan and the returned active plan is still the current one, it SHALL show `Sẽ chuyển sang gói đã chọn từ dd/MM/yyyy` with the returned period end in Vietnam time. For any other returned active plan it SHALL show the warning toast `Gói đang hoạt động là <tên gói>, không phải gói bạn vừa chọn.` and no success toast. On FAILED_PRECONDITION the page SHALL show the message `Số dư ví không đủ để trả gói này.` with a link `Xem ví` to `/seller/wallet`, and the displayed current plan SHALL not change.
+Choosing a non-current plan SHALL open a confirm dialog before any write. The dialog SHALL state the plan price per term and that it is debited from the wallet balance, held money included. For a plan above the current tier it SHALL read `Nâng cấp có hiệu lực ngay, tính đủ giá gói mới, không hoàn tiền phần còn lại, chu kỳ 30 ngày mới.`; for a plan below the current tier it SHALL read `Hạ gói có hiệu lực từ ngày dd/MM/yyyy (hết chu kỳ hiện tại).`, with the day in Vietnam time. Confirming SHALL call the `subscribeAction` Server Action once; its button SHALL be disabled while pending. On success the page SHALL revalidate and compare the plan id of the returned subscription with the requested one. When they are equal it SHALL show the success toast `Đã đăng ký gói <tên gói>`. When the returned subscription is not active, it SHALL show the warning toast `Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.` and no success toast. When the seller asked for a lower plan and the returned active plan is still the current one, it SHALL show `Sẽ chuyển sang gói đã chọn từ dd/MM/yyyy` with the returned period end in Vietnam time. For any other returned active plan it SHALL show the warning toast `Gói đang hoạt động là <tên gói>, không phải gói bạn vừa chọn.` and no success toast. A refused subscribe SHALL stay in the dialog with no error toast. On FAILED_PRECONDITION the dialog SHALL show the message `Số dư ví không đủ để trả gói này.` with a link `Xem ví` to `/seller/wallet`, and the displayed current plan SHALL not change.
 
 #### Scenario: Upgrade confirm dialog states price and no proration
 - **WHEN** a FREE seller activates the PRO `Nâng cấp` button
-- **THEN** a dialog shows `₫199.000`, the wallet-debit wording and the immediate-upgrade text, and `Subscribe` has not been called until the seller confirms
+- **THEN** a dialog shows `199.000đ`, the wallet-debit wording and the immediate-upgrade text, and `Subscribe` has not been called until the seller confirms
 - **VERIFIED BY**: apps/seller `src/features/seller/SubscribeButton.test.tsx` `upgrade dialog states price before any write`
 
 #### Scenario: Confirmed upgrade calls Subscribe once and refreshes
@@ -60,12 +60,12 @@ Choosing a non-current plan SHALL open a confirm dialog before any write. The di
 
 #### Scenario: Subscribe denied by the gateway shows an error and no change
 - **WHEN** `Subscribe` fails with PERMISSION_DENIED or UNAUTHENTICATED
-- **THEN** an error toast `Đăng ký gói thất bại.` appears, the current plan card is unchanged and no success toast is shown
+- **THEN** the dialog shows `Đăng ký gói thất bại.`, the current plan card is unchanged and no success toast is shown
 - **VERIFIED BY**: apps/seller `src/features/seller/SubscribeButton.test.tsx` `denied subscribe shows an error and no change`
 
 #### Scenario: Insufficient balance is explained and nothing changes
 - **WHEN** `Subscribe` fails with FAILED_PRECONDITION because the balance of 100000 VND is below the PRO price 199000
-- **THEN** the seller sees `Số dư ví không đủ để trả gói này.` with a `Xem ví` link to `/seller/wallet`, an error toast appears and after reload the current plan is still FREE
+- **THEN** the seller sees `Số dư ví không đủ để trả gói này.` with a `Xem ví` link to `/seller/wallet`, no error toast appears and after reload the current plan is still FREE
 - **VERIFIED BY**: `contexts/growth/promotion/internal/subscription/billing_test.go` `TestSubscribeInsufficientBalanceChangesNothing`, `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee`
 
 #### Scenario: Paying subscription end to end
@@ -109,12 +109,12 @@ While the seller's subscription is a paid tier, ACTIVE, with `auto_renew` true, 
 
 #### Scenario: Cancel denied by the gateway shows an error
 - **WHEN** `CancelSubscription` fails with PERMISSION_DENIED or NOT_FOUND
-- **THEN** an error toast `Hủy gia hạn thất bại.` appears and the card is unchanged
+- **THEN** the dialog shows `Hủy gia hạn thất bại.` and the card is unchanged
 - **VERIFIED BY**: apps/seller `src/features/seller/CancelSubscriptionButton.test.tsx` `denied cancel shows an error`
 
 #### Scenario: Cancel failure leaves the state unchanged
 - **WHEN** `CancelSubscription` fails with UNAVAILABLE
-- **THEN** an error toast `Hủy gia hạn thất bại.` appears and the card still shows `Tự động gia hạn: Bật`
+- **THEN** the dialog shows `Hủy gia hạn thất bại.` and the card still shows `Tự động gia hạn: Bật`
 - **VERIFIED BY**: apps/seller `src/features/seller/CancelSubscriptionButton.test.tsx` `cancel failure keeps renewal on`
 
 #### Scenario: Cancelling keeps the plan until period end

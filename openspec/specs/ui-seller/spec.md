@@ -9,19 +9,34 @@ from the `ui-components` set and the agora tokens.
 
 ### Requirement: SellerLayout provides a collapsible sidebar and a mobile Drawer
 
-`/seller/**` SHALL render inside `SellerLayout`. At >= 1024px it SHALL show a sidebar (256px expanded, 64px
-collapsed) with a collapse toggle, the active route highlighted with `aria-current="page"`, and a shop card
-(`Avatar`, the real shop display name, `Tag`; "Shop #" followed by the first 6 characters of the seller id only
-when the name is empty). Below 768px it SHALL show a top bar with a menu button that opens the same navigation
-in a `Drawer`; the Drawer SHALL close on navigation and on Escape and return focus to the menu button. A
-principal without `listing.write` SHALL see a `Result` (403) with a recovery link to `/`, not the cockpit; an
-unauthenticated visitor SHALL be redirected to `/login`.
+`/seller/**` SHALL render inside `SellerLayout` with the shared `WorkNav`. From 768px it SHALL show a side menu that
+stays in view, with the groups "Bán hàng", "Sản phẩm", "Khuyến mãi", "Tiền và báo cáo" and "Gian hàng" under the link to the overview, each
+link named as the title of its page, `aria-current="page"` on the longest matching path (the edit and reviews pages of a
+listing count as the product list), a toggle that folds it, and a shop card (`Avatar`, the real shop display name, `Tag`;
+"Shop #" followed by the first 6 characters of the seller id only when the name is empty). The folded state SHALL be kept in a
+cookie and drawn by the server. Without that cookie the menu SHALL fold between 768px and 1023px once the page runs. Below 768px it SHALL show a top bar with a menu button that opens the same groups in a
+`Drawer`; the Drawer SHALL close on a link, on a route change and on Escape and return focus to the menu button. A principal without
+`listing.write` SHALL see a `Result` (403) with a recovery link to `/`, not the cockpit; an unauthenticated visitor SHALL
+be redirected to `/login`.
 
 #### Scenario: Sidebar collapses on desktop
 
 - **WHEN** a seller at a 1280px viewport clicks the collapse toggle
-- **THEN** the sidebar width becomes 64px, labels are hidden but each link keeps an accessible name, and the
+- **THEN** the menu becomes narrow, labels are hidden but each link keeps an accessible name, and the
   content area expands
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `folds, keeps accessible link names and remembers the choice in a cookie`
+
+#### Scenario: A tablet starts with the folded menu
+
+- **WHEN** a seller without a stored choice opens a page at a 768px viewport
+- **THEN** the menu is folded
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `folds the menu below lg when no choice is stored`
+
+#### Scenario: A route change closes the Drawer
+
+- **WHEN** the page changes while the Drawer is open, without a menu link
+- **THEN** the Drawer is closed
+- **VERIFIED BY**: `packages/web/ui/src/adapters/WorkNav.test.tsx` `closes the drawer on a route change and does not reopen on the way back`
 
 #### Scenario: Navigation opens as a Drawer at 375px
 
@@ -55,10 +70,10 @@ unauthenticated visitor SHALL be redirected to `/login`.
 
 ### Requirement: The Workplace dashboard shows KPIs, quick actions and recent orders
 
-`/seller` SHALL render (Dashboard › Workplace): a `SellerPageHeader` with `Breadcrumb`, title and a single
+`/seller` SHALL render (Dashboard › Workplace): a `PageHeader` with the title and a single
 primary "Thêm sản phẩm" `Button`; a `Statistic` row (total products, published, low stock <= 5, open orders);
 a quick-actions `Card` linking to new product, orders, wallet, ads and bundles; a recent-orders `Table` (up to
-5, linking to `/seller/orders/[id]`); and the product table. The page SHALL be a server component; no
+5, linking to `/seller/orders/[id]`). The product table SHALL NOT be on this page. The page SHALL be a server component; no
 hard-coded metric values are allowed, and a KPI whose data source fails or does not exist SHALL be hidden
 rather than shown as a placeholder value.
 
@@ -95,8 +110,8 @@ rather than shown as a placeholder value.
 
 ### Requirement: Product and order tables follow Table List with filters in the URL
 
-The product table on `/seller` and the order table on `/seller/orders` SHALL read their state from
-`searchParams` (`/seller`: `q`, `status`, `page`; `/seller/orders`: `status`, `q`, `page`), render a `Table`
+The product table on `/seller/products` and the order table on `/seller/orders` SHALL read their state from
+`searchParams` (`/seller/products`: `q`, `status`, `page`; `/seller/orders`: `status`, `q`, `page`), render a `Table`
 with row keys and a `Pagination` (links) whose page size is 20, and keep filters, tab and page across reload
 and browser back/forward. Invalid parameter values SHALL fall back to defaults. Filter changes SHALL reset
 `page` to 1. The filter bar (debounced search input) and the quick edit of the product table are the only
@@ -104,8 +119,8 @@ client islands on the lists; the tables and the pagination are server-rendered.
 
 #### Scenario: Search is reflected in the URL
 
-- **WHEN** the seller types "iphone" in the product search box on `/seller`
-- **THEN** the URL becomes `/seller?q=iphone` (page reset), and the table shows only matching rows
+- **WHEN** the seller types "iphone" in the product search box on `/seller/products`
+- **THEN** the URL becomes `/seller/products?q=iphone` (page reset), and the table shows only matching rows
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerFilterBar.test.tsx` `debounces typing into a single router.replace with the page reset`
 
 #### Scenario: Order status tab is a link and survives reload
@@ -117,14 +132,14 @@ client islands on the lists; the tables and the pagination are server-rendered.
 
 #### Scenario: Pagination moves between pages
 
-- **WHEN** a seller with 45 listings opens `/seller?page=2`
+- **WHEN** a seller with 45 listings opens `/seller/products?page=2`
 - **THEN** rows 21-40 are shown, `Pagination` marks page 2 current (`aria-current="page"`), and Previous and
   Next links point at `page=1` and `page=3`
 - **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2`, `apps/seller/src/features/seller/SellerPagination.test.tsx` `Next page uses the returned cursor: page 2 shows Trang đầu without cursor and Trang 2`
 
 #### Scenario: Invalid page falls back
 
-- **WHEN** the seller opens `/seller?page=abc` or `/seller?status=bogus`
+- **WHEN** the seller opens `/seller/products?page=abc` or `/seller/products?status=bogus`
 - **THEN** the page renders page 1 with the default status, with no error
 - **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `falls back to defaults for invalid page and status`
 
@@ -140,7 +155,7 @@ The row action "Xoá" SHALL open a `Modal` (`role="dialog"`, `aria-labelledby`) 
 the action cannot be undone, with a cancel `Button` and a danger confirm `Button`. While `deleteListingAction`
 is pending the confirm button SHALL be `isLoading` and disabled, and the cancel/close controls disabled. On
 `{ ok: true }` the Modal closes, the row disappears (`revalidatePath("/seller")`) and a success toast shows;
-on `{ ok: false, error }` the Modal stays open with an `Alert` and an error toast. The native `confirm()` SHALL
+on `{ ok: false, error }` the Modal stays open with an `Alert` and no toast. The native `confirm()` SHALL
 NOT be used.
 
 #### Scenario: Delete requires confirmation
@@ -159,8 +174,8 @@ NOT be used.
 #### Scenario: Failed delete keeps the Modal open
 
 - **WHEN** `deleteListingAction` returns `{ ok: false, error }`
-- **THEN** the Modal stays open, shows the error in an `Alert`, an error toast appears and the confirm button
-  is enabled again
+- **THEN** the Modal stays open, shows the error in an `Alert` without a toast and the confirm button is enabled
+  again
 - **VERIFIED BY**: `apps/seller/src/features/listing/DeleteListingModal.test.tsx` `keeps the Modal open with an Alert and error toast on failure`
 
 ### Requirement: The listing studio is a validated, pending-aware form
@@ -170,7 +185,7 @@ NOT be used.
 Required fields (title, price > 0, stock >= 0, category) SHALL show an inline `FormItem` error after blur or
 submit and server-side `SellState` errors on the matching field. Submit SHALL set the primary `Button`
 `isLoading` and disable all sections' controls until the action settles, and SHALL show a success toast (and a
-`Result` link to the listing on create) or an error `Alert` plus toast. The hidden `imageKeys` and `variants`
+`Result` link to the listing on create) or an error `Alert` without a toast. A saved edit is confirmed by the toast alone; an edit that ends pending review shows "Tin đăng đã được gửi và đang chờ kiểm duyệt." in an `Alert` by the save button instead, without a toast. The hidden `imageKeys` and `variants`
 inputs and `saveListingAction` contract are unchanged. `/seller/[id]/edit` for a listing the principal does not
 own SHALL show a 403 `Result`, whatever rights the caller holds; an unknown id SHALL show `not-found.tsx`.
 
@@ -197,7 +212,7 @@ own SHALL show a 403 `Result`, whatever rights the caller holds; an unknown id S
 #### Scenario: Server error is surfaced
 
 - **WHEN** `saveListingAction` returns `{ ok: false, message }`
-- **THEN** an `Alert` at the top of the form shows the message, an error toast appears, the entered values are
+- **THEN** an `Alert` at the top of the form shows the message, no toast appears, the entered values are
   preserved and the submit button is enabled
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `surfaces a server error, keeps the values and re-enables submit`
 
@@ -214,7 +229,7 @@ state (`Button isLoading`, `Spin` in the suggestion card) and render the result 
 description, price range) with an "Áp dụng" `Button` per field and "Áp dụng tất cả". Applying SHALL set the
 controlled form state; the component SHALL NOT read or write inputs through `document.getElementById` or
 inject a default title. A non-empty field SHALL NOT be overwritten unless the seller applies it. On failure an
-`Alert` with a retry `Button` and an error toast SHALL show, and the form stays editable.
+`Alert` with a retry `Button` SHALL show, without a toast, and the form stays editable.
 A suggested price SHALL name the number of similar products it comes from. Without a suggested price the card SHALL say that
 there are too few similar products and SHALL offer no price to apply.
 
@@ -233,7 +248,7 @@ there are too few similar products and SHALL offer no price to apply.
 #### Scenario: Magic Listing failure is recoverable
 
 - **WHEN** `magicListingAction` returns `{ ok: false, error }`
-- **THEN** an `Alert` with "Thử lại" and an error toast are shown, and the seller can still submit manually
+- **THEN** an `Alert` with "Thử lại" is shown without a toast, and the seller can still submit manually
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `a failure shows an Alert with retry and leaves the form editable`
 
 #### Scenario: A price names the similar products behind it
@@ -393,7 +408,7 @@ show an `Alert` with a retry link, and an empty series an `Empty`.
 create-ad-campaign and create-bundle SHALL be Server Actions returning `{ ok: boolean; error?: string; data?: T }`
 that call `revalidatePath` for their route; their client buttons SHALL show a pending state, be disabled while
 pending and when the action is not applicable (zero balance, current plan, fewer than 2 bundle items), and show a
-success or error toast. Payout SHALL require a confirm `Modal` that asks for the bank, the account number and the account name and calls
+success toast. A refused ad campaign or combo SHALL be shown in an `Alert` without a toast; payout, subscribe and cancel-subscription SHALL show an error toast. Payout SHALL require a confirm `Modal` that asks for the bank, the account number and the account name and calls
 `RequestPayout`; subscribe and cancel-subscription SHALL require a
 confirm `Modal` that states the charge or the period end. Plans SHALL mark the current plan with a `Tag`.
 
@@ -420,13 +435,14 @@ confirm `Modal` that states the charge or the period end. Plans SHALL mark the c
 #### Scenario: Action errors use the error field
 
 - **WHEN** `createBundleAction` returns `{ ok: false, error: "Chọn ít nhất 2 sản phẩm cho combo." }`
-- **THEN** the field-level `FormItem` or an `Alert` shows that message and an error toast appears
-- **VERIFIED BY**: `apps/seller/src/features/seller/SellerForms.test.tsx` `shows the server error in an Alert and a toast`, `apps/seller/src/features/seller/SellerForms.test.tsx` `shows the field error and an error toast, and sends nothing when fewer than 2 are picked`
+- **THEN** the field or an `Alert` shows that message and no toast appears
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerForms.test.tsx` `shows the server error in an Alert`, `apps/seller/src/features/seller/SellerForms.test.tsx` `shows the field error, and sends nothing when fewer than 2 are picked`
 
 #### Scenario: Bundle creation succeeds
 
 - **WHEN** the seller creates a valid bundle
 - **THEN** a success toast appears, the form resets and the bundle appears in the list after revalidation
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerForms.test.tsx` `creates a bundle: pending, success toast, form reset`
 
 ### Requirement: The seller can set the shop display name
 
@@ -520,9 +536,9 @@ on prices (`PriceTag`) and on badges; success and danger states SHALL use the `s
 ### Requirement: Layouts are responsive at 375px and desktop
 
 At 375px the seller pages SHALL have no horizontal page scroll: KPI `Statistic` cells in a two-column grid,
-tables scrolling inside their own `overflow-x-auto` container, the filter bar stacked, form actions in a sticky
-bottom bar, and `Pagination` showing previous, current and next only. At >= 1024px the layout SHALL show the
-sidebar, a four-up KPI row and full tables.
+table rows shown as stacked blocks below 768px, the filter bar stacked, form actions in a sticky bottom bar, and
+`Pagination` links that fit the width. At >= 1024px the layout SHALL show the sidebar, a four-up KPI row and full
+tables.
 
 #### Scenario: No page-level horizontal scroll at 375px
 
@@ -578,13 +594,13 @@ immediately after it is created. A failed list call SHALL affect only the list.
 #### Scenario: Campaigns persist after reload
 
 - **WHEN** a seller who created a campaign with budget 50 000 and bid 1 000 reloads `/seller/ads`
-- **THEN** the table shows one row with "₫1.000" bid, "₫50.000" budget, "₫0" spent, "₫50.000" remaining, 0 impressions, 0 paid clicks, 0 free clicks and "Đang chạy"
+- **THEN** the table shows one row with "1.000đ" bid, "50.000đ" budget, "0đ" spent, "50.000đ" remaining, 0 impressions, 0 paid clicks, 0 free clicks and "Đang chạy"
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters`; `apps/seller/src/lib/gateway/promotion.contract.test.ts` `listMyAdCampaigns reads a generated ListMyAdCampaignsResponse`; `apps/seller/src/features/seller/AdCampaignTable.columns.test.tsx` `shows every money column and counter`
 
 #### Scenario: Spend and counters come from the service
 
 - **WHEN** a buyer's click has charged the campaign once at bid 1 000 and the seller opens `/seller/ads`
-- **THEN** the row shows "₫1.000" spent, "₫49.000" remaining, 1 paid click and at least 1 impression
+- **THEN** the row shows "1.000đ" spent, "49.000đ" remaining, 1 paid click and at least 1 impression
 - **VERIFIED BY**: `contexts/growth/promotion/internal/sponsored/sponsored_click_test.go` `TestRecordClickChargesBidOnce`; `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters`; `apps/seller/src/lib/gateway/promotion.contract.test.ts` `listMyAdCampaigns reads a generated ListMyAdCampaignsResponse`; `apps/seller/src/features/seller/AdCampaignTable.columns.test.tsx` `shows every money column and counter`
 
 #### Scenario: Seller with no campaign sees an empty state
@@ -615,7 +631,7 @@ immediately after it is created. A failed list call SHALL affect only the list.
 
 Each campaign row SHALL offer "Tạm dừng" when the status is ACTIVE and "Tiếp tục" when it is PAUSED, calling
 `PauseAdCampaign` or `ResumeAdCampaign` through a Server Action that returns `{ ok, error?, data? }`, shows a
-pending state, is disabled while pending, toasts the outcome and refreshes the row from the service response. A
+pending state, is disabled while pending, toasts a success, shows a refusal in an `Alert` and refreshes the row from the service response. A
 campaign in `PAUSED_BUDGET` SHALL show "Hết ngân sách" with the resume button disabled, and an ENDED campaign
 SHALL show no action. A campaign of another seller SHALL NOT be actionable: the service returns NOT_FOUND and the
 UI reports "Không tìm thấy chiến dịch.".
@@ -634,8 +650,8 @@ UI reports "Không tìm thấy chiến dịch.".
 
 #### Scenario: Budget-exhausted campaign cannot resume
 
-- **WHEN** a campaign has spent so that remaining budget (₫400) is below its bid (₫500 or more) and the seller opens `/seller/ads`
-- **THEN** the row shows "Hết ngân sách" and the resume button is disabled, and if the action is still forced the error toast reads "Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy." and the status is unchanged
+- **WHEN** a campaign has spent so that remaining budget (400đ) is below its bid (500đ or more) and the seller opens `/seller/ads`
+- **THEN** the row shows "Hết ngân sách" and the resume button is disabled, and if the action is still forced an `Alert` reads "Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy." and the status is unchanged
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `resume maps FAILED_PRECONDITION to the budget message`
 
 #### Scenario: Ended campaign has no action
@@ -658,20 +674,20 @@ UI reports "Không tìm thấy chiến dịch.".
 
 ### Requirement: The campaign form enforces the minimum bid
 
-The create form and `createAdCampaignAction` SHALL reject a per-click bid below 500 VND, and a budget below the
-bid, with a field error and without calling the service from the client path; a bid of exactly 500 VND SHALL be
-accepted. Server INVALID_ARGUMENT SHALL still be shown as the form error.
+The create form SHALL reject a per-click bid below the lowest bid, or above the highest bid or budget, that `ListMyAdCampaigns`
+names, and a budget below the bid, with a field error and without a call; a bid of exactly the lowest bid SHALL be accepted. No
+bid limit SHALL be typed in the app. `createAdCampaignAction` SHALL leave the limits to `promotion` and show its refusal.
 
 #### Scenario: Bid below minimum is rejected
 
-- **WHEN** the seller submits a campaign with bid 499
-- **THEN** the field error "Giá thầu tối thiểu là ₫500." is shown and no `CreateAdCampaign` call is made
-- **VERIFIED BY**: `apps/seller/src/features/seller/SellerForms.test.tsx` `rejects bid below 500`
+- **WHEN** promotion names a lowest bid of 500 and the seller submits a campaign with bid 499
+- **THEN** the field error names the lowest bid and no `CreateAdCampaign` call is made
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerForms.test.tsx` `rejects bid below 500`, `apps/seller/src/features/seller/sellerFormRules.test.tsx` `takes the lowest bid from promotion`, `apps/seller/src/features/seller/actions.test.ts` `leaves the lowest bid to promotion (Bid below minimum is rejected)`
 
 #### Scenario: Bid of exactly 500 is accepted
 
 - **WHEN** the seller submits a campaign with bid 500 and budget 5 000
-- **THEN** the campaign is created and appears in the list as "Đang chạy" with "₫500" bid
+- **THEN** the campaign is created and appears in the list as "Đang chạy" with "500đ" bid
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerForms.test.tsx` `accepts bid of exactly 500 and keeps no client-only list (Bid of exactly 500 is accepted)`
 
 #### Scenario: Ad form: budget below the bid is rejected
@@ -683,9 +699,9 @@ accepted. Server INVALID_ARGUMENT SHALL still be shown as the form error.
 ### Requirement: The seller order page shows the settlement breakdown
 
 `/seller/orders/[id]` SHALL show a card "Đối soát thanh toán" with the statement of the order, using only the values of
-`PaymentService.GetOrderStatement`: one row for each total with its Vietnamese label and its sign, the commission with its rate, as "₫0" when a sale had none,
+`PaymentService.GetOrderStatement`: one row for each total with its Vietnamese label and its sign, the commission with its rate, as "0đ" when a sale had none,
 the net "Thực nhận qua ví", the part that the buyer paid with xu when it is not 0, whether the money of the order is still
-held while the net is above 0, and then each line, oldest first. For a released order the card SHALL say that the hold of the order has ended and point to the wallet, and SHALL NOT say that the money is no longer held, because a cash debt holds money of any order. For a cash order the card SHALL say how much cash the
+held while the net is above 0, and then each line, oldest first. For a cash order the card SHALL say how much cash the
 seller received, and how much of it is known to be given back, and that it did not go through the wallet. Amounts SHALL be formatted as
 integer VND, and the app SHALL NOT add them up. The page SHALL request the statement only after the existing ownership check passes. For an
 order that `payment` has nothing about, the card SHALL say that it has not settled. A failed call SHALL say that the statement could not be loaded, SHALL show no amount, and SHALL
@@ -695,28 +711,28 @@ affect only the card.
 
 - **WHEN** the owning seller opens `/seller/orders/[id]` of an order paid online with items_subtotal 300 000,
   shipping 30 000 and shop voucher 20 000 (credited 310 000, commission 14 000 at 500 bps) that was released on 5/1/2027
-- **THEN** the card shows "Thanh toán đơn hàng" "₫310.000", "Phí hoa hồng (5%)" "-₫14.000", "Thực nhận qua ví" "₫296.000" and
-  "Tiền của đơn này đã hết thời gian giữ từ 5/1/2027. Xem số tiền còn bị giữ ở trang ví.", and the table "Bút toán của đơn" has the two lines
+- **THEN** the card shows "Thanh toán đơn hàng" "310.000đ", "Phí hoa hồng (5%)" "-14.000đ", "Thực nhận qua ví" "296.000đ" and
+  "Tiền của đơn này không còn bị giữ từ 5/1/2027.", and the table "Bút toán của đơn" has the two lines
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/order_statement_test.go` `TestTheSellerReadsTheStatement`; `edge/gateway/internal/edge/seller_money_test.go` `TestTheStatementReachesPaymentWithTheCaller`; `apps/seller/src/lib/gateway/payment.test.ts` `maps the statement of an order with a limit of 2 s`; `apps/seller/src/features/seller/OrderStatementCard.test.tsx` `shows the totals, the net and the lines of an order`; `apps/seller/src/lib/gateway/payment.contract.test.ts` `getOrderStatement reads a generated GetOrderStatementResponse`
 
 #### Scenario: Breakdown after a partial refund
 
 - **WHEN** the owning seller opens the order page after a 40% partial return refund has been booked
   (commission returned 5 600, refund 124 000)
-- **THEN** the card shows "Hoàn phí hoa hồng" "₫5.600", "Hoàn tiền cho người mua" "-₫124.000" and the net "₫177.600", equal to
+- **THEN** the card shows "Hoàn phí hoa hồng" "5.600đ", "Hoàn tiền cho người mua" "-124.000đ" and the net "177.600đ", equal to
   the `net` of the answer
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_test.go` `TestTheStatementOfTheWorkedOrder`; `apps/seller/src/features/seller/OrderStatementCard.test.tsx` `shows what a partial refund took and gave back`
 
 #### Scenario: Zero commission is shown, not hidden
 
 - **WHEN** the answer has the credit of a sale, no COMMISSION among its totals and commission_rate_bps 0
-- **THEN** the card shows "Phí hoa hồng (0%)" with "₫0" and a net equal to the credit
+- **THEN** the card shows "Phí hoa hồng (0%)" with "0đ" and a net equal to the credit
 - **VERIFIED BY**: `apps/seller/src/features/seller/OrderStatementCard.test.tsx` `shows a sale without a commission with 0% and a zero amount`
 
 #### Scenario: Seller wallet: A cash order says what the seller has in hand
 
 - **WHEN** the seller opens a completed cash order of 500 000 without xu and voucher, and one of which 100 000 was given back in cash
-- **THEN** the first card says "Bạn đã nhận ₫500.000 tiền mặt của đơn này. Khoản này không đi qua ví." and "Đơn này không có bút toán nào qua ví.", without a net, the second also says "Bạn đã trả lại người mua ₫100.000 tiền mặt.", and neither says "Đơn chưa được đối soát vào ví"
+- **THEN** the first card says "Bạn đã nhận 500.000đ tiền mặt của đơn này. Khoản này không đi qua ví." and "Đơn này không có bút toán nào qua ví.", without a net, the second also says "Bạn đã trả lại người mua 100.000đ tiền mặt.", and neither says "Đơn chưa được đối soát vào ví"
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_pg_test.go` `TestTheCashOfAnOrderStandsBesideItsLines`; `apps/seller/src/features/seller/OrderStatementCard.test.tsx` `says what the seller of a cash order has in hand`
 
 #### Scenario: Seller wallet: A cash order with xu has both
@@ -728,13 +744,13 @@ affect only the card.
 #### Scenario: Seller wallet: The card says whether the money is held
 
 - **WHEN** the seller opens an order with a net above 0 that is not released, one that is, and one that was refunded as a whole
-- **THEN** the first says "Tiền của đơn này trong ví còn đang bị giữ.", the second that its hold has ended, since which day, and where to see what is still held, and the third neither
+- **THEN** the first says "Tiền của đơn này trong ví còn đang bị giữ.", the second that it is no longer held and since which day, and the third neither
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_pg_test.go` `TestTheStatementSaysWhenTheOrderWasReleased`; `apps/seller/src/features/seller/OrderStatementCard.test.tsx` `says whether the money of the order is held`
 
 #### Scenario: Seller wallet: An order that was booked for the wrong seller shows its correction
 
 - **WHEN** the sale of an order was booked for another seller, and the owning seller opens the order after Agora credited him 296 000 by a correction
-- **THEN** the card has the one row "Agora sửa bút toán" "₫296.000" and the same net, no row for a commission, and nothing about the other seller
+- **THEN** the card has the one row "Agora sửa bút toán" "296.000đ" and the same net, no row for a commission, and nothing about the other seller
 - **VERIFIED BY**: `apps/seller/src/features/seller/OrderStatementCard.test.tsx` `shows an order that has only a correction`
 
 #### Scenario: Unsettled order shows the not-settled state
@@ -786,7 +802,7 @@ status that this build does not know SHALL be shown as "Không xác định".
 #### Scenario: Commission rows are labelled
 
 - **WHEN** the seller opens `/seller/wallet` after an order settled with commission 14 000
-- **THEN** the ledger shows a row "Thanh toán đơn hàng" and a row "Phí hoa hồng" with amount "-₫14.000", and the text
+- **THEN** the ledger shows a row "Thanh toán đơn hàng" and a row "Phí hoa hồng" with amount "-14.000đ", and the text
   "COMMISSION" appears in no cell
 - **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `ledger rows show Vietnamese types and statuses`
 
@@ -882,8 +898,7 @@ The payout dialog SHALL send one idempotency key per submission and SHALL reuse 
 ### Requirement: A typed dong amount is sent exactly or refused
 
 The listing price, the variant price, the combo price, the ad budget and the bid SHALL be whole numbers of dong that a
-JavaScript number holds exactly. The listing price and the variant price SHALL be at most 1,000,000,000,000. The forms SHALL name the field of any
-other amount, and `saveListingAction`, `createBundleAction` and `createAdCampaignAction` SHALL refuse it with a message before
+JavaScript number holds exactly. The listing price and the variant price SHALL be at most 1,000,000,000,000. The money fields of the forms SHALL take digits only; the listing form SHALL name a variant price that is not whole, and `saveListingAction`, `createBundleAction` and `createAdCampaignAction` SHALL refuse it with a message before
 any call. No amount SHALL be cut or rounded. A variant without its own price SHALL be sent with 0, which means the price of the
 listing.
 
@@ -901,8 +916,8 @@ listing.
 
 #### Scenario: The form names the field with the fraction
 
-- **WHEN** a seller submits a listing whose second variant costs 1000.5, a combo of 100.5, or an ad with a budget of 5000.5 and a bid of 500.5
-- **THEN** the message is linked to that field, the other variant has no error, and no request is sent
+- **WHEN** a listing holds a second variant that costs 1000.5, or the combo or ad rules get 100.5, a budget of 5000.5 and a bid of 500.5
+- **THEN** the message is on that field, the other variant has no error, and no request is sent
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `names a fraction at the variant that has it and sends no request`, `apps/seller/src/features/seller/SellerForms.test.tsx` `names a fraction in the combo price and sends nothing`, `apps/seller/src/features/seller/SellerForms.test.tsx` `names a fraction in the ad budget and in the bid and sends nothing`
 
 ### Requirement: The listing form names a value over its limits
@@ -914,7 +929,7 @@ SHALL send no request. `saveListingAction` SHALL refuse such a price or initial 
 #### Scenario: The form names the listing price or stock over a maximum
 
 - **WHEN** a seller submits 1000000000001 as the listing price, 2147483648 as the initial stock, or a change of a saved listing that makes its stock 2147483648, and then the maximum
-- **THEN** the first submit shows "Giá tối đa là 1.000.000.000.000₫.", "Tồn kho tối đa là 2.147.483.647." or "Tồn kho sau điều chỉnh tối đa là 2.147.483.647." at the field and sends nothing, and the second submit is sent
+- **THEN** the first submit shows "Giá tối đa là 1.000.000.000.000đ.", "Tồn kho tối đa là 2.147.483.647." or "Tồn kho sau điều chỉnh tối đa là 2.147.483.647." at the field and sends nothing, and the second submit is sent
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.limits.test.tsx` `names the %s over the maximum and sends the maximum`
 
 #### Scenario: The action refuses an initial stock outside the limits
@@ -926,7 +941,7 @@ SHALL send no request. `saveListingAction` SHALL refuse such a price or initial 
 #### Scenario: The form names the variant over a maximum
 
 - **WHEN** a seller types 1000000000001 as the price or 2147483648 as the stock of the second variant and submits, and then types 1000000000000 or 2147483647
-- **THEN** the first submit shows "Giá phân loại tối đa là 1.000.000.000.000₫." or "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647." at that field only and sends nothing, and the second submit is sent
+- **THEN** the first submit shows "Giá phân loại tối đa là 1.000.000.000.000đ." or "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647." at that field only and sends nothing, and the second submit is sent
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.variantLimits.test.tsx` `names a variant over the maximum at %s and sends the maximum`
 
 #### Scenario: The form names a stock change over the maximum
@@ -1019,17 +1034,17 @@ While the balance of the seller is below 0, `/seller/wallet` SHALL show a card w
 
 #### Scenario: Seller wallet: A debt names its cause and its order
 - **WHEN** a seller has a balance of -199000 since 3/1/2027 because of the refund of an order
-- **THEN** the card says "Đang nợ ₫199.000 từ 3/1/2027", "Lý do: khoản hoàn cho người mua." with a link to the order, and "Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora."
+- **THEN** the card says "Đang nợ 199.000đ từ 3/1/2027", "Lý do: khoản hoàn cho người mua." with a link to the order, and "Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora."
 - **VERIFIED BY**: `apps/seller/src/features/seller/WalletDebtCard.test.tsx` `names the debt, its day, its cause and its order`; `apps/seller/src/lib/gateway/payment.test.ts` `maps the debt of a wallet`
 
 #### Scenario: Seller wallet: A debt without its cause keeps its amount
 - **WHEN** the balance is -199000 and the answer has no debt, and in another case a cause that this build does not know and no order
-- **THEN** the first card says "Đang nợ ₫199.000" and "Chưa tải được lý do.", and the second "Lý do: chưa rõ lý do." without a link
+- **THEN** the first card says "Đang nợ 199.000đ" and "Chưa tải được lý do.", and the second "Lý do: chưa rõ lý do." without a link
 - **VERIFIED BY**: `apps/seller/src/features/seller/WalletDebtCard.test.tsx` `keeps the amount when the cause is missing`
 
 #### Scenario: Seller wallet: A part that is written off leaves the card
 - **WHEN** Agora writes off 5000 of a debt of 20000
-- **THEN** the card says "Đang nợ ₫15.000" with the same day and cause, and the ledger has the line "Agora xóa nợ" with "₫5.000"
+- **THEN** the card says "Đang nợ 15.000đ" with the same day and cause, and the ledger has the line "Agora xóa nợ" with "5.000đ"
 - **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `keeps the debt card after a part was written off`
 
 #### Scenario: Seller wallet: No debt, no card
@@ -1051,3 +1066,385 @@ While the balance of the seller is below 0, `/seller/wallet` SHALL show a card w
 - **WHEN** a seller opens `/seller/wallet?seller=<another seller>`, and a guest opens the page
 - **THEN** every read names the id of the session, and the guest is redirected to login before any read
 - **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `reads only the wallet of the session`, `apps/seller/src/app/seller/wallet/wallet.test.tsx` `guest is redirected to login`; `contexts/payment/payment/internal/rpc/debts_test.go` `TestDebtsNeedWalletView`
+
+### Requirement: The product list has its own page
+
+`/seller/products` SHALL show the product table under the title "Tất cả sản phẩm" with the action "Thêm sản phẩm". The menu and the links back from a listing SHALL lead to it.
+
+#### Scenario: The product list is opened
+
+- **WHEN** a seller opens `/seller/products`
+- **THEN** the title reads as the menu entry and the page offers to add a product
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `is titled like its menu entry and offers to add a product`
+
+#### Scenario: The overview has no product table
+
+- **WHEN** a seller opens `/seller`
+- **THEN** the page does not show a product table or a product search
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `leaves the product list to its own page`
+
+#### Scenario: A person without the seller scope gets no product list
+
+- **WHEN** a person without `listing.write` is not allowed on `/seller/products`
+- **THEN** no row is shown and `listing` is not called
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[A principal without the seller scope is denied] no rows and no listing call`
+
+#### Scenario: An old list address leads to the product page
+
+- **WHEN** a seller opens `/seller` with `q`, `status`, `page` or `cursor` in the address
+- **THEN** the seller is sent to `/seller/products` with the same query
+- **VERIFIED BY**: `apps/seller/next.config.test.ts` `sends the old list address of the overview to the product page`
+
+### Requirement: Every seller page has one page header
+
+Every seller page SHALL draw its title with the shared `PageHeader`, with a back link on a page below a list.
+
+#### Scenario: No page draws its own title
+
+- **WHEN** the seller pages are read
+- **THEN** each uses `PageHeader` and none is left without it or with its own `h1`
+- **VERIFIED BY**: `apps/seller/src/app/seller/pageHeaders.test.ts` `every seller page draws its title with PageHeader`
+
+### Requirement: The seller menu is grouped
+
+The menu SHALL list every seller page once, in a named group, under the title of the page. The folded state SHALL come from a cookie that the server reads.
+
+#### Scenario: The menu groups the pages
+
+- **WHEN** the menu is drawn
+- **THEN** each page stands once, not twice, in its group under its title
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `names its groups and gives each page one entry with its own title`
+
+#### Scenario: A listing page marks the product list
+
+- **WHEN** a seller is on the edit or reviews page of a listing
+- **THEN** the product list is current and the overview is not
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `treats %s as part of the product list`
+
+#### Scenario: The server draws the menu folded
+
+- **WHEN** a seller with the folded cookie opens a page
+- **THEN** the menu is drawn folded, without a jump
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `draws the menu folded from the cookie`
+
+### Requirement: Seller lists read as blocks on a phone
+
+Below `md` every seller table SHALL show a row as a block with the header names as labels and its action at the end, full width.
+
+#### Scenario: An order row on a phone
+
+- **WHEN** the order list is drawn at 375px
+- **THEN** a row is a block that does not scroll sideways
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerOrdersTable.test.tsx` `stacks the order rows on a phone`
+
+#### Scenario: Every seller table stacks
+
+- **WHEN** the seller tables are read
+- **THEN** each of them is drawn stacked below `md`
+- **VERIFIED BY**: `apps/seller/src/app/seller/lists.test.ts` `every seller table stacks on a phone`
+
+### Requirement: Seller lists can be paged back one step
+
+A cursor list SHALL offer "Trang đầu", "Trang trước" and "Trang sau" with the page number, the way back kept in the URL.
+
+#### Scenario: Back one page
+
+- **WHEN** a seller is on page 3 of a cursor list
+- **THEN** "Trang trước" leads to page 2 and not to page 1
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerPagination.test.tsx` `offers the previous page of a cursor list`
+
+#### Scenario: A bad cursor stack is rejected
+
+- **WHEN** a seller opens a cursor list with an invalid way back in the URL
+- **THEN** a way back without a position is rejected and the first page is shown
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerPagination.test.tsx` `drops an invalid way back`
+
+#### Scenario: Marketing lists go back
+
+- **WHEN** a seller is on a later page of the flash sales
+- **THEN** "Trang trước" leads to the page before, with the same tab and status
+- **VERIFIED BY**: `apps/seller/src/app/seller/marketing/page.test.tsx` `pages the flash sales back one step`
+
+#### Scenario: Notices have numbered pages
+
+- **WHEN** a seller is on page 2 of the notices
+- **THEN** the pager of the other seller lists offers page 1
+- **VERIFIED BY**: `apps/seller/src/app/seller/notifications/page.test.tsx` `offers numbered pages of the notices`
+
+### Requirement: One look for status and filters
+
+Seller lists SHALL show a status with `StatusTag` and choose a filter with `FilterBar` or the shared tabs. The order list SHALL offer a tab for cancelled orders.
+
+#### Scenario: A status is a tag with a meaning
+
+- **WHEN** a seller list shows a status
+- **THEN** it is a `StatusTag`, coloured by what the status means
+- **VERIFIED BY**: `apps/seller/src/app/seller/lists.test.ts` `every status on a list is a StatusTag`
+
+#### Scenario: Cancelled orders have a tab
+
+- **WHEN** a seller chooses "Đã hủy" on the order list
+- **THEN** cancelled orders are asked for and not the others
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `offers a tab for cancelled orders`
+
+#### Scenario: An unknown order tab is rejected
+
+- **WHEN** a seller opens the order list with an invalid status
+- **THEN** the invalid value is rejected and the tab of all orders is chosen
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `rejects an unknown status tab`
+
+### Requirement: The payout form offers the account of the last payout
+
+While `GetSellerWallet` answers `last_account`, the payout dialog SHALL offer it, masked as received, chosen by default, beside "Tài khoản khác". With the saved account chosen, `RequestPayout` SHALL carry only `account_of_payout_id` for the account. A refused payout SHALL stand in the dialog with no error toast. When the read fails, the form SHALL ask for the account.
+
+#### Scenario: Saved account: The last account is offered
+
+- **WHEN** a seller with an earlier payout opens "Rút tiền" and confirms
+- **THEN** the masked account is chosen and only the amount and the earlier payout are sent
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `offers the account of the last payout in the form`, `apps/seller/src/features/seller/PayoutButton.test.tsx` `offers the account of the last payout and sends only its payout`
+
+#### Scenario: Saved account: Another account can be typed
+
+- **WHEN** the seller chooses "Tài khoản khác"
+- **THEN** the three fields are asked and sent
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `takes another account when the seller asks for it`
+
+#### Scenario: Saved account: The request names the earlier payout
+
+- **WHEN** the action sends a payout to a saved account and it is refused as not found
+- **THEN** the request holds `account_of_payout_id` without bank fields and the answer is definite
+- **VERIFIED BY**: `apps/seller/src/features/seller/payout.contract.test.ts` `requestPayout to the account of an earlier payout`
+
+### Requirement: The listing form carries brand, origin and weight
+
+The listing form, new and edit, SHALL offer the brand as a choice of the `ListBrands` list or a typed name of at most 50 characters, the country of origin as a choice of the codes that `listing` accepts, and the weight in grams as a whole number from 1 to 1,000,000. None is required. Every save MUST send the four values, because `UpdateListing` replaces them.
+
+#### Scenario: The picked attributes are sent
+
+- **WHEN** a seller picks a brand and a country, types a weight and saves
+- **THEN** the save carries the brand code, the country code and the grams
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `sends the picked brand, origin and weight`, `apps/seller/src/lib/gateway/listings.test.ts` `%s sends brand, origin and weight`, `apps/seller/src/lib/gateway/listings.test.ts` `maps the attributes of a listing and lists the brands`, `apps/seller/src/features/listing/listingAttributes.test.ts` `passes brand, origin and weight to the update`
+
+#### Scenario: A brand outside the list is sent as text
+
+- **WHEN** a seller chooses "Thương hiệu khác" and types a name
+- **THEN** the save carries the typed name and no brand code
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `sends a brand that is not in the list as text`
+
+#### Scenario: An edit keeps the saved attributes
+
+- **WHEN** a seller saves an edited listing without touching its attributes, also when the lists could not be read
+- **THEN** the save carries the saved brand, country and weight
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `sends the saved attributes of an edited listing unchanged`
+
+#### Scenario: A weight outside the limit is refused at its field
+
+- **WHEN** a seller types 0, 1.5 or 1000001 grams and saves
+- **THEN** the field shows the limit and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `names the weight %s and sends nothing`, `apps/seller/src/features/listing/listingAttributes.test.ts` `refuses a weight outside the limit before any call`
+
+#### Scenario: The origin list is the list of the service
+
+- **WHEN** the form offers countries of origin
+- **THEN** they are the codes that `listing` accepts, with Vietnam first
+- **VERIFIED BY**: `apps/seller/src/features/listing/countries.test.ts` `offers exactly the codes the service accepts, Vietnam first`
+
+#### Scenario: A typed brand without a name is refused
+
+- **WHEN** a seller chooses "Thương hiệu khác", leaves the name empty and saves
+- **THEN** the name field is marked and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `requires the name of another brand`
+
+#### Scenario: A weight that is not digits is refused
+
+- **WHEN** a seller types 1e or 1.000 as the weight and saves
+- **THEN** the field keeps the text and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `does not empty or shrink the weight %s`
+
+### Requirement: The listing form shows its limits
+
+The title, the description and a typed brand SHALL show the number of characters against the limit of `FIELD_LIMITS`, and the SKU SHALL take no more than its limit.
+
+#### Scenario: A title over its limit is named
+
+- **WHEN** a seller types a title of 201 characters and saves
+- **THEN** the save is refused: the field shows the count and the limit and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `counts the title and names one over 200 characters`
+
+#### Scenario: The other text fields count
+
+- **WHEN** a seller opens a listing with a description, a typed brand and a variant
+- **THEN** the two texts show their counts and the SKU is bounded
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `counts the description and the typed brand and bounds the SKU`
+
+#### Scenario: An SKU with another character is refused
+
+- **WHEN** a seller types "ÁO 01" as the SKU and saves
+- **THEN** the SKU is marked and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `names an SKU with another character and sends nothing`
+
+### Requirement: The listing form writes money with separators
+
+The listing price and the variant price SHALL be typed in a `MoneyField`, which groups the digits, reads the amount back and sends a plain whole number.
+
+#### Scenario: A part of a dong is refused
+
+- **WHEN** a listing holds a variant price that is not whole and the seller saves
+- **THEN** the save is refused at that field and no request is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `names a fraction at the variant that has it and sends no request`
+
+#### Scenario: A typed price is grouped
+
+- **WHEN** a seller types a price and a variant price
+- **THEN** both are shown grouped and the price is sent as digits
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `groups the price and the variant price and sends plain numbers`
+
+### Requirement: A failed save of the listing form leads to the first wrong field
+
+After a submit that the form or the service refuses for a field, the focus SHALL be on the first wrong field; without a wrong
+field it SHALL be on the `Alert` of the refusal.
+
+#### Scenario: The form refuses a field
+
+- **WHEN** a seller submits without a category
+- **THEN** the category has the focus
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `moves the focus to the first wrong field of a failed submit`
+
+#### Scenario: The service refuses a field
+
+- **WHEN** the answer of a save names the price
+- **THEN** the price has the focus
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `moves the focus to the field the server refused`
+
+#### Scenario: A refusal of the service stands at its field
+
+- **WHEN** the service refuses the brand, the origin, the weight, the price or an SKU
+- **THEN** its words stand at that field, for a taken SKU on the variant that has it
+- **VERIFIED BY**: `apps/seller/src/features/listing/actions.test.ts` `%s names its field`, `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `puts a taken SKU on its variant`, `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `puts a refused brand on the brand choice`
+
+#### Scenario: A refusal without a field has the focus
+
+- **WHEN** a save is refused without naming a field, or gets no answer
+- **THEN** the `Alert` with the words has the focus
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `moves the focus to the refusal that names no field`, `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `shows a save that never answered`
+
+### Requirement: The listing form warns before unsaved work is lost
+
+While the listing form differs from what was last saved, closing the tab or following a link SHALL ask first. The back button is not covered.
+
+#### Scenario: A change makes the form ask
+
+- **WHEN** a seller changes a saved listing and saves it
+- **THEN** the form asks before the save and not after it
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `warns only after a change and is quiet after the save`
+
+#### Scenario: A created listing leaves nothing to ask about
+- **WHEN** a new listing is created while a variant row that was not sent holds input
+- **THEN** closing the tab and following a link of the result ask nothing
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `does not make the form ask after the listing is created`
+
+#### Scenario: A variant row that will not be sent is marked
+- **WHEN** a new variant row holds a SKU, a price or stock and no option
+- **THEN** the row says before the save that it will not be saved
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `is marked before the save once it holds input`
+
+#### Scenario: Cancel asks
+
+- **WHEN** a seller changes a field and chooses "Hủy"
+- **THEN** the form asks before it leaves
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `asks before Hủy drops a change`
+
+#### Scenario: A failed save keeps the warning
+
+- **WHEN** a save is refused
+- **THEN** the form still asks
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `keeps warning when the save fails`
+
+#### Scenario: An unsent variant row keeps the warning
+
+- **WHEN** a seller saves an edit while a variant row without an option holds an SKU, a price or a stock
+- **THEN** the form still asks
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.attributes.test.tsx` `keeps asking while an unsent row holds typed values`
+
+### Requirement: The other seller forms keep typed work and lead to the wrong field
+
+The shop profile, voucher, flash sale, ad and combo forms SHALL ask before a link or a closed tab drops typed work, and after a
+refused submit SHALL put the focus on the first wrong field.
+
+#### Scenario: Leaving a form with work in it asks first
+
+- **WHEN** a seller types in one of the five forms and closes the tab
+- **THEN** the browser is asked to confirm
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `asks before the %s form is left with work in it`
+
+#### Scenario: A refused submit focuses the first wrong field
+
+- **WHEN** a seller submits one of the five forms with a wrong field
+- **THEN** that field has the focus
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `of the %s form gets the focus`, `apps/seller/src/features/seller/sellerFormRules.test.tsx` `of the shop profile form gets the focus`
+
+### Requirement: The other seller forms write money and limits by one rule
+
+Every money field of these forms SHALL be a `MoneyField`. A voucher code SHALL be 3 to 32 letters and digits, a percent a whole
+number from 1 to 100, and the lengths SHALL come from `FIELD_LIMITS` with a counter.
+
+#### Scenario: A typed amount is grouped
+
+- **WHEN** a seller types 1500000 in a money field
+- **THEN** it shows 1.500.000
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `groups the digits of the money field %#`
+
+#### Scenario: A wrong code or percent is named before any call
+
+- **WHEN** a seller submits the code "a b" with 10.5 percent
+- **THEN** both fields are named and nothing is sent
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `refuses a voucher code with another character and a part percent`
+
+#### Scenario: A combo name over its limit is named
+
+- **WHEN** a seller types a combo name of 121 characters and submits
+- **THEN** the field shows the count and the limit
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `refuses a combo name over its limit and counts it`, `apps/seller/src/features/seller/sellerFormRules.test.tsx` `counts the tagline`
+
+### Requirement: A failure of a seller form is shown once
+
+A refused save SHALL stand in an `Alert` or at its field, without an error toast. A success SHALL be confirmed once. The text of
+a thrown upload error and an HTTP status SHALL NOT be shown.
+
+#### Scenario: A refused save has no toast
+
+- **WHEN** saving the shop profile is refused
+- **THEN** the words stand in the form and no error toast appears
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `shows a refused save once, where the seller decided`
+
+#### Scenario: A created voucher is confirmed
+
+- **WHEN** a seller creates a voucher
+- **THEN** a success toast says so
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `confirms a created voucher`
+
+#### Scenario: A thrown upload error has one text
+
+- **WHEN** an upload throws
+- **THEN** the field says "Tải tệp thất bại, vui lòng thử lại."
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `never shows the text of a thrown upload error`
+
+#### Scenario: A refused bulk send has no toast
+- **WHEN** the bulk send of orders is refused, or some of its orders cannot be sent
+- **THEN** the dialog or the result list says so and no error toast appears
+- **VERIFIED BY**: `apps/seller/src/features/seller/BulkShipModal.test.tsx` `keeps a refused send in the dialog, without a toast`, `apps/seller/src/features/seller/BulkShipModal.test.tsx` `failed rows stay selected`
+
+#### Scenario: A failed mark-all has no toast
+- **WHEN** marking all notifications as read fails
+- **THEN** a message stands above the list and no error toast appears
+- **VERIFIED BY**: `apps/seller/src/features/seller/NotificationList.test.tsx` `shows why a mark of all failed`
+
+### Requirement: The overview links to the product list
+
+The quick actions of `/seller` SHALL link to the product list.
+
+#### Scenario: The product list is one tap away
+
+- **WHEN** a seller opens the overview
+- **THEN** a quick action links to `/seller/products`, so it is reached without the menu
+- **VERIFIED BY**: `apps/seller/src/features/seller/sellerFormRules.test.tsx` `link to the product list`

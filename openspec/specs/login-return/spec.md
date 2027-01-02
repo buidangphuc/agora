@@ -131,7 +131,7 @@ Rebuild rule: path segments come from route params, each re-encoded with `encode
 
 ### Requirement: Guest add-to-cart and buy-now route to login with the product page
 
-When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL resolve `{ ok: false, error, unauthenticated: true }`. On that result `PurchaseProvider` SHALL, for both "Thêm vào giỏ" and "Mua ngay", navigate to `loginPath("/listing/<listingId>?variant=<selectedVariantId>")`, omitting the `variant` parameter when the listing has no selected variant id. It SHALL NOT show the generic error toast, track `add_to_cart`, or replay the add after login. After a buy-now login the shopper lands on the PDP with no replay and not on checkout.
+When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL resolve `{ ok: false, error, unauthenticated: true }`. On that result `PurchaseProvider` SHALL, for both "Thêm vào giỏ" and "Mua ngay", navigate to `loginPath("/listing/<listingId>?variant=<selectedVariantId>")`, omitting the `variant` parameter when the listing has no selected variant id. It SHALL NOT show the generic message in place, track `add_to_cart`, or replay the add after login. After a buy-now login the shopper lands on the PDP with no replay and not on checkout.
 
 #### Scenario: Guest add-to-cart goes to login with the variant
 - **WHEN** a guest on `/listing/abc?variant=v2` clicks "Thêm vào giỏ" and the gateway answers Unauthenticated
@@ -150,7 +150,7 @@ When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL
 
 #### Scenario: Other cart errors keep the toast
 - **WHEN** the gateway answers `FailedPrecondition` (out of stock) to add-to-cart
-- **THEN** the error toast is shown, no navigation happens and the result has no `unauthenticated` flag
+- **THEN** the message in place is shown, no navigation happens and the result has no `unauthenticated` flag
 - **VERIFIED BY**: `apps/buyer/src/features/cart/actions.test.ts` `non-auth errors stay generic` (out-of-stock state is not reliably producible end to end)
 
 #### Scenario: Add-to-cart is not replayed after login

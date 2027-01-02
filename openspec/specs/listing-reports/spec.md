@@ -7,7 +7,7 @@ Signed-in users report a listing to `engagement` without the reporter's identity
 
 ### Requirement: A signed-in user reports a listing
 
-`EngagementService.CreateReport` SHALL require an authenticated caller holding `engagement:write`, accept `target_type = LISTING` only, validate `target_id` as a UUID (no existence check), accept a `reason` of `ModerationReason` that is `PROHIBITED_ITEM`, `COUNTERFEIT`, `SCAM`, `MISLEADING`, `INAPPROPRIATE` or `OTHER`, and a `note` of at most 500 characters (runes, after trimming). It SHALL store a `Report` with status `OPEN`, `reporter_id` taken from the verified principal (never from the request) and return it. For the same (reporter, listing) while a report is `OPEN` it SHALL return the existing report and create no row.
+`EngagementService.CreateReport` SHALL require an authenticated caller holding `engagement:write`, accept `target_type = LISTING` only, validate `target_id` as a UUID (no existence check), accept a `reason` of `ModerationReason` that is `PROHIBITED_ITEM`, `COUNTERFEIT`, `SCAM`, `MISLEADING`, `INAPPROPRIATE` or `OTHER`, and a `note` of at most 500 characters (runes, after trimming), required with `OTHER`. It SHALL store a `Report` with status `OPEN`, `reporter_id` taken from the verified principal (never from the request) and return it. For the same (reporter, listing) while a report is `OPEN` it SHALL return the existing report and create no row.
 
 #### Scenario: Listing reports: Buyer reports a listing
 - **WHEN** a signed-in buyer calls CreateReport with a listing UUID, reason `counterfeit` and note "hàng nhái"
@@ -65,7 +65,7 @@ Signed-in users report a listing to `engagement` without the reporter's identity
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestCreateReportNoteLengthBoundary`
 
 #### Scenario: Listing reports: Note is optional and trimmed
-- **WHEN** a user reports with an empty note, and another user reports with note "  scam  "
+- **WHEN** a user reports `SCAM` with an empty note, and another user reports with note "  scam  "
 - **THEN** both succeed and the stored notes are "" and "scam"
 - **VERIFIED BY**: `engagement` `internal/engagement` `TestCreateReportNoteOptionalAndTrimmed`
 

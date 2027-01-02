@@ -230,3 +230,13 @@ The service SHALL give up an attempt on an `OrderShipped` after 30 seconds, SHAL
 - **WHEN** the age stays above 900 seconds for 5 minutes
 - **THEN** ParcelHandOverWaiting fires, and ends when the age is 0
 - **VERIFIED BY**: `infra/observability/tests/test_parcel_alert.py` `test_a_waiting_hand_over_fires`
+
+### Requirement: A limit of a move names its reason
+
+A note over 200 characters SHALL be refused with `PARCEL_NOTE_LENGTH` and a batch of less than 1 or more than 50 moves with `PARCEL_MOVES_COUNT`, both of the domain `logistics` with the limits as metadata.
+
+#### Scenario: Parcel limits: A limit names its reason
+
+- **WHEN** staff send a note of 201 characters, no moves or 51 moves
+- **THEN** each call fails `INVALID_ARGUMENT` with its reason
+- **VERIFIED BY**: `contexts/logistics/logistics/internal/rpc/refusal_test.go` `TestAMoveOverALimitNamesItsReason`

@@ -179,8 +179,8 @@ tolerated_failure_rate }`. `RecordAssistantFeedbackRequest` SHALL have exactly `
 
 `ListReviewItemsRequest` SHALL have exactly `page_size, page_token` and `ListReviewItemsResponse` exactly repeated `ReviewItem items`
 and `next_page_token`. `ReviewItem` SHALL have exactly `item_id, question, answer, repeated Card cards, created_at` and no guard verdict,
-feature, arm or source. `ResolveReviewItemRequest` SHALL have exactly `item_id, Verdict verdict, string reason` and the response SHALL be
-empty. Comments SHALL state reason required on VERDICT_FAIL, at most 2000 Unicode code points, and FAILED_PRECONDITION when resolved twice.
+feature, arm or source. `ResolveReviewItemRequest` SHALL have exactly `item_id, Verdict verdict, string reason, ReviewRejectReason reason_code` and the response SHALL be
+empty. Comments SHALL state the note required on VERDICT_FAIL with OTHER, at most 500 Unicode code points, and FAILED_PRECONDITION when resolved twice.
 
 #### Scenario: Review item shapes
 
@@ -197,7 +197,7 @@ empty. Comments SHALL state reason required on VERDICT_FAIL, at most 2000 Unicod
 #### Scenario: Resolve rules are documented
 
 - **WHEN** the comments of `ResolveReviewItemRequest.reason` and `ResolveReviewItem` are read
-- **THEN** they state reason required on FAIL, at most 2000 code points, and FAILED_PRECONDITION on a second resolve
+- **THEN** they state the note required on FAIL with OTHER, at most 500 code points, and FAILED_PRECONDITION on a second resolve
 - **VERIFIED BY**: `contracts/platform/eval/v1/eval_contract_test.go` `TestResolveRulesDocumented`
 
 ### Requirement: Scope grants are documented

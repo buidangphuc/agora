@@ -34,7 +34,7 @@ headers. The root SHALL NOT set `openGraph`, `alternates` or `robots`. A page ti
 ### Requirement: A listing page unfurls as a product
 
 `/listing/<id>` SHALL render `<title>` as `<listing title> | Agora`, a Vietnamese meta description (the listing
-description collapsed to one line and cut to at most 160 characters, or `Mua <title> giá <price> ₫ trên Agora.` when the
+description collapsed to one line and cut to at most 160 characters, or `Mua <title> giá <price> trên Agora.`, with the price written by `formatMoney`, when the
 description is empty), `link rel=canonical` as the absolute URL `<NEXT_PUBLIC_SITE_URL>/listing/<id>`, and
 `og:title`, `og:description`, `og:url`, `og:site_name=Agora`, `og:type=product` and `og:image` (the listing's first
 image, absolute). When the listing has no image, `og:image` SHALL be omitted. The page SHALL make one `getListing`

@@ -168,12 +168,12 @@ After a successful `AddToCart` from the PDP the "Mua ngay" action SHALL open `/c
 
 #### Scenario: Cart selection: Mua ngay does not fall back to the whole cart
 - **WHEN** the `AddToCartResponse` cart holds no line for the added listing and variant
-- **THEN** the action returns `ok: false`, the buyer stays on the listing page, an error toast is shown and `router.push` is not called
+- **THEN** the action returns `ok: false`, the buyer stays on the listing page, a message in place is shown and `router.push` is not called
 - **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `buy now with no matching line stays on the page`
 
 #### Scenario: Cart selection: a failed add shows the error and does not navigate
 - **WHEN** `AddToCart` fails with an error on "Mua ngay"
-- **THEN** the existing error toast is shown, the buyer stays on the listing page and no checkout URL is opened
+- **THEN** the existing message in place is shown, the buyer stays on the listing page and no checkout URL is opened
 - **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `failed add does not navigate`
 
 #### Scenario: Cart selection: an anonymous visitor pressing Mua ngay is sent to login
@@ -207,7 +207,7 @@ The GTM destination SHALL remove the `items` query parameter from every `page_lo
 
 ### Requirement: The phone bar says why it cannot buy and stays uncovered
 
-Below `lg` the bar of the cart SHALL show above its buy button each notice that the summary card shows: checkout is off, nothing is chosen ("Hãy chọn sản phẩm để mua"), and that the discount is worked out at checkout. The end of the page SHALL stay clear of the taller bar. The chat bubble SHALL NOT be drawn over the bar.
+Below `lg` the bar of the cart SHALL show above its buy button each notice that the summary card shows: checkout is off, nothing is chosen ("Hãy chọn sản phẩm để mua"), and that the discount is worked out at checkout. The end of the page SHALL stay clear of the taller bar. The chat bubble SHALL stand above the bar, by the measured height of the bar, and never over it. Before the height is measured, the style sheet SHALL hold a default height on a page with a bar.
 
 #### Scenario: The phone cart says that checkout is off
 - **WHEN** checkout is off
@@ -231,5 +231,5 @@ Below `lg` the bar of the cart SHALL show above its buy button each notice that 
 
 #### Scenario: The chat bubble gives way to the cart bar
 - **WHEN** a page below `lg` has the bar
-- **THEN** the bubble is not drawn
-- **VERIFIED BY**: `apps/buyer/src/components/ui/FloatingChatBubble.test.tsx` `gives way to the cart bar below lg, whatever its height`; `e2e/tests/e2e/features/frontend/buyer_stop_harm.feature` `A phone cart with nothing chosen says why and keeps the chat off its bar`
+- **THEN** the bubble stands above it and does not cover it
+- **VERIFIED BY**: `apps/buyer/src/components/ui/FloatingChatBubble.test.tsx` `gives way to the cart bar below lg, whatever its height`; `apps/buyer/src/components/shell/ConsumerShell.test.tsx` `is held below lg by the style sheet alone, on a page with a bar`; `e2e/tests/e2e/features/frontend/buyer_stop_harm.feature` `A phone cart with nothing chosen says why and keeps the chat off its bar`

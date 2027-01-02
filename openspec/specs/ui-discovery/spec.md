@@ -306,7 +306,7 @@ and SHALL NOT navigate until valid.
 
 Every mutation initiated from the discovery routes (save search, create voucher) SHALL
 show a pending state (`isLoading`, width preserved), a disabled state while pending or when the action is
-already done, and a success or error toast. Server Actions SHALL return `{ ok, error?, data? }` and call
+already done, and a success toast or a message in place. Server Actions SHALL return `{ ok, error?, data? }` and call
 `revalidatePath` for the route they change.
 
 #### Scenario: Save search shows pending then toast
@@ -319,19 +319,19 @@ already done, and a success or error toast. Server Actions SHALL return `{ ok, e
 #### Scenario: Save search with empty query is rejected
 
 - **WHEN** the buyer activates "Lưu tìm kiếm" with an empty query
-- **THEN** the action returns `ok: false` with an `error`, an error toast is shown, and nothing is saved
+- **THEN** the action returns `ok: false` with an `error`, a message in place is shown, and nothing is saved
 - **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `disables saving without a keyword`
 
 #### Scenario: Server action failure shows an error toast
 
 - **WHEN** `saveSearchAction` returns `{ ok: false, error: "..." }`
-- **THEN** an error toast with that message is shown and the button is enabled again
+- **THEN** a message in place with that message is shown and the button is enabled again
 - **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `shows an error toast with the action error and re-enables the button`, `apps/buyer/src/features/search/actions.test.ts` `returns { ok: false, error } when the gateway fails`
 
 ### Requirement: Vouchers page renders real vouchers with URL tabs
 
 `/vouchers` SHALL render the vouchers returned by `listVouchers()` as `VoucherCard`s (code `Tag`, title,
-`Progress` for real used/quota, expiry, "Dùng ngay" link to `/search`, and a save control) under `Tabs` whose selected tab lives in `?type=`
+`Progress` for real used/quota, expiry, a "Xem shop" link to `/shop/<seller id>` on a shop voucher, and a save control) under `Tabs` whose selected tab lives in `?type=`
 (`all|shipping|fixed|percent`, default `all`). Tab labels SHALL show counts. An empty tab or a failed
 `listVouchers()` SHALL render `Empty` with a "Xem sản phẩm" action. The seller-only `VoucherManager` SHALL
 remain visible only to principals with scope `listing.write`. The page SHALL have a `loading.tsx` skeleton.
@@ -346,6 +346,12 @@ does not hold a use of the voucher.
 - **WHEN** a visitor selects "Freeship" and reloads the page
 - **THEN** the URL is `/vouchers?type=shipping` and the Freeship tab is still selected
 - **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `builds tab URLs`, `filters cards by the selected tab and shows counts`
+
+#### Scenario: A card links only to where its label says
+
+- **WHEN** a card is a voucher of a shop, or a voucher of the platform
+- **THEN** the shop voucher has "Xem shop" to that shop, and no card has a link that drops the code
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `a shop voucher leads to its shop, and no card has a link that drops the code`
 
 #### Scenario: Empty tab
 
@@ -401,7 +407,7 @@ does not hold a use of the voucher.
 `SearchBar` SHALL submit to `/search?q=<term>` on Enter or button, SHALL debounce suggestion requests to
 `/api/suggest` by 200ms, SHALL support keyboard navigation of suggestions (ArrowUp/ArrowDown/Enter/Escape)
 with `role="combobox"`/`listbox`, and SHALL show trending keywords when the input is empty and focused. A
-failed suggestion request SHALL hide suggestions without an error toast. An empty submit SHALL NOT navigate.
+failed suggestion request SHALL hide suggestions without a message in place. An empty submit SHALL NOT navigate.
 When the gateway call fails, `/api/suggest` SHALL answer 502 and log the kind of the error without the typed query.
 
 #### Scenario: Submit navigates to search
@@ -712,7 +718,7 @@ state in `aria-pressed`, with the name "Yêu thích" or "Bỏ thích".
 #### Scenario: A failed save puts the hearts back
 
 - **WHEN** the call of a heart fails
-- **THEN** every heart of the listing goes back, an error toast is shown and no success toast
+- **THEN** every heart of the listing goes back, a message in place is shown and no success toast
 - **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `goes back in every heart when the call fails`; `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `puts back what the heart was, so that later ids still decide`
 
 #### Scenario: The product page starts from its server value

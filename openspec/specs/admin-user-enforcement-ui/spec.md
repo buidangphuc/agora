@@ -105,7 +105,7 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 
 ### Requirement: Admin changes a user's status
 
-The row action form SHALL be drawn only with `user.set_status` and SHALL send `AccountAdminService.SetUserStatus` with `user_id`, the chosen `status`, a `reason` of the seven that a caller may name, the optional `note` (at most 500 characters) and, only for SUSPENDED, `until` read as UTC+07:00. The server action SHALL re-check the session and `user.set_status` before any gateway call, SHALL refuse locally (no gateway call) when the reason is empty, when SUSPENDED has no end time or an end time not in the future, or when the note is over 500 characters, and SHALL NOT send `until` for another status. On success it SHALL show "Đã cập nhật trạng thái; đã đăng xuất N phiên." with N = `sessions_revoked` and refresh the row. The page SHALL render no action form on the signed-in admin's own row or on a row whose roles include `admin`.
+The row action form SHALL be drawn only with `user.set_status` and SHALL send `AccountAdminService.SetUserStatus` with `user_id`, the chosen `status`, a `reason` of the seven that a caller may name, the optional `note` (at most 500 characters) and, only for SUSPENDED, `until` read as UTC+07:00. The form SHALL send only after a dialog that names the account and the new status was confirmed, and SHALL keep what was typed when the call fails. The server action SHALL re-check the session and `user.set_status` before any gateway call, SHALL refuse locally (no gateway call) when the reason is empty, when SUSPENDED has no end time or an end time not in the future, or when the note is over 500 characters, and SHALL NOT send `until` for another status. On success it SHALL show "Đã cập nhật trạng thái; đã đăng xuất N phiên." with N = `sessions_revoked` and refresh the row. The page SHALL render no action form on the signed-in admin's own row or on a row whose roles include `admin`.
 
 #### Scenario: Users UI: Suspend with an end time
 - **WHEN** an admin submits SUSPENDED, reason `fraud`, note "bán hàng giả", end time 2026-10-20 17:00 for a buyer
@@ -134,7 +134,7 @@ The row action form SHALL be drawn only with `user.set_status` and SHALL send `A
 
 #### Scenario: Users UI: Missing reason is refused locally
 - **WHEN** an admin submits a status change with no reason code
-- **THEN** the form shows "Vui lòng chọn mã lý do." and `SetUserStatus` is called zero times
+- **THEN** the confirmation is disabled, and the action refuses an empty reason with "Vui lòng chọn mã lý do." without calling `SetUserStatus`
 - **VERIFIED BY**: `apps/admin/src/features/admin/userActions.test.ts` `refuses an empty reason`
 
 #### Scenario: Users UI: Suspension without a future end time is refused locally

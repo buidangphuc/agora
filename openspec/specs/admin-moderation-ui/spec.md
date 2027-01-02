@@ -80,16 +80,16 @@ The queue view SHALL call `ListModerationQueue` once per render with `page.pageS
 
 ### Requirement: Admin decides a queued listing
 
-Each queue row SHALL offer "Duyệt", "Từ chối" and "Khóa". "Duyệt" SHALL call `ModerateListing` with decision APPROVE. "Từ chối" and "Khóa" SHALL open a dialog that requires a reason code from the offered list (not `seller_enforcement`) and accepts an optional note of at most 500 characters, then call `ModerateListing` with decision REJECT or BAN. The service allows REJECT and BAN from `PENDING_REVIEW` or `PUBLISHED` and APPROVE only from `PENDING_REVIEW`; a REJECTED or BANNED listing cannot be reversed, so any refused transition is shown as the not-allowed message. The action SHALL send exactly one call per submit, SHALL block a second submit while pending, SHALL take no role or scope argument, SHALL revalidate the page on success so the row leaves the queue, and SHALL show a Vietnamese toast. A failure SHALL keep the row and SHALL never show `err.message`.
+Each queue row SHALL offer "Duyệt", "Từ chối" and "Khóa". "Duyệt" SHALL ask in the confirm dialog and on "Xác nhận duyệt" call `ModerateListing` with decision APPROVE. "Từ chối" and "Khóa" SHALL open a dialog that requires a reason code from the offered list (not `seller_enforcement`) and accepts an optional note of at most 500 characters, then call `ModerateListing` with decision REJECT or BAN. The service allows REJECT and BAN from `PENDING_REVIEW` or `PUBLISHED` and APPROVE only from `PENDING_REVIEW`; a REJECTED or BANNED listing cannot be reversed, so any refused transition is shown as the not-allowed message. The action SHALL send exactly one call per submit, SHALL block a second submit while pending, SHALL take no role or scope argument, SHALL revalidate the page on success so the row leaves the queue, and SHALL show a Vietnamese toast. A failure SHALL keep the row and SHALL never show `err.message`.
 
 #### Scenario: Moderation UI: Approve publishes and removes the row
-- **WHEN** a moderator clicks "Duyệt" on a queued listing and the gateway answers OK
+- **WHEN** a moderator clicks "Duyệt" on a queued listing, confirms, and the gateway answers OK
 - **THEN** one `ModerateListing` call with decision APPROVE is sent, the toast "Đã duyệt tin đăng." appears and the row is gone after revalidation
 - **VERIFIED BY**: `apps/admin/src/features/admin/moderationActions.test.ts` `approve sends one call and revalidates`
 
 #### Scenario: Moderation UI: Reject needs a reason code
 - **WHEN** a moderator opens the "Từ chối" dialog and submits with no reason code
-- **THEN** the submit is blocked, no gateway call is made and the dialog shows "Vui lòng chọn lý do."
+- **THEN** the confirmation is disabled and no gateway call is made
 - **VERIFIED BY**: `apps/admin/src/features/admin/ModerateDialog.test.tsx` `blocks submit without a reason code`
 
 #### Scenario: Moderation UI: Reject sends reason and note
@@ -272,9 +272,10 @@ opens its link on the admin app SHALL see a "Không có quyền" page instead of
 `/admin/listings` SHALL merge the items of `EvalAdminService.ListReviewItems` (`ReviewItem`: item id, question, answer,
 cards, created_at) into the queue view next to listings, as the item type "Trả lời trợ lý", showing the reply text and the
 cards (title, price, currency, image) the reply cited. Each row SHALL offer "Duyệt" and "Từ chối" calling
-`EvalAdminService.ResolveReviewItem`: "Duyệt" sends `VERDICT_PASS` with no reason; "Từ chối" reveals a required field
-"Lý do" and, on confirmation, sends `VERDICT_FAIL` with that reason, at most 2000 Unicode code points. A blank or
-whitespace-only reason SHALL be refused before calling. The visible text SHALL NOT contain the words eval, label, judge,
+`EvalAdminService.ResolveReviewItem`: "Duyệt" sends `VERDICT_PASS` with no reason; "Từ chối" opens a dialog with a reason code
+of the reject list and, on confirmation, sends `VERDICT_FAIL` with that code and the note, at most 500 Unicode code points.
+A missing code, and "Khác" with a blank note, SHALL be refused before calling. A failed read of the replies SHALL keep their
+cursor in the next link, and replies that failed on the first page SHALL be read from the start on the next one. The visible text SHALL NOT contain the words eval, label, judge,
 guard, "AI quality", pass or fail (whole words, case-insensitive, visible text only, not attributes or class names), and
 SHALL NOT show the trace source, arm, model or guard verdict. The review items SHALL be requested and shown only with `eval.admin`. The merge SHALL happen in the UI; the listing queue stays
 listing-only and listing rows and decisions behave as before.
@@ -301,24 +302,34 @@ shows review items only.
 - **VERIFIED BY**: `apps/admin/src/features/admin/reviewItemActions.test.ts` `approves a reply as a pass`
 
 #### Scenario: Moderation UI: Reject with a reason resolves the reply as a fail
-- **WHEN** the moderator clicks "Từ chối", types the reason "Sai thông tin sản phẩm" in "Lý do" and confirms
-- **THEN** `ResolveReviewItem` is called once with that item id, `VERDICT_FAIL` and that reason, and the row leaves the queue
+- **WHEN** the moderator clicks "Từ chối", picks "Sai thông tin" in "Lý do" and confirms
+- **THEN** `ResolveReviewItem` is called once with that item id, `VERDICT_FAIL` and that code, and the row leaves the queue
 - **VERIFIED BY**: `apps/admin/src/features/admin/reviewItemActions.test.ts` `rejects a reply with a reason`
 
 #### Scenario: Moderation UI: Reject without a reason is refused
-- **WHEN** the moderator clicks "Từ chối" and confirms with an empty or whitespace-only "Lý do"
-- **THEN** the row shows "Cần nhập lý do" and `ResolveReviewItem` is called 0 times
-- **VERIFIED BY**: `apps/admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject without a reason`
+- **WHEN** the moderator clicks "Từ chối" and has no code, or "Khác" with a blank note
+- **THEN** the confirmation is disabled and `ResolveReviewItem` is called 0 times
+- **VERIFIED BY**: `apps/admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject with the code %j`, `refuses Khác without a note %j`
 
 #### Scenario: Moderation UI: The reason is capped at 2000 code points
-- **WHEN** the moderator rejects with a reason of 2001 code points, then with a reason of exactly 2000
-- **THEN** the first shows an error and `ResolveReviewItem` is called 0 times for it, and the second calls it once with the 2000-code-point reason
-- **VERIFIED BY**: `apps/admin/src/features/admin/reviewItemActions.test.ts` `caps the reason at 2000 code points`
+- **WHEN** a moderator rejects with a note of 501 code points, then with one of exactly 500
+- **THEN** the first shows an error and `ResolveReviewItem` is called 0 times for it, and the second calls it once
+- **VERIFIED BY**: `apps/admin/src/features/admin/reviewItemActions.test.ts` `caps the note at 500 code points`
 
 #### Scenario: Moderation UI: A failing review list does not break the listing queue
 - **WHEN** `ListReviewItems` fails with an unavailable error and `ListModerationQueue` succeeds
-- **THEN** the listing rows render and no assistant rows or error text mentioning the failed source appear
+- **THEN** the listing rows render, no assistant rows appear, and the shared error state says that the assistant replies were not read and offers "Thử lại"
 - **VERIFIED BY**: `apps/admin/src/app/admin/listings/page.test.tsx` `keeps listings when review items fail`
+
+#### Scenario: Moderation UI: Unread replies do not make an empty queue
+- **WHEN** `ListReviewItems` fails and the queue page has no listing rows, on the first page or on a page of replies only
+- **THEN** the shared error state with "Thử lại" is shown and the page does not say that the queue is empty
+- **VERIFIED BY**: `apps/admin/src/app/admin/listings/page.test.tsx` `does not call the queue empty when the answers were not read`; `apps/admin/src/app/admin/listings/page.test.tsx` `offers a retry on a later page of answers only`
+
+#### Scenario: Moderation UI: Unread replies are read on the next page
+- **WHEN** `ListReviewItems` fails on the first page or on a later one and the member follows "Trang sau"
+- **THEN** the replies of that cursor are asked for again, from the start when the first page failed
+- **VERIFIED BY**: `apps/admin/src/app/admin/listings/page.test.tsx` `reads the answers again after a failure on %s`
 
 #### Scenario: Moderation UI: A reply already resolved elsewhere is dropped
 - **WHEN** `ResolveReviewItem` answers `FailedPrecondition` (already resolved) or not found
@@ -406,7 +417,7 @@ The admin app SHALL have the page `/admin/reviews` and the menu item "Đánh gi�
 
 ### Requirement: Admins hide a review on /admin/reviews
 
-Each review row SHALL have the button "Ẩn", which opens the dialog "Ẩn đánh giá". The dialog SHALL say that the review can be shown again under "Đã ẩn" and SHALL require a reason of 1 to 500 characters after trimming, checked in the dialog and again in the server action. Confirming SHALL call `HideReview` once, also after a double click. On success the dialog SHALL close, the toast "Đã ẩn đánh giá." SHALL show and the list SHALL be read again. On an error the dialog SHALL stay open with a text that is not the backend's, and the review SHALL stay in the list. The server action SHALL take no role from the client and SHALL NOT log the reason.
+Each review row SHALL have the button "Ẩn", which opens the dialog "Ẩn đánh giá". The dialog SHALL say that the review can be shown again under "Đã ẩn" and SHALL require a reason code of the hide list and, for "Khác", a note; the note has at most 500 characters. Both are checked in the dialog and again in the server action. Confirming SHALL call `HideReview` once, also after a double click. On success the dialog SHALL close, the toast "Đã ẩn đánh giá." SHALL show and the list SHALL be read again. On an error the dialog SHALL stay open with a text that is not the backend's, and the review SHALL stay in the list. The server action SHALL take no role from the client and SHALL NOT log the reason.
 
 #### Scenario: Review moderation: An admin hides a review of a reported listing
 - **WHEN** a listing with verified reviews of 5, 3 and 1 stars is reported, and a moderator follows "Xem đánh giá" from the report and hides the 1-star review with the reason "Spam quảng cáo"
@@ -414,14 +425,14 @@ Each review row SHALL have the button "Ẩn", which opens the dialog "Ẩn đán
 - **VERIFIED BY**: `e2e/tests/e2e/features/admin/review_moderation.feature` `Review moderation: An admin hides a review of a reported listing`
 
 #### Scenario: Review moderation: The hide dialog needs a reason
-- **WHEN** a moderator confirms the dialog with a reason that is empty or only spaces
-- **THEN** the dialog shows "Vui lòng nhập lý do ẩn." and no request is sent; the server action refuses the same reason without a gateway call
+- **WHEN** no code is chosen, or "Khác" has a note that is empty or only spaces
+- **THEN** the confirmation is disabled and no request is sent; the server action refuses the same input without a gateway call
 - **VERIFIED BY**: `apps/admin/src/features/admin/ReviewsView.test.tsx` `does not hide without a reason`, `apps/admin/src/features/admin/reviewActions.test.ts` `refuses a reason outside 1 to 500 characters without a gateway call`
 
 #### Scenario: Review moderation: The reason has at most 500 characters
-- **WHEN** the reason has 500 characters, and then 501
-- **THEN** the first is sent and the second shows "Lý do ẩn tối đa 500 ký tự." without a request
-- **VERIFIED BY**: `apps/admin/src/features/admin/ReviewsView.test.tsx` `sends 500 characters and refuses 501`, `apps/admin/src/features/admin/reviewActions.test.ts` `refuses a reason outside 1 to 500 characters without a gateway call`
+- **WHEN** a note of 501 characters is typed, and an action gets such a note
+- **THEN** the field keeps 500 characters, and the action answers "Ghi chú tối đa 500 ký tự." without a call
+- **VERIFIED BY**: `apps/admin/src/features/admin/ReviewsView.test.tsx` `cuts the note at 500 characters`, `apps/admin/src/features/admin/reviewActions.test.ts` `refuses a reason outside 1 to 500 characters without a gateway call`
 
 #### Scenario: Review moderation: A double click hides once
 - **WHEN** a moderator confirms twice while the call is in flight
@@ -444,7 +455,7 @@ Each review row SHALL have the button "Ẩn", which opens the dialog "Ẩn đán
 - **VERIFIED BY**: `apps/admin/src/features/admin/reviewActions.test.ts` `does not log the reason`
 
 ### Requirement: Admins show a hidden review again on /admin/reviews
-`/admin/reviews` SHALL have the views "Đang hiện" and "Đã ẩn" (`?view=hidden`) once a listing is chosen. "Đã ẩn" SHALL list the hidden reviews with the time and the reason of the hide, without a star filter. Each row SHALL have the button "Hiện lại", which opens the dialog "Hiện lại đánh giá" with a required reason of 1 to 500 characters, under the same rules as the hide dialog. On success the toast "Đã hiện lại đánh giá." SHALL show and the list SHALL be read again.
+`/admin/reviews` SHALL have the views "Đang hiện" and "Đã ẩn" (`?view=hidden`) once a listing is chosen. "Đã ẩn" SHALL list the hidden reviews with the time and the reason of the hide, without a star filter. Each row SHALL have the button "Hiện lại", which opens the dialog "Hiện lại đánh giá" with a reason code of the show list, under the same rules as the hide dialog. On success the toast "Đã hiện lại đánh giá." SHALL show and the list SHALL be read again.
 
 #### Scenario: Review moderation: An admin shows a hidden review again
 - **WHEN** a listing has verified reviews of 5, 3 and 1 stars, and a moderator hides the 1-star review and shows it again from "Đã ẩn"
@@ -457,8 +468,8 @@ Each review row SHALL have the button "Ẩn", which opens the dialog "Ẩn đán
 - **VERIFIED BY**: `apps/admin/src/features/admin/ReviewsView.test.tsx` `lists the hidden reviews with the time and the reason`, `apps/admin/src/app/admin/reviews/page.test.tsx` `reads the hidden reviews in the hidden view`
 
 #### Scenario: Review moderation: Showing again needs a reason
-- **WHEN** the reason is empty or has 501 characters
-- **THEN** the dialog shows "Vui lòng nhập lý do hiện lại." or "Lý do hiện lại tối đa 500 ký tự." and no call is made
+- **WHEN** no code is chosen, "Khác" has no note, or an action gets a note of 501 characters
+- **THEN** the confirmation is disabled or the action refuses, and no call is made
 - **VERIFIED BY**: `apps/admin/src/features/admin/ReviewsView.test.tsx` `does not show a review again without a reason`, `apps/admin/src/features/admin/reviewActions.test.ts` `refuses to show again without a valid reason`
 
 #### Scenario: Review moderation: A failed or forbidden unhide keeps the review hidden

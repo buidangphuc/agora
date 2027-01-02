@@ -65,7 +65,7 @@ Lets a buyer list the vouchers issued to them, and keeps those vouchers out of p
 
 ### Requirement: A buyer saves a public voucher
 
-`VoucherService.SaveVoucher` SHALL keep a voucher for the calling user and return it with `saved` true. `UnsaveVoucher` SHALL remove it. Both SHALL require a USER principal and no scope, take the user from the principal, and answer a repeat with success. Only a voucher that is active, has no `owner_user_id` and has not ended SHALL be saved: a voucher bound to another user or an unknown id SHALL get `NOT_FOUND`, any other refusal `FAILED_PRECONDITION` with the reason `VOUCHER_NOT_SAVABLE`. A user SHALL hold at most 100 saves of vouchers that are active and have not ended; one more SHALL get `FAILED_PRECONDITION` with the reason `VOUCHER_SAVE_LIMIT`. Saving SHALL reserve no quota.
+`VoucherService.SaveVoucher` SHALL keep a voucher for the calling user and return it with `saved` true. `UnsaveVoucher` SHALL remove it. Both SHALL require a USER principal and no scope, take the user from the principal, and answer a repeat with success. Only a voucher that is active, has no `owner_user_id` and has not ended SHALL be saved: a voucher bound to another user or an unknown id SHALL get `NOT_FOUND`, an own bound voucher `FAILED_PRECONDITION` with the reason `VOUCHER_BOUND_TO_YOU`, a stopped one with `VOUCHER_INACTIVE` and an ended one with `VOUCHER_ENDED`. A user SHALL hold at most 100 saves of vouchers that are active and have not ended; one more SHALL get `FAILED_PRECONDITION` with the reason `VOUCHER_SAVE_LIMIT`. Saving SHALL reserve no quota.
 
 #### Scenario: Saved vouchers: A saved voucher is listed until it is removed
 - **WHEN** a buyer saves a public voucher twice, lists their vouchers, removes it twice and lists again
@@ -74,7 +74,7 @@ Lets a buyer list the vouchers issued to them, and keeps those vouchers out of p
 
 #### Scenario: Saved vouchers: Only a public running voucher can be saved
 - **WHEN** a visitor, a service and a buyer try to save, and the buyer picks a voucher of another buyer, an own bound voucher, an unknown id, a stopped voucher and one that has ended
-- **THEN** the visitor gets `UNAUTHENTICATED`, the service `PERMISSION_DENIED`, the first and third voucher `NOT_FOUND`, the others `FAILED_PRECONDITION` with `VOUCHER_NOT_SAVABLE`, and nothing is saved
+- **THEN** the visitor gets `UNAUTHENTICATED`, the service `PERMISSION_DENIED`, the first and third voucher `NOT_FOUND`, the own bound voucher `FAILED_PRECONDITION` with `VOUCHER_BOUND_TO_YOU`, the stopped one `VOUCHER_INACTIVE`, the ended one `VOUCHER_ENDED`, and nothing is saved
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_save_test.go` `TestOnlyAPublicRunningVoucherCanBeSaved`
 
 #### Scenario: Saved vouchers: A user keeps at most 100

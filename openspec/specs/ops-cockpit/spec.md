@@ -112,7 +112,7 @@ total, and the time of the sale as paid_at; no buyer PII). The gateway cockpit h
 
 #### Scenario: A paid order shows up in the 24h figures
 
-- **WHEN** a buyer places and pays an order of 2 × 150,000 ₫ and the event is ingested
+- **WHEN** a buyer places and pays an order of 2 × 150.000đ and the event is ingested
 - **THEN** within 30 s `total_orders_24h` increases by 1, `total_revenue_24h` increases
   by 300,000 and `recent_orders` lists that order id first
 

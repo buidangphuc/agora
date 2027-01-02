@@ -93,7 +93,7 @@ Note: creating the link counts as the first copy.
 
 #### Scenario: Loop events: failed share link creation tracks nothing
 - **WHEN** `createShareLinkAction` returns `ok: false` or `ok: true` without a `shortCode`
-- **THEN** `trackEcommerce` is not called and the error toast is shown
+- **THEN** `trackEcommerce` is not called and the message in place is shown
 - **VERIFIED BY**: `apps/buyer/src/features/listing/ShareButton.test.tsx` `tracks nothing when creation fails`
 
 #### Scenario: Loop events: follow tracked only on follow success
@@ -157,7 +157,7 @@ Note: creating the link counts as the first copy.
 
 #### Scenario: Loop events: failed or repeated check-in tracks nothing
 - **WHEN** `checkInAction` returns `ok: false` (for example already checked in today)
-- **THEN** `trackEcommerce` is not called and the error toast is shown
+- **THEN** `trackEcommerce` is not called and the message in place is shown
 - **VERIFIED BY**: `apps/buyer/src/features/engagement/LoyaltyWidget.test.tsx` `tracks nothing on failure`
 
 #### Scenario: Loop events: alert subscribe tracked with its type
