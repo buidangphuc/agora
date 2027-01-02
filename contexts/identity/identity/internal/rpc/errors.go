@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
 	"strconv"
 	"time"
 
@@ -61,9 +62,7 @@ var errTable = mustTable(
 	grpcx.Rule{Target: identity.ErrWalletBalance, Code: codes.FailedPrecondition, Reason: "WALLET_BALANCE", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrWalletDebt, Code: codes.FailedPrecondition, Reason: "WALLET_DEBT", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrPendingPayouts, Code: codes.FailedPrecondition, Reason: "PENDING_PAYOUTS", Domain: reasonDomain},
-	grpcx.Rule{Target: identity.ErrTooManyMails, Code: codes.ResourceExhausted, Message: "too many mails, try again later", Reason: "MAIL_LIMIT", Domain: reasonDomain, Metadata: map[string]string{
-		"limit": strconv.Itoa(identity.VerifyMailCap.Max), "window_seconds": seconds(identity.VerifyMailCap.Window), "interval_seconds": seconds(identity.VerifyMailCap.MinInterval),
-	}},
+	mailLimitRule(nil),
 	grpcx.Rule{Target: identity.ErrTooManyResets, Code: codes.ResourceExhausted, Message: "too many requests, try again later", Reason: "RESET_QUEUE_FULL", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrNoPendingEmail, Code: codes.FailedPrecondition, Message: "no pending email address", Reason: "NO_PENDING_EMAIL", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrMailNotDeliverable, Code: codes.FailedPrecondition, Message: "mail not deliverable", Reason: "MAIL_NOT_DELIVERABLE", Domain: reasonDomain},
@@ -94,6 +93,14 @@ func backoffRule(metadata map[string]string) grpcx.Rule {
 	return grpcx.Rule{Target: identity.ErrLoginBackoff, Code: codes.ResourceExhausted, Message: "too many failed logins, try again later", Reason: "LOGIN_BACKOFF", Domain: reasonDomain, Metadata: metadata}
 }
 
+func mailLimitRule(extra map[string]string) grpcx.Rule {
+	metadata := map[string]string{
+		"limit": strconv.Itoa(identity.VerifyMailCap.Max), "window_seconds": seconds(identity.VerifyMailCap.Window), "interval_seconds": seconds(identity.VerifyMailCap.MinInterval),
+	}
+	maps.Copy(metadata, extra)
+	return grpcx.Rule{Target: identity.ErrTooManyMails, Code: codes.ResourceExhausted, Message: "too many mails, try again later", Reason: "MAIL_LIMIT", Domain: reasonDomain, Metadata: metadata}
+}
+
 func limitOf(n int) map[string]string { return map[string]string{"limit": strconv.Itoa(n)} }
 
 func seconds(d time.Duration) string { return strconv.Itoa(int(d.Seconds())) }
@@ -103,6 +110,11 @@ func statusErr(ctx context.Context, logger *slog.Logger, err error) error {
 	if errors.As(err, &blocked) {
 		rule := backoffRule(map[string]string{"retry_at": blocked.Until.UTC().Format(time.RFC3339)})
 		return grpcx.Status(ctx, logger, err, mustTable(rule))
+	}
+	var capped *store.MailCapError
+	if errors.As(err, &capped) {
+		retryAt := capped.Until.Add(time.Second - time.Nanosecond).UTC().Format(time.RFC3339)
+		return grpcx.Status(ctx, logger, err, mustTable(mailLimitRule(map[string]string{"retry_at": retryAt})))
 	}
 	return grpcx.Status(ctx, logger, err, errTable)
 }

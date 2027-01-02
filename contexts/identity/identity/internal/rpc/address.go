@@ -135,8 +135,6 @@ type addressLines struct{ name, phone, street string }
 func checkAddress(in addressInput) (addressLines, error) {
 	var out addressLines
 	switch {
-	case in.GetRecipientName() == "" || in.GetPhone() == "" || in.GetStreet() == "":
-		return out, status.Error(codes.InvalidArgument, "recipient_name, phone and street are required")
 	case !adminunits.HasProvince(in.GetProvince()):
 		return out, status.Error(codes.InvalidArgument, "province is unknown")
 	case !adminunits.HasWard(in.GetProvince(), in.GetWardCode()):

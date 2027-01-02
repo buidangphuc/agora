@@ -30,7 +30,7 @@ Every refusal a person can reach on the own account SHALL carry a reason, and th
 
 #### Scenario: Account mail refusals name their cause
 - **WHEN** a person resends without a pending address, or asks twice at once
-- **THEN** the reason is `NO_PENDING_EMAIL`, or `MAIL_LIMIT` with the limit, the window and the interval
+- **THEN** the reason is `NO_PENDING_EMAIL`, or `MAIL_LIMIT` with the limit, the window, the interval and `retry_at` in RFC 3339
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/account_email_test.go` `TestAccountEmailErrorCodes`
 
 #### Scenario: The handoff limit is sent
@@ -61,3 +61,8 @@ The identity tables SHALL have a CHECK for every code that the Go code alone che
 - **WHEN** the constraint definitions are read
 - **THEN** each holds exactly the codes of its Go or contract list
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/checks_pg_test.go` `TestCodeChecksListTheGoCodes`
+
+#### Scenario: A code outside a list is refused
+- **WHEN** a row is written with a role, status reason, consent purpose, mail purpose or handoff target that is not in the list
+- **THEN** the database rejects the write
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/checks_pg_test.go` `TestACodeOutsideAListIsRefused`

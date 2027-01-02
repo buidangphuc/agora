@@ -71,6 +71,22 @@ func TestCodeChecksListTheGoCodes(t *testing.T) {
 	}
 }
 
+func TestACodeOutsideAListIsRefused(t *testing.T) {
+	_, owner := latestPools(t)
+	execAll(t, owner, `INSERT INTO users (id, phone, password_hash, roles) VALUES ('u', 'u', 'h', '{buyer}')`)
+	for name, q := range map[string]string{
+		"role":    `UPDATE users SET roles = '{ghost}'`,
+		"reason":  `UPDATE users SET status_reason = 'free text'`,
+		"consent": `INSERT INTO consents (user_id, purpose, granted, version, source) VALUES ('u', 'GHOST', true, '1', 'banner')`,
+		"mail":    `INSERT INTO account_mails (id, user_id, purpose, created_at, expires_at) VALUES ('m', 'u', 'GHOST', now(), now())`,
+		"handoff": `INSERT INTO handoff_codes (code_hash, user_id, source_sid, target_app, expires_at) VALUES ('\x01', 'u', 's', 'GHOST', now())`,
+	} {
+		if _, err := owner.Exec(context.Background(), q); err == nil || !strings.Contains(err.Error(), "_check") {
+			t.Errorf("%s: err = %v, want a check violation", name, err)
+		}
+	}
+}
+
 func TestTheChecksMigrationCleansOldRows(t *testing.T) {
 	_, owner := latestPools(t)
 	execAll(t, owner, migrationSQL(t, "0003_checks.down.sql"))

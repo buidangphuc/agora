@@ -14,6 +14,12 @@ UPDATE user_addresses SET
 WHERE recipient_name <> btrim(left(btrim(regexp_replace(recipient_name, '[[:cntrl:]]', ' ', 'g')), 80))
    OR street <> btrim(left(btrim(regexp_replace(street, '[[:cntrl:]]', ' ', 'g')), 200));
 DELETE FROM user_addresses WHERE phone !~ '^\+84[35789][0-9]{8}$' OR recipient_name = '' OR street = '';
+UPDATE user_addresses SET is_default = true
+WHERE id IN (
+    SELECT DISTINCT ON (a.user_id) a.id FROM user_addresses a
+    WHERE NOT EXISTS (SELECT 1 FROM user_addresses d WHERE d.user_id = a.user_id AND d.is_default)
+    ORDER BY a.user_id, a.created_at DESC, a.id
+);
 
 DELETE FROM consents
 WHERE purpose NOT IN ('ANALYTICS', 'MARKETING', 'PERSONALIZATION', 'TERMS', 'PRIVACY_POLICY', 'SELLER_TERMS')

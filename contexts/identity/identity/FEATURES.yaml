@@ -370,13 +370,14 @@ features:
     entry_route: /account/addresses
     services: [identity]
     acceptance:
-      - "When a recipient name of 81 characters, a street of 201 characters or a text with a control character is saved"
-      - "Then the call fails with `RECIPIENT_NAME_INVALID` or `STREET_INVALID`, and the metadata holds the limit"
+      - "When a recipient name of 81 characters, a street of 201 characters a text with a control character or an empty field is saved"
+      - "Then the call fails with `RECIPIENT_NAME_INVALID`, `STREET_INVALID` or, for an empty phone, `PHONE_INVALID`, and the metadata of a text holds the limit"
     tags: [identity]
     status: not-testable
     tests:
       unit:
         - "contexts/identity/identity/internal/rpc/refusal_causes_test.go::TestAddressTextsHaveALimit"
+        - "contexts/identity/identity/internal/rpc/refusal_causes_test.go::TestAnEmptyRecipientFieldNamesItsCause"
     notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.address-old-rows
@@ -388,7 +389,7 @@ features:
     services: [identity]
     acceptance:
       - "When the migration runs over rows with separators, control characters, long texts, a landline and a blank name"
-      - "Then the mobile rows are rewritten to `+84` and fit the limits, and the other rows are deleted"
+      - "Then the mobile rows are rewritten to `+84` and fit the limits, and the other rows are deleted, and a user who lost the default address gets the newest remaining one"
     tags: [identity]
     status: not-testable
     tests:
@@ -473,7 +474,7 @@ features:
     services: [identity]
     acceptance:
       - "When a person resends without a pending address, or asks twice at once"
-      - "Then the reason is `NO_PENDING_EMAIL`, or `MAIL_LIMIT` with the limit, the window and the interval"
+      - "Then the reason is `NO_PENDING_EMAIL`, or `MAIL_LIMIT` with the limit, the window, the interval and `retry_at` in RFC 3339"
     tags: [identity]
     status: not-testable
     tests:
@@ -566,6 +567,23 @@ features:
     tests:
       unit:
         - "contexts/identity/identity/internal/store/checks_pg_test.go::TestCodeChecksListTheGoCodes"
+    notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.code-outside-list
+    title: "A code outside a list is refused"
+    persona: buyer
+    priority: P2
+    summary: "A code outside a list is refused (change identity-causes-and-codes)"
+    entry_route: /account
+    services: [identity]
+    acceptance:
+      - "When a row is written with a role, status reason, consent purpose, mail purpose or handoff target that is not in the list"
+      - "Then the database rejects the write"
+    tags: [identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/store/checks_pg_test.go::TestACodeOutsideAListIsRefused"
     notes: "identity-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.password-reset-only-an-account-with-a-confirmed-address-gets-a-mail
