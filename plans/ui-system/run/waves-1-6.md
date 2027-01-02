@@ -24,10 +24,13 @@ PR: the one of the branch `feat/ui-system-wave-0`. Built 2027-01-02. All package
 
 | Check | Result (pass, fail, skip) | Time |
 |---|---|---|
-| `npm run check` of packages/web, buyer, seller, admin, shipping | 3,142, 2,929, 1,662, 2,232 and 138 pass, 0 fail | |
+| `npm run check` of packages/web, buyer, seller, admin, shipping | 3,157, 2,933, 1,666, 2,237 and 140 pass, 0 fail | |
 | `make check` with real stores of 15 units and `audit` | green; `TestLivenessCheckLatency` of engagement failed four times on a loaded machine and passed in the last run | |
 | `tools/ci/parts.py repo` | green | |
-| A trial revert of the merge of LEGAL and of ERASE | no conflict | |
+| e2e on a feature environment of this branch, parallel part | first run 223 pass, 7 fail; after the fixes 228 pass, 2 fail; those 2 pass after the last fix | 4 min |
+| e2e, destructive part and the operations scenarios of changed screens (`checkout_kill_switch`, `shop_down`, `upstream_recovery`) | 4 and 3 pass. The first needed a locator for a notice that is now in two places; the last failed once right after `shop_down` and passed twice alone | 4 min |
+| By hand in a browser: a real picture on a review, hide, old link, show again; an identity picture and a PDF | the old link answers 404 at once and works again after the review is shown; approval opens after both documents (the PDF needs a browser with a PDF viewer) | |
+| A trial revert of LEGAL (`3ec0fffa5`, then the merge `0cda10a8a`) and of the merge of ERASE | no conflict | |
 
 ## Defects that got past a check
 
@@ -37,6 +40,10 @@ PR: the one of the branch `feat/ui-system-wave-0`. Built 2027-01-02. All package
 | Two lanes added the same four fields to `ViewListing` | `tsc` on the merged branch | none: each lane was right alone | the packages shared a file that neither owned |
 | The policy test of admin kept the old `frame-src` | the suite of packages/web on the merged branch | the lane that changed the policy | it ran the tests of its own app only |
 | A requirement that two changes modify loses the first text on archive | a script before the archive | `openspec validate` | it reads one change at a time |
+| A page drew itself again after error 418 on a slow phone | looking at the running system | the suites of the apps | jsdom renders no stream; `patch-hydration.test.mjs` now does |
+| Staff without the right to open documents could not approve an identity | e2e | the review of ADMIN-DECISIONS | the main spec `kyc-user-staff-access` was not read |
+| The button of a failed order moved by 2 px | e2e | the tests of the order form | heights are not measured in jsdom |
+| The status form stayed open on every user row (half of finding `admin-1`) | looking at the page at 1280 px | the review of ADMIN-DECISIONS | the package text named the confirm dialog only |
 
 ## Lessons
 
@@ -44,4 +51,5 @@ PR: the one of the branch `feat/ui-system-wave-0`. Built 2027-01-02. All package
 |---|---|---|
 | Words or limits that describe a service are checked row by row against its code, not by sample | dropped: written here | – |
 | Before an archive of several changes, list the requirements that more than one modifies and merge them | dropped: written here | – |
+| A page that streams has two copies for up to 300 ms: a page object that types right after a load calls `wait_streamed` | rule, already in `base_page.py` | `e2e/src/pages/admin_users_page.py` |
 | Lanes share the scratchpad and overwrote each other's scripts | dropped: the lane note now asks for a private `mktemp` directory | – |

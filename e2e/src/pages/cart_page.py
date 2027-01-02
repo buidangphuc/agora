@@ -49,7 +49,7 @@ class CartPage(BasePage):
     @property
     def checkout_unavailable_notice(self) -> Locator:
         # Shown (server-side) when the `checkout-enabled` kill-switch is OFF.
-        return self.page.get_by_text("Thanh toán tạm thời không khả dụng", exact=False)
+        return self.page.get_by_text("Thanh toán tạm thời không khả dụng").filter(visible=True)
 
     def horizontal_overflow(self) -> int:
         """Pixels by which the page is wider than the viewport (0 = none)."""
