@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/screen"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
+	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
@@ -140,11 +142,8 @@ func TestScreenReadsCustomTextAndSKU(t *testing.T) {
 	term := kw.Terms()[0]
 	for name, variant := range map[string]*listingv1.Variant{
 		"custom text": colorVariant("", term, ""),
-		"sku":         colorVariant(strings.ReplaceAll(term, " ", "-"), "do", ""),
+		"sku":         colorVariant("thuoc-la", "do", ""),
 	} {
-		if name == "sku" && !skuSafe(term) {
-			continue
-		}
 		t.Run(name, func(t *testing.T) {
 			h, repo := newCausesHandler(t, store.Listing{ID: "L-1", Title: "Ao thun", Currency: "VND", Price: 100, Status: store.StatusPublished, SellerID: "seller-a"})
 			l := draft()
@@ -159,15 +158,6 @@ func TestScreenReadsCustomTextAndSKU(t *testing.T) {
 			}
 		})
 	}
-}
-
-func skuSafe(s string) bool {
-	for _, r := range s {
-		if r > 127 {
-			return false
-		}
-	}
-	return true
 }
 
 func TestBundleRefusalsNameTheirCause(t *testing.T) {
@@ -197,6 +187,14 @@ func TestBundleRefusalsNameTheirCause(t *testing.T) {
 			requireRefusal(t, err, codes.InvalidArgument, tc.reason, tc.meta)
 		})
 	}
+}
+
+func TestRemovedReservedVariantNamesItsCause(t *testing.T) {
+	requireRefusal(t, getListingErr(t, store.ErrVariantReserved), codes.FailedPrecondition, "VARIANT_RESERVED", nil)
+}
+
+func TestStockBelowZeroNamesItsCause(t *testing.T) {
+	requireRefusal(t, getListingErr(t, store.ErrStockBelowZero), codes.FailedPrecondition, "STOCK_BELOW_ZERO", nil)
 }
 
 func TestUnknownCategoryNamesItsCause(t *testing.T) {
@@ -258,5 +256,53 @@ func TestScreenReadsTheBrandText(t *testing.T) {
 	got, _ := repo.Get(context.Background(), "L-1")
 	if got.Status != store.StatusPendingReview || len(got.ScreenFlags) == 0 {
 		t.Fatalf("status = %q flags %v, want pending_review with a flag", got.Status, got.ScreenFlags)
+	}
+}
+
+type recordingAI struct{ got []screen.ScreenInput }
+
+func (r *recordingAI) ScreenListing(_ context.Context, in screen.ScreenInput) (*aiv1.ScreenListingResponse, error) {
+	r.got = append(r.got, in)
+	return &aiv1.ScreenListingResponse{Verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_ALLOW}, nil
+}
+
+func TestAIReadsTheExtraTextsBeforeTheDescription(t *testing.T) {
+	cases := map[string]struct {
+		variants int
+		want     store.ListingStatus
+	}{
+		"fits":     {2, store.StatusPublished},
+		"too long": {40, store.StatusPendingReview},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L-1", Title: "Ao thun", Currency: "VND", Price: 100, Status: store.StatusPublished, SellerID: "seller-a"})
+			ai := &recordingAI{}
+			kw, err := screen.New("")
+			if err != nil {
+				t.Fatal(err)
+			}
+			svc := listing.NewListingServiceWithOutbox(repo, storetest.NewInMemoryTxWriter(repo)).WithScreener(kw, ai)
+			l := draft()
+			l.Id, l.Description = "L-1", strings.Repeat("a", 5000)
+			for i := range tc.variants {
+				l.Variants = append(l.Variants, colorVariant(fmt.Sprintf("%s%02d", strings.Repeat("s", 62), i), strings.Repeat("c", 50), ""))
+			}
+			if _, err := rpc.NewListingHandler(svc, nil, nil).UpdateListing(ownerCtx(), &listingv1.UpdateListingRequest{Listing: l}); err != nil {
+				t.Fatal(err)
+			}
+			got, _ := repo.Get(context.Background(), "L-1")
+			if got.Status != tc.want {
+				t.Fatalf("status = %q, want %q", got.Status, tc.want)
+			}
+			for _, in := range ai.got {
+				if !strings.HasPrefix(in.Description, strings.Repeat("c", 50)) {
+					t.Fatalf("description starts with %.20q, want the variant texts first", in.Description)
+				}
+			}
+			if tc.want == store.StatusPublished && len(ai.got) != 1 {
+				t.Fatalf("ai calls = %d, want 1", len(ai.got))
+			}
+		})
 	}
 }
