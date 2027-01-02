@@ -1,0 +1,46 @@
+# Waves 1 to 6 of ui-system
+
+PR: the one of the branch `feat/ui-system-wave-0`. Built 2027-01-02. All packages of section 5 of `../plan.md`.
+
+## Packages
+
+| Package | Change ids | Review rounds | Blockers and majors found | Deviations from the design |
+|---|---|---|---|---|
+| R1, nine lanes | `ui-controls`, `ui-frames`, `*-causes-and-codes`, `community-codes-and-limits`, `listing-attributes-and-causes` | up to 3 | see the archived changes | see the archived changes |
+| GLUE-REFUSALS | refusal-facts-and-limits | 2 | 1 major: a published limit that the service does not use | `contexts/shop/shop/internal/textcheck` waits for a deletion by hand |
+| GLUE-MONEY | ruled-cash-and-cancel-words | 2 | 1 major: order dropped the question that opens the debt | none |
+| GLUE-UPLOADS | buyer-picture-uploads | 2 | 3 majors: a picture left after an erasure, uploads without a bound, evidence that could be replaced | the address writes once (`If-None-Match`) in place of a stored ETag |
+| HIDE-PICTURES | buyer-picture-uploads | 2 | 1 blocker: a missing bucket destroyed the only copy. 2 majors: a hide that waited for a store that hangs, a full scan | one picture belongs to one review |
+| BUYER-SHELL, SELLER-SHELL, ADMIN-SHELL, SHIPPING | buyer-phone-shell, seller-frames, admin-frames, shipping-frames | 2, 2, 3, 2 | 4, 2, 3 and 2 majors | see the archived changes |
+| WORDS, WORDS-CHECK | refusal-words | 3, then a check of all 326 rows | 10 majors in three rounds, then 48 false and 34 unclear rows | the words live in tables of their own |
+| BUYER-SCREENS, ADMIN-LISTS | buyer-screens, admin-lists | 2, 2 | 1 blocker (a test id that e2e reads), 3 majors | disputes stay cards |
+| BUYER-FORMS, SELLER-FORMS, SELLER-MONEY, ADMIN-DECISIONS | buyer-forms, seller-forms, seller-money-screens, admin-decisions | 2 each | 2, 3, 1 and 1 majors | staff without the right to open documents can no longer approve an identity |
+| LEFTOVERS, CHECKS | ui-checks and the changes above | 2 | 2 majors: names of filters not wired, a money rule that one spelling passed | ten `h1` exceptions, each with a cause |
+| LEGAL | notice-and-cookie-compact (open) | 2 | 2 majors: a double click stored a choice, one purpose was not named | waits for the legal owner |
+| ERASE | erase-staff-notes (open) | 3, then 2 | 3 majors | waits for the DPO; `audit` gets its first consumer |
+
+## Results
+
+| Check | Result (pass, fail, skip) | Time |
+|---|---|---|
+| `npm run check` of packages/web, buyer, seller, admin, shipping | 3,142, 2,929, 1,662, 2,232 and 138 pass, 0 fail | |
+| `make check` with real stores of 15 units | see the pull request | |
+| `tools/ci/parts.py repo` | green | |
+| A trial revert of the merge of LEGAL and of ERASE | no conflict | |
+
+## Defects that got past a check
+
+| Defect | Found by | Which earlier check should have caught it | Why it did not |
+|---|---|---|---|
+| Advice in refusal words that the service contradicts | the third review round | the first review | the words came from the names of the reasons, and a reviewer samples |
+| Two lanes added the same four fields to `ViewListing` | `tsc` on the merged branch | none: each lane was right alone | the packages shared a file that neither owned |
+| The policy test of admin kept the old `frame-src` | the suite of packages/web on the merged branch | the lane that changed the policy | it ran the tests of its own app only |
+| A requirement that two changes modify loses the first text on archive | a script before the archive | `openspec validate` | it reads one change at a time |
+
+## Lessons
+
+| Lesson | Outcome: check, rule, ADR or `AGENTS.md`, dropped | Where |
+|---|---|---|
+| Words or limits that describe a service are checked row by row against its code, not by sample | dropped: written here | – |
+| Before an archive of several changes, list the requirements that more than one modifies and merge them | dropped: written here | – |
+| Lanes share the scratchpad and overwrote each other's scripts | dropped: the lane note now asks for a private `mktemp` directory | – |
