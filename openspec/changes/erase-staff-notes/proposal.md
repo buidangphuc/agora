@@ -57,7 +57,7 @@ initiative: ui-system (wave R3, ERASE)
 | `listing.moderate` | `note` | **emptied now**, `seller_id` |
 | `review.hide`, `review.unhide` | `reason` | **emptied now**, the author (`about_user_ids`) |
 | `dispute.resolve` | `resolution` | **emptied now**, claimant or defendant (`about_user_ids`) |
-| `report.resolve` | `resolution_note` | **emptied now**, the seller of the listing (`about_user_ids`) |
+| `report.resolve` | `resolution_note` | **emptied now**, the seller of the listing (`about_user_ids`); kept when the reporter is erased (see Non-goals) |
 | `referral.reward_resolve` | `note` | **emptied now**, referrer, referee or seller (`about_user_ids`) |
 
 The other keys of every action hold codes, numbers and ids. `shop.set_suspension` holds the length of the note only; `reason` of the order, payment and parcel actions and `resolution` of a referral or provider refund are codes.
@@ -81,6 +81,8 @@ The other keys of every action hold codes, numbers and ids. `shop.set_suspension
 - Text that another person typed in their own name, and content that the product keeps on purpose.
 - A note typed after the account was erased.
 - A report about a listing that `engagement` never saw as published when the note is typed has no seller in the audit log.
+- The audit copy of `report.resolve` `resolution_note` when the reporter is erased. `report-resolution` keeps the reporter id out of the audit metadata, so no audit row names the reporter. `engagement` deletes the report with the note; the audit copy stays, also if staff typed about the reporter in it.
+- A `listing.events` record published before the seller's erasure and applied after it. It stores the seller in `seller_listings` and `listing_owners` again; the later `DELETED` event clears only `seller_listings`, so the internal seller id, with no note, stays in `listing_owners`.
 - Audit rows written before this change, which have no `about_user_ids`. There is no production data.
 
 ## Non-functional requirements
@@ -104,4 +106,4 @@ Personal data: free text about a person (staff notes), removed on erasure. `abou
 
 Released once with the pull request. Emptied text does not come back.
 
-A database that ran this change is at payment version 16, engagement version 5 and referral version 3, and the migrator only goes up: an image without those files cannot start from that version. A revert of the merge commit therefore keeps `0016_erased_refund_notes`, `0005_listing_owners` and `0003_referee_note_index`; the old code runs on that schema. If the schema has to go as well, a new forward migration carries the SQL of the down file.
+A database that ran this change is at payment version 16, engagement version 5 and referral version 3, and the migrator only goes up: an image without those files cannot start from that version. A revert of the merge commit therefore keeps `0016_erased_refund_notes`, `0005_listing_owners` and `0003_referee_note_index`; the old code runs on that schema. With the kept migrations, the revert also keeps the expected file list in `engagement` `migrations_pg_test.go`, the schema version 3 in `referral` `sharelinks_pg_test.go` and the READMEs that describe the migrations, or those tests fail. If the schema has to go as well, a new forward migration carries the SQL of the down file.
