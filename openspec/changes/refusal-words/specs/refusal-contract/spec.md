@@ -83,3 +83,9 @@ Each reason code of a form and of the order saga and shipping zone, and the bran
 - **WHEN** a listing names its weight
 - **THEN** it is written in grams or kilograms
 - **VERIFIED BY**: `packages/web/contract/src/views/attributes.test.ts` `write a weight in grams or kilograms`
+
+#### Scenario: Refusal words: a code that is not known
+
+- **WHEN** a code that this build does not know is shown
+- **THEN** it is not shown as another code but as unknown
+- **VERIFIED BY**: `packages/web/contract/src/views/labels.test.ts` `shows a value that this build does not know as unknown`

@@ -11547,6 +11547,22 @@ features:
         - "packages/web/contract/src/views/attributes.test.ts::write a weight in grams or kilograms"
     notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
 
+  - id: contracts.refusal-words-a-code-that-is-not-known
+    title: "Refusal words: A code that is not known"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a code that this build does not know is shown"
+      - "Then it is not shown as another code but as unknown"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/labels.test.ts::shows a value that this build does not know as unknown"
+    notes: "refusal-words: no user journey until the apps read the words; verified by the named tests."
+
   - id: contracts.seller-money-nobody-reads-too-early-that-a-payout-was-transferred
     title: "Seller money contract: Nobody reads too early that a payout was transferred"
     persona: guest
