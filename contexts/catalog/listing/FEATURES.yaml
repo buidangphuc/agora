@@ -187,6 +187,50 @@ features:
         - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestLockedListingNamesItsCause"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.removed-reserved-variant-is-refused
+    title: "A removed reserved variant is refused as reserved"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.UpdateListing]
+    acceptance:
+      - "When a write would remove a variant that holds a reservation"
+      - "Then the refusal names a reserved variant"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestRemovedReservedVariantNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-below-zero-is-refused
+    title: "A stock change below zero is refused as such"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.UpdateListing]
+    acceptance:
+      - "When a stock change would leave less than zero"
+      - "Then the refusal names a stock below zero"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestStockBelowZeroNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.value-outside-rules-names-its-rule
     title: "A value outside the rules is refused with its reason"
     persona: seller
@@ -341,6 +385,28 @@ features:
     tests:
       integration:
         - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestScreenReadsCustomTextAndSKU"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.ai-screen-reads-variant-texts-first
+    title: "The AI screen reads the variant texts first"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.UpdateListing]
+    acceptance:
+      - "When the screened texts exceed 8,000 characters together"
+      - "Then the listing is pending review without a call to the AI screen"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestAIReadsTheExtraTextsBeforeTheDescription"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.long-custom-text-is-refused

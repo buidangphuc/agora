@@ -11,6 +11,18 @@ names that cause alone, with the limit as metadata where the rule has one.
 - **THEN** the call fails with `FAILED_PRECONDITION` and reason `LISTING_LOCKED`
 - **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/refusal_causes_test.go` `TestLockedListingNamesItsCause`
 
+#### Scenario: A removed reserved variant is refused as reserved
+
+- **WHEN** a write would remove a variant that holds a reservation
+- **THEN** the call fails with `FAILED_PRECONDITION` and reason `VARIANT_RESERVED`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/refusal_causes_test.go` `TestRemovedReservedVariantNamesItsCause`
+
+#### Scenario: A stock change below zero is refused as such
+
+- **WHEN** a stock change would leave less than zero
+- **THEN** the call fails with `FAILED_PRECONDITION` and reason `STOCK_BELOW_ZERO`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/refusal_causes_test.go` `TestStockBelowZeroNamesItsCause`
+
 ### Requirement: Listing text and codes are checked in the service and the table
 
 A listing SHALL have a trimmed title of 1 to 200 characters, a description of at most 5,000, the currency VND (an empty

@@ -5,7 +5,7 @@
 - [x] 1.3 Red then green: custom text, SKU and bundle title are screened
 - [x] 1.4 Red then green: migration 0007, SKU per seller, known category
 - [x] 1.5 e2e: real categories and unique SKUs
-- [ ] 1.6 The two sponsored slot scenarios isolate themselves without an invented category
+- [x] 1.6 The two sponsored slot scenarios isolate themselves without an invented category
 
 ## 2. Attributes, lists and saved search
 

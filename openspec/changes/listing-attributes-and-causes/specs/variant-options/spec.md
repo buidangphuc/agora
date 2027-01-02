@@ -11,6 +11,12 @@ trigger a new screen.
 - **THEN** the listing is `pending_review` with a keyword flag
 - **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/refusal_causes_test.go` `TestScreenReadsCustomTextAndSKU`
 
+#### Scenario: The AI screen reads the variant texts first
+
+- **WHEN** a listing is screened whose variant texts, SKUs, brand text and description exceed 8,000 characters together
+- **THEN** the listing is `pending_review` without a call to the AI screen, and a shorter one is sent with these texts before the description
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/refusal_causes_test.go` `TestAIReadsTheExtraTextsBeforeTheDescription`
+
 #### Scenario: A custom text that is too long is refused
 
 - **WHEN** a variant carries a custom text of 51 characters

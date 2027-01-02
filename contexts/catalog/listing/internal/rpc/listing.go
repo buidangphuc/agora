@@ -44,6 +44,11 @@ type ListingHandler struct {
 	bundles *listing.BundleService
 }
 
+func (h *ListingHandler) WithBrands(b store.BrandRepository) *ListingHandler {
+	h.brands = b
+	return h
+}
+
 // WithBundles attaches the bundle service (F5) and returns the handler for
 // chaining. Kept separate from NewListingHandler so the existing listing
 // construction path (and its callers/tests) stay untouched.
@@ -58,11 +63,6 @@ func (h *ListingHandler) WithBundles(b *listing.BundleService) *ListingHandler {
 // hands it to the service, which records it in the same transaction as the
 // listing write (the transactional outbox, ADR-0002). A background relayer
 // publishes those rows — see internal/events/relayer.go.
-func (h *ListingHandler) WithBrands(b store.BrandRepository) *ListingHandler {
-	h.brands = b
-	return h
-}
-
 func NewListingHandler(
 	svc *listing.ListingService,
 	categories store.CategoryRepository,

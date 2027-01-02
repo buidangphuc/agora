@@ -580,8 +580,10 @@ func (s *ListingService) applyScreen(ctx context.Context, l *store.Listing) {
 	}
 }
 
+const maxAIDescriptionRunes = 8000
+
 func (s *ListingService) screen(ctx context.Context, l store.Listing) (store.ListingStatus, []store.ScreenFlag) {
-	description := strings.Join(append([]string{l.Description}, screenedExtraText(l)...), "\n")
+	description := strings.Join(append(screenedExtraText(l), l.Description), "\n")
 	if s.kw != nil {
 		if hits := s.kw.Match(l.Title + "\n" + description); len(hits) > 0 {
 			flags := make([]store.ScreenFlag, 0, len(hits))
@@ -591,7 +593,7 @@ func (s *ListingService) screen(ctx context.Context, l store.Listing) (store.Lis
 			return store.StatusPendingReview, flags
 		}
 	}
-	if s.ai == nil {
+	if s.ai == nil || utf8.RuneCountInString(description) > maxAIDescriptionRunes {
 		return store.StatusPendingReview, nil
 	}
 	res, err := s.ai.ScreenListing(ctx, screen.ScreenInput{ListingID: l.ID, Title: l.Title, Description: description, CategoryID: l.CategoryID})
