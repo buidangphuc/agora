@@ -55,7 +55,7 @@ def create_success_state(world: World) -> None:
     page = _new_listing(world)
     expect(page.success_result).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(world.page.get_by_role("link", name="Xem danh sách")).to_have_attribute(
-        "href", "/seller"
+        "href", "/seller/products"
     )
 
 

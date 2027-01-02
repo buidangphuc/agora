@@ -24,6 +24,7 @@ ACCOUNT_ADDRESSES = "/account/addresses"
 
 # Seller area (gated: requires principal + `listing.write` scope)
 SELLER = "/seller"
+SELLER_PRODUCTS = "/seller/products"
 SELLER_NEW = "/seller/new"
 SELLER_ORDERS = "/seller/orders"
 SELLER_ANALYTICS = "/seller/analytics"

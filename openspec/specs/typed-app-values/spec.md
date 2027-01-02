@@ -140,7 +140,7 @@ tag. The options, the request and the tag SHALL come from one table keyed by `Li
 #### Scenario: Typed values: A listing under review can be filtered
 - **WHEN** a seller picks "Chờ duyệt", "Tạm ẩn" or "Bị khóa"
 - **THEN** `ListMyListings` is called with that status and the option stays selected
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Every listing status can be filtered] status=%s is offered and sent`
+- **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[Every listing status can be filtered] status=%s is offered and sent`
 
 #### Scenario: Typed values: An invalid status in the URL is not sent
 - **WHEN** a seller opens `/seller?status=bogus`

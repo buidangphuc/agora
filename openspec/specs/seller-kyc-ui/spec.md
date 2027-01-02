@@ -120,7 +120,7 @@ the verification page.
 #### Scenario: Nav lists the verification page
 - **WHEN** a seller opens any `/seller` page
 - **THEN** the navigation contains exactly 1 entry "Xác minh danh tính" with href `/seller/verification`
-- **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `Nav lists the verification page: exactly one entry to /seller/verification`
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerShell.test.tsx` `names its groups and gives each page one entry with its own title`
 
 #### Scenario: Wallet shows a notice while not verified
 - **WHEN** a seller whose status is not `VERIFIED` opens `/seller/wallet`

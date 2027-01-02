@@ -1,8 +1,8 @@
-"""Seller Workplace (`/seller`): shell, KPI row, quick actions and product Table List.
+"""Seller Workplace (`/seller`) and product list (`/seller/products`).
 
 Gated: requires `listing.write` scope. The shell locators (collapse
 toggle, shop card) live here because every seller page
-renders inside the same shell and `/seller` is its entry point.
+renders inside the same shell.
 """
 
 from __future__ import annotations
@@ -15,16 +15,16 @@ from src.core.base_page import BasePage
 
 class SellerListingsPage(BasePage):
     app = "seller"
-    path = routes.SELLER
+    path = routes.SELLER_PRODUCTS
     name = "seller listings"
 
     @property
     def collapse_toggle(self) -> Locator:
-        return self.page.get_by_role("button", name="Thu gọn thanh bên")
+        return self.page.get_by_role("button", name="Thu gọn menu")
 
     @property
     def expand_toggle(self) -> Locator:
-        return self.page.get_by_role("button", name="Mở rộng thanh bên")
+        return self.page.get_by_role("button", name="Mở rộng menu")
 
     @property
     def shop_name(self) -> Locator:

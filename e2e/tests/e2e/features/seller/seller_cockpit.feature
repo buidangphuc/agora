@@ -25,6 +25,8 @@ Feature: Seller cockpit
     Given a seeded seller is logged in
     When the seller opens "/seller" at a 375px viewport
     Then the page has no horizontal scroll
+    When the seller opens "/seller/products" at a 375px viewport
+    Then the page has no horizontal scroll
     When the seller opens "/seller/orders" at a 375px viewport
     Then the page has no horizontal scroll
     When the seller opens their order detail at a 375px viewport
