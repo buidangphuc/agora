@@ -7,10 +7,10 @@
 
 ## 2. Lists
 
-- [ ] 2.1 Red then green: `Table stack` on all seller lists
-- [ ] 2.2 Red then green: cursor pager with "Trang trước" for orders, products, wallet and marketing; one pager for notifications
-- [ ] 2.3 Red then green: `StatusTag` and `FilterBar` on all seller lists
-- [ ] 2.4 Red then green: a tab for cancelled orders
+- [x] 2.1 Red then green: `Table stack` on all seller lists
+- [x] 2.2 Red then green: cursor pager with "Trang trước" for orders, products, wallet and marketing; one pager for notifications
+- [x] 2.3 Red then green: `StatusTag` and `FilterBar` on all seller lists
+- [x] 2.4 Red then green: a tab for cancelled orders
 
 ## 3. Checks
 

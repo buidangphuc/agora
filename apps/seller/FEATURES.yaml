@@ -1721,6 +1721,186 @@ features:
         - "apps/seller/src/app/seller/layout.test.tsx::draws the menu folded from the cookie"
     notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
 
+  - id: seller-frames.an-old-list-address-leads-to-the-product-page
+    title: "An old list address leads to the product page"
+    persona: seller
+    priority: P2
+    summary: "An old list address leads to the product page (change seller-frames)"
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An old list address leads to the product page"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/next.config.test.ts::sends the old list address of the overview to the product page"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.an-order-row-on-a-phone
+    title: "An order row on a phone"
+    persona: seller
+    priority: P2
+    summary: "An order row on a phone (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An order row on a phone"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::stacks the order rows on a phone"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.every-seller-table-stacks
+    title: "Every seller table stacks"
+    persona: seller
+    priority: P2
+    summary: "Every seller table stacks (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Every seller table stacks"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/lists.test.ts::every seller table stacks on a phone"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.back-one-page
+    title: "Back one page"
+    persona: seller
+    priority: P2
+    summary: "Back one page (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Back one page"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerPagination.test.tsx::offers the previous page of a cursor list"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-bad-cursor-stack-is-rejected
+    title: "A bad cursor stack is rejected"
+    persona: seller
+    priority: P2
+    summary: "A bad cursor stack is rejected (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A bad cursor stack is rejected"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerPagination.test.tsx::drops an invalid way back"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.marketing-lists-go-back
+    title: "Marketing lists go back"
+    persona: seller
+    priority: P2
+    summary: "Marketing lists go back (change seller-frames)"
+    entry_route: /seller/marketing
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Marketing lists go back"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/marketing/page.test.tsx::pages the flash sales back one step"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.notices-have-numbered-pages
+    title: "Notices have numbered pages"
+    persona: seller
+    priority: P2
+    summary: "Notices have numbered pages (change seller-frames)"
+    entry_route: /seller/notifications
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Notices have numbered pages"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::offers numbered pages of the notices"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.a-status-is-a-tag-with-a-meaning
+    title: "A status is a tag with a meaning"
+    persona: seller
+    priority: P2
+    summary: "A status is a tag with a meaning (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A status is a tag with a meaning"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/lists.test.ts::every status on a list is a StatusTag"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.cancelled-orders-have-a-tab
+    title: "Cancelled orders have a tab"
+    persona: seller
+    priority: P2
+    summary: "Cancelled orders have a tab (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Cancelled orders have a tab"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::offers a tab for cancelled orders"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-frames.an-unknown-order-tab-is-rejected
+    title: "An unknown order tab is rejected"
+    persona: seller
+    priority: P2
+    summary: "An unknown order tab is rejected (change seller-frames)"
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "An unknown order tab is rejected"
+    tags: [seller-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::rejects an unknown status tab"
+    notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
+
   - id: seller-frames.sidebar-collapses-on-desktop
     title: "Sidebar collapses on desktop"
     persona: seller

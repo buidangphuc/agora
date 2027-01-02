@@ -21,6 +21,7 @@ None.
 ### Modified Capabilities
 
 - `ui-seller`: menu, product page, page headers, lists.
+- `seller-server-paging-ui`: the tab of cancelled orders.
 
 ## Impact
 

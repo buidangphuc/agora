@@ -22,6 +22,12 @@
 - **THEN** no row is shown and `listing` is not called
 - **VERIFIED BY**: `apps/seller/src/app/seller/products/page.test.tsx` `[A principal without the seller scope is denied] no rows and no listing call`
 
+#### Scenario: An old list address leads to the product page
+
+- **WHEN** a seller opens `/seller` with `q`, `status`, `page` or `cursor` in the address
+- **THEN** the seller is sent to `/seller/products` with the same query
+- **VERIFIED BY**: `apps/seller/next.config.test.ts` `sends the old list address of the overview to the product page`
+
 ### Requirement: Every seller page has one page header
 
 Every seller page SHALL draw its title with the shared `PageHeader`, with a back link on a page below a list.
@@ -64,6 +70,12 @@ Below `md` every seller table SHALL show a row as a block with the header names 
 - **THEN** a row is a block that does not scroll sideways
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerOrdersTable.test.tsx` `stacks the order rows on a phone`
 
+#### Scenario: Every seller table stacks
+
+- **WHEN** the seller tables are read
+- **THEN** each of them is drawn stacked below `md`
+- **VERIFIED BY**: `apps/seller/src/app/seller/lists.test.ts` `every seller table stacks on a phone`
+
 ### Requirement: Seller lists can be paged back one step
 
 A cursor list SHALL offer "Trang đầu", "Trang trước" and "Trang sau" with the page number, the way back kept in the URL.
@@ -77,12 +89,30 @@ A cursor list SHALL offer "Trang đầu", "Trang trước" and "Trang sau" with 
 #### Scenario: A bad cursor stack is rejected
 
 - **WHEN** a seller opens a cursor list with an invalid way back in the URL
-- **THEN** the invalid part is rejected and the first page is shown
+- **THEN** a way back without a position is rejected and the first page is shown
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerPagination.test.tsx` `drops an invalid way back`
+
+#### Scenario: Marketing lists go back
+
+- **WHEN** a seller is on a later page of the flash sales
+- **THEN** "Trang trước" leads to the page before, with the same tab and status
+- **VERIFIED BY**: `apps/seller/src/app/seller/marketing/page.test.tsx` `pages the flash sales back one step`
+
+#### Scenario: Notices have numbered pages
+
+- **WHEN** a seller is on page 2 of the notices
+- **THEN** the pager of the other seller lists offers page 1
+- **VERIFIED BY**: `apps/seller/src/app/seller/notifications/page.test.tsx` `offers numbered pages of the notices`
 
 ### Requirement: One look for status and filters
 
 Seller lists SHALL show a status with `StatusTag` and choose a filter with `FilterBar` or the shared tabs. The order list SHALL offer a tab for cancelled orders.
+
+#### Scenario: A status is a tag with a meaning
+
+- **WHEN** a seller list shows a status
+- **THEN** it is a `StatusTag`, coloured by what the status means
+- **VERIFIED BY**: `apps/seller/src/app/seller/lists.test.ts` `every status on a list is a StatusTag`
 
 #### Scenario: Cancelled orders have a tab
 
