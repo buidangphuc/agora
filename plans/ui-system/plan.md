@@ -270,3 +270,21 @@ Owner decision of 2027-01-02: when a reporter deletes the account, the note of s
 3. The erasure of the reporter empties the note and removes that id from the entry. Code, actor, time and the seller stay. The erasure of the seller works as before.
 4. The id lives no longer in the audit log than in `reports`: what the sweep of closed reports removes after its term, a job of audit removes after the same term.
 5. The spec, the data classification, the audit key table and the questions to the DPO say so.
+
+### 5.12 CHECKS and the rest of R3
+
+BUYER-FORMS, SELLER-FORMS, SELLER-MONEY, ADMIN-DECISIONS, WORDS-CHECK and HIDE-PICTURES were merged on 2027-01-02. Two last packages run one after the other on one branch, LEFTOVERS first.
+
+**LEFTOVERS** (no change of its own; each fix goes into the delta of the change it belongs to):
+1. `EscalateDisputeModal` and every other form that catches the throw of a server action lets the control errors of Next pass (`unstable_rethrow`).
+2. The e2e step `review_with_picture` waits for `[data-upload="done"]` before it sends.
+3. A row of the saved searches and the name of its delete button tell its filters apart.
+4. The leave guard of the seller listing form is off after a successful create; a variant row that will not be sent is marked before the save.
+5. `SELLER_OWES_RULED_SELLER` names the same end of the hold as the card, and the step "Đã trả", in vi and en.
+6. engagement signs an evidence link with `response-cache-control=no-store`, as verification does, and so do the links of hidden reviews; the staff page and the buyer's page remove or renew a picture when its link has ended.
+7. The test 'reloads the list when the refund is %s' gets a name that says what it asserts, with its references.
+8. Permission, session and connection sentences come from one place in `packages/web/contract` (msgweb-10, msgweb-11).
+9. `apps/admin` still draws a raw `textarea` or `select` in `CreateBatchForm`, `LabelTask` and the review filter form; `features/order/OrderStatusBadge.tsx` of seller is used by no screen.
+10. The remaining `toast.error` lines of seller and admin become a message in place, except where the row that holds the message is gone after the reload.
+
+**CHECKS** as in 5.5, with "Hủy" as the only spelling. It fixes the remaining places that its rules find.

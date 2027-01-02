@@ -1853,6 +1853,11 @@
           "required": true
         },
         {
+          "name": "cancelText",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "tone",
           "type": "\"danger\" | \"normal\"",
           "required": false
@@ -3009,6 +3014,11 @@
           "name": "quote",
           "type": "RefundQuoteView",
           "required": true
+        },
+        {
+          "name": "reader",
+          "type": "\"seller\"",
+          "required": false
         }
       ]
     },
