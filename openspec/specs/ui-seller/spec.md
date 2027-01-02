@@ -55,6 +55,7 @@ be redirected to `/login`.
 
 - **WHEN** the shop display name is empty
 - **THEN** the shop card shows "Shop #" followed by the first 6 characters of the seller id
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `falls back to Shop #`
 
 #### Scenario: Active route is announced
 
@@ -81,6 +82,7 @@ rather than shown as a placeholder value.
 
 - **WHEN** a seller with 3 published listings, one of them with stock 2, opens `/seller`
 - **THEN** the KPI row shows total 3, published 3 and low stock 1, derived from the fetched data
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[KPIs of a large catalogue] shows counted totals and the to-ship count from status_counts`; `apps/seller/src/features/seller/domain/kpi.test.ts` `[KPI row reflects the seller's data] low stock counts first-page listings with stock of 5 or less`
 
 #### Scenario: A KPI without a source is hidden, not zeroed
 

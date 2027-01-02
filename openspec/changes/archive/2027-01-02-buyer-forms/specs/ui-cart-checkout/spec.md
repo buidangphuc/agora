@@ -92,6 +92,7 @@ One user action SHALL result in exactly one `checkoutAction` call and one create
 
 - **WHEN** the buyer double-clicks "Đặt hàng" within the same tick
 - **THEN** `checkoutAction` is called exactly once and exactly one order exists for the buyer
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `a same-tick double click calls checkoutAction exactly once and tracks one purchase`
 
 #### Scenario: Button is disabled while pending
 

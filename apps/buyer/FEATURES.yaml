@@ -6864,7 +6864,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.double-submit-guard
-    title: Place order cannot create two orders
+    title: "Rapid double click creates one order"
     persona: buyer
     priority: P0
     summary: Double-clicking Đặt hàng calls the order action once and creates exactly one order.
