@@ -1,9 +1,10 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
 import React, { useId, useRef, useState } from "react";
 
-import { PictureField, uploadingText } from "@/components/PictureField";
+import { PictureField, unsentPictureText } from "@/components/PictureField";
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { DisputeReason } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
@@ -62,22 +63,26 @@ export function EscalateDisputeModal({
           : "",
     };
     setWrong(missing);
-    const uploading = uploadingText(form.current);
-    setError(uploading);
-    if (missing.code || missing.note || uploading) return;
+    const unsent = unsentPictureText(form.current);
+    setError(unsent);
+    if (missing.code || missing.note || unsent) return;
     void run(async () => {
-      const res = await createDisputeAction({
-        orderId,
-        returnId,
-        reasonCode: reason.code,
-        reason: note,
-        evidenceKeys: evidence,
-      });
-      if (res.ok) {
-        toast.success("Đã gửi khiếu nại lên Agora.");
-        onClose();
-      } else {
-        setError(res.error);
+      try {
+        const res = await createDisputeAction({
+          orderId,
+          returnId,
+          reasonCode: reason.code,
+          reason: note,
+          evidenceKeys: evidence,
+        });
+        if (res.ok) {
+          toast.success("Đã gửi khiếu nại lên Agora.");
+          onClose();
+        } else {
+          setError(res.error);
+        }
+      } catch {
+        setError(GENERIC_ERROR_MESSAGE);
       }
     });
   }

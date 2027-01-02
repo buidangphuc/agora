@@ -351,6 +351,7 @@ features:
       unit:
         - "apps/buyer/src/components/PictureField.test.tsx::shows the words of a refused grant"
         - "apps/buyer/src/lib/upload/pictures.test.ts::gives the words of a refused grant and puts nothing"
+        - "apps/buyer/src/components/PictureField.test.tsx::drops the words of a refused grant with the removed picture"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: buyer-forms.forms.address-limits
@@ -409,6 +410,8 @@ features:
       unit:
         - "apps/buyer/src/features/search/domain/savedFilters.test.ts::are kept under the keys of the search service"
         - "apps/buyer/src/features/search/domain/savedFilters.test.ts::come back when the saved search is opened"
+        - "apps/buyer/src/app/(shop)/search/page.test.tsx::gives the panel the filters of the URL"
+        - "apps/buyer/src/features/search/SavedSearches.test.tsx::saves the filters and links the saved row with them"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: buyer-forms.forms.brand-filter
@@ -428,6 +431,7 @@ features:
       unit:
         - "apps/buyer/src/features/search/brandFilter.test.tsx::offers the brands of the facet by their names"
         - "apps/buyer/src/features/search/brandFilter.test.tsx::shows the chosen brand as a removable filter"
+        - "apps/buyer/src/features/search/SearchBlocks.test.tsx::names the chosen brand in the active filters"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: buyer-forms.forms.attributes
@@ -522,6 +526,8 @@ features:
     tests:
       unit:
         - "apps/buyer/src/app/noErrorToast.test.ts::are messages in place, never error toasts"
+        - "apps/buyer/src/features/order/CancelDialog.test.tsx::says in the dialog that no answer came when the cancel throws"
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::says in place that no answer came when the action throws"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: buyer-forms.forms.confirm-dialogs
@@ -575,6 +581,7 @@ features:
       unit:
         - "apps/buyer/src/features/review/ReviewModal.test.tsx::sends the keys of the uploaded pictures"
         - "apps/buyer/src/features/review/ReviewModal.test.tsx::does not send while a picture is still uploading"
+        - "apps/buyer/src/features/review/ReviewModal.test.tsx::does not send while a picture has failed to upload"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: buyer-forms.pictures.dispute-code-and-evidence
@@ -594,6 +601,7 @@ features:
       unit:
         - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::sends a code without a note and the keys of the evidence"
         - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::does not send while evidence is still uploading"
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::does not send while a picture has failed to upload"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: buyer-forms.pictures.review-links

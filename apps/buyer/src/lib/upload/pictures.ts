@@ -1,8 +1,10 @@
+import { UploadRejection } from "@fe-platform/ui/adapters/FileUpload";
+
 import { type PicturePurposeName, createPictureUploadAction } from "./actions";
 
 const TIMEOUT_MS = 120_000;
 
-export class UploadRefused extends Error {}
+export class UploadRefused extends UploadRejection {}
 
 function put(
   url: string,

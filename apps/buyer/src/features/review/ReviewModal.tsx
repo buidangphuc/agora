@@ -4,7 +4,7 @@ import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useRef, useState } from "react";
 
-import { PictureField, uploadingText } from "@/components/PictureField";
+import { PictureField, unsentPictureText } from "@/components/PictureField";
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 
 import { Rate } from "@/components/ui/Rate";
@@ -58,9 +58,9 @@ export function ReviewModal({
       setError("Vui lòng nhập nội dung đánh giá.");
       return;
     }
-    const uploading = uploadingText(form.current);
-    if (uploading) {
-      setError(uploading);
+    const unsent = unsentPictureText(form.current);
+    if (unsent) {
+      setError(unsent);
       return;
     }
     setError("");

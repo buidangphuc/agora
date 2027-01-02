@@ -68,9 +68,15 @@ export function CancelDialog({
 
   async function confirm() {
     setFailure("");
-    const ran = await action.run(() => cancelOrderAction(orderId, reason));
+    const ran = await action.run(() =>
+      cancelOrderAction(orderId, reason).then(
+        (res) => ({ res, thrown: undefined }),
+        (thrown: unknown) => ({ res: undefined, thrown }),
+      ),
+    );
     if (!ran.ok) return { ok: false as const, error: "" };
-    const res = ran.value;
+    const { res, thrown } = ran.value;
+    if (!res) throw thrown;
     if (res.ok) {
       toast.success("Đã hủy đơn hàng thành công.");
       return { ok: true as const };

@@ -2,7 +2,7 @@
 
 ### Requirement: A buyer uploads pictures in the form
 
-The review form and the dispute form SHALL upload each picked picture through one client: an address of `CreatePictureUpload` for the purpose of the form, then a `PUT` with the type of the file and `If-None-Match: *`. Each picture SHALL show its progress, SHALL offer a retry after a failure and SHALL be removable, within the limits of `FIELD_LIMITS`. The form SHALL send the keys and SHALL send nothing while a picture is uploading.
+The review form and the dispute form SHALL upload each picked picture through one client: an address of `CreatePictureUpload` for the purpose of the form, then a `PUT` with the type of the file and `If-None-Match: *`. Each picture SHALL show its progress, SHALL offer a retry after a failure and SHALL be removable, within the limits of `FIELD_LIMITS`. The form SHALL send the keys and SHALL send nothing while a picture is uploading or while a picked picture has failed or was refused.
 
 #### Scenario: Buyer pictures: A picture goes to its signed address
 - **WHEN** a buyer picks a picture
@@ -17,17 +17,17 @@ The review form and the dispute form SHALL upload each picked picture through on
 #### Scenario: Buyer pictures: A refused address says why
 - **WHEN** `CreatePictureUpload` refuses the picture
 - **THEN** the field shows the words of the refusal and nothing is put into the store
-- **VERIFIED BY**: `apps/buyer/src/components/PictureField.test.tsx` `shows the words of a refused grant`, `apps/buyer/src/lib/upload/pictures.test.ts` `gives the words of a refused grant and puts nothing`
+- **VERIFIED BY**: `apps/buyer/src/components/PictureField.test.tsx` `shows the words of a refused grant`, `apps/buyer/src/lib/upload/pictures.test.ts` `gives the words of a refused grant and puts nothing`, `apps/buyer/src/components/PictureField.test.tsx` `drops the words of a refused grant with the removed picture`
 
 #### Scenario: Buyer pictures: A review sends its keys
-- **WHEN** a buyer sends a review with a picture, or while a picture is still uploading
-- **THEN** the review carries the key, and in the second case nothing is sent
-- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewModal.test.tsx` `sends the keys of the uploaded pictures`, `does not send while a picture is still uploading`
+- **WHEN** a buyer sends a review with a picture, or while a picture is still uploading or has failed
+- **THEN** the review carries the key, and otherwise nothing is sent
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewModal.test.tsx` `sends the keys of the uploaded pictures`, `does not send while a picture is still uploading`, `apps/buyer/src/features/review/ReviewModal.test.tsx` `does not send while a picture has failed to upload`
 
 #### Scenario: Buyer pictures: A dispute sends its code and evidence
-- **WHEN** a buyer sends a dispute with a code and a picture, or while a picture is still uploading
-- **THEN** the dispute carries the code and the key, and in the second case nothing is sent
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `sends a code without a note and the keys of the evidence`, `does not send while evidence is still uploading`
+- **WHEN** a buyer sends a dispute with a code and a picture, or while a picture is still uploading or has failed
+- **THEN** the dispute carries the code and the key, and otherwise nothing is sent
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `sends a code without a note and the keys of the evidence`, `does not send while evidence is still uploading`, `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `does not send while a picture has failed to upload`
 
 ### Requirement: Pictures are shown to the people who may see them
 
@@ -69,12 +69,12 @@ The forms and pages of the buyer app SHALL take limits from `FIELD_LIMITS`, amou
 #### Scenario: Buyer forms: A saved search keeps its filters
 - **WHEN** a buyer saves a search with filters and opens it again
 - **THEN** the filters are sent under the keys of the search service and the link applies them
-- **VERIFIED BY**: `apps/buyer/src/features/search/domain/savedFilters.test.ts` `are kept under the keys of the search service`, `apps/buyer/src/features/search/domain/savedFilters.test.ts` `come back when the saved search is opened`
+- **VERIFIED BY**: `apps/buyer/src/features/search/domain/savedFilters.test.ts` `are kept under the keys of the search service`, `apps/buyer/src/features/search/domain/savedFilters.test.ts` `come back when the saved search is opened`, `apps/buyer/src/app/(shop)/search/page.test.tsx` `gives the panel the filters of the URL`, `apps/buyer/src/features/search/SavedSearches.test.tsx` `saves the filters and links the saved row with them`
 
 #### Scenario: Buyer forms: Search is filtered by brand
 - **WHEN** the search answers a brand facet
 - **THEN** each brand is offered by its name and the chosen one is a removable filter
-- **VERIFIED BY**: `apps/buyer/src/features/search/brandFilter.test.tsx` `offers the brands of the facet by their names`, `apps/buyer/src/features/search/brandFilter.test.tsx` `shows the chosen brand as a removable filter`
+- **VERIFIED BY**: `apps/buyer/src/features/search/brandFilter.test.tsx` `offers the brands of the facet by their names`, `apps/buyer/src/features/search/brandFilter.test.tsx` `shows the chosen brand as a removable filter`, `apps/buyer/src/features/search/SearchBlocks.test.tsx` `names the chosen brand in the active filters`
 
 #### Scenario: Buyer forms: The product page lists brand, origin and weight
 - **WHEN** a listing carries a brand, an origin or a weight
@@ -99,7 +99,7 @@ The forms and pages of the buyer app SHALL take limits from `FIELD_LIMITS`, amou
 #### Scenario: Buyer forms: An error is a message in place
 - **WHEN** an action of the buyer fails
 - **THEN** the message is shown beside the control and no error toast is raised
-- **VERIFIED BY**: `apps/buyer/src/app/noErrorToast.test.ts` `are messages in place, never error toasts`
+- **VERIFIED BY**: `apps/buyer/src/app/noErrorToast.test.ts` `are messages in place, never error toasts`, `apps/buyer/src/features/order/CancelDialog.test.tsx` `says in the dialog that no answer came when the cancel throws`, `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `says in place that no answer came when the action throws`
 
 #### Scenario: Buyer forms: Cancel order and delete account confirm in a dialog
 - **WHEN** a buyer cancels an order or asks for deletion

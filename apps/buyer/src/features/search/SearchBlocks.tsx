@@ -87,6 +87,9 @@ export async function SearchResultsBlock({ state }: { state: SearchState }) {
         (await batchGetShops([state.seller])).get(state.seller)?.name,
       )
     : undefined;
+  const brandName = state.brand
+    ? (await loadBrands()).find((b) => b.code === state.brand)?.name
+    : undefined;
 
   const filters = (
     <ActiveFilters
@@ -94,6 +97,7 @@ export async function SearchResultsBlock({ state }: { state: SearchState }) {
       facets={load.ok ? load.result.facets : EMPTY_FACETS}
       categoryName={categoryName}
       sellerName={sellerName}
+      brandName={brandName}
     />
   );
 

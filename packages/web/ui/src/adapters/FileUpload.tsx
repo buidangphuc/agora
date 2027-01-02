@@ -15,6 +15,8 @@ const RUNNING = "Đang tải tệp lên.";
 const MISSING = "Chọn tệp.";
 const MEGABYTE = 1024 * 1024;
 
+export class UploadRejection extends Error {}
+
 export interface UploadedFile {
   key: string;
   name: string;
@@ -139,7 +141,10 @@ export function FileUpload({
       update(id, { status: "done", percent: 100, key });
     } catch (thrown) {
       console.error("FileUpload: the upload threw", thrown);
-      update(id, { status: "failed", error: FAILED });
+      update(id, {
+        status: "failed",
+        error: thrown instanceof UploadRejection ? thrown.message : FAILED,
+      });
     }
   }
 
@@ -242,7 +247,11 @@ export function FileUpload({
       {items.length > 0 && (
         <ul className="space-y-2">
           {items.map((item) => (
-            <li key={item.id} className="flex items-center gap-3">
+            <li
+              key={item.id}
+              data-upload={item.status}
+              className="flex items-center gap-3"
+            >
               {item.preview && (
                 <img
                   src={item.preview}

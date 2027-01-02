@@ -16,6 +16,7 @@ import { loadCategories, loadSearch, searchKey } from "@/features/search/data";
 import {
   type RawSearchParams,
   parseSearchParams,
+  savedFiltersJson,
 } from "@/features/search/domain/url";
 import { listSavedSearches } from "@/lib/gateway/search";
 import { pageMetadata } from "@/lib/seo";
@@ -107,7 +108,11 @@ export default async function SearchPage(props: {
 
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
         <div className="w-full space-y-4 lg:sticky lg:top-36 lg:w-72 lg:shrink-0 lg:self-start">
-          <SavedSearches currentQuery={state.q} initialSaved={savedSearches} />
+          <SavedSearches
+            currentQuery={state.q}
+            currentFiltersJson={savedFiltersJson(state)}
+            initialSaved={savedSearches}
+          />
           <Suspense fallback={<FilterSkeleton />}>
             <FilterPanel state={state} />
           </Suspense>
