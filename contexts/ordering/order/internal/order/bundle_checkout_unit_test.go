@@ -161,3 +161,15 @@ func TestValidBundleIsCheckedOutAtItsPrice(t *testing.T) {
 		t.Fatalf("items subtotal %d, dropped tags %v; want 120000 and none", got[0].ItemsSubtotal, r.cart.dropped)
 	}
 }
+
+func TestADroppedBundleIsToldBeforeAMissingVariant(t *testing.T) {
+	r := newTagRig(t)
+	r.domain.setListing("a", func(l *listingv1.Listing) { l.Variants = []*listingv1.Variant{{Id: "red"}} })
+
+	if _, err := r.checkout(); !errors.Is(err, order.ErrPriceChanged) {
+		t.Fatalf("first checkout err = %v, want ErrPriceChanged", err)
+	}
+	if !slices.Equal(r.cart.dropped, []string{"ab"}) {
+		t.Fatalf("dropped tags = %v, want [ab]", r.cart.dropped)
+	}
+}
