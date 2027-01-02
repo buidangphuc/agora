@@ -92,10 +92,12 @@ message Shop {
   int64 version = 11;
   // True when the owner closed the shop, also while it is suspended.
   bool closed_by_owner = 12;
-  // Empty unless the shop is suspended and the caller is the owner or holds shop.view.
+  // The note of staff. Empty unless the shop is suspended and the caller holds
+  // shop.view; the owner reads only suspend_reason_code.
   string suspend_reason = 13;
   google.protobuf.Timestamp created_at = 14;
-  // Set like suspend_reason, which is the note of this code.
+  // UNSPECIFIED unless the shop is suspended and the caller is the owner or holds
+  // shop.view.
   ShopSuspensionReason suspend_reason_code = 15;
 }
 

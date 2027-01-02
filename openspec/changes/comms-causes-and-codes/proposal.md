@@ -44,6 +44,7 @@ personal data: chat content and suspension notes, as today. No new field holds p
 |---|---|---|
 | Buyers of a shop | Spoofing: contact details in a shop name or tagline lead a sale off the platform | Both are screened in the service |
 | A refusal | Information disclosure: metadata tells more than the message | Metadata holds only limits and field names, never input |
+| The note of staff about a shop | Information disclosure: the seller reads what a complainant or the police said | The note is set only for `shop.view`; the owner reads the code |
 | A suspension | Repudiation: staff suspend without a stated cause | A code is required and written to the audit log before the change |
 | The chat store | Tampering: unchecked JSON reaches a reader | A payload is refused |
 

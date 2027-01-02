@@ -12,4 +12,6 @@ ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_status
 ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_verdict_check;
 ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_reason_code_check;
 ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_reason_check;
+ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_code_on_fail_check;
+ALTER TABLE eval_review_items DROP CONSTRAINT IF EXISTS eval_review_items_other_has_note_check;
 ALTER TABLE eval_review_items DROP COLUMN IF EXISTS reason_code;

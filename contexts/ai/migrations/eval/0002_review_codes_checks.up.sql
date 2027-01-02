@@ -4,6 +4,7 @@ UPDATE eval_review_items SET verdict = lower(verdict) WHERE verdict <> lower(ver
 UPDATE eval_review_items SET verdict = NULL WHERE verdict NOT IN ('pass', 'fail');
 UPDATE eval_review_items SET reason = left(reason, 500) WHERE char_length(reason) > 500;
 UPDATE eval_review_items SET reason_code = 'other' WHERE verdict = 'fail';
+UPDATE eval_review_items SET reason = 'no note recorded' WHERE reason_code = 'other' AND reason = '';
 
 DELETE FROM eval_labels
 WHERE lower(verdict) NOT IN ('pass', 'fail')
@@ -25,7 +26,9 @@ ALTER TABLE eval_review_items
     ADD CONSTRAINT eval_review_items_status_check CHECK (status IN ('open', 'resolved')),
     ADD CONSTRAINT eval_review_items_verdict_check CHECK (verdict IN ('pass', 'fail')),
     ADD CONSTRAINT eval_review_items_reason_code_check CHECK (reason_code IN ('wrong_fact', 'ungrounded', 'unsafe', 'off_topic', 'tone', 'other')),
-    ADD CONSTRAINT eval_review_items_reason_check CHECK (char_length(reason) <= 500);
+    ADD CONSTRAINT eval_review_items_reason_check CHECK (char_length(reason) <= 500),
+    ADD CONSTRAINT eval_review_items_code_on_fail_check CHECK ((verdict IS NOT DISTINCT FROM 'fail') = (reason_code IS NOT NULL)),
+    ADD CONSTRAINT eval_review_items_other_has_note_check CHECK (reason_code IS DISTINCT FROM 'other' OR reason <> '');
 
 ALTER TABLE eval_labels
     ADD CONSTRAINT eval_labels_verdict_check CHECK (verdict IN ('pass', 'fail')),

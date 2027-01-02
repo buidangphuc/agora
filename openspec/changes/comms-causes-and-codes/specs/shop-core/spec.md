@@ -30,6 +30,35 @@ A shop SHALL store `closed_by_owner` and `suspended`. Its status SHALL be SUSPEN
 - **THEN** each is `INVALID_ARGUMENT` with its own reason; with a code the owner reads it, a visitor does not, and the lift clears it
 - **VERIFIED BY**: `contexts/shop/shop/internal/rpc/refusal_test.go` `TestASuspensionNeedsACodeAndOtherNeedsANote`
 
+### Requirement: Everybody reads a shop, and only some read where it sends from
+
+`GetShop` SHALL find a shop by id, slug or owner id and `BatchGetShops` SHALL return id, owner, name and slug for at most 100 ids in all, with one query, leaving out unknown ones. Both SHALL need `shop.read`. `ward_code` and `suspend_reason_code` SHALL be set only when the caller is the owner or a user with `shop.view`. `suspend_reason`, the note of staff, SHALL be set only for a user with `shop.view`. `ListMyShops` SHALL return a list. An id, slug or query with a NUL character SHALL be `INVALID_ARGUMENT`. `ListShopsForStaff` SHALL need a user with `shop.view` and filter by the start of the name, the slug, the owner and the status, newest first, using an index.
+
+#### Scenario: Read a shop: A visitor
+- **WHEN** a visitor reads a shop by id, by slug and by owner
+- **THEN** the three answers are equal and hold no ward and no reason
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/read_shop_test.go` `TestAVisitorSeesNoWard`; `e2e/tests/e2e/features/shop/shop_service.feature` `Shop: A visitor reads it without the ward`
+
+#### Scenario: Read a shop: The owner and staff
+- **WHEN** the owner and a member with `shop.view` read a suspended shop
+- **THEN** both see the ward and the reason code, and only the member sees the note
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/read_shop_test.go` `TestTheOwnerAndStaffSeeTheWard`
+
+#### Scenario: Read a shop: Too many ids
+- **WHEN** 101 ids are asked for
+- **THEN** it fails with `INVALID_ARGUMENT`, and 100 with 3 unknown give 97 rows
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/read_shop_test.go` `TestABatchHasALimit`
+
+#### Scenario: Read a shop: The staff list
+- **WHEN** staff filter by name, by status and with a wrong cursor
+- **THEN** the first two give the matching shops through an index, the last is `INVALID_ARGUMENT`
+- **VERIFIED BY**: `contexts/shop/shop/internal/store/staff_list_pg_test.go` `TestTheStaffListUsesItsIndexes`; `contexts/shop/shop/internal/rpc/read_shop_test.go` `TestTheStaffListFilters`
+
+#### Scenario: Read a shop: A NUL character
+- **WHEN** a slug, a shop id of a batch or an owner id of a batch holds a NUL character
+- **THEN** it fails with `INVALID_ARGUMENT`
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/read_shop_test.go` `TestANulCharacterIsAnInvalidArgument`
+
 ## ADDED Requirements
 
 ### Requirement: A refused shop call names its reason

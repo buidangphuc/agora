@@ -19,6 +19,8 @@ const (
 )
 
 var refusalsAllowedWithoutReason = map[string]string{
+	"ai/eval/internal/rpc step.message":                                                            "a batch step answers only Internal or Unavailable",
+	"growth/promotion/internal/rpc message":                                                        "the fallback of xuRefusal, reached only when the ErrorInfo cannot be encoded",
 	"catalog/listing/internal/rpc store.ErrListingNotReservable":                                   onlyOrder,
 	"catalog/listing/internal/rpc store.ErrReservationReleased":                                    onlyOrder,
 	"catalog/listing/internal/rpc store.ErrReservationMismatch":                                    onlyOrder,
@@ -32,43 +34,79 @@ var refusalsAllowedWithoutReason = map[string]string{
 	"growth/promotion/internal/upstream insufficient withdrawable balance":                         "an upstream error that the handler maps to its own rule before it leaves the service",
 }
 
+func mayBeStateOrLimit(code ast.Expr) bool {
+	name := grpcCode(code)
+	return name == "" || slices.Contains(stateOrLimitCodes, name)
+}
+
+func explainedCalls(file *ast.File) map[*ast.CallExpr]bool {
+	out := map[*ast.CallExpr]bool{}
+	ast.Inspect(file, func(block ast.Node) bool {
+		var stmts []ast.Stmt
+		switch b := block.(type) {
+		case *ast.BlockStmt:
+			stmts = b.List
+		case *ast.CaseClause:
+			stmts = b.Body
+		case *ast.CommClause:
+			stmts = b.Body
+		default:
+			return true
+		}
+		var calls []*ast.CallExpr
+		explained := false
+		for _, stmt := range stmts {
+			ast.Inspect(stmt, func(n ast.Node) bool {
+				switch node := n.(type) {
+				case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause:
+					return false
+				case *ast.CallExpr:
+					calls = append(calls, node)
+				case *ast.CompositeLit:
+					f := fieldsOf(node)
+					explained = explained || f["Reason"] != nil && f["Domain"] != nil
+				}
+				return true
+			})
+		}
+		if explained {
+			for _, call := range calls {
+				out[call] = calledName(file, call) == "status.New"
+			}
+		}
+		return true
+	})
+	return out
+}
+
 func refusalsWithoutReason(t *testing.T, root string) map[string]bool {
 	t.Helper()
 	out := map[string]bool{}
 	for _, pkg := range productionPackages(t, root) {
 		dir := strings.TrimPrefix(pkg.dir, root+"/")
 		for _, file := range pkg.files {
-			for _, decl := range file.Decls {
-				explained := false
-				ast.Inspect(decl, func(n ast.Node) bool {
-					if lit, ok := n.(*ast.CompositeLit); ok {
-						f := fieldsOf(lit)
-						explained = explained || f["Reason"] != nil && f["Domain"] != nil
+			explained := explainedCalls(file)
+			ast.Inspect(file, func(n ast.Node) bool {
+				switch node := n.(type) {
+				case *ast.CompositeLit:
+					f := fieldsOf(node)
+					if f["Target"] != nil && f["Code"] != nil && f["Reason"] == nil && mayBeStateOrLimit(f["Code"]) {
+						out[dir+" "+types.ExprString(f["Target"])] = true
 					}
-					return true
-				})
-				ast.Inspect(decl, func(n ast.Node) bool {
-					switch node := n.(type) {
-					case *ast.CompositeLit:
-						f := fieldsOf(node)
-						if f["Target"] != nil && f["Reason"] == nil && slices.Contains(stateOrLimitCodes, grpcCode(f["Code"])) {
-							out[dir+" "+types.ExprString(f["Target"])] = true
-						}
-					case *ast.CallExpr:
-						name := calledName(file, node)
-						if explained || name != "status.Error" && name != "status.Errorf" && name != "status.New" ||
-							!slices.Contains(stateOrLimitCodes, grpcCode(node.Args[0])) {
-							return true
-						}
-						what, ok := pkg.text(node.Args[1])
-						if !ok {
-							what = types.ExprString(node.Args[1])
-						}
-						out[dir+" "+what] = true
+				case *ast.CallExpr:
+					name := calledName(file, node)
+					if name != "status.Error" && name != "status.Errorf" && name != "status.New" && name != "status.Newf" ||
+						explained[node] || !mayBeStateOrLimit(node.Args[0]) {
+						return true
 					}
-					return true
-				})
-			}
+					what, ok := pkg.text(node.Args[1])
+					if !ok {
+						what = types.ExprString(node.Args[1])
+					}
+					out[dir+" "+what] = true
+				}
+				return true
+			})
 		}
 	}
 	return out
