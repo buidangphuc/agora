@@ -87,5 +87,6 @@ def one_audit_event(plp, aw, label, amount):
             "goods_amount": amount,
             "shipping_amount": "0",
             "borne_by": "UNDO_BEARER_SELLER",
+            "reason": "late_delivery",
         },
     )

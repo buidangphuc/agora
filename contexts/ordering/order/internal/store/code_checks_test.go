@@ -82,4 +82,8 @@ func TestTheCheckListsAreTheGoLists(t *testing.T) {
 			t.Errorf("%s = %v (%s), want %v", name, got, def, want.list)
 		}
 	}
+	insertPlainOrder(t, pool, "o1")
+	if _, err := pool.Exec(t.Context(), `UPDATE orders SET cancel_reason = 99 WHERE id = 'o1'`); err == nil {
+		t.Error("a cancel reason outside the list was accepted")
+	}
 }

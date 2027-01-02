@@ -12,8 +12,8 @@ typed voucher codes are stored as typed, and the reasons of staff are prose only
 - An order carries `return_window_seconds`; `RETURN_WINDOW_CLOSED` carries it and the end of the window.
 - Every refusal of a state or a limit has a reason of its own with its numbers. New: `TRACKING_CODE_IN_USE`,
   `RETURN_ORDER_CANCELLED`, `SHOP_VOUCHER_PER_SELLER`, `VOUCHER_CODE_REPEATED`, `BUNDLE_OUT_OF_STOCK`,
-  `BUNDLE_QUANTITY_INVALID`, `NOTE_TOO_LONG`, `TOO_MANY_LINES`, `QUERY_TOO_LONG`, and one for a listing with variants
-  that is added to the cart without a variant.
+  `BUNDLE_QUANTITY_INVALID`, `NOTE_TOO_LONG`, `TOO_MANY_LINES`, `QUERY_TOO_LONG`, `VARIANT_REQUIRED` and
+  `VARIANT_UNKNOWN` for a cart line of a listing with variants.
 - Voucher codes are stored trimmed and in upper case.
 - An erased order holds empty values and `buyer_erased`.
 - The seller can report cash as paid after a ruling too.
@@ -30,6 +30,7 @@ None.
 
 - `order-read-access`: the saga view is codes.
 - `order-service-runtime`: the fee answer, the return window, the refusals, the CHECKs.
+- `dispute-holds`: the reason code of a close by staff.
 - `order-checkout-correctness`: voucher codes and variants in the cart.
 - `order-user-erasure`: empty values and the flag.
 - `cash-refund-claims`: a report after a ruling, the close reason.

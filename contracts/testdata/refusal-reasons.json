@@ -71,6 +71,8 @@
   {"domain": "order", "reason": "TOO_MANY_LINES", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "order", "reason": "TRACKING_CODE_IN_USE", "code": "AlreadyExists", "audience": ["seller"]},
   {"domain": "order", "reason": "UNDO_NOT_REPEATABLE", "code": "FailedPrecondition", "audience": ["admin"]},
+  {"domain": "order", "reason": "VARIANT_REQUIRED", "code": "InvalidArgument", "audience": ["buyer"]},
+  {"domain": "order", "reason": "VARIANT_UNKNOWN", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "order", "reason": "VOUCHER_CODE_REPEATED", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "order", "reason": "VOUCHER_COMBINATION_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "order", "reason": "VOUCHER_REJECTED", "code": "FailedPrecondition", "audience": ["buyer"]},

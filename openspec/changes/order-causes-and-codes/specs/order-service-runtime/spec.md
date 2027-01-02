@@ -20,7 +20,7 @@ Every order that `order` answers SHALL carry the return window of the service in
 
 #### Scenario: A late claim names the window and its end
 - **WHEN** the buyer claims after the window of a completed order ended
-- **THEN** the refusal is `RETURN_WINDOW_CLOSED` with `window_seconds` and `ends_at`
+- **THEN** the claim fails with `RETURN_WINDOW_CLOSED` with `window_seconds` and `ends_at`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/codes_test.go` `TestOrderRefusalsOfALimitCarryTheNumbers`
 
 ### Requirement: A refusal of a state or a limit has its own reason and numbers
@@ -58,5 +58,5 @@ Every column of `order_db` that holds a code which only Go checks SHALL have a C
 
 #### Scenario: The CHECK lists equal the Go lists
 - **WHEN** the constraints of `order_db` are read
-- **THEN** each list is the list of the Go code
+- **THEN** each list is the list of the Go code, and a write of another code is rejected
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/code_checks_test.go` `TestTheCheckListsAreTheGoLists`
