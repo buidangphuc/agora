@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { ActionError } from "@/components/ActionError";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
@@ -53,7 +55,9 @@ export function SavedSearches({
         } else if (!res.ok) {
           setFailure(res.error || GENERIC_ERROR_MESSAGE);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setFailure(GENERIC_ERROR_MESSAGE);
       }
     });
@@ -72,7 +76,9 @@ export function SavedSearches({
           setSaved(before);
           setFailure(res.error || GENERIC_ERROR_MESSAGE);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setSaved(before);
         setFailure(GENERIC_ERROR_MESSAGE);
       }

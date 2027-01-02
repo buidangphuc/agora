@@ -13,6 +13,7 @@ import { addToCartAction } from "./actions";
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
   useRouter: () => ({ push, replace: vi.fn() }),
 }));
 vi.mock("./actions", () => ({ addToCartAction: vi.fn() }));

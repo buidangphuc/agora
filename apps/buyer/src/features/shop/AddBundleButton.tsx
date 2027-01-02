@@ -2,7 +2,7 @@
 
 import { useAsyncAction } from "@fe-platform/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { addBundleToCartAction } from "@/features/cart/actions";
@@ -35,7 +35,9 @@ export function AddBundleButton({
         } else {
           setError(res.error);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setError("Thêm combo vào giỏ hàng thất bại.");
       }
     });

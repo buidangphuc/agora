@@ -56,7 +56,7 @@ describe("a caught server action", () => {
       sources(join(ROOT, "apps", app, "src")),
     ).flatMap((path) => {
       const text = readFileSync(path, "utf8");
-      if (!text.startsWith('"use client"')) return [];
+      if (text.startsWith('"use server"')) return [];
       return swallowed(path, text).map(
         (line) => `${relative(ROOT, path)}:${line}`,
       );

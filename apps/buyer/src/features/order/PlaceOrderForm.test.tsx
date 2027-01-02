@@ -31,6 +31,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
   usePathname: () => "/checkout",
   useSearchParams: () => new URLSearchParams("step=confirm&addr=a1"),

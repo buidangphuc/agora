@@ -3,7 +3,7 @@
 import { ActionError } from "@/components/ActionError";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
-import { usePathname, useRouter } from "next/navigation";
+import { unstable_rethrow, usePathname, useRouter } from "next/navigation";
 import { useContext, useEffect, useState, useTransition } from "react";
 
 import { trackEcommerce } from "@fe-platform/analytics";
@@ -58,7 +58,9 @@ export function FavoriteButton({
           await removeFavoriteAction(id);
           toast.info("Đã bỏ thích sản phẩm.");
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         store.change(id, before);
         setFailure(GENERIC_ERROR_MESSAGE);
       } finally {

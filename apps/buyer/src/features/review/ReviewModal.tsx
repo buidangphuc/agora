@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useRef, useState } from "react";
@@ -80,7 +82,9 @@ export function ReviewModal({
         toast.success("Đánh giá sản phẩm thành công!");
         onSuccess?.();
         onClose();
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setError(GENERIC_ERROR_MESSAGE);
       }
     });

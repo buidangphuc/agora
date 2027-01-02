@@ -510,6 +510,25 @@ features:
         - "apps/buyer/src/features/cart/goneVariant.test.tsx::is marked in the cart"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: buyer-forms.forms.redirect-not-a-failure
+    title: "Buyer forms: A redirect of an action is not shown as a failure"
+    persona: buyer
+    priority: P1
+    summary: "Buyer forms: A redirect of an action is not shown as a failure (change buyer-forms)."
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Buyer forms: A redirect of an action is not shown as a failure"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::lets a redirect of the action pass without a message"
+        - "packages/web/contract/src/views/server-action-catches.test.ts::lets the control errors of Next pass"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: buyer-forms.forms.errors-in-place
     title: "Buyer forms: An error is a message in place"
     persona: buyer

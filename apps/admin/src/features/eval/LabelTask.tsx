@@ -1,7 +1,7 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { BlindTaskView } from "@/lib/gateway/eval";
@@ -73,7 +73,9 @@ export function LabelTask({
           }
           if (res.code === "task_gone") router.refresh();
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         setError("Không gửi được nhãn. Vui lòng thử lại.");
       }
     });

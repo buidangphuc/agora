@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { type ReactNode, createContext, useContext, useState } from "react";
 
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -148,7 +150,9 @@ export function GoodwillRefundForm({
         reason.note,
         bearer,
       );
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       return { ok: false as const, error: NO_ANSWER };
     }
     if (res.ok) {

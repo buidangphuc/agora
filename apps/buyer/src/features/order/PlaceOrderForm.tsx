@@ -15,7 +15,7 @@ import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/pa
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCheckoutPending } from "./CheckoutPending";
 import { checkoutAction } from "./actions";
@@ -175,7 +175,9 @@ export function PlaceOrderForm({
       setPhase("done");
       if (mounted.current) setPlaced();
       router.push(res.data?.nextUrl || "/account/orders?success=1");
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       const message = GENERIC_ERROR_MESSAGE;
       release();
       setError(message);

@@ -1,7 +1,7 @@
 "use client";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import {
   type ReactNode,
   createContext,
@@ -152,7 +152,9 @@ export function PurchaseProvider({
         } else {
           error(failureMessage(res));
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         error(GENERIC_ERROR_MESSAGE);
       } finally {
         setPending(null);

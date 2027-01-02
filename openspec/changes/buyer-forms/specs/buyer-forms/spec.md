@@ -101,6 +101,11 @@ The forms and pages of the buyer app SHALL take limits from `FIELD_LIMITS`, amou
 - **THEN** the message is shown beside the control and no error toast is raised
 - **VERIFIED BY**: `apps/buyer/src/app/noErrorToast.test.ts` `are messages in place, never error toasts`, `apps/buyer/src/features/order/CancelDialog.test.tsx` `says in the dialog that no answer came when the cancel throws`, `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `says in place that no answer came when the action throws`
 
+#### Scenario: Buyer forms: A redirect of an action is not shown as a failure
+- **WHEN** a server action of an app ends in a redirect or a not-found and the form that called it catches what it throws
+- **THEN** the form lets the control error of Next pass and shows no message of a failure
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `lets a redirect of the action pass without a message`, `packages/web/contract/src/views/server-action-catches.test.ts` `lets the control errors of Next pass`
+
 #### Scenario: Buyer forms: Cancel order and delete account confirm in a dialog
 - **WHEN** a buyer cancels an order or asks for deletion
 - **THEN** `ConfirmDialog` keeps the choice, shows the refusal and cannot be confirmed before the quote or the password

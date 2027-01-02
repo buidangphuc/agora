@@ -3,7 +3,7 @@
 import { ActionError } from "@/components/ActionError";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -45,7 +45,9 @@ export function PayButton({
       } else {
         window.location.assign(res.next);
       }
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       setFailure(GENERIC_ERROR_MESSAGE);
       router.refresh();
     }

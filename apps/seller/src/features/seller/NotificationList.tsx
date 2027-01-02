@@ -7,7 +7,7 @@ import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import React, { type MouseEvent, useEffect, useRef } from "react";
 
 import {
@@ -41,7 +41,9 @@ function RowLink({ row }: { row: NotificationRow }) {
   async function markRead() {
     try {
       await markNotificationReadAction(row.id);
-    } catch {}
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+    }
   }
 
   async function onClick(e: MouseEvent<HTMLAnchorElement>) {

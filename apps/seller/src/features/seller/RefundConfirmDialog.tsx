@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import type { QuoteResult } from "@/lib/gateway/undos";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -35,11 +37,12 @@ export function RefundConfirmDialog({
   const ask = useCallback(() => {
     setResult(null);
     void run(() =>
-      quoteUndoAction({ orderId, returnId }).catch(
-        (): QuoteResult => ({
+      quoteUndoAction({ orderId, returnId }).catch((thrown): QuoteResult => {
+        unstable_rethrow(thrown);
+        return {
           status: "unavailable",
-        }),
-      ),
+        };
+      }),
     ).then((ran) => {
       if (ran.ok) setResult(ran.value);
     });

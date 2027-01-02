@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { formatMoney } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
@@ -45,7 +47,9 @@ export function LiveFlashSaleStock({
       try {
         const res = await getFlashSaleStockAction(campaignId as string);
         if (!cancelled) setRemaining(res.remaining);
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         // best-effort live update; keep last known value
       }
     }

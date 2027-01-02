@@ -2,7 +2,7 @@
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useAsyncAction } from "@fe-platform/ui";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { formatTime } from "@/domain/dateTime";
@@ -93,7 +93,9 @@ export function AssistantChat({
     try {
       const res = await recordAssistantFeedbackAction(requestId, helpful);
       ok = res.ok;
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       ok = false;
     }
     if (!ok) {
@@ -161,7 +163,9 @@ export function AssistantChat({
         } else {
           fail(res.error);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         fail(GENERIC_ERROR_MESSAGE);
       }
     });

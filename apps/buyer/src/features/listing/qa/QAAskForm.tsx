@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { FIELD_LIMITS } from "@fe-platform/contract/field-limits";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
@@ -35,7 +37,9 @@ export function QAAskForm({ listingId }: { listingId: string }) {
         } else {
           setError(res.error);
         }
-      } catch {
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+
         const message = "Gửi câu hỏi thất bại.";
         setError(message);
       }

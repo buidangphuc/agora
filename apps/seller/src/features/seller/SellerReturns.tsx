@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { type ActionResult, NO_ANSWER } from "@/lib/action-result";
 import type { SellerDisputeRead } from "@/lib/gateway/disputes";
 import type { UndoList } from "@/lib/gateway/undos";
@@ -82,10 +84,13 @@ export function SellerReturns({
     success: string,
     call: () => Promise<ActionResult<unknown>>,
   ): Promise<ConfirmResult> {
-    const res = await call().catch(() => ({
-      ok: false as const,
-      error: NO_ANSWER,
-    }));
+    const res = await call().catch((thrown) => {
+      unstable_rethrow(thrown);
+      return {
+        ok: false as const,
+        error: NO_ANSWER,
+      };
+    });
     if (!res.ok) return { ok: false, error: res.error };
     toast.success(success);
     return { ok: true };

@@ -1,6 +1,5 @@
 import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { redirect } from "next/navigation";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -265,12 +264,9 @@ describe("EscalateDisputeModal", () => {
   });
 
   it("lets a redirect of the action pass without a message", async () => {
-    let thrown: unknown;
-    try {
-      redirect("/login");
-    } catch (error) {
-      thrown = error;
-    }
+    const thrown = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/login;307;",
+    });
     vi.mocked(createDisputeAction).mockRejectedValue(thrown);
     const { onClose } = setup();
     choose("DAMAGED");

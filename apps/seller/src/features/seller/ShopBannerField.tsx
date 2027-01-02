@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
@@ -57,6 +59,8 @@ export function ShopBannerField({
         }
         onChange(res.data.imageKey, URL.createObjectURL(file));
       } catch (err: unknown) {
+        unstable_rethrow(err);
+
         console.error("ShopBannerField: the upload threw", err);
         setError(UPLOAD_FAILED);
       } finally {

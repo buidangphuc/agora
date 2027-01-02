@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+
 import {
   ReturnKind,
   ReturnReason,
@@ -283,11 +285,14 @@ export function ReturnRequestForm({
         sent,
         detail.trim(),
         current.key,
-      ).catch(() => ({
-        ok: false as const,
-        error: NO_ANSWER,
-        unknown: true as const,
-      }));
+      ).catch((thrown) => {
+        unstable_rethrow(thrown);
+        return {
+          ok: false as const,
+          error: NO_ANSWER,
+          unknown: true as const,
+        };
+      });
       if (res.ok) {
         setRequest(null);
         setOpen(false);

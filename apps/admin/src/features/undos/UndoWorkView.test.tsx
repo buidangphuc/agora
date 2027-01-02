@@ -52,7 +52,10 @@ vi.mock("@/features/orders/actions", () => ({
   decideReturnAction: vi.fn(),
   closeCashClaimAction: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 const toastError = vi.fn();
 const toastSuccess = vi.fn();
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({

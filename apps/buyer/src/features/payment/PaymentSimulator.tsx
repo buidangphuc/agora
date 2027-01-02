@@ -3,7 +3,7 @@
 import { ActionError } from "@/components/ActionError";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -34,7 +34,9 @@ export function PaymentSimulator({ attemptId }: { attemptId: string }) {
         return;
       }
       setFailure(res.error);
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       setFailure(GENERIC_ERROR_MESSAGE);
     }
     setPending(null);

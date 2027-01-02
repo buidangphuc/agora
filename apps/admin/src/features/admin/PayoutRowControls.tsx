@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import type { PayoutRow } from "@/lib/gateway/payouts";
@@ -92,7 +92,9 @@ export function PayoutRowControls({
     let res: PayoutActionResult;
     try {
       res = await send();
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
+
       return { ok: false as const, error: LOST };
     }
     if (res.ok) {
