@@ -7319,7 +7319,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A paid order books 5% on subtotal minus shop voucher"
     tags: [fintech, monetization]
@@ -7345,7 +7345,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "The platform voucher and shipping are outside the base"
     tags: [fintech, monetization]
@@ -7839,7 +7839,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A redelivered paid event books no second commission"
     tags: [fintech, monetization]
@@ -7951,7 +7951,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A client cannot set or forge a commission"
     tags: [fintech, monetization]
@@ -8008,7 +8008,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A full refund returns exactly the commission"
     tags: [fintech, monetization]
@@ -8053,7 +8053,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A tiny refund whose share rounds to zero books no reversal"
     tags: [fintech, monetization]
@@ -8074,7 +8074,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "Cancelling a paid order returns the whole commission"
     tags: [fintech, monetization]
@@ -8218,214 +8218,7 @@ features:
     - monetization
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_RateChangeDoesNotAlterEarlierOrders`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
-
-  - id: payment.psc-the-seller-reads-the-breakdown-of-a-settled-order
-    title: "The seller reads the breakdown of a settled order"
-    persona: seller
-    priority: P1
-    summary: "The seller reads the breakdown of a settled order"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "The seller reads the breakdown of a settled order"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_SellerReadsTheBreakdownOfASettledOrder"
-      integration:
-        - "contexts/payment/payment/internal/store/order_settlement_view_test.go::TestOrderSettlementReportsOnlyTheMoneyBookedForThatOrder"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment-settlement-commission.the-breakdown-reflects-a-partial-refund
-    title: "The breakdown reflects a partial refund"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change payment-settlement-commission.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "The breakdown reflects a partial refund"
-    tags:
-    - payment
-    - monetization
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_BreakdownReflectsAPartialRefund`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
-
-  - id: payment-settlement-commission.an-order-settled-without-commission-reports-zero-commission
-    title: "An order settled without commission reports zero commission"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change payment-settlement-commission.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "An order settled without commission reports zero commission"
-    tags:
-    - payment
-    - monetization
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_OrderSettledWithoutCommissionReportsZeroCommission`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
-
-  - id: payment.psc-another-seller-gets-not-found
-    title: "Another seller gets NOT_FOUND"
-    persona: seller
-    priority: P1
-    summary: "Another seller gets NOT_FOUND"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "Another seller gets NOT_FOUND"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AServiceOrAnUnidentifiedCallerNeverReadsIt"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-a-buyer-gets-not-found
-    title: "A buyer gets NOT_FOUND"
-    persona: buyer
-    priority: P1
-    summary: "A buyer gets NOT_FOUND"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "A buyer gets NOT_FOUND"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-an-admin-can-read-any-settlement
-    title: "An admin can read any settlement"
-    persona: admin
-    priority: P1
-    summary: "An admin can read any settlement"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "An admin can read any settlement"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AdminCanReadAnySettlement"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-an-unsettled-order-is-not-found
-    title: "An unsettled order is not found"
-    persona: seller
-    priority: P1
-    summary: "An unsettled order is not found"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "An unsettled order is not found"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_UnsettledOrderIsNotFound"
-      integration:
-        - "contexts/payment/payment/internal/store/order_settlement_view_test.go::TestOrderSettlementWithoutACreditIsNotSettled"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-a-missing-order-id-is-rejected
-    title: "A missing order id is rejected"
-    persona: seller
-    priority: P1
-    summary: "A missing order id is rejected"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "A missing order id is rejected"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_MissingOrderIDIsRejected"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-an-unauthenticated-call-is-refused
-    title: "An unauthenticated call is refused"
-    persona: seller
-    priority: P1
-    summary: "An unauthenticated call is refused"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "An unauthenticated call is refused"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "edge/gateway/internal/edge/payment_settlement_test.go::TestGetOrderSettlementUnauthenticatedIsRefused"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-reading-the-settlement-writes-nothing
-    title: "Reading the settlement writes nothing"
-    persona: seller
-    priority: P1
-    summary: "Reading the settlement writes nothing"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "Reading the settlement writes nothing"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_ReadingTheSettlementWritesNothing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/order_statement_figures_test.go` `TestAStatementKeepsTheRateOfItsSale`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.psc-a-platform-voucher-is-credited-to-the-seller-on-top-of-the-p
     title: "A platform voucher is credited to the seller on top of the paid amount"
@@ -8438,7 +8231,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A platform voucher is credited to the seller on top of the paid amount"
     tags: [fintech, monetization]
@@ -8476,7 +8269,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A held sale is held net of its commission"
     tags: [fintech, monetization]
@@ -9396,7 +9189,7 @@ features:
     entry_route: /
     services: [payment]
     api:
-      exercised: [payment.v1.ListLedgerEntries, payment.v1.GetOrderSettlement]
+      exercised: [payment.v1.ListLedgerEntries, payment.v1.GetOrderStatement]
     acceptance:
       - "A 40% refund claws back 40% of the platform voucher"
       - "A full refund claws back exactly the share"
@@ -9408,12 +9201,12 @@ features:
       - "Concurrent refunds never claw back more than the share"
       - "A clawback is listed with its own type"
       - "Another seller does not see the clawback"
-      - "The net of a fully refunded voucher order is zero"
-      - "An order without a platform voucher reports zero clawback"
+      - "The net of a fully refunded voucher order is zero in the statement"
+      - "An order without a platform voucher has no total for it in the statement"
       - "A refund of a held voucher sale also reduces its held amount by the clawback"
     tags: [fintech, monetization, unit]
     status: not-testable
-    notes: "Change payment-money-integrity; ledger type PLATFORM_VOUCHER_CLAWBACK, GetOrderSettlementResponse.platform_voucher_clawback. VERIFIED BY payment tests `TestClawback_PartialRefundClawsBackProportionally`, `TestClawback_FullRefundClawsBackExactlyTheShare`, `TestClawback_CancellingPaidOrderClawsBackWholeShare`, `TestClawback_CumulativeNeverExceedsShareAndEndsExact`, `TestClawback_NoShareOrZeroAmountWritesNothing`, `TestClawback_RefundBeforeCreditStillGetsItsClawback`, `TestClawback_ReplayedRefundWritesNoSecondClawback`, `TestClawback_ConcurrentRefundsNeverExceedTheShare`, `TestListLedgerEntriesReportsClawbackType`, `TestListLedgerEntriesOtherSellerDenied`, `TestStoreRefusesSecondClawbackForOneRefund`, `TestStoreRefusesClawbackThatIsNotNegative`, `TestStoreRefusesClawbackWithoutReference`, `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`, `TestGetOrderSettlement_NoVoucherReportsZeroClawback`, `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "Change payment-money-integrity; ledger type PLATFORM_VOUCHER_CLAWBACK, the statement total PLATFORM_VOUCHER_CLAWBACK. VERIFIED BY payment tests `TestClawback_PartialRefundClawsBackProportionally`, `TestClawback_FullRefundClawsBackExactlyTheShare`, `TestClawback_CancellingPaidOrderClawsBackWholeShare`, `TestClawback_CumulativeNeverExceedsShareAndEndsExact`, `TestClawback_NoShareOrZeroAmountWritesNothing`, `TestClawback_RefundBeforeCreditStillGetsItsClawback`, `TestClawback_ReplayedRefundWritesNoSecondClawback`, `TestClawback_ConcurrentRefundsNeverExceedTheShare`, `TestListLedgerEntriesReportsClawbackType`, `TestListLedgerEntriesOtherSellerDenied`, `TestStoreRefusesSecondClawbackForOneRefund`, `TestStoreRefusesClawbackThatIsNotNegative`, `TestStoreRefusesClawbackWithoutReference`, `TestAStatementOfARefundedVoucherOrderEndsAtZero`, `TestAStatementHasTheFiguresOfAPartialRefund`, `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.payment-payout-obligations.a-completed-payout-is-no-longer-pending
     title: "A completed payout is no longer pending"
@@ -9468,51 +9261,6 @@ features:
       unit:
         - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsBalances"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.seller-commission.the-net-of-a-fully-refunded-voucher-order-is-zero
-    title: "The net of a fully refunded voucher order is zero"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When an order paid 320000 with a platform voucher of 10000 (credited 330000) is refunded in full and the seller calls it"
-      - "Then net is 0, `refund_deducted` is 320000 and `platform_voucher_clawback` is 10000"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-commission.an-order-without-a-platform-voucher-reports-zero-clawback
-    title: "An order without a platform voucher reports zero clawback"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When the seller calls it for an order paid with no platform voucher and refunded in part"
-      - "Then `platform_voucher_clawback` is 0"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestGetOrderSettlement_NoVoucherReportsZeroClawback`. Service-level only, no e2e scenario."
-
-  - id: payment.balanced-ledger.a-compensation-counts-in-the-net
-    title: "A compensation counts in the net"
-    persona: seller
-    priority: P1
-    summary: "The settlement view names the compensation."
-    entry_route: /seller/orders/{id}
-    services: [payment]
-    acceptance:
-      - "When the seller of the worked order reads it after a goodwill refund of 20000 that Agora bears"
-      - "Then `compensation` is 21393 and `net` 456650"
-    tags: [fintech, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheCompensation"
-    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.a-refund-of-a-held-voucher-sale-also-reduces-its-held-amount-by-the-cl
     title: "A refund of a held voucher sale also reduces its held amount by the clawback"
@@ -10193,14 +9941,16 @@ features:
     priority: P1
     entry_route: "/seller/wallet"
     services: [payment]
+    api:
+      exercised: [payment.v1.GetOrderStatement]
     acceptance:
-      - "When the seller of an order of 60000 dong and 40000 xu reads its settlement"
-      - "Then `credited` is 100000 and `xu_credited` is 40000"
+      - "When the seller of an order of 60000 dong and 40000 xu reads its statement"
+      - "Then the total of `ORDER_SETTLEMENT` is 100000 and `xu_credited` is 40000"
     tags: [xu-settlement]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheXuPart"
+        - "contexts/payment/payment/internal/rpc/order_statement_figures_test.go::TestAStatementNamesTheXuPart"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.xu-settlement.xus-14-a-placement-that-is-read-after-the-cancel-settles-nothing
@@ -11846,14 +11596,16 @@ features:
     priority: P1
     entry_route: /
     services: [payment]
+    api:
+      exercised: [payment.v1.GetOrderStatement]
     acceptance:
-      - "When the seller reads the settlement of a sale of 60000 dong and 40000 xu after a refund of 50000"
-      - "Then `refund_deducted` is 30000, `xu_clawback` is 20000 and `net` is the balance that the sale gave"
+      - "When the seller reads the statement of a sale of 60000 dong and 40000 xu after a refund of 50000"
+      - "Then the total of `REFUND_DEDUCTION` is -30000, that of `XU_CLAWBACK` is -20000 and `net` is the balance that the sale gave"
     tags: [xu-refunds]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheXuTakenBack"
+        - "contexts/payment/payment/internal/rpc/order_statement_figures_test.go::TestAStatementNamesTheXuTakenBack"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.xu-refunds.xur-7-a-refund-of-xu-alone-is-announced-and-sends-no-money
@@ -12028,3 +11780,119 @@ features:
       unit:
         - "contracts/platform/payment/v1/plain_answers_contract_test.go::TestTheOlderWordsAreGone"
     notes: "feedback-removals: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-commission.the-statement-of-a-settled-order
+    title: "The statement of a settled order"
+    persona: seller
+    priority: P1
+    summary: "The statement of a settled order (change seller-money-e2e-and-removals)"
+    entry_route: /seller/orders/{id}
+    services: [payment]
+    api:
+      exercised: [payment.v1.GetOrderStatement]
+    acceptance:
+      - "When the seller of an order of 310000 with a 14000 commission and no refund reads its statement"
+      - "Then the totals are `ORDER_SETTLEMENT` 310000 and `COMMISSION` -14000, `net` is 296000 at 500 bps"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_figures_test.go::TestAStatementHasTheFiguresOfASale"
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestAStatementSumsTheUndosOfItsOwnOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-commission.the-statement-after-a-partial-refund
+    title: "The statement after a partial refund"
+    persona: seller
+    priority: P1
+    summary: "The statement after a partial refund (change seller-money-e2e-and-removals)"
+    entry_route: /seller/orders/{id}
+    services: [payment]
+    api:
+      exercised: [payment.v1.GetOrderStatement]
+    acceptance:
+      - "When 124000 of the same order has been refunded"
+      - "Then `COMMISSION_REVERSAL` is 5600, `REFUND_DEDUCTION` is -124000 and `net` is 177600"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_figures_test.go::TestAStatementHasTheFiguresOfAPartialRefund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-commission.an-order-without-a-commission-has-no-commission-line
+    title: "An order without a commission has no commission line"
+    persona: seller
+    priority: P1
+    summary: "An order without a commission has no commission line (change seller-money-e2e-and-removals)"
+    entry_route: /seller/orders/{id}
+    services: [payment]
+    api:
+      exercised: [payment.v1.GetOrderStatement]
+    acceptance:
+      - "When the seller reads the statement of an order of 320000 that was credited at a rate of 0 bps"
+      - "Then the only total is `ORDER_SETTLEMENT` 320000"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_figures_test.go::TestAStatementWithoutACommissionHasNoLineForIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-commission.the-net-of-a-fully-refunded-voucher-order-is-zero-in-the-statement
+    title: "The net of a fully refunded voucher order is zero in the statement"
+    persona: seller
+    priority: P1
+    summary: "The net of a fully refunded voucher order is zero in the statement (change seller-money-e2e-and-removals)"
+    entry_route: /seller/orders/{id}
+    services: [payment]
+    api:
+      exercised: [payment.v1.GetOrderStatement]
+    acceptance:
+      - "When an order paid 320000 with a platform voucher of 10000 is refunded in full"
+      - "Then `REFUND_DEDUCTION` is -320000, `PLATFORM_VOUCHER_CLAWBACK` is -10000 and `net` is 0"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_figures_test.go::TestAStatementOfARefundedVoucherOrderEndsAtZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-commission.a-compensation-counts-in-the-net-of-the-statement
+    title: "A compensation counts in the net of the statement"
+    persona: seller
+    priority: P1
+    summary: "A compensation counts in the net of the statement (change seller-money-e2e-and-removals)"
+    entry_route: /seller/orders/{id}
+    services: [payment]
+    api:
+      exercised: [payment.v1.GetOrderStatement]
+    acceptance:
+      - "When the seller of the worked order reads it after a goodwill refund of 20000 that Agora bears"
+      - "Then `COMPENSATION` is 21393 and `net` 456650"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_figures_test.go::TestAStatementNamesTheCompensation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-commission.reading-the-statement-writes-nothing
+    title: "Reading the statement writes nothing"
+    persona: seller
+    priority: P1
+    summary: "Reading the statement writes nothing (change seller-money-e2e-and-removals)"
+    entry_route: /seller/orders/{id}
+    services: [payment]
+    api:
+      exercised: [payment.v1.GetOrderStatement]
+    acceptance:
+      - "When the seller reads the statement ten times"
+      - "Then the net, the balance and the number of entries stay as they were"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_figures_test.go::TestReadingAStatementWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

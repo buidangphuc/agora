@@ -189,8 +189,8 @@ func TestEachFinancePermissionOpensItsOwnCalls(t *testing.T) {
 			_, err := w.h.ListLedgerEntries(ctx, &paymentv1.ListLedgerEntriesRequest{SellerId: "seller-L"})
 			return err
 		}},
-		"GetOrderSettlement": {staffperm.WalletView, func(w *financeWorld, ctx context.Context) error {
-			_, err := w.h.GetOrderSettlement(ctx, &paymentv1.GetOrderSettlementRequest{OrderId: "order-L"})
+		"GetOrderStatement": {staffperm.PaymentView, func(w *financeWorld, ctx context.Context) error {
+			_, err := w.h.GetOrderStatement(ctx, &paymentv1.GetOrderStatementRequest{OrderId: "order-L"})
 			return err
 		}},
 		"ListPayoutHistory": {staffperm.PayoutView, func(w *financeWorld, ctx context.Context) error {
@@ -213,7 +213,7 @@ func TestEachFinancePermissionOpensItsOwnCalls(t *testing.T) {
 	}
 	for name, c := range calls {
 		refused := codes.PermissionDenied
-		if name == "GetOrderSettlement" {
+		if name == "GetOrderStatement" {
 			refused = codes.NotFound
 		}
 		for who, ctx := range principals {

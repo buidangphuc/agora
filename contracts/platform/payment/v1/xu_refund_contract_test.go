@@ -19,7 +19,6 @@ func TestThePaymentContractNamesRefundedXu(t *testing.T) {
 		{"PaymentTransaction", "xu_amount", 13},
 		{"PaymentTransaction", "refunded_xu", 14},
 		{"PaymentRefund", "xu_amount", 9},
-		{"GetOrderSettlementResponse", "xu_clawback", 10},
 	} {
 		found := paymentv1.File_platform_payment_v1_payment_proto.Messages().ByName(protoreflect.Name(f.message)).Fields().ByName(protoreflect.Name(f.field))
 		if found == nil || int32(found.Number()) != f.number {

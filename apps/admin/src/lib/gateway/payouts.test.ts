@@ -260,7 +260,6 @@ describe("resolvePayout", () => {
       SELLER_BALANCE_SHORT: "balance_short",
       SELLER_BANNED: "seller_banned",
       PAYOUT_NOT_BOOKED: "not_booked",
-      PAYOUT_NOT_PENDING: "handled",
       NEW: "refused",
     };
     for (const [reason, status] of Object.entries(table)) {

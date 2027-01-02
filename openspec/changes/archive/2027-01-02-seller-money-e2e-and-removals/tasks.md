@@ -18,12 +18,12 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 
 ## 3. Removals, the last PR
 
-- [ ] 3.1 Red: `contracts/platform/payment/v1/older_seller_money_contract_test.go` `TestTheOlderWaysOfTheSellersMoneyAreGone` (contract)
-- [ ] 3.2 Red: the two entries leave `contracts/fixed_sets_contract_test.go`; `TestAFixedSetDoesNotTravelAsText` names both fields (contract)
-- [ ] 3.3 Before the older call goes: `order_statement_figures_test.go` with the figures of `get_order_settlement_test.go`, and `TestReadingAStatementWritesNothing`, green against `GetOrderStatement`, red once with a commission of the wrong sign (integration)
-- [ ] 3.4 `payment.proto` without the call, the messages and the fields; `make proto`; `buf lint`; `buf breaking`; the contract tests of the list in `design.md`
-- [ ] 3.5 `payment`, `gateway` and `apps/admin` without the older code, the line that fills `CanComplete` in `rpc/payout_queue.go` and the tests that read the field included; 3.1 and 3.2 are green
-- [ ] 3.6 README and `FEATURES.yaml` of `payment`, `gateway`, `contracts` and `admin`; a commit with `Counts-Fall: the scenarios of the older settlement call go with it`
+- [x] 3.1 Red: `contracts/platform/payment/v1/older_seller_money_contract_test.go` `TestTheOlderWaysOfTheSellersMoneyAreGone` (contract)
+- [x] 3.2 Red: the two entries leave `contracts/fixed_sets_contract_test.go`; `TestAFixedSetDoesNotTravelAsText` names both fields (contract)
+- [x] 3.3 Before the older call goes: `order_statement_figures_test.go` with the figures of `get_order_settlement_test.go`, and `TestReadingAStatementWritesNothing`, green against `GetOrderStatement`, red once with a commission of the wrong sign (integration)
+- [x] 3.4 `payment.proto` without the call, the messages and the fields; `make proto`; `buf lint`; `buf breaking`; the contract tests of the list in `design.md`
+- [x] 3.5 `payment`, `gateway` and `apps/admin` without the older code, the line that fills `CanComplete` in `rpc/payout_queue.go` and the tests that read the field included; 3.1 and 3.2 are green
+- [x] 3.6 README and `FEATURES.yaml` of `payment`, `gateway`, `contracts` and `admin`; a commit with `Counts-Fall: the scenarios of the older settlement call go with it`
 
 ## 4. Docs, in the PR of changes 1 to 8
 
@@ -34,7 +34,7 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 ## 5. Proof
 
 - [x] 5.1 First PR: `make check UNIT=payment` and `npm run check` of `apps/admin`, whose `FEATURES.yaml` entries name the scenarios; `pytest --collect-only` in `e2e`
-- [ ] 5.2 Each PR: `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 5.2 Each PR: `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 - [x] 5.3 After the first PR is on `dev`: `admin/{payout_queue,finance_team,staff_groups,wallet_corrections}`, `seller/{order_statement,payout_hold}`, `payment/{psc_commission,cod_platform_share,xu_settlement,xu_refunds}` (e2e)
-- [ ] 5.4 Last PR: `make check UNIT=payment`, `make check UNIT=gateway`, `go test ./contracts/...`, `npm run check` of `packages/web`, `apps/seller` and `apps/admin`
+- [x] 5.4 Last PR: `make check UNIT=payment`, `make check UNIT=gateway`, `go test ./contracts/...`, `npm run check` of `packages/web`, `apps/seller` and `apps/admin`
 - [ ] 5.5 After the last PR is on `dev`: `admin/payout_queue`, `seller/order_statement`, `payment/{psc_commission,xu_settlement,xu_refunds}` (e2e)

@@ -11432,66 +11432,6 @@ features:
         - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
     notes: "seller-money-contract: no user journey; verified by the named tests."
 
-  - id: monetization.contract-rpc-and-messages-present-at-the-specified-numbers
-    title: "RPC and messages present at the specified numbers"
-    persona: guest
-    priority: P2
-    summary: "RPC and messages present at the specified numbers"
-    entry_route: /
-    services: [contracts]
-    preconditions:
-      login: guest
-    acceptance:
-      - "RPC and messages present at the specified numbers (unit-verified)"
-    tags: [monetization-contract, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_GetOrderSettlementShape\". monetization-contract: not producible end to end."
-
-  - id: monetization.contract-net-formula-and-access-rule-are-documented
-    title: "Net formula and access rule are documented"
-    persona: guest
-    priority: P2
-    summary: "Net formula and access rule are documented"
-    entry_route: /
-    services: [contracts]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Net formula and access rule are documented (unit-verified)"
-    tags: [monetization-contract, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_SettlementSemanticsDocumented\". monetization-contract: not producible end to end."
-
-  - id: monetization.contract-another-seller-and-an-unsettled-order-are-denied-as-not-found
-    title: "Another seller and an unsettled order are denied as not found"
-    persona: guest
-    priority: P2
-    summary: "Another seller and an unsettled order are denied as not found"
-    entry_route: /
-    services: [contracts]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Another seller and an unsettled order are denied as not found (unit-verified)"
-    tags: [monetization-contract, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_SettlementNotFoundDocumented\". monetization-contract: not producible end to end."
-
-  - id: monetization.contract-amount-fields-are-integer-vnd
-    title: "Amount fields are integer VND"
-    persona: guest
-    priority: P2
-    summary: "Amount fields are integer VND"
-    entry_route: /
-    services: [contracts]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Amount fields are integer VND (unit-verified)"
-    tags: [monetization-contract, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_NoFloatMoney\". monetization-contract: not producible end to end."
-
   - id: monetization.contract-rpc-enum-and-messages-present-at-the-specified-numbers
     title: "RPC, enum and messages present at the specified numbers"
     persona: guest
@@ -16800,3 +16740,57 @@ features:
       unit:
         - "contracts/platform/order/v1/return_lines_contract_test.go::TestTheNumbersOfTheNextStepsStayFree"
     notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: seller-money-contract.what-is-gone-stays-reserved
+    title: "Seller money contract: What is gone stays reserved"
+    persona: guest
+    priority: P2
+    summary: "Seller money contract: What is gone stays reserved"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The call, its messages and the three fields are missing, and each number and name of a field is reserved"
+    tags: [seller-money-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/older_seller_money_contract_test.go::TestTheOlderWaysOfTheSellersMoneyAreGone"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-money-contract.a-leftover-caller-fails-the-test
+    title: "Seller money contract: A leftover caller fails the test"
+    persona: guest
+    priority: P2
+    summary: "Seller money contract: A leftover caller fails the test"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "No code outside migrations, test data and generated code names what is gone"
+    tags: [seller-money-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/older_seller_money_contract_test.go::TestTheOlderWaysOfTheSellersMoneyAreGone"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-money-contract.no-typed-reason-of-a-payout-is-excused
+    title: "Seller money contract: No typed reason of a payout is excused"
+    persona: guest
+    priority: P2
+    summary: "Seller money contract: No typed reason of a payout is excused"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The test of fixed sets passes without an entry for a payout"
+    tags: [seller-money-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/fixed_sets_contract_test.go::TestAFixedSetDoesNotTravelAsText"
+    notes: "VERIFIED BY the test above; no e2e scenario."

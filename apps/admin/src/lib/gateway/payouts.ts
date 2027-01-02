@@ -80,7 +80,6 @@ export type ResolvePayoutStatus =
   | "unknown";
 
 const REFUSALS: Record<string, ResolvePayoutStatus> = {
-  PAYOUT_NOT_PENDING: "handled",
   PAYOUT_STATE_CHANGED: "changed",
   PAYOUT_MONEY_IS_BACK: "money_is_back",
   PAYOUT_ACCOUNT_ERASED: "account_erased",

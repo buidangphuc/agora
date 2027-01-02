@@ -38,7 +38,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 | shop `ShopService` (every RPC; `ListShopsForStaff` needs `shop.view` and `SetShopSuspension` `shop.suspend`; `GetShop`, `ListMyShops`, `BatchGetShops` and `ListShopsForStaff` are reads, changes are sent once) | `shop` (`UPSTREAM_SHOP_ADDR`) |
 | logistics `LogisticsService` (every RPC; `ListParcels`, `GetParcel` and `GetParcelStats` need `shipment.view`, `MoveParcel` and `MoveParcels` `shipment.edit`; `GetTracking` has no gate at the edge, the service admits the buyer, the seller or `shipment.view`; moves are sent once) | `logistics` (`UPSTREAM_LOGISTICS_ADDR`) |
 
-`PaymentService.GetOrderSettlement` (`internal/edge/payment.go:203`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
+`SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 
 `XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `xu.view`.
 

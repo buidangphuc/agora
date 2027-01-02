@@ -45,7 +45,7 @@ For an `OrderPlaced` with `PAYMENT_METHOD_NOT_NEEDED` and a total of 0 `payment`
 
 ### Requirement: The seller of an order with xu is paid in full
 
-A payment SHALL store the `xu_amount` of its order. The credit of a seller SHALL be the amount of the payment plus its `xu_amount` plus the platform voucher share. A credit of 0 SHALL write no entry and SHALL NOT be an error. The commission SHALL stay on items minus shop discount. `GetOrderSettlement` SHALL name the xu part as `xu_credited`. A provider SHALL be asked only for the money.
+A payment SHALL store the `xu_amount` of its order. The credit of a seller SHALL be the amount of the payment plus its `xu_amount` plus the platform voucher share. A credit of 0 SHALL write no entry and SHALL NOT be an error. The commission SHALL stay on items minus shop discount. `GetOrderStatement` SHALL name the xu part as `xu_credited`. A provider SHALL be asked only for the money.
 
 #### Scenario: XUS-6 The same order with and without xu gives the seller the same
 - **WHEN** orders of 100000 dong are paid with money, with 60000 dong and 40000 xu, and with 100000 xu
@@ -63,9 +63,9 @@ A payment SHALL store the `xu_amount` of its order. The credit of a seller SHALL
 - **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestAnAttemptAsksOnlyForTheMoney`
 
 #### Scenario: XUS-9 The seller reads the xu part of a settlement
-- **WHEN** the seller of an order of 60000 dong and 40000 xu reads its settlement
-- **THEN** `credited` is 100000 and `xu_credited` is 40000
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestTheSettlementNamesTheXuPart`
+- **WHEN** the seller of an order of 60000 dong and 40000 xu reads its statement
+- **THEN** the total of `ORDER_SETTLEMENT` is 100000 and `xu_credited` is 40000
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/order_statement_figures_test.go` `TestAStatementNamesTheXuPart`
 
 ### Requirement: Order figures count the value of an order, not the money
 

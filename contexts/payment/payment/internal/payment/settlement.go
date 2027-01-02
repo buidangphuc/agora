@@ -109,15 +109,6 @@ func (s *Service) CreditCodShare(ctx context.Context, sale store.CodSale) error 
 	return nil
 }
 
-// GetOrderSettlement reads the settlement breakdown of an order without writing.
-// ErrNotSettled when the order has no settled payment or no credit yet.
-func (s *Service) GetOrderSettlement(ctx context.Context, orderID string) (store.OrderSettlementView, error) {
-	if s.settle == nil {
-		return store.OrderSettlementView{}, ErrSettlementNotConfigured
-	}
-	return s.settle.OrderSettlement(ctx, orderID)
-}
-
 func (s *Service) GetOrderStatement(ctx context.Context, orderID string, reader store.StatementReader) (store.OrderStatement, error) {
 	if s.settle == nil {
 		return store.OrderStatement{}, ErrSettlementNotConfigured

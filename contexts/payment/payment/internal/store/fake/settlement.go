@@ -86,10 +86,4 @@ func (s *InMemorySettlementLedger) ListRefunds(_ context.Context, paymentID stri
 	return out, nil
 }
 
-func (s *InMemorySettlementLedger) OrderSettlement(_ context.Context, orderID string) (store.OrderSettlementView, error) {
-	s.ledger.mu.RLock()
-	defer s.ledger.mu.RUnlock()
-	return store.SettlementOf(s.ledger.books.ofOrder(orderID))
-}
-
 var _ store.SettlementLedger = (*InMemorySettlementLedger)(nil)
