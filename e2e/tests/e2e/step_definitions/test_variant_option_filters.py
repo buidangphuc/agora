@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import uuid
 import random
 import re
 import string
 import time
+import uuid
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when

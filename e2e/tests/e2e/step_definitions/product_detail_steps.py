@@ -8,6 +8,7 @@ server assigns the variant ids, which are read back so URL assertions can compar
 from __future__ import annotations
 
 import uuid
+
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
