@@ -14,6 +14,15 @@ The service SHALL accept an account number of 6 to 19 digits and SHALL store the
 - **THEN** the database refuses it
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/causes_pg_test.go` `TestTheTablesRefuseAnotherSpellingOfTheAccountAndTheReference`
 
+### Requirement: A payout with an empty account is not paid
+
+A payout whose account is empty SHALL not be approved or offered again, and SHALL be refused with `PAYOUT_ACCOUNT_ERASED`.
+
+#### Scenario: It can only be rejected
+- **WHEN** staff approve it or its seller names its account
+- **THEN** both are refused, the queue says it cannot be approved, and it can be rejected
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestAPayoutWithAnEmptiedAccountCanOnlyBeRejected`
+
 ### Requirement: The last account is offered to its owner
 
 `GetSellerWallet` SHALL give the seller the account of the newest payout that was neither failed nor rejected, with the number masked, and `RequestPayout` SHALL pay to the account of a payout of the same seller that it names.
@@ -30,7 +39,7 @@ The service SHALL accept an account number of 6 to 19 digits and SHALL store the
 
 ### Requirement: A refund paid by hand names its cause and its transfer
 
-Recording a refund as paid by hand SHALL need a reason of `RefundByHandReason`, a note when it is OTHER, and a bank reference that is upper-cased without spaces and that no other refund has.
+Recording a refund as paid by hand SHALL need a reason of `RefundByHandReason`, a note when it is OTHER, and a bank reference of A-Z and 0-9, upper-cased with spaces and punctuation removed, that no other refund has.
 
 #### Scenario: The cause and the reference are checked
 - **WHEN** staff record without a reason, with OTHER and no note, or with a used reference
@@ -45,6 +54,11 @@ A refusal for a balance, a hold, a debt or a deadline SHALL carry it as `ErrorIn
 - **WHEN** a seller asks for more than the wallet holds
 - **THEN** the refusal carries the balance
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestAShortWalletSaysHowMuchThereIs`
+
+#### Scenario: Each limit refusal carries its fact
+- **WHEN** money is held, a fee or a payout is above the balance, a correction meets a changed balance or a debt, or a deadline has passed
+- **THEN** the refusal carries the withdrawable amount, the balance, the debt or the time
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/causes_test.go` `TestHeldMoneySaysWhatCanBeWithdrawn`; `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestAFeeAboveTheBalanceSaysTheBalance`; `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestAPendingPayoutMustCoverTheCashDebt`; `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTheBalanceThatStaffSawIsTheLastCheck`; `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestARepaymentAndAWriteOff`; `contexts/payment/payment/internal/rpc/refusal_reasons_test.go` `TestEachRefusedPaymentSaysWhy`
 
 #### Scenario: The published limits
 - **WHEN** the limits file is read

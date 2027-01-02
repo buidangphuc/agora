@@ -15,6 +15,7 @@ ALTER TABLE unmatched_money DROP CONSTRAINT unmatched_money_provider_check;
 ALTER TABLE provider_receipts DROP CONSTRAINT provider_receipts_provider_check;
 ALTER TABLE provider_refunds
     DROP CONSTRAINT provider_refunds_provider_check,
+    DROP CONSTRAINT provider_refunds_bank_reference_form_check,
     DROP COLUMN by_hand_reason;
 DROP INDEX provider_refunds_bank_reference_uidx;
 ALTER TABLE payout_requests

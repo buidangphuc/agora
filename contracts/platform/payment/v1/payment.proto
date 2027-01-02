@@ -447,7 +447,7 @@ service PaymentService {
   // fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT, while the seller balance, plus
   // the plan fees taken since the request, minus the money on hold is below 0, with reason SELLER_BANNED
   // for a banned seller unless release_banned is set, and with reason PAYOUT_ACCOUNT_ERASED for an erased
-  // account. REJECTED and FAILED give the amount back once, in the same transaction, and fail with reason
+  // or empty account. REJECTED and FAILED give the amount back once, in the same transaction, and fail with reason
   // PAYOUT_NOT_BOOKED for a payout without its batch. A repeated step returns the payout unchanged and sets
   // already_resolved. A payout that is in another state fails with FAILED_PRECONDITION, ErrorInfo reason
   // PAYOUT_STATE_CHANGED, and COMPLETED for a payout that is FAILED with another failure than
@@ -688,7 +688,7 @@ message ResolveProviderRefundRequest {
   string id = 1;
   ProviderRefundResolution resolution = 2;
   string note = 3; // at most 200 characters; required for PAID_BY_HAND with the reason OTHER
-  // Required for PAID_BY_HAND, 1 to 64 characters after it is upper-cased and its spaces are removed.
+  // Required for PAID_BY_HAND, 1 to 64 of A-Z and 0-9 after spaces and punctuation are removed and it is upper-cased.
   // A reference that another refund has is refused with BANK_REFERENCE_TAKEN.
   string bank_reference = 4;
   RefundByHandReason reason = 5; // required for PAID_BY_HAND, unset for RETRY

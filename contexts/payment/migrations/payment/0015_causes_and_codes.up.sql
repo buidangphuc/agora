@@ -1,9 +1,10 @@
 UPDATE payout_requests SET
-    account_number = regexp_replace(account_number, '[^0-9]', '', 'g'),
+    account_number = regexp_replace(account_number, '[\s.-]', '', 'g'),
     account_name = btrim(regexp_replace(upper(translate(regexp_replace(normalize(account_name, NFD), '[\u0300-\u036F]', '', 'g'), 'đĐ', 'DD')), '\s+', ' ', 'g'))
     WHERE account_number <> '' OR account_name <> '';
 UPDATE payout_requests SET account_number = '', account_name = ''
-    WHERE account_number !~ '^[0-9]{6,19}$' OR account_name = '' OR account_name ~ '[\u00C0-\u024F\u1E00-\u1EFF]';
+    WHERE account_number !~ '^[0-9]{6,19}$' OR account_name = '' OR account_name ~ '[\u00C0-\u024F\u1E00-\u1EFF]'
+        OR bank_code NOT IN ('ACB', 'BIDV', 'CTG', 'MB', 'STB', 'TCB', 'TPB', 'VBA', 'VCB', 'VPB');
 UPDATE payout_requests SET bank_code = 'VCB'
     WHERE bank_code NOT IN ('ACB', 'BIDV', 'CTG', 'MB', 'STB', 'TCB', 'TPB', 'VBA', 'VCB', 'VPB');
 UPDATE payout_requests SET failure = 'bank_refused' WHERE failure NOT IN
@@ -31,14 +32,18 @@ ALTER TABLE payout_requests
         ('', 'wrong_account', 'not_covered', 'under_review', 'on_request', 'other'));
 
 ALTER TABLE provider_refunds ADD COLUMN by_hand_reason TEXT NOT NULL DEFAULT '';
-UPDATE provider_refunds SET by_hand_reason = 'other', note = CASE WHEN note = '' THEN '-' ELSE note END WHERE paid_by_hand;
-UPDATE provider_refunds SET bank_reference = upper(regexp_replace(bank_reference, '\s', '', 'g')) WHERE bank_reference <> '';
-UPDATE provider_refunds p SET bank_reference = left(p.bank_reference, 55) || '-DUP' || d.n
+UPDATE provider_refunds SET by_hand_reason = 'other', note = CASE WHEN note = '' THEN '-' ELSE note END,
+    bank_reference = coalesce(nullif(left(upper(regexp_replace(bank_reference, '[^0-9A-Za-z]', '', 'g')), 64), ''), 'UNKNOWN')
+    WHERE paid_by_hand;
+UPDATE provider_refunds SET bank_reference = left(upper(regexp_replace(bank_reference, '[^0-9A-Za-z]', '', 'g')), 64)
+    WHERE NOT paid_by_hand AND bank_reference <> '';
+UPDATE provider_refunds p SET bank_reference = left(p.bank_reference, 55) || 'DUP' || d.n
     FROM (SELECT id, row_number() OVER (PARTITION BY bank_reference ORDER BY created_at, id) AS n
           FROM provider_refunds WHERE bank_reference <> '') d
     WHERE p.id = d.id AND d.n > 1;
 CREATE UNIQUE INDEX provider_refunds_bank_reference_uidx ON provider_refunds (bank_reference) WHERE bank_reference <> '';
 ALTER TABLE provider_refunds
+    ADD CONSTRAINT provider_refunds_bank_reference_form_check CHECK (bank_reference ~ '^[A-Z0-9]{0,64}$'),
     ADD CONSTRAINT provider_refunds_by_hand_reason_check CHECK (by_hand_reason IN
         ('', 'provider_rejected', 'provider_expired', 'account_closed', 'provider_outage', 'other')),
     ADD CONSTRAINT provider_refunds_reason_by_hand_check CHECK (paid_by_hand = (by_hand_reason <> '')),

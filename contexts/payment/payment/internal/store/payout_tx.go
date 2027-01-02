@@ -193,7 +193,7 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 	}
 	switch next.Status {
 	case PayoutStatusProcessing:
-		if cur.AccountErased {
+		if cur.AccountErased || cur.AccountNumber == "" {
 			return PayoutResolution{}, ErrPayoutAccountErased
 		}
 		if !d.ReleaseBanned {

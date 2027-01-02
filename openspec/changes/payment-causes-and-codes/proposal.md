@@ -7,7 +7,8 @@ initiative: ui-system
 ## What Changes
 
 - The payout account has one form in the service and the table; the last used one is offered masked and can be named by a new payout.
-- A bank reference has one spelling and is unique.
+- A bank reference has one spelling, A-Z and 0-9, and is unique.
+- A payout with an empty account cannot be approved; the migration empties the account of an unknown bank.
 - A refund paid by hand needs a cause code; the note is required only for OTHER.
 - Limit refusals carry their numbers; the account and reference refusals have reasons.
 - The code columns of `payment` get CHECK constraints (migration `0015_causes_and_codes`).

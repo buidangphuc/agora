@@ -95,6 +95,22 @@ features:
         - "contexts/payment/payment/internal/rpc/causes_test.go::TestTheLastAccountIsOfferedMaskedAndCanBeUsedAgain"
     notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.causes-and-codes.an-empty-account-is-not-paid
+    title: "Causes and codes: an empty account is not paid"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When staff approve a payout with an empty account or its seller names it"
+      - "Then both are refused and the payout can only be rejected"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/causes_test.go::TestAPayoutWithAnEmptiedAccountCanOnlyBeRejected"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.causes-and-codes.a-rejected-account-is-not-offered
     title: "Causes and codes: a rejected payout offers no account"
     persona: seller
@@ -125,6 +141,27 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/causes_test.go::TestAShortWalletSaysHowMuchThereIs"
+    notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.causes-and-codes.each-limit-refusal-carries-its-fact
+    title: "Causes and codes: each limit refusal carries its fact"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/analytics"
+    services: [payment]
+    acceptance:
+      - "When a limit refuses a payout, a fee, a correction or a payment"
+      - "Then the refusal carries the amount or the time"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/causes_test.go::TestHeldMoneySaysWhatCanBeWithdrawn"
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestAFeeAboveTheBalanceSaysTheBalance"
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestAPendingPayoutMustCoverTheCashDebt"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTheBalanceThatStaffSawIsTheLastCheck"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestARepaymentAndAWriteOff"
+        - "contexts/payment/payment/internal/rpc/refusal_reasons_test.go::TestEachRefusedPaymentSaysWhy"
     notes: "Change payment-causes-and-codes. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.causes-and-codes.the-limits-are-published

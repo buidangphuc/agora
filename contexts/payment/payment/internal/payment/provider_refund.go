@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -220,14 +221,23 @@ func refundNote(note string) (string, error) {
 	return note, nil
 }
 
-// BankReference gives a bank transfer one spelling, upper case without spaces, and checks its length.
+// BankReference gives a bank transfer one spelling, upper case letters and digits without separators.
 func BankReference(reference string) (string, error) {
-	reference = strings.ToUpper(strings.Join(strings.Fields(reference), ""))
-	if reference == "" || utf8.RuneCountInString(reference) > MaxBankReference {
+	reference = strings.ToUpper(strings.Map(dropSeparator, reference))
+	if reference == "" || len(reference) > MaxBankReference || strings.ContainsFunc(reference, outsideReference) {
 		return "", ErrBankReference
 	}
 	return reference, nil
 }
+
+func dropSeparator(r rune) rune {
+	if unicode.IsSpace(r) || unicode.IsPunct(r) || unicode.IsSymbol(r) {
+		return -1
+	}
+	return r
+}
+
+func outsideReference(r rune) bool { return (r < 'A' || r > 'Z') && (r < '0' || r > '9') }
 
 const refundCursorPrefix = "r:"
 

@@ -88,7 +88,7 @@
   {"domain": "payment", "reason": "PAYMENT_DEADLINE_PASSED", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "payment", "reason": "PAYMENT_METHOD_DISABLED", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "payment", "reason": "PAYMENT_PROVIDER_MISSING", "code": "FailedPrecondition", "audience": ["none"]},
-  {"domain": "payment", "reason": "PAYOUT_ACCOUNT_ERASED", "code": "FailedPrecondition", "audience": ["admin"]},
+  {"domain": "payment", "reason": "PAYOUT_ACCOUNT_ERASED", "code": "FailedPrecondition", "audience": ["admin", "seller"]},
   {"domain": "payment", "reason": "PAYOUT_ACCOUNT_NAME_INVALID", "code": "InvalidArgument", "audience": ["seller"]},
   {"domain": "payment", "reason": "PAYOUT_ACCOUNT_NUMBER_INVALID", "code": "InvalidArgument", "audience": ["seller"]},
   {"domain": "payment", "reason": "PAYOUT_KEY_TAKEN", "code": "AlreadyExists", "audience": ["seller"]},
