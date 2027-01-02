@@ -91,7 +91,7 @@ export function ConsentBanner() {
       <dialog
         open
         aria-labelledby="consent-title"
-        className="static mx-auto flex w-full max-w-2xl flex-col rounded-lg border border-border-subtle bg-surface-card p-3 text-sm text-text-secondary shadow-xl"
+        className="static mx-auto flex w-full max-w-2xl flex-col lg:ml-0 lg:max-w-lg rounded-lg border border-border-subtle bg-surface-card p-3 text-sm text-text-secondary shadow-xl"
         style={{
           maxHeight:
             "min(24rem, calc(100dvh - var(--bottom-bar-height, 0px) - 1rem))",
