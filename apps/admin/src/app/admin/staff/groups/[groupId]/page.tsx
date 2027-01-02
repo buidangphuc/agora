@@ -8,6 +8,7 @@ import { listStaffGroups } from "@/lib/gateway/staff";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
@@ -30,7 +31,7 @@ export default async function StaffGroupPage({
     redirectGuestToLogin(path);
     return null;
   }
-  if (!allowed) return <StaffRefusal forbidden />;
+  if (!allowed) return <StaffRefusal title="Nhóm quyền" forbidden />;
 
   const result = await listStaffGroups();
   if (result.status === "unauthenticated") {
@@ -38,7 +39,12 @@ export default async function StaffGroupPage({
     return null;
   }
   if (result.status !== "ok") {
-    return <StaffRefusal forbidden={result.status === "forbidden"} />;
+    return (
+      <StaffRefusal
+        title="Nhóm quyền"
+        forbidden={result.status === "forbidden"}
+      />
+    );
   }
   const group = result.groups.find((g) => g.id === groupId);
   if (!group) {
@@ -56,12 +62,11 @@ export default async function StaffGroupPage({
   }
   return (
     <section className="flex flex-col gap-6">
-      <div>
-        <Link href="/admin/staff/groups" variant="ghost" size="sm">
-          Về danh sách nhóm quyền
-        </Link>
-      </div>
-      <h1 className="text-2xl font-semibold">{group.name}</h1>
+      <PageHeader
+        app="work"
+        back={{ href: "/admin/staff/groups", label: "Về danh sách nhóm quyền" }}
+        title={group.name}
+      />
       <EditGroupForm group={group} />
     </section>
   );

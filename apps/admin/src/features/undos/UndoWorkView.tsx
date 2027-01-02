@@ -1,6 +1,7 @@
 import type { UndoQueue } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
@@ -128,7 +129,7 @@ export function UndoWorkView({
   ];
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Việc cần xử lý</h1>
+      <PageHeader app="work" title="Việc cần xử lý" />
       {counts.length > 0 ? (
         <Tabs
           label="Hàng chờ"

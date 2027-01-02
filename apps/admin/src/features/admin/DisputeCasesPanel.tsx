@@ -23,6 +23,7 @@ import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export type DisputeFilter = "open" | "investigating" | "resolved" | "rejected";
 
@@ -363,7 +364,9 @@ export function DisputeCasesPanel({
 }) {
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <h2 className="mb-3 text-lg font-semibold">Khiếu nại cần xử lý</h2>
+      <div className="mb-3">
+        <PageHeader app="work" title="Khiếu nại cần xử lý" />
+      </div>
       <div className="flex gap-3 text-sm">
         <span className="text-text-secondary">Trạng thái</span>
         {FILTERS.map(([s, label]) => (

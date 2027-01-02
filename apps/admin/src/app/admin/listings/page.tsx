@@ -8,6 +8,7 @@ import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Hàng chờ kiểm duyệt",
@@ -19,14 +20,11 @@ export const dynamic = "force-dynamic";
 
 function ListingsHeader() {
   return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-bold tracking-tight text-text-primary md:text-3xl">
-        Kiểm duyệt tin đăng
-      </h1>
-      <p className="text-sm text-text-secondary md:text-base">
-        Duyệt, từ chối hoặc khóa các tin đăng đang chờ kiểm duyệt.
-      </p>
-    </div>
+    <PageHeader
+      app="work"
+      title="Kiểm duyệt tin đăng"
+      description="Duyệt, từ chối hoặc khóa các tin đăng đang chờ kiểm duyệt."
+    />
   );
 }
 

@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { listStaffGroups } from "@/lib/gateway/staff";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Nhóm quyền",
@@ -22,7 +23,7 @@ export default async function StaffGroupsPage() {
     redirectGuestToLogin("/admin/staff/groups");
     return null;
   }
-  if (!allowed) return <StaffRefusal forbidden />;
+  if (!allowed) return <StaffRefusal title="Nhóm quyền" forbidden />;
 
   const result = await listStaffGroups();
   if (result.status === "unauthenticated") {
@@ -30,11 +31,16 @@ export default async function StaffGroupsPage() {
     return null;
   }
   if (result.status !== "ok") {
-    return <StaffRefusal forbidden={result.status === "forbidden"} />;
+    return (
+      <StaffRefusal
+        title="Nhóm quyền"
+        forbidden={result.status === "forbidden"}
+      />
+    );
   }
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Nhóm quyền</h1>
+      <PageHeader app="work" title="Nhóm quyền" />
       <CreateGroupForm />
       <GroupListView groups={result.groups} />
     </section>

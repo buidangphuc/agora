@@ -1,5 +1,6 @@
 import { formatVnSeconds } from "@/domain/dateTime";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "./domain/auditCatalogue";
 import type { AuditFilterError, AuditParams } from "./domain/auditFilters";
 
@@ -136,13 +137,11 @@ export function AuditLogView({
 }) {
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <h1 className="text-2xl font-bold text-text-primary">
-        Nhật ký kiểm toán
-      </h1>
-      <p className="mt-1 text-sm text-text-secondary">
-        Tra cứu các thao tác quản trị: ai đã làm gì, lên đối tượng nào, vào lúc
-        nào.
-      </p>
+      <PageHeader
+        app="work"
+        title="Nhật ký kiểm toán"
+        description="Tra cứu các thao tác quản trị: ai đã làm gì, lên đối tượng nào, vào lúc nào."
+      />
 
       <form
         method="get"

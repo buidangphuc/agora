@@ -129,3 +129,39 @@ describe("InsightsSection", () => {
     expect(html).not.toContain("Bearer");
   });
 });
+
+describe("InsightsSection language", () => {
+  it("labels the report forms and notes in Vietnamese", () => {
+    const { container } = render(ui(base()));
+    expect(screen.getByLabelText("Mã thử nghiệm")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/flag|slug/i);
+  });
+});
+
+describe("InsightsSection forms", () => {
+  it("keeps the other choices when one report form is sent", () => {
+    render(
+      <InsightsSection
+        insights={base() as never}
+        params={
+          { ...params, windowHours: 72, weeks: 4, rangeDays: 14 } as never
+        }
+        flagText="home_feed_ranker"
+      />,
+    );
+    const sent = (id: string) => {
+      const form = screen.getByTestId(id).querySelector("form");
+      return Object.fromEntries(new FormData(form as HTMLFormElement));
+    };
+    const all = {
+      window: "72",
+      weeks: "4",
+      range: "14",
+      flag: "home_feed_ranker",
+    };
+    expect(sent("insights_placements")).toEqual(all);
+    expect(sent("insights_retention")).toEqual(all);
+    expect(sent("insights_experiments")).toEqual(all);
+    expect(sent("insights_ai_surfaces")).toEqual(all);
+  });
+});

@@ -3,6 +3,7 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
@@ -30,14 +31,18 @@ export function ShopsView({
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Cửa hàng</h1>
+      <PageHeader app="work" title="Cửa hàng" />
       <form
         key={shopsHref(filters)}
         method="get"
         action={SHOPS_PATH}
         className="grid grid-cols-1 gap-3 md:grid-cols-3"
       >
-        <Input label="Tên hoặc slug" name="q" defaultValue={filters.query} />
+        <Input
+          label="Tên hoặc đường dẫn"
+          name="q"
+          defaultValue={filters.query}
+        />
         <Input
           label="Mã chủ shop"
           name="owner"
@@ -72,7 +77,7 @@ export function ShopsView({
             { key: "name", title: "Tên", render: (s) => s.name },
             {
               key: "slug",
-              title: "Slug",
+              title: "Đường dẫn",
               hideBelow: "md",
               render: (s) => s.slug,
             },

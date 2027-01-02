@@ -6,6 +6,7 @@ import type {
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { CampaignRow } from "./CampaignRow";
 
@@ -46,27 +47,24 @@ export function CampaignListView({
 }) {
   return (
     <div className="flex flex-col gap-6 md:gap-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-            Chiến dịch flash sale
-          </h1>
-          <p className="text-base text-text-secondary">
-            Quản lý chiến dịch flash sale trên toàn sàn.
-          </p>
-        </div>
-        {canEdit ? (
-          <Link
-            href="/admin/campaigns/new"
-            variant="primary"
-            size="md"
-            fullWidth="mobile"
-            data-testid="campaign-create-link"
-          >
-            Tạo flash sale
-          </Link>
-        ) : null}
-      </header>
+      <PageHeader
+        app="work"
+        title="Chiến dịch flash sale"
+        description="Quản lý chiến dịch flash sale trên toàn sàn."
+        actions={
+          canEdit ? (
+            <Link
+              href="/admin/campaigns/new"
+              variant="primary"
+              size="md"
+              fullWidth="mobile"
+              data-testid="campaign-create-link"
+            >
+              Tạo flash sale
+            </Link>
+          ) : undefined
+        }
+      />
 
       {flashSaleDisabled ? (
         <Alert

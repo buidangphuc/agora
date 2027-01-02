@@ -14,6 +14,7 @@ import { UndoStage } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { UndoCard } from "@fe-platform/ui/adapters/UndoCard";
 
 export const metadata: Metadata = {
@@ -66,7 +67,8 @@ export default async function DisputesPage({
   if (list.status === "forbidden") return <OrderForbidden />;
   if (list.status !== "ok") {
     return (
-      <div className="mx-auto max-w-6xl p-6">
+      <div className="mx-auto max-w-6xl space-y-4 p-6">
+        <PageHeader app="work" title="Khiếu nại" />
         <p role="alert" className="text-sm text-text-secondary">
           Không tải được danh sách khiếu nại. Vui lòng thử lại sau.
         </p>

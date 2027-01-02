@@ -3,69 +3,79 @@ import type { ReactNode } from "react";
 import { menuFor } from "@/domain/areas";
 import { logoutAction } from "@/features/auth/actions";
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Link } from "@fe-platform/ui/adapters/Link";
+import type { IconName } from "@fe-platform/ui/adapters/Icon";
+import { WorkNav } from "@fe-platform/ui/adapters/WorkNav";
+
+const AREA_ICONS: Record<string, IconName> = {
+  "Số liệu": "chart",
+  "Kiểm duyệt": "flag",
+  "Chăm sóc khách hàng": "chat",
+  "Đơn hàng": "package",
+  "Hoàn và trả": "refresh",
+  "Tài chính": "wallet",
+  "Xác minh người bán": "shield",
+  "Người dùng": "users",
+  "Cửa hàng": "store",
+  "Hệ thống": "settings",
+  "Khuyến mãi": "ticket",
+  "Gói và quảng cáo": "megaphone",
+  "Chất lượng AI": "star",
+};
+
+function Logout({ text }: { text: string }) {
+  return (
+    <form action={logoutAction} className="whitespace-nowrap">
+      <Button type="submit" variant="secondary" size="sm" title="Đăng xuất">
+        {text}
+      </Button>
+    </form>
+  );
+}
 
 export function AdminShell({
   userName,
   scopes,
+  menuFolded = false,
   children,
 }: {
   userName: string;
   scopes: readonly string[];
+  menuFolded?: boolean;
   children: ReactNode;
 }) {
+  const groups = menuFor(scopes).map(({ area, pages }) => ({
+    name: area,
+    items: pages.map((page) => ({
+      href: page.path,
+      label: page.label,
+      icon: AREA_ICONS[area] ?? ("list" as const),
+    })),
+  }));
   return (
-    <>
-      <header className="border-b border-border-subtle bg-surface-card shadow-card">
-        <div className="mx-auto flex w-full max-w-page items-center justify-between gap-3 px-4 py-3 md:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-action-primary text-sm font-bold text-text-inverse"
-            >
-              QT
-            </span>
-            <p className="truncate text-base font-bold text-text-primary md:text-lg">
-              Quản trị sàn
-            </p>
-          </div>
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="min-h-screen md:flex">
+      <WorkNav
+        label="Quản trị"
+        title="Quản trị sàn"
+        groups={groups}
+        defaultFolded={menuFolded}
+        footer={
+          <div className="space-y-2">
             {userName ? (
-              <span
-                className="hidden max-w-48 truncate text-sm text-text-secondary sm:block"
+              <p
+                className="truncate text-sm text-text-secondary"
                 data-testid="admin-user"
               >
                 {userName}
-              </span>
+              </p>
             ) : null}
-            <form action={logoutAction} className="shrink-0 whitespace-nowrap">
-              <Button type="submit" variant="secondary" size="sm">
-                Đăng xuất
-              </Button>
-            </form>
+            <Logout text="Đăng xuất" />
           </div>
-        </div>
-        <nav aria-label="Quản trị" className="border-t border-border-subtle">
-          <div className="mx-auto w-full max-w-page">
-            <div className="flex gap-1 overflow-x-auto px-4 py-2 md:px-6">
-              {menuFor(scopes).map(({ area, pages }) => (
-                <ul key={area} aria-label={area} className="flex gap-1">
-                  {pages.map((item) => (
-                    <li key={item.path} className="shrink-0 whitespace-nowrap">
-                      <Link href={item.path} variant="ghost" size="sm">
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
-          </div>
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-page flex-1 px-4 py-6 md:px-6 md:py-10">
-        {children}
+        }
+        foldedFooter={<Logout text="Thoát" />}
+      />
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-6 md:py-10">
+        <div className="mx-auto w-full max-w-page">{children}</div>
       </main>
-    </>
+    </div>
   );
 }

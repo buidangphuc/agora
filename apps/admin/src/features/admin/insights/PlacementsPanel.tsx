@@ -3,47 +3,64 @@ import type {
   GetRecommendationPerformanceResponse,
   GetSearchPerformanceResponse,
 } from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
+import { NativeSelect } from "@fe-platform/ui";
+import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { Note, UNAVAILABLE_TEXT, num, pct } from "./format";
+import {
+  Note,
+  Report,
+  type ReportChoices,
+  ReportForm,
+  UNAVAILABLE_TEXT,
+  num,
+  pct,
+} from "./format";
 
 type Rows = GetSearchPerformanceResponse["rows"];
+type Row = Rows[number];
 
 function span(h: number): string {
   return h % 24 === 0 && h > 24 ? `${h / 24} ngày` : `${h} giờ`;
 }
 
-function PerfTable({ rows }: { rows: Rows }) {
+function PerfTable({ caption, rows }: { caption: string; rows: Rows }) {
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>Placement</th>
-          <th>Model version</th>
-          <th>Impressions</th>
-          <th>Item impressions</th>
-          <th>Clicks</th>
-          <th>Add to carts</th>
-          <th>Purchases</th>
-          <th>CTR</th>
-          <th>Conversion</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => (
-          <tr key={`${r.placementId}|${r.modelVersion}|${i}`}>
-            <td>{r.placementId}</td>
-            <td>{r.modelVersion}</td>
-            <td>{num(r.impressions)}</td>
-            <td>{num(r.itemImpressions)}</td>
-            <td>{num(r.clicks)}</td>
-            <td>{num(r.addToCarts)}</td>
-            <td>{num(r.purchases)}</td>
-            <td>{pct(r.ctr)}</td>
-            <td>{pct(r.conversionRate)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <Table<Row>
+      caption={caption}
+      dataSource={rows}
+      rowKey={(r, i) => `${r.placementId}|${r.modelVersion}|${i}`}
+      columns={[
+        { key: "placement", title: "Vị trí", dataIndex: "placementId" },
+        { key: "model", title: "Phiên bản mô hình", dataIndex: "modelVersion" },
+        {
+          key: "impressions",
+          title: "Lượt hiện",
+          render: (r) => num(r.impressions),
+        },
+        {
+          key: "items",
+          title: "Lượt hiện sản phẩm",
+          render: (r) => num(r.itemImpressions),
+        },
+        { key: "clicks", title: "Lượt bấm", render: (r) => num(r.clicks) },
+        {
+          key: "carts",
+          title: "Thêm vào giỏ",
+          render: (r) => num(r.addToCarts),
+        },
+        {
+          key: "purchases",
+          title: "Lượt mua",
+          render: (r) => num(r.purchases),
+        },
+        { key: "ctr", title: "Tỷ lệ bấm", render: (r) => pct(r.ctr) },
+        {
+          key: "conversion",
+          title: "Tỷ lệ chuyển đổi",
+          render: (r) => pct(r.conversionRate),
+        },
+      ]}
+    />
   );
 }
 
@@ -57,11 +74,11 @@ function Block<T extends { rows: Rows }>({
   extra?: (d: T) => React.ReactNode;
 }) {
   return (
-    <section>
-      <h3>{title}</h3>
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
       {result.status === "ok" ? (
         <>
-          <PerfTable rows={result.data.rows} />
+          <PerfTable caption={title} rows={result.data.rows} />
           {extra?.(result.data)}
         </>
       ) : result.status === "empty" ? (
@@ -77,42 +94,45 @@ export function PlacementsPanel({
   recommendation,
   search,
   windowHours,
+  keep,
 }: {
   recommendation: ReportResult<GetRecommendationPerformanceResponse>;
   search: ReportResult<GetSearchPerformanceResponse>;
   windowHours: 24 | 72 | 168;
+  keep?: ReportChoices;
 }) {
   return (
-    <section data-testid="insights_placements">
-      <h2>Placements</h2>
-      <form method="get">
-        <label>
-          Khoảng thời gian
-          <select name="window" defaultValue={String(windowHours)}>
-            <option value="24">24 giờ</option>
-            <option value="72">3 ngày</option>
-            <option value="168">7 ngày</option>
-          </select>
-        </label>
-        <button type="submit">Xem</button>
-      </form>
-      <p>Khoảng hiển thị: {span(windowHours)}</p>
+    <Report testId="insights_placements" title="Vị trí gợi ý và tìm kiếm">
+      <ReportForm keep={keep} own={["window"]}>
+        <NativeSelect
+          key={windowHours}
+          label="Khoảng thời gian"
+          name="window"
+          defaultValue={String(windowHours)}
+          options={[
+            { value: "24", label: "24 giờ" },
+            { value: "72", label: "3 ngày" },
+            { value: "168", label: "7 ngày" },
+          ]}
+        />
+      </ReportForm>
+      <Note>Khoảng hiển thị: {span(windowHours)}</Note>
       <Block
-        title="Recommendation"
+        title="Gợi ý"
         result={recommendation}
         extra={(d) =>
           d.fallback.length > 0 ? (
-            <ul>
+            <ul className="text-sm text-text-secondary">
               {d.fallback.map((f) => (
                 <li key={f.placementId}>
-                  {f.placementId}: fallback {pct(f.fallbackShare)}
+                  {f.placementId}: dự phòng {pct(f.fallbackShare)}
                 </li>
               ))}
             </ul>
           ) : null
         }
       />
-      <Block title="Search" result={search} />
-    </section>
+      <Block title="Tìm kiếm" result={search} />
+    </Report>
   );
 }

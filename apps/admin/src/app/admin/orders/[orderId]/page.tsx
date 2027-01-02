@@ -68,7 +68,10 @@ export default async function OrderPage({
   if (found.status !== "ok") {
     return withRefundForm(
       "none",
-      <OrderUnavailable description="Không tải được đơn hàng này. Đơn chỉ mở được khi nhật ký kiểm toán hoạt động; vui lòng thử lại sau." />,
+      <OrderUnavailable
+        title="Chi tiết đơn hàng"
+        description="Không tải được đơn hàng này. Đơn chỉ mở được khi nhật ký kiểm toán hoạt động; vui lòng thử lại sau."
+      />,
     );
   }
 

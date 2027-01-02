@@ -1,6 +1,7 @@
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { ReviewRow } from "@/lib/gateway/reviews";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
@@ -143,9 +144,7 @@ export function ReviewsView({
   const columns = canHide ? all : all.filter((c) => c.key !== "actions");
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">
-        Đánh giá sản phẩm
-      </h1>
+      <PageHeader app="work" title="Đánh giá sản phẩm" />
       <form
         method="get"
         action="/admin/reviews"

@@ -4,6 +4,7 @@ import { CreateBatchForm } from "@/features/eval/CreateBatchForm";
 import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Lô gán nhãn",
@@ -22,7 +23,7 @@ export default async function BatchesPage() {
   if (!allowed) return <OrderForbidden />;
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Tạo lô gán nhãn</h1>
+      <PageHeader app="work" title="Tạo lô gán nhãn" />
       <CreateBatchForm />
     </section>
   );

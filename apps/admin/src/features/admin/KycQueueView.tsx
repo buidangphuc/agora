@@ -7,6 +7,7 @@ import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { KycDocumentCount, KycDocuments } from "./KycDocuments";
@@ -105,6 +106,7 @@ export function KycQueueView({
   const [changed, setChanged] = useState<Record<string, string>>({});
   return (
     <div className="mt-6 space-y-4">
+      <PageHeader app="work" title="Hồ sơ xác minh" />
       <nav aria-label="Lọc hồ sơ xác minh" className="flex gap-3 text-sm">
         {FILTERS.map((f) => (
           <Link

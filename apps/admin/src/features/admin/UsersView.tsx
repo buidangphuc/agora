@@ -4,6 +4,7 @@ import { customerHref } from "@/domain/customer";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { CALLER_STATUS_REASONS, statusReasonText } from "./domain/codeLabels";
 import type { UserFilters } from "./domain/userFilters";
@@ -148,9 +149,7 @@ export function UsersView({
 }: UsersViewProps) {
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <h1 className="text-2xl font-bold text-text-primary">
-        Quản lý người dùng
-      </h1>
+      <PageHeader app="work" title="Quản lý người dùng" />
 
       <form
         data-testid="users-search"

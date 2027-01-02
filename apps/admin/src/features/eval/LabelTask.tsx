@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import type { BlindTaskView } from "@/lib/gateway/eval";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { submitLabelAction } from "./labelActions";
 
@@ -37,7 +38,7 @@ export function LabelTask({
   if (!task) {
     return (
       <main className="mx-auto w-full max-w-page px-4 py-10">
-        <h1 className="text-xl font-semibold">Hết việc cần gán nhãn</h1>
+        <PageHeader app="work" title="Hết việc cần gán nhãn" />
         <p className="mt-2">Cảm ơn bạn. Hiện không còn nhiệm vụ nào.</p>
       </main>
     );
@@ -80,6 +81,7 @@ export function LabelTask({
 
   return (
     <main className="mx-auto w-full max-w-page space-y-4 px-4 py-10">
+      <PageHeader app="work" title="Gán nhãn" />
       <section>
         <h2 className="font-semibold">Ngữ cảnh</h2>
         <p className="whitespace-pre-wrap">{task.context}</p>

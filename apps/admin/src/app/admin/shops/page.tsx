@@ -48,7 +48,10 @@ export default async function ShopsPage({
   if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status !== "ok") {
     return (
-      <OrderUnavailable description="Không tải được danh sách cửa hàng. Vui lòng thử lại sau." />
+      <OrderUnavailable
+        title="Cửa hàng"
+        description="Không tải được danh sách cửa hàng. Vui lòng thử lại sau."
+      />
     );
   }
   return (

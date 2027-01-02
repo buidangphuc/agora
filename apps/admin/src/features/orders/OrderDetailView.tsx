@@ -8,6 +8,7 @@ import type { ViewOrder } from "@fe-platform/contract/views/orders";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { customerHref } from "@/domain/customer";
 import { formatNumericDate, formatVnMinutes } from "@/domain/dateTime";
@@ -64,10 +65,11 @@ export function OrderDetailView({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <Link href="/admin/orders" variant="subtle">
-        Về danh sách đơn
-      </Link>
-      <h1 className="text-2xl font-bold text-text-primary">Đơn {order.id}</h1>
+      <PageHeader
+        app="work"
+        back={{ href: "/admin/orders", label: "Về danh sách đơn" }}
+        title={`Đơn ${order.id}`}
+      />
       {canEdit || canForceCancel ? (
         <OrderControls
           orderId={order.id}

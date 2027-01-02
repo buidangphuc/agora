@@ -9,6 +9,7 @@ import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Tạo voucher sàn",
@@ -30,20 +31,12 @@ export default async function NewVoucherPage() {
   }
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 md:gap-8">
-      <header className="flex flex-col items-start gap-3">
-        <div className="-ml-4">
-          <Link href="/admin/vouchers" variant="ghost" size="sm">
-            Về danh sách voucher sàn
-          </Link>
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-          Tạo voucher sàn
-        </h1>
-        <p className="text-base text-text-secondary">
-          Voucher áp dụng cho mọi người mua trên toàn sàn. Kiểm tra kỹ trước khi
-          tạo vì chưa thể sửa hay ngừng voucher sau đó.
-        </p>
-      </header>
+      <PageHeader
+        app="work"
+        back={{ href: "/admin/vouchers", label: "Về danh sách voucher sàn" }}
+        title="Tạo voucher sàn"
+        description="Voucher áp dụng cho mọi người mua trên toàn sàn. Kiểm tra kỹ trước khi tạo vì chưa thể sửa hay ngừng voucher sau đó."
+      />
       <CreateVoucherForm />
     </div>
   );

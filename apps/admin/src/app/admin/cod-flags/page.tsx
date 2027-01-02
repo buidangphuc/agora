@@ -47,7 +47,10 @@ export default async function CodFlagsPage({
   if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status !== "ok") {
     return (
-      <OrderUnavailable description="Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau." />
+      <OrderUnavailable
+        title="Cờ COD"
+        description="Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau."
+      />
     );
   }
   return (

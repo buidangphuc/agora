@@ -90,7 +90,7 @@ describe("ExperimentsPanel", () => {
   it("prompts for a flag key when none is entered", () => {
     ui({ status: "no_flag" }, "");
     const panel = screen.getByTestId("insights_experiments");
-    expect(panel.textContent).toContain("Nhập flag key để xem kết quả");
+    expect(panel.textContent).toContain("Nhập mã thử nghiệm để xem kết quả");
     expect(within(panel).queryAllByRole("table").length).toBe(0);
   });
 
@@ -99,7 +99,7 @@ describe("ExperimentsPanel", () => {
     const evil = "<img src=x onerror=alert(1)> bad";
     ui({ status: "bad_flag" }, evil);
     const panel = screen.getByTestId("insights_experiments");
-    expect(panel.textContent).toContain("Flag key không hợp lệ");
+    expect(panel.textContent).toContain("Mã thử nghiệm không hợp lệ");
     expect(panel.querySelector("img")).toBeNull();
     expect(within(panel).queryAllByRole("table").length).toBe(0);
     expect(
@@ -111,7 +111,7 @@ describe("ExperimentsPanel", () => {
   it("no variants shows the empty state", () => {
     ui({ status: "empty" });
     const panel = screen.getByTestId("insights_experiments");
-    expect(panel.textContent).toContain("Chưa có lượt hiển thị cho flag này");
+    expect(panel.textContent).toContain("Chưa có lượt hiển thị cho mã này");
     expect(within(panel).queryAllByRole("row").length).toBe(0);
   });
 
