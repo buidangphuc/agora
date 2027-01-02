@@ -20,7 +20,7 @@ from tests.e2e.support import audit_support as aud
 from tests.e2e.support import staff_support as st
 from tests.e2e.support.world import World
 
-CONTROL = re.compile(r"Tạo voucher|Ngừng|Xoá|Xóa|Lưu|Sửa")
+CONTROL = re.compile(r"Tạo voucher|Ngừng|Xóa|Lưu|Sửa")
 
 
 @given("a voucher exists")

@@ -50,7 +50,7 @@ export default async function ReferralsPage({
   if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status !== "ok") {
     return (
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <div className="space-y-4">
         <PageHeader app="work" title="Thưởng giới thiệu" />
         <ReadFailure text="Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau." />
       </div>

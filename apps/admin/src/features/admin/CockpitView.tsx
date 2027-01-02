@@ -130,7 +130,7 @@ export function CockpitView({
       : status === "failed"
         ? "Không kết nối được gateway — chưa có số liệu."
         : loaded && data && data.prometheus_available === false
-          ? "Prometheus không khả dụng — chưa có số liệu vận hành."
+          ? "Hệ thống đo lường không trả lời — chưa có số liệu vận hành."
           : null;
 
   return (
@@ -282,7 +282,7 @@ export function CockpitView({
             {promUp
               ? "● Prometheus kết nối"
               : loaded
-                ? "○ Chưa có số liệu"
+                ? "○ Prometheus không khả dụng"
                 : "○ Đang tải"}
           </Badge>
         </div>

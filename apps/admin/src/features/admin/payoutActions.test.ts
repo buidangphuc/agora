@@ -119,7 +119,7 @@ describe("payout actions", () => {
     ["account_erased", "Tài khoản nhận tiền đã bị xóa, chỉ có thể từ chối."],
     [
       "seller_banned",
-      "Người bán đang bị khoá. Hãy tải lại danh sách và kiểm tra trước khi giải ngân.",
+      "Người bán đang bị khóa. Hãy tải lại danh sách và kiểm tra trước khi giải ngân.",
     ],
   ] as const)(
     "reports a payout resolved elsewhere and reloads the list",

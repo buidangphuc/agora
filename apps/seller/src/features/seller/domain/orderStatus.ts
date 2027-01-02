@@ -12,6 +12,13 @@ export function isToShip(o: {
   );
 }
 
+export function awaitsShipment(o: {
+  status: OrderStatus;
+  paymentMethod: PaymentMethod;
+}): boolean {
+  return o.status === OrderStatus.PENDING || isToShip(o);
+}
+
 export function isCancelled(status: OrderStatus): boolean {
   return status === OrderStatus.CANCELLED;
 }

@@ -27,7 +27,7 @@ export function KycRowControls({
 
   return (
     <div className="space-y-1">
-      <div className="flex gap-2">
+      <div className="flex flex-col items-start gap-2">
         {documentChanged ? null : (
           <Button
             size="sm"

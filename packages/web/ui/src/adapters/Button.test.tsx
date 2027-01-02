@@ -91,7 +91,7 @@ describe("Button state contract", () => {
         leftIcon={<i>L</i>}
         rightIcon={<i>R</i>}
       >
-        Xoá
+        Xóa
       </Button>,
     );
     expect(ref.current).toBeInstanceOf(HTMLButtonElement);

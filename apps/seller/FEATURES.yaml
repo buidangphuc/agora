@@ -266,7 +266,7 @@ features:
       login: seller
     acceptance:
       - "When a filter matches no rows"
-      - "Then the table shows an `Empty` (\"Không có kết quả\") with a \"Xoá bộ lọc\" link to the unfiltered route"
+      - "Then the table shows an `Empty` (\"Không có kết quả\") with a \"Xóa bộ lọc\" link to the unfiltered route"
     tags: [seller]
     status: not-testable
     tests:
@@ -284,7 +284,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the seller activates \"Xoá\" on a row"
+      - "When the seller activates \"Xóa\" on a row"
       - "Then a Modal opens focused on the cancel button and the listing is not deleted until the seller confirms"
     tags: [seller]
     status: not-testable
@@ -1853,6 +1853,78 @@ features:
         - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::stacks the order rows on a phone"
     notes: "seller-frames: VERIFIED BY the test above; no e2e scenario."
 
+  - id: seen-on-a-running-system.one-spelling
+    title: "The other spelling"
+    persona: seller
+    priority: P2
+    summary: "The other spelling (change seen-on-a-running-system)."
+    entry_route: /seller/products
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "The other spelling"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/checks/src/ui.test.mjs::%s refuses %s"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.finished-order-no-deadline
+    title: "Order lifecycle: a finished order names no deadline"
+    persona: seller
+    priority: P2
+    summary: "Order lifecycle: a finished order names no deadline (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Order lifecycle: a finished order names no deadline"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShipByLabel.test.tsx::names no deadline on a %s order"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.stacked-row-no-empty-cell
+    title: "A column that has nothing for a row"
+    persona: seller
+    priority: P2
+    summary: "A column that has nothing for a row (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A column that has nothing for a row"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked row leaves out the cell that has nothing to show"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.actions-stay-in-view
+    title: "A wide table on a screen"
+    persona: seller
+    priority: P1
+    summary: "A wide table on a screen (change seen-on-a-running-system)."
+    entry_route: /seller/orders
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "A wide table on a screen"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a column %s stays at the right edge of a wide screen"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: seller-frames.every-seller-table-stacks
     title: "Every seller table stacks"
     persona: seller
@@ -2469,7 +2541,7 @@ features:
       - Given the seller types "iphone" in the product search box, then the URL becomes /seller/products?q=iphone with the page reset and only matching rows are shown
       - Given a seller with 45 listings opens /seller/products?page=2, then rows 21-40 are shown and Pagination marks page 2 current with Previous and Next pointing at page=1 and page=3
       - Given the seller opens /seller/products?page=abc or /seller/products?status=bogus, then page 1 renders with the default status and no error
-      - Given a filter matches no rows, then the table shows Empty "Không có kết quả" with a "Xoá bộ lọc" link
+      - Given a filter matches no rows, then the table shows Empty "Không có kết quả" with a "Xóa bộ lọc" link
     tags: [seller]
     status: not-testable
     tests:
@@ -2482,7 +2554,7 @@ features:
     persona: seller
     priority: P1
     summary: >-
-      The Xoá row action opens a confirm Modal naming the listing; confirm shows pending then a success toast
+      The Xóa row action opens a confirm Modal naming the listing; confirm shows pending then a success toast
       and the row disappears; a failed delete keeps the Modal open with an Alert.
     entry_route: /seller
     services: [seller, listing]
@@ -2490,7 +2562,7 @@ features:
       login: seller
       seed_tag: needsListing
     acceptance:
-      - Given the seller activates Xoá on a row, then a Modal opens focused on the cancel button and the listing is not deleted until confirmed
+      - Given the seller activates Xóa on a row, then a Modal opens focused on the cancel button and the listing is not deleted until confirmed
       - Given the seller confirms the deletion, then the confirm button shows a spinner and is disabled, and after success the Modal closes, a success toast appears and the row is gone
       - Given deleteListingAction returns an error, then the Modal stays open with the error in an Alert, an error toast appears and the confirm button is enabled again
     tags: [seller]
@@ -8140,12 +8212,12 @@ features:
       login: seller
     acceptance:
       - "When the seller searches a text that matches no order"
-      - "Then the page shows \"Không có kết quả\" with a \"Xoá bộ lọc\" link to `/seller/orders`"
+      - "Then the page shows \"Không có kết quả\" with a \"Xóa bộ lọc\" link to `/seller/orders`"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list"
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::No match shows the empty result: Không có kết quả with Xóa bộ lọc to the bare list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.a-non-seller-principal-is-denied

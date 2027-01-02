@@ -64,7 +64,7 @@ export function OrderDetailView({
   const moves = orderMoves(order);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
+    <div className="space-y-6">
       <PageHeader
         app="work"
         back={{ href: "/admin/orders", label: "Về danh sách đơn" }}

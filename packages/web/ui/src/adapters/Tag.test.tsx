@@ -36,11 +36,11 @@ describe("Tag", () => {
     const user = setupUser();
     const onClose = vi.fn();
     render(
-      <Tag closable onClose={onClose} closeLabel="Xoá bộ lọc Giá">
+      <Tag closable onClose={onClose} closeLabel="Xóa bộ lọc Giá">
         Giá
       </Tag>,
     );
-    const close = screen.getByRole("button", { name: "Xoá bộ lọc Giá" });
+    const close = screen.getByRole("button", { name: "Xóa bộ lọc Giá" });
     expect(close.className).toContain("focus-visible:ring-2");
     await user.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);

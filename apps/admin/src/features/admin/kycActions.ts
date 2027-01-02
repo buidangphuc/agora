@@ -21,7 +21,7 @@ const PATH = "/admin/kyc";
 const PERM = NO_PERMISSION;
 const DOCUMENT_CHANGED = {
   ok: false,
-  error: "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi.",
+  error: "Tài liệu đã thay đổi hoặc bị xóa sau khi gửi.",
   documentChanged: true,
 } as const;
 const BAD_INPUT = "Dữ liệu không hợp lệ; hồ sơ không thay đổi.";

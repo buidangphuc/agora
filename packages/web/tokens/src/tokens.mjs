@@ -338,6 +338,8 @@ export const components = {
       right: "text-right",
     },
     sticky: "sticky left-0 z-10 bg-surface-card md:static",
+    pinned:
+      "lg:sticky lg:right-0 lg:z-10 lg:bg-surface-card lg:before:absolute lg:before:inset-y-0 lg:before:left-0 lg:before:border-l lg:before:border-border-strong",
     hideBelow: {
       sm: "hidden sm:table-cell",
       md: "hidden md:table-cell",
@@ -353,6 +355,7 @@ export const components = {
       cell: "max-md:flex max-md:justify-between max-md:gap-3 max-md:border-b-0 max-md:py-1",
       action:
         "max-md:order-last max-md:flex max-md:flex-col max-md:w-full max-md:border-b-0 max-md:py-2",
+      empty: "max-md:hidden",
       label: "font-semibold text-sm text-text-secondary md:hidden",
       value: "min-w-0 break-words max-md:text-right",
     },

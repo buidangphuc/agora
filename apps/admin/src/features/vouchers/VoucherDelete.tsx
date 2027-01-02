@@ -51,12 +51,12 @@ export function VoucherDelete({
   return (
     <>
       <Button variant="danger" size="sm" onClick={() => setOpen(true)}>
-        Xoá voucher
+        Xóa voucher
       </Button>
       <Modal
         isOpen={open}
         onClose={close}
-        title="Xoá voucher"
+        title="Xóa voucher"
         description={`Voucher ${voucher.code} sẽ biến mất khỏi danh sách của sàn và của người mua. Đơn đã đặt vẫn giữ mức giảm. Thao tác này không hoàn tác được.`}
         footer={
           <>
@@ -69,7 +69,7 @@ export function VoucherDelete({
               isLoading={pending}
               disabled={pending}
             >
-              Xác nhận xoá
+              Xác nhận xóa
             </Button>
           </>
         }

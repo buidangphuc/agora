@@ -108,7 +108,7 @@ function columnsFor({
           </span>
           {p.sellerBanned &&
           (p.status === "PENDING" || p.status === "PROCESSING") ? (
-            <Badge variant="danger">Người bán bị khoá</Badge>
+            <Badge variant="danger">Người bán bị khóa</Badge>
           ) : null}
         </span>
       ),

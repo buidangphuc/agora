@@ -358,13 +358,13 @@ describe("/seller/orders", () => {
     ).toHaveAttribute("href", "/seller/orders?q=abc&status=shipped");
   });
 
-  it("No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list", async () => {
+  it("No match shows the empty result: Không có kết quả with Xóa bộ lọc to the bare list", async () => {
     vi.mocked(listSellerOrdersPage).mockResolvedValue(
       pageOf([], { total: 0, statusCounts: ZERO_COUNTS }) as never,
     );
     await renderList({ q: "khong-co" });
     expect(screen.getByText("Không có kết quả")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xoá bộ lọc" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute(
       "href",
       "/seller/orders",
     );

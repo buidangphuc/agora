@@ -52,7 +52,7 @@ export default async function AdjustmentsPage({
 
   return (
     <AdjustmentDesk>
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <div className="space-y-4">
         <PageHeader
           app="work"
           title="Điều chỉnh ví"

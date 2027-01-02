@@ -109,6 +109,13 @@ describe("/account/security", () => {
     expect(screen.getByText("Đã thu hồi")).toBeInTheDocument();
   });
 
+  it("keeps the session action at the right edge of the table", async () => {
+    render(await SecurityPage({}));
+    expect(
+      screen.getByRole("button", { name: "Thu hồi" }).closest("td"),
+    ).toHaveClass("lg:sticky", "lg:right-0");
+  });
+
   it("shows the email block in a region named Email", async () => {
     render(await SecurityPage({}));
     const block = screen.getByRole("region", { name: "Email" });

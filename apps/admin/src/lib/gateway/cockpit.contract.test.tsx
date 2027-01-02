@@ -130,7 +130,9 @@ describe("the answer of the gateway in the cockpit page", () => {
   it("shows no figure of a degraded answer", async () => {
     const data = await show("degraded");
     expect(
-      screen.getByText("Prometheus không khả dụng — chưa có số liệu vận hành."),
+      screen.getByText(
+        "Hệ thống đo lường không trả lời — chưa có số liệu vận hành.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByTestId("cockpit_metrics").textContent).not.toMatch(
       /\d (req|ms|đơn)|\dđ/,

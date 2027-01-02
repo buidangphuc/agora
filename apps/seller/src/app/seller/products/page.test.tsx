@@ -214,7 +214,7 @@ describe("/seller/products", () => {
   it("offers clearing the filter when a search matches no product", async () => {
     await renderPage({ q: "zzz-no-such-product" });
     expect(screen.getByText("Không có kết quả")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xoá bộ lọc" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute(
       "href",
       "/seller/products",
     );
@@ -262,7 +262,7 @@ describe("/seller/products", () => {
     const confirm = vi.spyOn(window, "confirm");
     await renderPage();
     expect(
-      screen.getByRole("button", { name: "Xoá Sản phẩm 1" }),
+      screen.getByRole("button", { name: "Xóa Sản phẩm 1" }),
     ).toBeInTheDocument();
     expect(confirm).not.toHaveBeenCalled();
   });

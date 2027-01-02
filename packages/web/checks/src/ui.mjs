@@ -28,7 +28,7 @@ const RULES = {
     new RegExp(`${FORMATTED}${BETWEEN}${UNIT}`, "u"),
   ],
   "direct-next-link": [/(?:from\s+|import\(\s*)["']next\/link["']/],
-  "other-spelling": [/huỷ/iu],
+  "other-spelling": [/o[áàảãạéèẻẽẹ](?!\p{L})|(?<!q)u[ýỳỷỹỵ](?!\p{L})/iu],
 };
 
 const BARE_CONFIRM = /(?<![\w.$])confirm\((?!\s*\))/;

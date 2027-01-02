@@ -133,7 +133,7 @@ describe("CreateVoucherForm", () => {
     review();
     const text = dialog().textContent ?? "";
     expect(text).not.toMatch(/chưa có cách/i);
-    expect(text).not.toMatch(/không (thể )?(sửa|thay đổi|đổi|ngừng|xoá)/i);
+    expect(text).not.toMatch(/không (thể )?(sửa|thay đổi|đổi|ngừng|xóa)/i);
     expect(text).not.toMatch(/sau khi tạo/i);
   });
 

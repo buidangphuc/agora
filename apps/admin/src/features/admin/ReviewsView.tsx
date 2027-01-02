@@ -142,7 +142,7 @@ export function ReviewsView({
   const all = hidden ? HIDDEN_COLUMNS : COLUMNS;
   const columns = canHide ? all : all.filter((c) => c.key !== "actions");
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
+    <div className="space-y-4">
       <PageHeader app="work" title="Đánh giá sản phẩm" />
       <form
         method="get"

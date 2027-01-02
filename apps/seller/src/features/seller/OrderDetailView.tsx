@@ -81,7 +81,7 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
   return (
     <div className="space-y-4">
       <Table
-        caption="Hàng hoá trong đơn"
+        caption="Hàng hóa trong đơn"
         columns={itemColumns}
         dataSource={order.items}
         rowKey="id"
@@ -334,7 +334,7 @@ export function OrderDetailView({
                   items={[
                     {
                       id: "items",
-                      label: "Hàng hoá",
+                      label: "Hàng hóa",
                       badge: order.items.length,
                     },
                     { id: "shipment", label: "Vận chuyển" },

@@ -190,7 +190,7 @@ export function Catalogue({
             error="Email không hợp lệ"
             defaultValue="abc"
           />
-          <Input label="Mã" disabled defaultValue="Đã khoá" />
+          <Input label="Mã" disabled defaultValue="Đã khóa" />
           <Input label="Họ tên" required />
         </Demo>
         <Demo label="Select: default, placeholder, required, error, disabled">

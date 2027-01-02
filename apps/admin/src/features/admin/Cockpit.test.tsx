@@ -108,7 +108,8 @@ describe("CockpitView without data", () => {
     ).toBeTruthy();
     expect(screen.queryByTestId("cockpit_traces")).toBeNull();
     expect(screen.getAllByText(/Chưa có dữ liệu/).length).toBeGreaterThan(2);
-    expect(screen.getByText(/Prometheus không khả dụng/)).toBeTruthy();
+    expect(screen.getByText(/Hệ thống đo lường không trả lời/)).toBeTruthy();
+    expect(screen.queryByText(/Prometheus không khả dụng —/)).toBeNull();
   });
 
   it("does not open the unused ops:orders SSE stream", () => {

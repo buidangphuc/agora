@@ -2,6 +2,7 @@ import type { Trail } from "@/domain/cursorTrail";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { accountMeaning } from "@/domain/statusMeaning";
 import type { StaffGroupView, StaffMemberView } from "@/lib/gateway/staff";
+import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { StatusTag } from "@fe-platform/ui/adapters/StatusTag";
@@ -71,13 +72,15 @@ export function StaffListView({
   ];
   return (
     <div className="flex flex-col gap-4">
-      <Table
-        caption="Danh sách nhân viên"
-        columns={columns}
-        dataSource={members}
-        rowKey="userId"
-        emptyText="Chưa có nhân viên."
-      />
+      <Card>
+        <Table
+          caption="Danh sách nhân viên"
+          columns={columns}
+          dataSource={members}
+          rowKey="userId"
+          emptyText="Chưa có nhân viên."
+        />
+      </Card>
       <Pagination
         pathname={"/admin/staff"}
         params={{ cursor, ...trail }}

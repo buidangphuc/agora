@@ -49,7 +49,7 @@ export function Table<T>({
         align: c.align,
         sticky: c.sticky,
         hideBelow: c.hideBelow,
-        action: c.action,
+        action: c.action ?? c.key === "actions",
         render: (row: T, i: number) =>
           c.render
             ? c.render(row, i)

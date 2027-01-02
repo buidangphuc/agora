@@ -82,6 +82,28 @@ describe("overview", () => {
     expect(await violations(view.container)).toEqual([]);
   });
 
+  it("names a failed delivery in words that fit a phone card", () => {
+    render(
+      <OverviewView
+        stats={{ byState: {}, late: 0, stuck: 0, deliveredToday: 0 }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Giao thất bại/ })).toBeDefined();
+  });
+
+  it("draws one card for each number", () => {
+    const { container } = render(
+      <OverviewView
+        stats={{ byState: {}, late: 0, stuck: 0, deliveredToday: 0 }}
+      />,
+    );
+    const items = [...container.querySelectorAll("li")];
+    expect(items.length).toBeGreaterThan(5);
+    for (const item of items) {
+      expect(item.querySelectorAll(".shadow-card")).toHaveLength(1);
+    }
+  });
+
   it.each([
     ["forbidden", "Không có quyền"],
     ["unavailable", "Không tải được dữ liệu"],

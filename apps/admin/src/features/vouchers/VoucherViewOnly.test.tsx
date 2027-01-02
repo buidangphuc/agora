@@ -63,7 +63,7 @@ const detail = async () =>
     })) as ReactElement,
   );
 
-const CONTROL = /Tạo voucher|Ngừng|Xoá|Xóa|Lưu|Sửa/;
+const CONTROL = /Tạo voucher|Ngừng|Xóa|Lưu|Sửa/;
 
 beforeEach(() => {
   vi.clearAllMocks();

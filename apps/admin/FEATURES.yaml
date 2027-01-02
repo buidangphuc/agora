@@ -6450,6 +6450,24 @@ features:
         - "contexts/identity/verification/internal/store/kyc_list_paging_test.go::TestPendingQueueIsPagedOldestFirstWithoutGaps"
         - "apps/admin/src/features/admin/KycQueueView.test.tsx::renders rows in the given order with user id, count and UTC+07:00 time (KYC queue: Pending submissions are listed oldest first)"
         - "apps/admin/src/lib/gateway/kyc.contract.test.ts::listKycSubmissions reads a generated response"
+  - id: admin.kyc-queue-documents-clear-of-actions
+    title: "KYC queue: The documents come before the time and the status"
+    persona: admin
+    priority: P2
+    summary: "The action column covers no document button"
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the queue on a screen that is not wide enough for the table"
+      - "Then the column of the documents comes before the time and the status"
+    tags: [admin, kyc_queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::puts the documents before the time and the status"
+    notes: "seen-on-a-running-system: VERIFIED BY the test above; no e2e scenario."
   - id: admin.kyc-queue-page-boundary
     title: "KYC queue: Page boundary at 20 rows"
     persona: admin
@@ -10587,6 +10605,42 @@ features:
         - "apps/admin/src/features/undos/UndoWorkView.test.tsx::calls a claim without goods a request"
         - "apps/admin/src/features/orders/actions.test.ts::calls an answered claim a request"
     notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seen-on-a-running-system.plain-words-for-missing-metrics
+    title: "The metrics source is down"
+    persona: admin
+    priority: P2
+    summary: "The metrics source is down (change seen-on-a-running-system)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The metrics source is down"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::shows no numbers when every source is down (server-fetched payload)"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.padding-from-shell
+    title: "The pages of admin"
+    persona: admin
+    priority: P2
+    summary: "The pages of admin (change seen-on-a-running-system)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The pages of admin"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/pageHeaders.test.ts::leaves the side and top padding of a page to the shell"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: admin.undo-screens.return-lines-the-card-says-what-a-claim-without-goods-excludes
     title: "Return lines: The card says what a claim without goods excludes"

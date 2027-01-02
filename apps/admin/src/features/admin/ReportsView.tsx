@@ -46,7 +46,7 @@ export function ReportsView({
   trail?: Trail;
 }) {
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <PageHeader app="work" title="Báo cáo vi phạm" />
       <div className="mt-4">
         <FilterBar

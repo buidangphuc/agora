@@ -225,7 +225,7 @@ describe("ListingForm unsaved work", () => {
 });
 
 describe("ListingForm row without options", () => {
-  const unsent = "Chưa chọn tuỳ chọn nên phân loại này sẽ không được lưu.";
+  const unsent = "Chưa chọn tùy chọn nên phân loại này sẽ không được lưu.";
   const addRow = () =>
     fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
 

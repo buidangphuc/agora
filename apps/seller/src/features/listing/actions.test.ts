@@ -303,7 +303,7 @@ describe("deleteListingAction", () => {
   it("returns the error instead of throwing", async () => {
     vi.mocked(deleteListing).mockRejectedValue(new Error("not yours"));
     const res = await deleteListingAction("l1");
-    expect(res).toEqual({ ok: false, error: "Xoá sản phẩm thất bại." });
+    expect(res).toEqual({ ok: false, error: "Xóa sản phẩm thất bại." });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
@@ -379,7 +379,7 @@ describe("moderation messages", () => {
     const res = await deleteListingAction("l1");
     expect(res).toEqual({
       ok: false,
-      error: "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xoá.",
+      error: "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xóa.",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
@@ -393,7 +393,7 @@ describe("moderation messages", () => {
   it("an unknown delete error returns the generic message, never err.message", async () => {
     vi.mocked(deleteListing).mockRejectedValue(new Error("db exploded"));
     const res = await deleteListingAction("l1");
-    expect(res).toEqual({ ok: false, error: "Xoá sản phẩm thất bại." });
+    expect(res).toEqual({ ok: false, error: "Xóa sản phẩm thất bại." });
   });
 });
 

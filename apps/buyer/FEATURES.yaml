@@ -529,6 +529,42 @@ features:
         - "packages/web/contract/src/views/server-action-catches.test.ts::lets the control errors of Next pass"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: seen-on-a-running-system.checkout-heading
+    title: "The heading of the checkout"
+    persona: buyer
+    priority: P2
+    summary: "The heading of the checkout (change seen-on-a-running-system)."
+    entry_route: /checkout
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "The heading of the checkout"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::names the page with one level-1 heading"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seen-on-a-running-system.page-keeps-server-markup
+    title: "The child of an element arrives after hydration started"
+    persona: buyer
+    priority: P1
+    summary: "The child of an element arrives after hydration started (change seen-on-a-running-system)."
+    entry_route: /account/security
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "The child of an element arrives after hydration started"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/patch-hydration.test.mjs::%s keeps the server DOM when the child of an element arrives late"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: buyer-forms.forms.saved-search-names
     title: "Buyer forms: Saved searches of one keyword are told apart"
     persona: buyer

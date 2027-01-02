@@ -28,7 +28,7 @@ Short on purpose. v1 changes come from `docs/frontend/experiments/p5-five-screen
 - Hover is never the only way to reach an action. No layout may scroll horizontally at 375 px.
 - Tokens hold raw numbers and structured shadows so non-CSS platforms can consume `dist/tokens.json`; do not put CSS strings or units in `packages/web/tokens/src/tokens.mjs`. Native components are not part of this template yet (FE-0005).
 
-- `fe-checks ui` refuses raw palette classes, raw `textarea` and `select`, the browser `confirm`, a hand-made `h1`, a second money formatter, a direct `next/link` (use `Link`, or `BoxLink` for a link the screen lays out itself) and the spelling "Huỷ". An exception goes with its cause into `EXCEPTIONS` of `packages/web/checks/src/ui.mjs`.
+- `fe-checks ui` refuses raw palette classes, raw `textarea` and `select`, the browser `confirm`, a hand-made `h1`, a second money formatter, a direct `next/link` (use `Link`, or `BoxLink` for a link the screen lays out itself) and a tone mark on the second vowel of an open oa, oe or uy syllable ("Huỷ", "Xoá", "khoá", "tuỳ"). An exception goes with its cause into `EXCEPTIONS` of `packages/web/checks/src/ui.mjs`.
 
 ## States
 - Every interactive component shows default, hover, focus-visible, active, disabled, loading and error where they apply. Do not improvise a missing state; add it to the component.

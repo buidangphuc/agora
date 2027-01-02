@@ -136,7 +136,7 @@ export function KycDocuments({
 
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col items-start gap-2">
         {Array.from({ length: item.documentCount }, (_, i) => i + 1).map(
           (n) => (
             <Button
@@ -157,7 +157,7 @@ export function KycDocuments({
             key={shown.src}
             src={shown.src}
             title={`Tài liệu ${revealed.index + 1}`}
-            className="h-96 w-80 max-w-full rounded-md border border-border-strong"
+            className="h-96 w-80 min-w-64 max-w-full rounded-md border border-border-strong"
             onLoad={() => onOpened(revealed.index)}
           />
         ) : (
@@ -165,7 +165,7 @@ export function KycDocuments({
             key={shown.src}
             src={shown.src}
             alt={`Tài liệu ${revealed.index + 1}`}
-            className="max-h-96 w-80 max-w-full rounded-md object-contain"
+            className="max-h-96 w-80 min-w-64 max-w-full rounded-md object-contain"
             onLoad={() => onOpened(revealed.index)}
             onError={failed}
           />

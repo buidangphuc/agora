@@ -62,6 +62,9 @@ const WRONG = {
   ],
   "other-spelling": [
     "<Button>Huỷ</Button>",
+    "<Button>Xoá</Button>",
+    'const t = "Mở khoá";',
+    "<p>Hoà giải, tuỳ chọn</p>",
     'title="Đã huỷ"',
     "<b>HUỶ</b>",
     "<b>Huỷ</b>".normalize("NFD"),
@@ -105,7 +108,13 @@ const RIGHT = {
     'import { Link } from "@fe-platform/ui/adapters/Link";',
     'import { useRouter } from "next/navigation";',
   ],
-  "other-spelling": ["<Button>Hủy</Button>"],
+  "other-spelling": [
+    "<Button>Hủy</Button>",
+    "<Button>Xóa</Button>",
+    "<p>Hoàn tiền vào khoản thanh toán, thoát</p>",
+    "<p>Quý này, quỹ, quỳ, quỷ, quỵt</p>",
+    "<p>Hòa giải, tùy chọn, khóa, sức khỏe</p>",
+  ],
 };
 
 describe("the ui rules", () => {
@@ -202,7 +211,11 @@ describe("fe-checks ui", () => {
     const spelled = ["contract/src", "ui/src"]
       .flatMap((d) => [...walk(join(root, "packages/web", d))])
       .filter((f) => !/\.test\./.test(f))
-      .filter((f) => /Huỷ|huỷ/.test(readFileSync(f, "utf8")));
+      .filter((f) =>
+        scanUi(readFileSync(f, "utf8"), f).some(
+          (v) => v.rule === "other-spelling",
+        ),
+      );
     expect(spelled).toEqual([]);
   });
 });

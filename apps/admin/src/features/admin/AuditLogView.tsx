@@ -159,7 +159,7 @@ export function AuditLogView({
   trail?: Trail;
 }) {
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <PageHeader
         app="work"
         title="Nhật ký kiểm toán"

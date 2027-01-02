@@ -83,7 +83,7 @@ export default async function PaymentsPage({
       orderId={found?.status === "ok" ? found.payment.orderId : ""}
       offer={offer}
     >
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <div className="space-y-4">
         <PageHeader app="work" title="Tra cứu thanh toán" />
         <form
           key={`${field}:${id}`}

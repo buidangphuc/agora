@@ -47,7 +47,7 @@ export default async function ListingPage({
   }
   if (result.status !== "ok") {
     return (
-      <div className="mx-auto max-w-4xl space-y-4 p-6">
+      <div className="mx-auto max-w-4xl space-y-4">
         <PageHeader app="work" title="Tin đăng" />
         <ReadFailure text="Không tải được tin đăng. Vui lòng thử lại sau." />
       </div>
@@ -55,7 +55,7 @@ export default async function ListingPage({
   }
   const { listing } = result;
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-6">
+    <div className="mx-auto max-w-4xl space-y-4">
       <PageHeader app="work" title={listing.title} />
       <Link href="/admin/listings">Về hàng chờ kiểm duyệt</Link>
       <Card padded>
