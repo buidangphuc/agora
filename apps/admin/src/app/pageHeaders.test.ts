@@ -50,4 +50,15 @@ describe("page headers", () => {
       .map((path) => relative(SRC, path));
     expect(without).toEqual([]);
   });
+
+  it("leaves the side and top padding of a page to the shell", () => {
+    const own = sources
+      .filter((path) =>
+        /className="mx-auto max-w-[^"]*(?<![\w-])p[xytrbl]?-\d/.test(
+          readFileSync(path, "utf8"),
+        ),
+      )
+      .map((path) => relative(SRC, path));
+    expect(own).toEqual([]);
+  });
 });

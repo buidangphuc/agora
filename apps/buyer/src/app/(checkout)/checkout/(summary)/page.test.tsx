@@ -301,6 +301,23 @@ describe("/checkout page redirects and gates", () => {
   });
 });
 
+describe("/checkout heading", () => {
+  it("names the page with one level-1 heading", async () => {
+    await go();
+    expect(
+      screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent),
+    ).toEqual(["Thanh toán đơn hàng"]);
+  });
+
+  it("names the page when checkout is switched off", async () => {
+    vi.mocked(isCheckoutEnabled).mockResolvedValue(false);
+    await go();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Thanh toán đơn hàng" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("/checkout kill-switch", () => {
   it("the kill-switch Result links back to the cart and shows no stepper", async () => {
     vi.mocked(isCheckoutEnabled).mockResolvedValue(false);

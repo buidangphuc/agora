@@ -278,4 +278,26 @@ describe("Table", () => {
     expect(roles("th")).toEqual(new Set(["columnheader"]));
     expect(roles("td")).toEqual(new Set(["cell"]));
   });
+
+  it("a stacked row leaves out the cell that has nothing to show", () => {
+    const { container } = render(
+      <Table
+        stack
+        columns={[
+          { key: "select", title: "Chọn", render: () => null },
+          { key: "name", title: "Tên", render: () => "Áo" },
+          { key: "actions", title: "Thao tác", render: () => false },
+        ]}
+        dataSource={[{ id: "1" }]}
+        rowKey="id"
+        caption="Sản phẩm"
+      />,
+    );
+    const [select, name, actions] = [...container.querySelectorAll("td")];
+    expect(select.className).toContain("max-md:hidden");
+    expect(select.className).not.toContain("max-md:flex");
+    expect(actions.className).toContain("max-md:hidden");
+    expect(actions.className).not.toContain("max-md:flex");
+    expect(name.className).not.toContain("max-md:hidden");
+  });
 });
