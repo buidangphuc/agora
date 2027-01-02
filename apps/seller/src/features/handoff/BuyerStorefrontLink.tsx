@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 
 import { buyerAppUrl } from "@/lib/apps";
@@ -26,7 +27,8 @@ export function BuyerStorefrontLink({
     let target = fallback;
     try {
       target = (await startBuyerHandoff(BUYER_HOME)) || fallback;
-    } catch {
+    } catch (thrown) {
+      unstable_rethrow(thrown);
       target = fallback;
     }
     window.location.assign(target);

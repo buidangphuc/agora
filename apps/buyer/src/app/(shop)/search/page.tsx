@@ -71,8 +71,9 @@ export default async function SearchPage(props: {
   const state = parseSearchParams(searchParams);
   // Start the search now; the boundaries below read the same cached promise.
   void loadSearch(searchKey(state));
-  const [categories, savedSearches] = await Promise.all([
+  const [categories, brands, savedSearches] = await Promise.all([
     loadCategories(),
+    loadBrands().catch(() => []),
     listSavedSearches(),
   ]);
 
@@ -116,6 +117,10 @@ export default async function SearchPage(props: {
             currentQuery={state.q}
             currentFiltersJson={savedFiltersJson(state)}
             initialSaved={savedSearches}
+            categoryNames={Object.fromEntries(
+              categories.map((c) => [c.id, c.name]),
+            )}
+            brandNames={Object.fromEntries(brands.map((b) => [b.code, b.name]))}
           />
           <Suspense fallback={<FilterSkeleton />}>
             <FilterPanel state={state} />

@@ -29,7 +29,7 @@ export async function closeReportAction(
     return fail("Dữ liệu không hợp lệ; báo cáo không thay đổi.");
   }
   if (!trimmed) return fail("Vui lòng nhập ghi chú xử lý.");
-  if (trimmed.length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
+  if ([...trimmed].length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
 
   let res: Awaited<ReturnType<typeof resolveReport>>;
   try {

@@ -99,6 +99,7 @@ const RIGHT = {
     'n.toLocaleString("vi-VN") + " đơn"',
     "{days} đánh giá",
     '<MoneyField suffix="đ" />',
+    "<Step a={a}\n  xu={quote.xu} />",
   ],
   "direct-next-link": [
     'import { Link } from "@fe-platform/ui/adapters/Link";',

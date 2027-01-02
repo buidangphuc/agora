@@ -28,7 +28,7 @@ export async function reportListingAction(
 ): Promise<ReportListingActionResult> {
   const n = note.trim();
   if (!REPORT_REASONS.includes(reason)) return fail("Vui lòng chọn lý do.");
-  if (n.length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
+  if ([...n].length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
 
   let res: Awaited<ReturnType<typeof createReport>>;
   try {
