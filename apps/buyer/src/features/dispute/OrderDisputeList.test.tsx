@@ -112,4 +112,26 @@ describe("OrderDisputeList", () => {
     const text = screen.getByRole("region", { name: "Khiếu nại" }).textContent;
     expect(text).not.toMatch(/xu|tiền|COD/);
   });
+
+  it("shows the reason of the code and the pictures of the evidence", () => {
+    render(
+      <OrderDisputeList
+        disputes={[
+          {
+            ...base,
+            reason: "",
+            reasonCode: "DAMAGED",
+            evidenceLinks: ["https://s.test/e?sig=1"],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Lý do: Hàng hư hỏng")).toBeInTheDocument();
+    const picture = screen.getByRole("img", { name: "Ảnh bằng chứng 1" });
+    expect(picture).toHaveAttribute("src", "https://s.test/e?sig=1");
+    expect(picture.closest("a")).toHaveAttribute(
+      "href",
+      "https://s.test/e?sig=1",
+    );
+  });
 });

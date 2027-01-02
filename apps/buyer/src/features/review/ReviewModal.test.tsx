@@ -1,10 +1,16 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setupUser } from "@/test/user";
 import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
+import { uploadPicture } from "@/lib/upload/pictures";
 import { ReviewModal } from "./ReviewModal";
 import { createReviewAction } from "./actions";
+
+vi.mock("@/lib/upload/pictures", async (original) => ({
+  ...(await original<typeof import("@/lib/upload/pictures")>()),
+  uploadPicture: vi.fn(),
+}));
 
 vi.mock("./actions", () => ({
   createReviewAction: vi.fn(),
@@ -158,5 +164,54 @@ describe("ReviewModal", () => {
     await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
     await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
     expect(vi.mocked(createReviewAction).mock.calls[0][3]).toBe("o-77");
+  });
+
+  it("sends the keys of the uploaded pictures", async () => {
+    const user = setupUser();
+    URL.createObjectURL = vi.fn(() => "blob:a");
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(uploadPicture).mockResolvedValue("review/k1");
+    vi.mocked(createReviewAction).mockResolvedValue({ ok: true });
+    renderModal();
+    await user.upload(
+      screen.getByLabelText("Ảnh đánh giá (tùy chọn)"),
+      new File(["abc"], "a.png", { type: "image/png" }),
+    );
+    await screen.findByRole("button", { name: "Xóa a.png" });
+    await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
+    await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
+    expect(uploadPicture).toHaveBeenCalledWith(
+      "REVIEW",
+      expect.any(File),
+      expect.any(Function),
+    );
+    expect(vi.mocked(createReviewAction).mock.calls[0][4]).toEqual([
+      "review/k1",
+    ]);
+  });
+
+  it("does not send while a picture is still uploading", async () => {
+    const user = setupUser();
+    URL.createObjectURL = vi.fn(() => "blob:a");
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(uploadPicture).mockReturnValue(new Promise(() => {}));
+    renderModal();
+    await user.upload(
+      screen.getByLabelText("Ảnh đánh giá (tùy chọn)"),
+      new File(["abc"], "a.png", { type: "image/png" }),
+    );
+    await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
+    await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
+    expect(
+      await screen.findByText("Đang tải tệp lên."),
+    ).toBeInTheDocument();
+    expect(createReviewAction).not.toHaveBeenCalled();
+  });
+
+  it("holds a comment of at most 2000 characters", () => {
+    renderModal();
+    const box = screen.getByLabelText("Nhận xét chi tiết");
+    fireEvent.change(box, { target: { value: "a".repeat(2001) } });
+    expect(box).toHaveValue("a".repeat(2000));
   });
 });
