@@ -3907,6 +3907,25 @@ features:
         - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestACorrectedUndoCorrectsItsDebt"
     notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: payment.cash-debt-a-correction-to-no-cash-ends-the-debt
+    title: "Cash debt: A correction to no cash ends the debt"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A correction to no cash ends the debt (change cash-debt-follow-ups)"
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When an undo of a ruling was refused with 75290 cash and comes again under its id without cash"
+      - "Then it is booked, its open debt is gone and the whole wallet can be withdrawn"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestAnUndoCorrectedToNoCashDropsItsDebt"
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestAClosedDebtOutlivesACorrectionToNoCash"
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestACorrectionToNoCashFreesTheWallet"
+    notes: "Change cash-debt-follow-ups: VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: payment.cash-debt-the-events-of-order-open-it
     title: "Cash debt: The events of order open it"
     persona: seller

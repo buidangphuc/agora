@@ -657,7 +657,7 @@ accepted. Server INVALID_ARGUMENT SHALL still be shown as the form error.
 `/seller/orders/[id]` SHALL show a card "Đối soát thanh toán" with the statement of the order, using only the values of
 `PaymentService.GetOrderStatement`: one row for each total with its Vietnamese label and its sign, the commission with its rate, as "₫0" when a sale had none,
 the net "Thực nhận qua ví", the part that the buyer paid with xu when it is not 0, whether the money of the order is still
-held while the net is above 0, and then each line, oldest first. For a cash order the card SHALL say how much cash the
+held while the net is above 0, and then each line, oldest first. For a released order the card SHALL say that the hold of the order has ended and point to the wallet, and SHALL NOT say that the money is no longer held, because a cash debt holds money of any order. For a cash order the card SHALL say how much cash the
 seller received, and how much of it is known to be given back, and that it did not go through the wallet. Amounts SHALL be formatted as
 integer VND, and the app SHALL NOT add them up. The page SHALL request the statement only after the existing ownership check passes. For an
 order that `payment` has nothing about, the card SHALL say that it has not settled. A failed call SHALL say that the statement could not be loaded, SHALL show no amount, and SHALL
@@ -668,7 +668,7 @@ affect only the card.
 - **WHEN** the owning seller opens `/seller/orders/[id]` of an order paid online with items_subtotal 300 000,
   shipping 30 000 and shop voucher 20 000 (credited 310 000, commission 14 000 at 500 bps) that was released on 5/1/2027
 - **THEN** the card shows "Thanh toán đơn hàng" "₫310.000", "Phí hoa hồng (5%)" "-₫14.000", "Thực nhận qua ví" "₫296.000" and
-  "Tiền của đơn này không còn bị giữ từ 5/1/2027.", and the table "Bút toán của đơn" has the two lines
+  "Tiền của đơn này đã hết thời gian giữ từ 5/1/2027. Xem số tiền còn bị giữ ở trang ví.", and the table "Bút toán của đơn" has the two lines
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/order_statement_test.go` `TestTheSellerReadsTheStatement`; `edge/gateway/internal/edge/seller_money_test.go` `TestTheStatementReachesPaymentWithTheCaller`; `apps/seller/src/lib/gateway/payment.test.ts` `maps the statement of an order with a limit of 2 s`; `apps/seller/src/features/seller/OrderStatementCard.test.tsx` `shows the totals, the net and the lines of an order`; `apps/seller/src/lib/gateway/payment.contract.test.ts` `getOrderStatement reads a generated GetOrderStatementResponse`
 
 #### Scenario: Breakdown after a partial refund
@@ -700,7 +700,7 @@ affect only the card.
 #### Scenario: Seller wallet: The card says whether the money is held
 
 - **WHEN** the seller opens an order with a net above 0 that is not released, one that is, and one that was refunded as a whole
-- **THEN** the first says "Tiền của đơn này trong ví còn đang bị giữ.", the second that it is no longer held and since which day, and the third neither
+- **THEN** the first says "Tiền của đơn này trong ví còn đang bị giữ.", the second that its hold has ended, since which day, and where to see what is still held, and the third neither
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_pg_test.go` `TestTheStatementSaysWhenTheOrderWasReleased`; `apps/seller/src/features/seller/OrderStatementCard.test.tsx` `says whether the money of the order is held`
 
 #### Scenario: Seller wallet: An order that was booked for the wrong seller shows its correction

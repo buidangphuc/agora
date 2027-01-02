@@ -85,6 +85,7 @@ export interface OrderActionsProps {
   primaryReorder?: boolean;
   canCancel: boolean;
   canReturn: boolean;
+  moneyOnly?: boolean;
 }
 
 /**
@@ -98,6 +99,7 @@ export function OrderActions({
   primaryReorder = false,
   canCancel,
   canReturn,
+  moneyOnly,
 }: OrderActionsProps) {
   const reorder = useReorder(orderId);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -122,6 +124,7 @@ export function OrderActions({
         <ReturnRequestButton
           size={primaryReorder ? "md" : "sm"}
           disabled={busy}
+          moneyOnly={moneyOnly}
         />
       )}
 

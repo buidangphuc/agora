@@ -124,6 +124,7 @@ export function OrderDetailView({
   } = orderDetailState(order, new Date());
   const listed = undos.status === "ok" ? undos.undos : [];
   const returnable = undos.status === "ok" && undos.canRequestReturn;
+  const moneyOnly = undos.status === "ok" && undos.claimedWithoutGoods;
   const cancellable = undos.status === "ok" && undos.canCancel;
 
   const recipient = [
@@ -279,6 +280,7 @@ export function OrderDetailView({
                 primaryReorder
                 canCancel={cancellable}
                 canReturn={returnable}
+                moneyOnly={moneyOnly}
               />
             </div>
           </div>

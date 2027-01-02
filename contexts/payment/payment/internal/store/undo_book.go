@@ -98,6 +98,7 @@ type UndoTx interface {
 	Answer(a UndoAnswer) error
 	OpenCashDebt(r UndoRow, now time.Time) error
 	CloseCashDebt(undoID string, now time.Time) error
+	DropCashDebt(undoID string) error
 }
 
 // ErrUndoDiffers: a booked undo came again with other parts.
@@ -212,6 +213,14 @@ func BookUndoIn(tx UndoTx, in UndoAsked, now time.Time) (UndoAnswer, error) {
 	}
 	if err := tx.SaveUndo(next); err != nil {
 		return UndoAnswer{}, err
+	}
+	if found && next.Booked() && !owesCash(u) {
+		if err := tx.LockSeller(u.SellerID); err != nil {
+			return UndoAnswer{}, err
+		}
+		if err := tx.DropCashDebt(u.ID); err != nil {
+			return UndoAnswer{}, err
+		}
 	}
 	if err := SetCashDebt(tx, next, in.CashState, now); err != nil {
 		return UndoAnswer{}, err

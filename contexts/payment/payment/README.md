@@ -279,7 +279,7 @@ on its way sends settled money back.
 
 Withdrawable = `max(0, balance - held)`; `held` is, for each order without a row in `released_orders`, the sum of all
 entries of the seller for that order, never below 0 for one order, and then the sum over the orders. No kind of entry is
-named, and payouts and plan fees belong to no order. To that sum come the seller's open cash debts (`cash_debts`): the cash that a ruling says the seller owes the buyer, held from any order until `CASH_DONE` or `CASH_CLOSED`. A row of `released_orders` is written from `OrderReturnsClosed`, by order id, also
+named, and payouts and plan fees belong to no order. To that sum come the seller's open cash debts (`cash_debts`): the cash that a ruling says the seller owes the buyer, held from any order until `CASH_DONE` or `CASH_CLOSED`, or until the undo, refused before, is booked with parts that hold no cash. A row of `released_orders` is written from `OrderReturnsClosed`, by order id, also
 before a sale exists. Computed in the payout's seller-locked transaction. `GetWalletBalance` returns the split;
 `GetSellerWallet` and `ListLedgerEntries` show the full ledger sum. No setting shortens the hold, and the
 refusal names neither an amount nor a date. Release order: `payment` before `ordering`, because an older
@@ -301,7 +301,7 @@ The service never migrates at startup.
 | `seller_debts` | one row per time a wallet was below 0: cause, peak, opened and closed; at most one open per seller | filled by `0012`, then written by `AfterEntries` at the end of an undo, of a correction and of the way back of a payout |
 | `erased_accounts` | ids of erased accounts, which are told nothing, are asked for no payout and get their money that comes back on `adjustment` | erasure consumer, `RequestPayout`, `ResolvePayout`, payout reads, events of the seller's money |
 | `wallet_adjustments`, `wallet_adjustment_items`, `reconciliation_amounts` | corrections of a wallet, the items they settle and the amounts of an item | `CreateAdjustment`, `ListAdjustments`, `ListReconciliationItems`, nightly job |
-| `cash_debts` | one row per undo whose cash the seller owes by ruling: order, seller, cash amount, when it opened and closed | settlement consumer, hold-back, nightly comparison |
+| `cash_debts` | one row per undo whose cash the seller owes by ruling: order, seller, cash amount, when it opened and closed; the open row goes when a refused undo is booked without cash | settlement consumer, hold-back, nightly comparison |
 | `payment_account_status` | account status and the time of its change, per user | account-status consumer, `RequestPayout`, `ResolvePayout`, `ListPayouts` |
 | `payment_outbox_events` | outbox rows in the SDK shape (`seq`, `topic`, `traceparent`) | settle + relayer |
 | `payment_attempts`, `payment_attempt_items` | one try to pay and the payments it covers; `next_check_at` is NULL once the provider is not asked any more | `StartPayment`, `GetPaymentAttempt`, sweep |

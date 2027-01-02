@@ -8,7 +8,11 @@ import {
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
+import {
+  type ViewUndo,
+  claimedWithoutGoods,
+  mapUndo,
+} from "@fe-platform/contract/views/undos";
 
 /** Test fixture: a return of order "o1" that waits for the seller. */
 export function makeUndo(over: Partial<ViewUndo> = {}): ViewUndo {
@@ -37,6 +41,7 @@ export function makeUndoList(
     undos,
     canRequestReturn: false,
     canCancel: false,
+    claimedWithoutGoods: undos.some(claimedWithoutGoods),
     ...over,
   };
 }

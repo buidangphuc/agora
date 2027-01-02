@@ -32,8 +32,9 @@ The specifications were attacked before the build: 40 findings of five reviewers
 | `next build` of the buyer, seller and admin app | green |
 | `pytest e2e/unit` | 90 passed |
 | `pytest --collect-only`, `tools/ci/parts.py repo` | green, 227 scenarios collected |
+| e2e on `dev`, 2027-01-02, `main` at `e75962276`, the 13 features of M7 | 20 passed, 0 failed, 0 skipped, first run |
 
-Not run, and why: e2e runs on `dev` after the merge. Section 6 of the design of `disputes-in-apps` names the features; `order/dispute_holds.feature` has five new scenarios that have never run. The new screens were not opened in a browser; that is done on `dev` too.
+Section 6 of the design of `disputes-in-apps` names the features. The new screens of the buyer, the seller and the staff were looked at on `dev` at desktop width, and their amounts and sentences are right. Not looked at: phone width.
 
 ## Defects that got past a check
 
@@ -55,5 +56,5 @@ Not run, and why: e2e runs on `dev` after the merge. Section 6 of the design of 
 - M6 and M8 are merged to `main` first, so this branch took both in. The migration of `payment` is `0014_cash_debts`, after `0012_seller_money` and `0013_payout_states` of M8. A pending payout must cover a cash debt at its approval, a payout that was approved before the ruling goes out with the mark `money_short`, and `/admin/wallets` names the part of the held money that waits for a ruling.
 - `notification` and `payment` go out before `order`, and `order` before `engagement` and the apps. The whole step is one release.
 - A ruling that waits sits in `engagement.events.order.dlq` for 7 days. `DisputeTooOld` fires before they end and the runbook says what to do; there is no automatic retry and no staff action that sends a ruling again.
-- A cash debt whose undo was corrected to no cash has no tool for staff. The nightly rule reports it.
+- Done in `cash-debt-follow-ups`: a cash debt ends by itself when its undo is corrected to no cash; the texts about a release speak of the hold of the order only; the buyer's button after a refund without goods asks for more money.
 - After a lost dispute, `dispute_again_until` can keep an order unreleased for up to 7 days although the other return's own dispute is already settled: the release condition does not ask `SettledSince`. Accepted for now.

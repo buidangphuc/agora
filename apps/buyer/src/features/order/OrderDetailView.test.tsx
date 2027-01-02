@@ -2,6 +2,7 @@ import { setupUser } from "@/test/user";
 import {
   CancelReason,
   OrderStatus,
+  ReturnKind,
   UndoChannel,
   UndoKind,
   UndoStage,
@@ -669,6 +670,31 @@ describe("OrderDetailView lifecycle", () => {
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
     ).toBeGreaterThan(0);
   });
+
+  it.each([
+    ["waits", ReturnKind.REFUND_ONLY, UndoStage.RETURN_WAITING_SELLER, true],
+    ["is refunded", ReturnKind.REFUND_ONLY, UndoStage.UNDO_DONE, true],
+    ["is in dispute", ReturnKind.REFUND_ONLY, UndoStage.IN_DISPUTE, true],
+    ["is rejected", ReturnKind.REFUND_ONLY, UndoStage.RETURN_REJECTED, false],
+    ["takes goods back", ReturnKind.GOODS, UndoStage.UNDO_DONE, false],
+  ])(
+    "asks only for more money while a claim without goods stands (%s)",
+    (_n, returnKind, stage, moneyOnly) => {
+      render(
+        view(
+          makeOrder("o1", OrderStatus.COMPLETED),
+          makeUndoList([makeUndo({ returnKind, stage })], {
+            canRequestReturn: true,
+          }),
+        ),
+      );
+      const names = ["Yêu cầu trả hàng", "Yêu cầu hoàn thêm tiền"];
+      const shown = names.filter((name) =>
+        screen.queryByRole("button", { name }),
+      );
+      expect(shown).toEqual([names[moneyOnly ? 1 : 0]]);
+    },
+  );
 
   it("Order lifecycle: a completed order that is not delivered is not called closed - no closed text while the window is open", () => {
     render(

@@ -33,3 +33,11 @@ func (t memoryUndoTx) CloseCashDebt(undoID string, _ time.Time) error {
 	}
 	return nil
 }
+
+func (t memoryUndoTx) DropCashDebt(undoID string) error {
+	debts := t.s.ledger.books.debts
+	if !debts[undoID].Closed {
+		delete(debts, undoID)
+	}
+	return nil
+}
