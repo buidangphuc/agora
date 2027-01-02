@@ -467,7 +467,7 @@ func toConnectErr(err error) error {
 	for _, d := range st.Details() {
 		if info, ok := d.(*errdetails.ErrorInfo); ok {
 			var public map[string]string
-			if st.Code() == codes.FailedPrecondition {
+			if st.Code() == codes.FailedPrecondition || st.Code() == codes.InvalidArgument {
 				public = publicMetadata(info)
 			}
 			addErrorDetail(ce, &errdetails.ErrorInfo{Domain: info.GetDomain(), Reason: info.GetReason(), Metadata: public})
@@ -481,6 +481,40 @@ type metadataKey struct{ domain, reason, key string }
 // publicMetadataKeys is all upstream metadata a client may see; the rest is dropped.
 var publicMetadataKeys = []metadataKey{
 	{"order", "FLASH_BUYER_LIMIT", "allowed"},
+	{"shop", "SHOP_NAME_LENGTH", "min"},
+	{"shop", "SHOP_NAME_LENGTH", "max"},
+	{"shop", "SHOP_TAGLINE_LENGTH", "max"},
+	{"shop", "SLUG_INVALID", "min"},
+	{"shop", "SLUG_INVALID", "max"},
+	{"shop", "SUSPEND_NOTE_LENGTH", "max"},
+	{"shop", "BANNER_SIZE", "max_bytes"},
+	{"logistics", "PARCEL_NOTE_LENGTH", "max"},
+	{"logistics", "PARCEL_MOVES_COUNT", "min"},
+	{"logistics", "PARCEL_MOVES_COUNT", "max"},
+	{"chat", "CHAT_MESSAGE_LENGTH", "max"},
+	{"ai", "ASSISTANT_MESSAGE_LENGTH", "max"},
+	{"eval", "BATCH_SIZE_RANGE", "field"},
+	{"eval", "BATCH_SIZE_RANGE", "min"},
+	{"eval", "BATCH_SIZE_RANGE", "max"},
+	{"eval", "BATCH_RATIO_RANGE", "field"},
+	{"eval", "BATCH_RATIO_RANGE", "max"},
+	{"eval", "CRITIQUE_LENGTH", "field"},
+	{"eval", "CRITIQUE_LENGTH", "max"},
+	{"eval", "EDITED_ANSWER_LENGTH", "field"},
+	{"eval", "EDITED_ANSWER_LENGTH", "max"},
+	{"eval", "REJECT_NOTE_LENGTH", "field"},
+	{"eval", "REJECT_NOTE_LENGTH", "max"},
+	{"eval", "AUDIENCE_REQUIRED", "field"},
+	{"eval", "CRITERION_UNKNOWN", "field"},
+	{"eval", "FEATURE_UNKNOWN", "field"},
+	{"eval", "VERDICT_REQUIRED", "field"},
+	{"eval", "CRITIQUE_REQUIRED", "field"},
+	{"eval", "REJECT_REASON_REQUIRED", "field"},
+	{"eval", "REJECT_NOTE_REQUIRED", "field"},
+	{"eval", "REJECT_REASON_NOT_ALLOWED", "field"},
+	{"eval", "DAY_FORM", "field"},
+	{"eval", "DAY_ORDER", "field"},
+	{"eval", "JUDGE_UNKNOWN", "field"},
 }
 
 func publicMetadata(info *errdetails.ErrorInfo) map[string]string {
