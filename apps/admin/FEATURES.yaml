@@ -84,9 +84,6 @@ features:
         - "apps/admin/src/features/admin/Cockpit.test.tsx::offers no tool whose address is not configured"
         - "apps/admin/src/features/admin/Cockpit.test.tsx::speaks Vietnamese to staff"
         - "apps/admin/src/lib/engineerTools.test.ts::offers no tool without an address"
-        - "apps/admin/src/features/admin/Cockpit.test.tsx::links each trace under the configured Jaeger address"
-        - "apps/admin/src/features/admin/Cockpit.test.tsx::claims no time window for the recent orders and dates each one"
-        - "apps/admin/src/features/admin/Cockpit.test.tsx::names the figure as the goods value of all sellers"
         - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::labels the report forms and notes in Vietnamese"
         - "apps/admin/src/features/shops/ShopsView.test.tsx::names the address of a shop in Vietnamese"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
@@ -108,6 +105,45 @@ features:
     tests:
       unit:
         - "apps/admin/src/features/admin/Cockpit.test.tsx::offers no tool whose address is not configured"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-named-figures
+    title: "Admin frames: Figures are named for what they are"
+    persona: admin
+    priority: P2
+    summary: "Admin frames: Figures are named for what they are"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open the overview"
+      - "Then the recent orders carry their date and no time window, and the revenue is named as the goods value of all sellers"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::claims no time window for the recent orders and dates each one"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::names the figure as the goods value of all sellers"
+    notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
+
+  - id: admin.frames-trace-links
+    title: "Admin frames: A trace links to the configured Jaeger"
+    persona: admin
+    priority: P2
+    summary: "Admin frames: A trace links to the configured Jaeger"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When JAEGER_UI_URL is set"
+      - "Then each trace links under that address"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::links each trace under the configured Jaeger address"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
   - id: admin.frames-report-choices
