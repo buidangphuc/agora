@@ -47,20 +47,23 @@ export async function removeFavorite(listingId: string): Promise<void> {
   await gateway().engagement.removeFavorite({ listingId });
 }
 
-export async function isFavorite(listingId: string): Promise<boolean> {
+export async function isFavorite(
+  listingId: string,
+): Promise<boolean | undefined> {
   try {
     const res = await gateway().engagement.isFavorite({ listingId });
     return res.favorite;
   } catch {
-    return false; // anonymous / not logged in
+    return undefined;
   }
 }
 
 export async function listFavoriteIds(
   cursor = "",
+  pageSize = 24,
 ): Promise<{ ids: string[]; nextCursor: string; total: number }> {
   const res = await gateway().engagement.listFavorites({
-    page: { cursor, pageSize: 24 },
+    page: { cursor, pageSize },
   });
   return {
     ids: res.listingIds,

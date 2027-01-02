@@ -4,6 +4,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { LinkButton } from "@/features/account/LinkButton";
 import { parsePage } from "@/features/account/domain/pagination";
 import { CollectionsManager } from "@/features/engagement/CollectionsManager";
+import { SavedListings } from "@/features/engagement/FavoritesProvider";
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import {
   listCollectionItems,
@@ -143,7 +144,9 @@ export default async function FavoritesPage(props: {
           />
         </Card>
       ) : (
-        <ListingGrid listings={items} placementId="favorites" />
+        <SavedListings ids={activeCollectionId ? [] : result.ids}>
+          <ListingGrid listings={items} placementId="favorites" />
+        </SavedListings>
       )}
 
       <Pagination

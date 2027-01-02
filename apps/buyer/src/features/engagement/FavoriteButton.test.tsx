@@ -10,6 +10,10 @@ const { trackEcommerce, addFavoriteAction, removeFavoriteAction, toast } =
   }));
 vi.mock("@fe-platform/analytics", () => ({ trackEcommerce }));
 vi.mock("./actions", () => ({ addFavoriteAction, removeFavoriteAction }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/",
+}));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
