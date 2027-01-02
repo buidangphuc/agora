@@ -1,5 +1,6 @@
 import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { redirect } from "next/navigation";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -260,6 +261,24 @@ describe("EscalateDisputeModal", () => {
     choose("DAMAGED");
     await setupUser().click(screen.getByTestId("dispute-submit"));
     expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("lets a redirect of the action pass without a message", async () => {
+    let thrown: unknown;
+    try {
+      redirect("/login");
+    } catch (error) {
+      thrown = error;
+    }
+    vi.mocked(createDisputeAction).mockRejectedValue(thrown);
+    const { onClose } = setup();
+    choose("DAMAGED");
+    await setupUser().click(screen.getByTestId("dispute-submit"));
+    await waitFor(() =>
+      expect(screen.getByTestId("dispute-submit")).toBeEnabled(),
+    );
+    expect(screen.queryByText(GENERIC_ERROR_MESSAGE)).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
 });
