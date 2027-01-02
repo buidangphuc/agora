@@ -12,6 +12,8 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks(t *testing.T) {
@@ -49,12 +51,21 @@ func TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks(t *test
 		return res.GetReviews()[0].GetMediaLinks()
 	}
 
+	f.verifier.orders["buyer-1|o-2|l-1"] = "seller-1"
+	_, err = f.h.CreateReview(userCtx("buyer-1"), &engagementv1.CreateReviewRequest{ListingId: "l-1", OrderId: "o-2", Rating: 5, MediaUrls: []string{pictureKey}})
+	if status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("a key that another review holds: %v", err)
+	}
+
 	private.SetOpError("copy", errors.New("storage down"))
 	if _, err := f.hide(adminCtxAs("adm-1"), id, "spam"); err != nil {
 		t.Fatalf("a move that fails undid the hide: %v", err)
 	}
 	if !public.Has(pictureKey) {
 		t.Fatal("the only copy is lost")
+	}
+	if got := hiddenLinks(); len(got) != 0 {
+		t.Errorf("a link into the private bucket before the copy is there: %v", got)
 	}
 	private.SetOpError("copy", nil)
 	if _, err := pictures.MoveDue(context.Background()); err != nil {
@@ -87,5 +98,33 @@ func TestAHiddenReviewMovesItsPicturesAndStaffReadThemThroughSignedLinks(t *test
 	}
 	if public.Has(pictureKey) || !private.Has(pictureKey) {
 		t.Errorf("not moved at once: public %v private %v", public.Has(pictureKey), private.Has(pictureKey))
+	}
+}
+
+type silentStore struct{ *objects.Fake }
+
+func (s silentStore) Stat(ctx context.Context, _ string) (objects.Info, error) {
+	<-ctx.Done()
+	return objects.Info{}, ctx.Err()
+}
+
+func TestAStoreThatDoesNotAnswerDoesNotHoldUpAHide(t *testing.T) {
+	repo := storetest.NewFakeUploadRepository()
+	public := objects.NewFake("review-pictures")
+	pictures := engagement.NewPictures(repo, public, objects.NewFake("dispute-evidence"), silentStore{objects.NewFake("hidden-pictures")})
+	f := newReviewFixtureWith(t, pictures)
+	repo.Reviews = f.repo.FakeReviewRepository
+	rev, err := f.repo.CreateReview(t.Context(), store.Review{ListingID: "l-1", UserID: "buyer-1", OrderID: "o-1", Rating: 5, MediaURLs: []string{pictureKey}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(adminCtxAs("adm-1"), 5*time.Second)
+	defer cancel()
+	start := time.Now()
+	if _, err := f.hide(ctx, rev.ID, "spam"); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took > 3*time.Second {
+		t.Errorf("the hide took %s", took)
 	}
 }

@@ -77,6 +77,10 @@ func TestCopyAsksTheStoreToCopyFromTheOtherBucket(t *testing.T) {
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/gone.jpg"):
 			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("<Error><Code>NoSuchKey</Code></Error>"))
+		case strings.HasSuffix(r.URL.Path, "/nowhere.jpg"):
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("<Error><Code>NoSuchBucket</Code></Error>"))
 		case strings.HasSuffix(r.URL.Path, "/broken.jpg"):
 			_, _ = w.Write([]byte("<Error><Code>InternalError</Code></Error>"))
 		default:
@@ -104,6 +108,9 @@ func TestCopyAsksTheStoreToCopyFromTheOtherBucket(t *testing.T) {
 	}
 	if err := to.Copy(context.Background(), from, "gone.jpg"); !errors.Is(err, objects.ErrNotFound) {
 		t.Errorf("missing source = %v", err)
+	}
+	if err := to.Copy(context.Background(), from, "nowhere.jpg"); err == nil || errors.Is(err, objects.ErrNotFound) {
+		t.Errorf("missing bucket = %v", err)
 	}
 	if err := to.Copy(context.Background(), from, "broken.jpg"); err == nil || strings.Contains(err.Error(), "X-Amz") {
 		t.Errorf("an error in a 200 answer = %v", err)

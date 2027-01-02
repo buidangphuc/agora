@@ -3,10 +3,14 @@ package engagement_test
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/config"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/objects"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
@@ -103,6 +107,7 @@ func TestAMoveThatFailsAtAnyStepKeepsACopyAndIsRepeated(t *testing.T) {
 		"hide: copy":                  {false, func(w moveWorld) *objects.Fake { return w.hidden }, "copy"},
 		"hide: delete the public":     {false, func(w moveWorld) *objects.Fake { return w.review }, "delete"},
 		"show: copy":                  {true, func(w moveWorld) *objects.Fake { return w.review }, "copy"},
+		"show: delete the private":    {true, func(w moveWorld) *objects.Fake { return w.hidden }, "delete"},
 	} {
 		for _, turnBack := range []bool{false, true} {
 			t.Run(name, func(t *testing.T) {
@@ -168,26 +173,6 @@ func TestAPrivateCopyIsNotOverwrittenByANewUploadUnderItsKey(t *testing.T) {
 	}
 }
 
-func TestAPictureThatAShownReviewAlsoHoldsStaysPublic(t *testing.T) {
-	w := newMoveWorld()
-	ctx := context.Background()
-	one, two := w.post(t, "o-1", "a.png"), w.post(t, "o-2", "a.png")
-	w.hide(t, one)
-	if err := w.pictures.Move(ctx, one); err != nil {
-		t.Fatal(err)
-	}
-	if !w.review.Has("a.png") || !w.hidden.Has("a.png") {
-		t.Fatalf("public %v private %v", w.review.Has("a.png"), w.hidden.Has("a.png"))
-	}
-	w.hide(t, two)
-	if err := w.pictures.Move(ctx, two); err != nil {
-		t.Fatal(err)
-	}
-	if w.review.Has("a.png") {
-		t.Error("public object left after both are hidden")
-	}
-}
-
 func TestTheJobMovesEveryReviewWhosePicturesAreElsewhere(t *testing.T) {
 	w := newMoveWorld()
 	ctx := context.Background()
@@ -240,5 +225,51 @@ func TestErasureDeletesAnUnusedReviewPictureFromBothBuckets(t *testing.T) {
 	}
 	if left := []bool{w.review.Has("orphan.jpg"), w.hidden.Has("orphan.jpg")}; slices.Contains(left, true) {
 		t.Errorf("left = %v", left)
+	}
+}
+
+func TestAMissingDestinationBucketKeepsTheOnlyCopy(t *testing.T) {
+	for name, show := range map[string]bool{"hide": false, "show": true} {
+		t.Run(name, func(t *testing.T) {
+			missing, source := "hidden-pictures", "review-pictures"
+			if show {
+				missing, source = source, missing
+			}
+			var deleted []string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.Method == http.MethodDelete:
+					deleted = append(deleted, r.URL.Path)
+					w.WriteHeader(http.StatusNoContent)
+				case strings.HasPrefix(r.URL.Path, "/"+missing+"/"):
+					w.WriteHeader(http.StatusNotFound)
+					_, _ = w.Write([]byte("<Error><Code>NoSuchBucket</Code></Error>"))
+				}
+			}))
+			defer srv.Close()
+			bucket := func(name string) objects.Store {
+				m, err := objects.NewMinio(config.Storage{Endpoint: srv.URL, AccessKey: "k", SecretKey: "s"}, name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return m
+			}
+			w := newMoveWorld()
+			pictures := engagement.NewPictures(w.repo, bucket("review-pictures"), bucket("dispute-evidence"), bucket("hidden-pictures"))
+			id := w.post(t, "o-1", "a.png")
+			w.hide(t, id)
+			if show {
+				if err := w.pictures.Move(context.Background(), id); err != nil {
+					t.Fatal(err)
+				}
+				w.unhide(t, id)
+			}
+			if err := pictures.Move(context.Background(), id); err == nil {
+				t.Error("a move into a missing bucket succeeded")
+			}
+			if len(deleted) != 0 || w.location(t, id) != store.PicturesMoving {
+				t.Errorf("source %s: deleted %v, location %s", source, deleted, w.location(t, id))
+			}
+		})
 	}
 }

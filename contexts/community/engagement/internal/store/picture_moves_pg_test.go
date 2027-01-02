@@ -2,9 +2,13 @@ package store_test
 
 import (
 	"context"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )
@@ -97,5 +101,51 @@ func TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer(t *testing.T
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("expired = %+v", got)
+	}
+}
+
+func TestTheHoldersOfAPictureAreFoundThroughTheIndex(t *testing.T) {
+	ctx := t.Context()
+	conn, err := testPool(t).Acquire(ctx)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(conn.Release)
+	if _, err := conn.Exec(ctx, "SET enable_seqscan = off"); err != nil {
+		t.Fatalf("disable seqscan: %v", err)
+	}
+	t.Cleanup(func() { _, _ = conn.Exec(ctx, "RESET enable_seqscan") })
+	results, err := conn.Conn().PgConn().Exec(ctx, "EXPLAIN SELECT 1 FROM reviews WHERE media_urls @> ARRAY['k']::text[]").ReadAll()
+	if err != nil {
+		t.Fatalf("explain: %v", err)
+	}
+	var plan strings.Builder
+	for _, row := range results[0].Rows {
+		plan.Write(row[0])
+		plan.WriteByte('\n')
+	}
+	if !strings.Contains(plan.String(), "idx_reviews_media_urls") {
+		t.Errorf("the index is not used:\n%s", plan.String())
+	}
+}
+
+func TestOneOfTwoReviewsThatTakeAKeyAtOnceGetsIt(t *testing.T) {
+	pool := testPool(t)
+	repo := store.NewPostgresReviewRepository(pool, testOutbox(t, pool))
+	for round := range 10 {
+		key := uuid.NewString() + ".png"
+		errs := make(chan error, 2)
+		for i := range 2 {
+			go func() {
+				_, err := repo.CreateReview(context.Background(), store.Review{
+					ListingID: fmt.Sprintf("l-%d-%d", round, i), UserID: "u1", OrderID: "o", Rating: 5, MediaURLs: []string{key},
+				})
+				errs <- err
+			}()
+		}
+		first, second := <-errs, <-errs
+		if (first == nil) == (second == nil) {
+			t.Fatalf("round %d: %v, %v", round, first, second)
+		}
 	}
 }
