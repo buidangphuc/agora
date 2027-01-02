@@ -60,3 +60,8 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 - **WHEN** the buyer cancels a pending order with `CANCEL_REASON_WRONG_ADDRESS`
 - **THEN** the order and its `OrderCancelled` fact carry that reason
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderStoresAWrongAddress`
+
+#### Scenario: A wrong address from somebody else is not stored
+- **WHEN** a user who is not the buyer of the order cancels it with a reason of the buyer
+- **THEN** the call is refused with `PERMISSION_DENIED` and the order is unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderOtherUserWithReasonDenied`
