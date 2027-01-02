@@ -1,5 +1,5 @@
 import { createSessionMiddleware, newRequestId } from "@fe-platform/session";
-import type { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, type NextResponse } from "next/server";
 
 import { logAccess } from "@/lib/access-log";
 import { refreshSession } from "@/lib/gateway/refresh";

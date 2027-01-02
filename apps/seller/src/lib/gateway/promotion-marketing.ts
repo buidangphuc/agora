@@ -3,11 +3,11 @@ import "server-only";
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import type {
+import {
   CampaignStatus,
-  DiscountType,
-  FlashSaleCampaign,
-  Voucher,
+  type DiscountType,
+  type FlashSaleCampaign,
+  type Voucher,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import {
   type VoucherState,
