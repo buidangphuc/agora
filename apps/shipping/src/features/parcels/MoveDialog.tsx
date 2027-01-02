@@ -52,6 +52,7 @@ export function MoveDialog({
   const [note, setNote] = useState("");
   const [reasonError, setReasonError] = useState("");
   const [problem, setProblem] = useState<MoveProblem>();
+  const [words, setWords] = useState<string>();
   const [results, setResults] = useState<MoveResultRow[]>();
   const sent = useRef(false);
   const { isRunning, run } = useAsyncAction();
@@ -80,12 +81,16 @@ export function MoveDialog({
     }));
     sent.current = true;
     setProblem(undefined);
+    setWords(undefined);
     const ran = await run(() =>
       many ? moveParcelsAction(moves) : moveParcelAction(moves[0]),
     );
     if (!ran.ok) setProblem(many ? "partial" : "uncertain");
     else if (ran.value.ok) setResults(ran.value.results);
-    else setProblem(ran.value.problem);
+    else {
+      setProblem(ran.value.problem);
+      setWords(ran.value.words);
+    }
   }
 
   return (
@@ -154,7 +159,7 @@ export function MoveDialog({
             }}
           />
           {problem ? (
-            <Alert type="error" description={PROBLEM_TEXT[problem]} />
+            <Alert type="error" description={words ?? PROBLEM_TEXT[problem]} />
           ) : null}
         </div>
       )}
