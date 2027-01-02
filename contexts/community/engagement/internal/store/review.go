@@ -51,6 +51,7 @@ type Review struct {
 	HideReasonCode   string
 	ReplyBody        string
 	ReplyAt          *time.Time
+	PictureLocation  string
 }
 
 type RatingBreakdown struct {
@@ -111,7 +112,7 @@ func NewPostgresReviewRepository(pool *pgxpool.Pool, ob *outbox.Store) *Postgres
 	return &PostgresReviewRepository{pool: pool, outbox: ob}
 }
 
-const reviewColumns = `id, listing_id, user_id, user_name, order_id, rating, comment, media_urls, helpful_count, verified_purchase, seller_id, created_at, hidden_at, hidden_by, hide_reason, hide_reason_code, COALESCE(reply_body, ''), reply_at`
+const reviewColumns = `id, listing_id, user_id, user_name, order_id, rating, comment, media_urls, helpful_count, verified_purchase, seller_id, created_at, hidden_at, hidden_by, hide_reason, hide_reason_code, COALESCE(reply_body, ''), reply_at, picture_location`
 
 const reviewTable = `reviews LEFT JOIN (SELECT review_id, body AS reply_body, created_at AS reply_at FROM review_replies) replies ON replies.review_id = reviews.id`
 
@@ -119,7 +120,7 @@ func scanReview(row pgx.Row, rev *Review) error {
 	return row.Scan(&rev.ID, &rev.ListingID, &rev.UserID, &rev.UserName, &rev.OrderID,
 		&rev.Rating, &rev.Comment, &rev.MediaURLs, &rev.HelpfulCount, &rev.VerifiedPurchase,
 		&rev.SellerID, &rev.CreatedAt, &rev.HiddenAt, &rev.HiddenBy, &rev.HideReason, &rev.HideReasonCode,
-		&rev.ReplyBody, &rev.ReplyAt)
+		&rev.ReplyBody, &rev.ReplyAt, &rev.PictureLocation)
 }
 
 func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Review) (Review, error) {
@@ -127,6 +128,7 @@ func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Revi
 		review.ID = uuid.NewString()
 	}
 	review.CreatedAt = time.Now()
+	review.PictureLocation = PicturesPublic
 	if review.MediaURLs == nil {
 		review.MediaURLs = []string{}
 	}

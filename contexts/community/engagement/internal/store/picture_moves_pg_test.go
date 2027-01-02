@@ -16,7 +16,7 @@ func TestReviewPictureLocationsAreReadLockedAndListedWhenTheyDiffer(t *testing.T
 	add := func(id, user string, hidden bool, keys ...string) {
 		t.Helper()
 		seedReview(t, pool, id, "l-1", user, "N", 5, "ok")
-		exec(t, pool, `UPDATE reviews SET media_urls = $2, hidden_at = CASE WHEN $3 THEN now() END WHERE id = $1`, id, keys, hidden)
+		exec(t, pool, `UPDATE reviews SET media_urls = COALESCE($2, ARRAY[]::text[]), hidden_at = CASE WHEN $3 THEN now() END WHERE id = $1`, id, keys, hidden)
 	}
 	add("r-1", "u1", true, uploadA, uploadB)
 	add("r-2", "u2", false, uploadB)

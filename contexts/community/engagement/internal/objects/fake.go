@@ -2,6 +2,7 @@ package objects
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 )
@@ -12,6 +13,7 @@ type Fake struct {
 	mu   sync.Mutex
 	objs map[string]Info
 	err  error
+	ops  map[string]error
 }
 
 func NewFake(bucket string) *Fake { return &Fake{Bucket: bucket, objs: map[string]Info{}} }
@@ -35,6 +37,17 @@ func (f *Fake) SetError(err error) {
 	f.err = err
 }
 
+func (f *Fake) SetOpError(op string, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.ops == nil {
+		f.ops = map[string]error{}
+	}
+	f.ops[op] = err
+}
+
+func (f *Fake) failure(op string) error { return errors.Join(f.err, f.ops[op]) }
+
 func (f *Fake) PresignPut(_ context.Context, key, _ string, _ int64, _ time.Duration) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -52,8 +65,8 @@ func (f *Fake) PublicURL(key string) string { return "http://fake-storage/" + f.
 func (f *Fake) Stat(_ context.Context, key string) (Info, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.err != nil {
-		return Info{}, f.err
+	if err := f.failure("stat"); err != nil {
+		return Info{}, err
 	}
 	info, ok := f.objs[key]
 	if !ok {
@@ -71,8 +84,8 @@ func (f *Fake) Copy(ctx context.Context, from Store, key string) error {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.err != nil {
-		return f.err
+	if err := f.failure("copy"); err != nil {
+		return err
 	}
 	f.objs[key] = info
 	return nil
@@ -81,8 +94,8 @@ func (f *Fake) Copy(ctx context.Context, from Store, key string) error {
 func (f *Fake) Delete(_ context.Context, key string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.err != nil {
-		return f.err
+	if err := f.failure("delete"); err != nil {
+		return err
 	}
 	delete(f.objs, key)
 	return nil

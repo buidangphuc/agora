@@ -211,7 +211,8 @@ message Review {
   ReviewReply reply = 12;           // unset when the seller has not replied
   // The author was erased.
   bool author_erased = 13;
-  // The public address of each key of media_urls, in the same order.
+  // The address of each key of media_urls, in the same order. In ListHiddenReviews a signed address of
+  // 5 minutes once the pictures left the public bucket; elsewhere public, and empty until they are.
   repeated string media_links = 14;
 }
 

@@ -15,6 +15,7 @@ type FakeUploadRepository struct {
 	uploads  map[string]store.Upload
 	Erased   struct{ Evidence, Review []string }
 	Attached map[string]bool
+	Reviews  *FakeReviewRepository
 }
 
 func NewFakeUploadRepository() *FakeUploadRepository {
@@ -59,7 +60,9 @@ func (f *FakeUploadRepository) ExpiredUploads(_ context.Context, before time.Tim
 	var out []store.ExpiredUpload
 	for key, u := range f.uploads {
 		if u.ExpiresAt.Before(before) && key > afterKey {
-			out = append(out, store.ExpiredUpload{Key: key, Purpose: u.Purpose, Attached: f.Attached[key]})
+			up := store.ExpiredUpload{Key: key, Purpose: u.Purpose, Attached: f.Attached[key]}
+			f.describeHolders(&up)
+			out = append(out, up)
 		}
 	}
 	slices.SortFunc(out, func(a, b store.ExpiredUpload) int { return strings.Compare(a.Key, b.Key) })
@@ -71,4 +74,48 @@ func (f *FakeUploadRepository) DeleteUpload(_ context.Context, key string) error
 	defer f.mu.Unlock()
 	delete(f.uploads, key)
 	return nil
+}
+
+func (f *FakeUploadRepository) describeHolders(up *store.ExpiredUpload) {
+	if f.Reviews == nil {
+		return
+	}
+	holders := f.Reviews.matching(func(rev store.Review) bool { return slices.Contains(rev.MediaURLs, up.Key) })
+	if len(holders) == 0 {
+		return
+	}
+	up.Unsettled = slices.ContainsFunc(holders, unsettled)
+	if !slices.ContainsFunc(holders, func(rev store.Review) bool { return rev.PictureLocation != store.PicturesPrivate }) {
+		up.PrivateReview = holders[0].ID
+	}
+}
+
+func (f *FakeUploadRepository) WithReviewPictures(
+	_ context.Context, reviewID string, move func(store.ReviewPictures, func(string) error) error,
+) error {
+	if f.Reviews == nil {
+		return nil
+	}
+	p, ok := f.Reviews.reviewPictures(reviewID)
+	if !ok {
+		return nil
+	}
+	return move(p, func(location string) error {
+		f.Reviews.setPictureLocation(reviewID, location)
+		return nil
+	})
+}
+
+func (f *FakeUploadRepository) UnsettledReviewPictures(_ context.Context, afterID string, limit int) ([]string, error) {
+	if f.Reviews == nil {
+		return nil, nil
+	}
+	var out []string
+	for _, rev := range f.Reviews.matching(func(rev store.Review) bool {
+		return len(rev.MediaURLs) > 0 && rev.ID > afterID && unsettled(rev)
+	}) {
+		out = append(out, rev.ID)
+	}
+	slices.Sort(out)
+	return out[:min(limit, len(out))], nil
 }

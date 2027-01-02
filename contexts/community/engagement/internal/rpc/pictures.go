@@ -24,8 +24,18 @@ func (h *Handler) CreatePictureUpload(
 
 func (h *Handler) reviewMessage(r store.Review) *engagementv1.Review {
 	wire := toWireReview(r)
-	wire.MediaLinks = h.pictures.ReviewLinks(r.MediaURLs)
+	wire.MediaLinks = h.pictures.ReviewLinks(r)
 	return wire
+}
+
+func (h *Handler) hiddenReviewMessage(ctx context.Context, r store.Review) (*engagementv1.Review, error) {
+	links, err := h.pictures.HiddenReviewLinks(ctx, r)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	wire := toWireReview(r)
+	wire.MediaLinks = links
+	return wire, nil
 }
 
 func (h *Handler) withEvidenceLinks(ctx context.Context, wire *engagementv1.Dispute) error {
