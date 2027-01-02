@@ -28,6 +28,7 @@
   {"domain": "listing", "reason": "BUNDLE_SCREEN_UNAVAILABLE", "code": "Unavailable", "audience": ["none"]},
   {"domain": "listing", "reason": "BUNDLE_TITLE_LENGTH", "code": "InvalidArgument", "audience": ["none"]},
   {"domain": "listing", "reason": "BUNDLE_TITLE_REFUSED", "code": "InvalidArgument", "audience": ["none"]},
+  {"domain": "listing", "reason": "CATEGORY_UNKNOWN", "code": "InvalidArgument", "audience": ["none"]},
   {"domain": "listing", "reason": "CURRENCY_NOT_SUPPORTED", "code": "InvalidArgument", "audience": ["none"]},
   {"domain": "listing", "reason": "DESCRIPTION_TOO_LONG", "code": "InvalidArgument", "audience": ["none"]},
   {"domain": "listing", "reason": "FEATURED_TOO_MANY", "code": "InvalidArgument", "audience": ["none"]},

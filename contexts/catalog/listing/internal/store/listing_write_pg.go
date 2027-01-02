@@ -30,6 +30,9 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 		if lacksShop(err) {
 			return Listing{}, ErrShopRequired
 		}
+		if unknownCategory(err) {
+			return Listing{}, ErrCategoryUnknown
+		}
 		return Listing{}, fmt.Errorf("create listing %q: %w", l.ID, err)
 	}
 
@@ -41,10 +44,10 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 		}
 		// clock_timestamp() (not the transaction's now()) gives each variant its own created_at,
 		// so loadVariants can return them in the order the seller listed them.
-		const vq = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), clock_timestamp())`
+		const vq = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, seller_id, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (SELECT seller_id FROM listings WHERE id = $2), clock_timestamp(), clock_timestamp())`
 		if _, err := q.Exec(ctx, vq, vID, l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL, storedOptions(v.Options)); err != nil {
-			return Listing{}, fmt.Errorf("create variant for listing %q: %w", l.ID, err)
+			return Listing{}, variantWriteError(v.SKU, fmt.Errorf("create variant for listing %q: %w", l.ID, err))
 		}
 	}
 	variants, err := loadVariants(ctx, q, l.ID)
@@ -53,6 +56,19 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	}
 	out.Variants = variants
 	return out, nil
+}
+
+func unknownCategory(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.ConstraintName == "listings_category_fk"
+}
+
+func variantWriteError(sku string, err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.ConstraintName == "listing_variants_seller_sku_key" {
+		return &SKUTakenError{SKU: sku}
+	}
+	return err
 }
 
 func lacksShop(err error) bool {
@@ -93,6 +109,9 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 				return Listing{}, conditionalMiss(ctx, q, l.ID)
 			}
 			return Listing{}, ErrNotFound
+		}
+		if unknownCategory(err) {
+			return Listing{}, ErrCategoryUnknown
 		}
 		return Listing{}, fmt.Errorf("update listing %q: %w", l.ID, err)
 	}
@@ -232,21 +251,25 @@ func syncVariants(ctx context.Context, q DBTX, l Listing) error {
 		}
 	}
 
+	if _, err := q.Exec(ctx, `UPDATE listing_variants SET sku = '' WHERE listing_id = $1 AND sku <> ''`, l.ID); err != nil {
+		return fmt.Errorf("release skus of %q: %w", l.ID, err)
+	}
+
 	for _, v := range l.Variants {
 		if v.ID == "" {
 			// clock_timestamp() (not the transaction's now()) gives each variant its own created_at,
 			// so loadVariants can return them in the order the seller listed them.
-			const ins = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), clock_timestamp())`
+			const ins = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, seller_id, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (SELECT seller_id FROM listings WHERE id = $2), clock_timestamp(), clock_timestamp())`
 			if _, err := q.Exec(ctx, ins, uuid.NewString(), l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL, storedOptions(v.Options)); err != nil {
-				return fmt.Errorf("insert variant for %q: %w", l.ID, err)
+				return variantWriteError(v.SKU, fmt.Errorf("insert variant for %q: %w", l.ID, err))
 			}
 			continue
 		}
 		const upd = `UPDATE listing_variants SET name = $3, sku = $4, price = $5, image_url = $6, options = $7, updated_at = clock_timestamp()
 			WHERE id = $1 AND listing_id = $2`
 		if _, err := q.Exec(ctx, upd, v.ID, l.ID, v.Name, v.SKU, v.Price, v.ImageURL, storedOptions(v.Options)); err != nil {
-			return fmt.Errorf("update variant %q: %w", v.ID, err)
+			return variantWriteError(v.SKU, fmt.Errorf("update variant %q: %w", v.ID, err))
 		}
 	}
 

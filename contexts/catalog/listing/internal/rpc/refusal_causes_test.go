@@ -196,3 +196,7 @@ func TestBundleRefusalsNameTheirCause(t *testing.T) {
 		})
 	}
 }
+
+func TestUnknownCategoryNamesItsCause(t *testing.T) {
+	requireRefusal(t, getListingErr(t, store.ErrCategoryUnknown), codes.InvalidArgument, "CATEGORY_UNKNOWN", nil)
+}

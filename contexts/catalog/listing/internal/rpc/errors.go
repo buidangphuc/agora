@@ -57,6 +57,7 @@ func newErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: store.ErrListingNotReservable, Code: codes.FailedPrecondition, Message: msgNotReservable, Reason: "LISTING_NOT_RESERVABLE", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrStockBelowZero, Code: codes.FailedPrecondition, Reason: "STOCK_BELOW_ZERO", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrVariantReserved, Code: codes.FailedPrecondition, Reason: "VARIANT_RESERVED", Domain: errorDomain},
+		grpcx.Rule{Target: store.ErrCategoryUnknown, Code: codes.InvalidArgument, Reason: "CATEGORY_UNKNOWN", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrSKUTaken, Code: codes.AlreadyExists, Reason: "SKU_TAKEN", Domain: errorDomain},
 		grpcx.Rule{Target: store.ErrStockOverflow, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: store.ErrVariantInvalid, Code: codes.InvalidArgument},
