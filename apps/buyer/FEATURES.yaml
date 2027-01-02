@@ -19315,7 +19315,7 @@ features:
       login: buyer
     acceptance:
       - "When the gateway answers `FailedPrecondition` with the reason `WALLET_DEBT`"
-      - "Then the modal shows \"Chưa thể xóa tài khoản: ví đang nợ tiền hoàn cho người mua.\" without an amount"
+      - "Then the modal shows \"Chưa thể xóa tài khoản: ví đang âm.\" without an amount"
     tags: [buyer, privacy]
     status: not-testable
     tests:

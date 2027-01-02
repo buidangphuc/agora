@@ -12,7 +12,7 @@ export const refusalsEn: RefusalTable = {
   ],
   "chat/CHAT_OWN_SHOP": "This is your own shop, so you cannot message it.",
   "chat/CHAT_PAYLOAD_REFUSED":
-    "The attachment could not be sent. Reload the page and send again.",
+    "A message cannot carry this attachment. Send text only.",
   "chat/CHAT_SELLER_NOT_OF_LISTING":
     "This product does not belong to the shop of this chat. Open the chat again from the product page.",
   "engagement/ANSWER_TOO_LONG": [
@@ -46,14 +46,14 @@ export const refusalsEn: RefusalTable = {
     "The text of the complaint is too long. Shorten it and send again.",
   ],
   "engagement/DISPUTE_NOT_ALLOWED":
-    "This can no longer be disputed. Reload the page to see the new state.",
+    "This cannot be disputed at the moment. Reload the page to see the current state.",
   "engagement/DISPUTE_OPEN": "There is already an open dispute for this.",
   "engagement/DISPUTE_STATE_CHANGED": {
     admin: "The dispute just changed state. Reload the page and try again.",
   },
   "engagement/DISPUTE_TRANSITION_NOT_ALLOWED": {
     admin:
-      "The current state of the dispute does not allow this. Reload the page.",
+      "This dispute is not under investigation yet. Start the investigation before you rule.",
   },
   "engagement/EVIDENCE_TOO_MANY": [
     "At most {limit} evidence pictures. Remove some.",
@@ -69,23 +69,23 @@ export const refusalsEn: RefusalTable = {
     ],
   },
   "engagement/PICTURE_NOT_UPLOADED":
-    "A picture has not finished uploading. Upload it again and send.",
+    "A picture did not finish uploading or was uploaded too long ago. Upload it again and send.",
   "engagement/PICTURE_NOT_YOURS":
     "This picture cannot be used. Choose and upload it again.",
   "engagement/PICTURE_OBJECT_MISMATCH":
     "The uploaded picture does not match the chosen file. Upload it again.",
   "engagement/PICTURE_SIZE": [
-    "The picture is larger than {max_bytes:mb}. Choose a smaller one.",
-    "The picture is too large. Choose a smaller one.",
+    "The picture must not be empty and must be at most {max_bytes:mb}. Choose another one.",
+    "The picture is empty or too large. Choose another one.",
   ],
   "engagement/PICTURE_TYPE_NOT_ALLOWED":
     "Only JPEG, PNG or WebP pictures. Choose another one.",
   "engagement/PICTURE_UPLOAD_LIMIT": [
-    "You have reached the limit of {limit} picture uploads. Try again later.",
-    "Too many picture uploads. Try again later.",
+    "You have {limit} pictures that you chose but did not send with a review or a dispute. Try again in a few hours.",
+    "You have too many pictures that you chose but did not send. Try again in a few hours.",
   ],
   "engagement/QA_TEXT_REFUSED":
-    "The text has contact details or words that are not allowed. Change it and send again.",
+    "The text has a phone number, an email address, a link or a word that is not allowed. Change it and send again.",
   "engagement/QUESTION_TOO_LONG": [
     "The question is longer than {limit} characters. Shorten it and send again.",
     "The question is too long. Shorten it and send again.",
@@ -127,7 +127,7 @@ export const refusalsEn: RefusalTable = {
   "engagement/REVIEW_EXISTS":
     "You have already reviewed this product for this order.",
   "engagement/REVIEW_NOT_ELIGIBLE":
-    "You can only review a product that you bought and received.",
+    "You can only review a product from your own completed order.",
   "engagement/REVIEW_PICTURES_TOO_MANY": [
     "At most {limit} review pictures. Remove some.",
     "Too many review pictures. Remove some.",
@@ -135,8 +135,10 @@ export const refusalsEn: RefusalTable = {
   "engagement/REVIEW_REPLY_EXISTS":
     "This review already has a reply. Reload the page.",
   "engagement/REVIEW_TEXT_REFUSED":
-    "The text has contact details or words that are not allowed. Change it and send again.",
-  "eval/AUDIENCE_REQUIRED": { admin: "Choose who reviews." },
+    "The text has a phone number, an email address, a link or a word that is not allowed. Change it and send again.",
+  "eval/AUDIENCE_REQUIRED": {
+    admin: "Choose the source of the data: synthetic, real or both.",
+  },
   "eval/BATCH_RATIO_RANGE": {
     admin: [
       "The ratio must be from 0 to {max}. Type it again.",
@@ -203,13 +205,17 @@ export const refusalsEn: RefusalTable = {
     admin:
       "This phone number or email already has an account. Use another one.",
   },
-  "identity/ACCOUNT_LOCKED": "The account is locked. Contact support.",
+  "identity/ACCOUNT_LOCKED": {
+    admin: "The account is locked. Contact an owner of the platform.",
+    shipping: "The account is locked. Contact an owner of the platform.",
+    all: "The account is locked, so you cannot sign in.",
+  },
   "identity/ACCOUNT_NOT_ACTIVE":
-    "The account is not active, so this app cannot be opened. Contact support.",
+    "The account is restricted or locked, so the seller app cannot be opened yet.",
   "identity/CURRENT_PASSWORD_WRONG":
     "The current password is wrong. Type it again.",
   "identity/DISPLAY_NAME_INVALID": [
-    "The display name has at most {limit} characters and no control characters.",
+    "The display name has at most {limit} characters and no hidden characters. Type it again by hand.",
     "The display name is not valid. Type it again.",
   ],
   "identity/EMAIL_INVALID": "The email address is not valid. Type it again.",
@@ -219,7 +225,8 @@ export const refusalsEn: RefusalTable = {
     admin: "This person no longer works here. Reload the page.",
   },
   "identity/EMPLOYMENT_NOT_ENDED": {
-    admin: "This person still works here. End the employment first.",
+    admin:
+      "This person already works here, so there is nothing to restore. Reload the page.",
   },
   "identity/GROUP_DESCRIPTION_TOO_LONG": {
     admin: [
@@ -250,15 +257,15 @@ export const refusalsEn: RefusalTable = {
     "Too many switches. Wait a few minutes and try again.",
   ],
   "identity/LAST_OWNER": {
-    admin: "This is the last owner. Name another owner first.",
+    admin: "There is no other active owner. Make somebody else an owner first.",
   },
   "identity/LOGIN_BACKOFF": [
-    "Too many wrong tries. Try again after {retry_at:time}.",
-    "Too many wrong tries. Wait a few seconds and try again.",
+    "There were too many wrong tries for this sign-in. Try again after {retry_at:time}.",
+    "There were too many wrong tries for this sign-in. Wait about half a minute and try again.",
   ],
   "identity/MAIL_LIMIT": [
-    "Too many emails were asked for. Try again after {retry_at:time}.",
-    "An email was just asked for. Wait a while and try again.",
+    "Another email cannot be sent yet. Try again after {retry_at:time}.",
+    "Another email cannot be sent yet. Wait a while and try again.",
   ],
   "identity/NOT_ACTIVE_OWNER": {
     admin: "Only an active owner can do this. Ask an owner.",
@@ -273,13 +280,14 @@ export const refusalsEn: RefusalTable = {
   "identity/OPEN_RETURNS":
     "The account cannot be deleted yet: a return is not finished.",
   "identity/OWNER_NOT_ELIGIBLE": {
-    admin: "This account cannot be an owner. Choose another.",
+    admin:
+      "Only active staff whose account does not buy or sell can become an owner. Choose somebody else.",
   },
   "identity/OWNER_SHOPS": {
     admin: "This account buys or sells, so it cannot become a staff account.",
   },
   "identity/OWN_PASSWORD_RESET": {
-    admin: "You cannot reset your own password here. Use change password.",
+    admin: "You cannot issue a new password for yourself.",
   },
   "identity/OWN_STATUS": {
     admin: "You cannot change the state of your own account.",
@@ -288,8 +296,8 @@ export const refusalsEn: RefusalTable = {
     admin: "Change your password before you go on.",
   },
   "identity/PASSWORD_LENGTH_INVALID": [
-    "The password must have {min} to {max} characters. Type it again.",
-    "The password length is not valid. Type it again.",
+    "The password must have {min} to {max} characters; a letter with accents counts as 2 or 3. Type it again.",
+    "The password is too short or too long. Type it again.",
   ],
   "identity/PASSWORD_UNCHANGED":
     "The new password must differ from the current one.",
@@ -299,7 +307,7 @@ export const refusalsEn: RefusalTable = {
   "identity/PHONE_TAKEN":
     "This phone number is used by another account. Use another one.",
   "identity/PRIVACY_POLICY_OUTDATED":
-    "The terms changed. Reload the page and accept again.",
+    "The privacy policy changed. Reload the page and accept again.",
   "identity/RECIPIENT_NAME_INVALID": [
     "The recipient name is required, at most {limit} characters.",
     "The recipient name is not valid. Type it again.",
@@ -335,15 +343,16 @@ export const refusalsEn: RefusalTable = {
   "identity/WALLET_BALANCE":
     "The account cannot be deleted yet: the wallet has a balance.",
   "identity/WALLET_DEBT":
-    "The account cannot be deleted yet: the wallet owes refunds to buyers.",
+    "The account cannot be deleted yet: the wallet is below zero.",
   "identity/WORK_ACCOUNT_NOT_DELETABLE":
-    "A work account cannot be deleted by you. Ask an administrator.",
+    "A staff or owner account cannot be deleted.",
   "identity/WORK_ACCOUNT_TARGET": {
-    admin: "This is a work account. Handle it on the staff page.",
+    admin:
+      "This is a staff or owner account. Only an owner can change it, on the staff page.",
   },
   "listing/BRAND_OTHER_TOO_LONG": [
-    "The brand name is longer than {max} characters. Shorten it.",
-    "The brand name is too long. Shorten it.",
+    "The brand name has at most {max} characters, without tabs or line breaks. Type it again.",
+    "The brand name is too long or has tabs or line breaks. Type it again.",
   ],
   "listing/BRAND_UNKNOWN": "The brand is no longer in the list. Choose again.",
   "listing/BUNDLE_LISTING_COUNT": [
@@ -382,8 +391,11 @@ export const refusalsEn: RefusalTable = {
     "The picture must be at most {max:mb}. Choose another.",
     "The picture size is wrong. Choose another.",
   ],
-  "listing/LISTING_CHANGED":
-    "The listing was changed elsewhere. Reload the page and edit again.",
+  "listing/LISTING_CHANGED": {
+    admin:
+      "The listing was just changed. Reload the page and check it again before you decide.",
+    seller: "The listing was changed elsewhere. Reload the page and try again.",
+  },
   "listing/LISTING_LOCKED":
     "The listing is locked or held, so it cannot be edited or deleted.",
   "listing/MODERATION_NOT_ALLOWED": {
@@ -393,12 +405,16 @@ export const refusalsEn: RefusalTable = {
   "listing/ORIGIN_COUNTRY_INVALID":
     "The country of origin is not valid. Choose again.",
   "listing/PLAN_FEATURED_LIMIT": [
+    {
+      when: ["limit", "0"],
+      text: "Your plan has no featured products. Remove all of them or upgrade.",
+    },
     "Your plan allows {limit} featured products. Remove some or upgrade.",
-    "Your plan has no room for more featured products. Remove some or upgrade.",
+    "You chose more featured products than your plan allows. Remove some or upgrade.",
   ],
   "listing/PLAN_LISTING_LIMIT": [
-    "Your plan allows {limit} listings. Hide some or upgrade.",
-    "Your plan has no room for more listings. Hide some or upgrade.",
+    "Your plan allows {limit} listings, drafts and hidden ones included. Delete some or upgrade.",
+    "Your plan has no room for more listings, drafts and hidden ones included. Delete some or upgrade.",
   ],
   "listing/PRICE_OUT_OF_RANGE": [
     "The price must be from {min:money} to {max:money}. Type it again.",
@@ -416,7 +432,7 @@ export const refusalsEn: RefusalTable = {
     "This SKU is already used. Choose another.",
   ],
   "listing/STOCK_BELOW_ZERO":
-    "Stock cannot be below zero because an order just held some. Reload the page and type it again.",
+    "The stock fell after you opened the page, so this adjustment would take it below zero. Reload the page and type it again.",
   "listing/TITLE_LENGTH": [
     "The product title must have {min} to {max} characters.",
     "The title length is wrong. Type it again.",
@@ -428,10 +444,10 @@ export const refusalsEn: RefusalTable = {
     "A variant price is out of range. Type it again.",
   ],
   "listing/VARIANT_RESERVED":
-    "An order holds this variant, so it cannot be removed or changed yet. Try again when the order is finished.",
+    "A buyer is ordering this variant now, so it cannot be removed yet. Try again in a few minutes.",
   "listing/VARIANT_TEXT_INVALID": [
-    "A variant text is required, allowed and at most {max} characters.",
-    "A variant text is not valid. Type it again.",
+    "A color or size that you type must have 1 to {max} characters, without tabs or line breaks. Type it again.",
+    "The color or size that you typed is not valid. Type it again.",
   ],
   "listing/WEIGHT_OUT_OF_RANGE": [
     "The weight must be from {min} to {max} grams.",
@@ -458,22 +474,23 @@ export const refusalsEn: RefusalTable = {
   "order/BUNDLE_OUT_OF_STOCK": [
     {
       when: ["quantity_left", "0"],
-      text: "The bundle is sold out. Remove it from the order.",
+      text: "The bundle is sold out.",
     },
-    "Only {quantity_left} bundles are left. Lower the quantity.",
-    "The bundle does not have enough stock. Lower the quantity.",
+    "Only {quantity_left} bundles are left, including those already in your cart.",
+    "The bundle does not have enough stock.",
   ],
   "order/BUNDLE_QUANTITY_INVALID": [
     "The bundle quantity must be from {min} to {max}.",
     "The bundle quantity is not valid. Type it again.",
   ],
   "order/BUNDLE_UNAVAILABLE":
-    "The bundle cannot be bought now. Buy the products one by one.",
+    "This bundle cannot be bought now. You can buy the products that are still sold one by one.",
   "order/CANCEL_ORDER_INSTEAD": {
     admin:
       "The order is not shipped and this refund leaves nothing to deliver. Cancel the order, or type a smaller amount.",
   },
-  "order/CART_EMPTY": "The cart has nothing to order.",
+  "order/CART_EMPTY":
+    "None of the chosen products is left to order. Go back to the cart and check.",
   "order/CART_ITEM_NOT_FOUND": "The product is no longer in the cart.",
   "order/CHECKOUT_DISABLED": "Ordering is stopped for now. Try again later.",
   "order/CHECKOUT_IN_PROGRESS":
@@ -490,21 +507,22 @@ export const refusalsEn: RefusalTable = {
   "order/FLASH_BUYER_LIMIT": [
     {
       when: ["allowed", "0"],
-      text: "You already bought the flash sale limit per person. Remove this product from the cart.",
+      text: "You already bought the flash sale limit per person. Reload the page to see the regular price.",
     },
     "You can buy only {allowed} more at the flash sale price. Lower the quantity in the cart.",
-    "The quantity is over the flash sale limit per person. Lower it in the cart.",
+    "The quantity is over the flash sale limit per person. Lower it, or reload the page to see the new price.",
   ],
   "order/GOODS_BACK_RECORDED":
     "You already reported the resellable quantity. To change it, edit the stock of the product.",
-  "order/LISTING_NOT_FOUND": "The product is no longer sold.",
+  "order/LISTING_NOT_FOUND":
+    "A product is no longer sold. If it is in your cart, remove it and try again.",
   "order/NOTE_TOO_LONG": [
     "The note is longer than {max} characters. Shorten it.",
     "The note is too long. Shorten it.",
   ],
   "order/NOTHING_TO_RETURN": "This choice leaves nothing to refund.",
   "order/ORDER_NOT_DELIVERED":
-    "The order is not delivered yet. Try again after you receive it.",
+    "The carrier has not recorded this order as delivered yet. Try again once it shows as delivered.",
   "order/ORDER_NOT_REFUNDABLE": {
     admin: "The buyer has not paid for this order, or the order is cancelled.",
   },
@@ -513,7 +531,7 @@ export const refusalsEn: RefusalTable = {
   "order/ORDER_STATUS_NOT_ALLOWED":
     "The current state of the order does not allow this. Reload the page.",
   "order/OUT_OF_STOCK":
-    "Some products do not have enough stock. Check your cart.",
+    "The products could not be held for this order, perhaps because there is not enough stock. Try again or lower the quantity.",
   "order/OWN_LISTING": "You cannot buy your own product.",
   "order/PRICE_CHANGED":
     "Some prices changed. The cart is updated; check the new total and order again.",
@@ -525,7 +543,7 @@ export const refusalsEn: RefusalTable = {
   ],
   "order/REFUND_ABOVE_REST": {
     admin: [
-      "Only {goods_left:money} of goods and {shipping_left:money} of shipping are left. Correct the amount.",
+      "Only {goods_left:money} of goods and {shipping_left:money} of shipping can still be refunded, without the part held by return requests.",
       "The refund is above what is left. Reload the page and type it again.",
     ],
   },
@@ -555,8 +573,8 @@ export const refusalsEn: RefusalTable = {
   ],
   "order/RETURN_WINDOW_CLOSED": [
     "The return time is over ({window_seconds:days} days after the order was finished, until {ends_at:date}).",
-    "The return time is over ({window_seconds:days} days after the order was finished).",
-    "The return time is over.",
+    "The return time is over (until {ends_at:date}).",
+    "This order no longer takes return requests.",
   ],
   "order/SHIP_FROM_UNKNOWN": {
     buyer:
@@ -567,17 +585,18 @@ export const refusalsEn: RefusalTable = {
   "order/SHOP_VOUCHER_PER_SELLER":
     "Only one shop voucher per shop. Remove one.",
   "order/TOO_MANY_LINES": [
-    "At most {max} different products per order. Remove some.",
-    "Too many products for one order. Remove some.",
+    "A return request takes at most {max} different products. Remove some and send the rest in another request.",
+    "The return request has too many products. Remove some and send the rest in another request.",
   ],
   "order/TRACKING_CODE_IN_USE":
-    "This tracking code is used by another order. Check and type it again.",
+    "No tracking code could be made for this order. Try again.",
   "order/UNDO_NOT_REPEATABLE": {
     admin: "This refund cannot be sent again. Tell engineering.",
   },
-  "order/VARIANT_REQUIRED": "Choose a variant of the product first.",
+  "order/VARIANT_REQUIRED":
+    "A product needs a variant. Choose it on the product page. If the product is already in the cart, remove it and add it again.",
   "order/VARIANT_UNKNOWN":
-    "The chosen variant is no longer sold. Remove the product and choose again.",
+    "The chosen variant is no longer sold. Choose another on the product page. If the product is already in the cart, remove it first.",
   "order/VOUCHER_CODE_REPEATED": "A voucher code is entered twice. Remove one.",
   "order/VOUCHER_COMBINATION_INVALID":
     "These vouchers cannot be used together. Remove one.",
@@ -591,7 +610,7 @@ export const refusalsEn: RefusalTable = {
       text: "{voucher_refusal:voucher}",
     },
     "{voucher_refusal:voucher} Remove it or choose another.",
-    "The voucher no longer applies. Remove it or choose another.",
+    "The voucher could not be applied to this order. Order again, or remove it.",
   ],
   "order/XU_AMOUNT_CHANGED":
     "Your xu or the price of the order just changed. Check the order again.",
@@ -601,13 +620,17 @@ export const refusalsEn: RefusalTable = {
     "Your xu or the price of the order just changed. Check the order again.",
   "payment/ADJUSTMENT_ABOVE_DEBT": {
     admin: [
+      {
+        when: ["debt", "0"],
+        text: "The seller has no debt now, so there is nothing to write off.",
+      },
       "You cannot write off more than the debt ({debt:money}). Type it again.",
       "You cannot write off more than the debt.",
     ],
   },
   "payment/ADJUSTMENT_ALREADY_MADE": {
     admin:
-      "This entry or mismatch was already adjusted. Look at the adjustments of this seller.",
+      "This entry or mismatch was already adjusted, or its order or payout was adjusted after the last reconciliation. Look at the adjustments of this seller.",
   },
   "payment/ADJUSTMENT_BALANCE_CHANGED": {
     admin: [
@@ -617,24 +640,26 @@ export const refusalsEn: RefusalTable = {
   },
   "payment/ADJUSTMENT_BOOKING_MISSING": {
     admin:
-      "This is not booked in the wallet yet. Send the event again; do not adjust.",
+      "This is not booked in the wallet yet. Do not adjust; ask engineering to send the event again.",
   },
   "payment/ADJUSTMENT_KEY_TAKEN": {
-    admin: "This send clashes with another adjustment. Open the form again.",
+    admin:
+      "This form was already booked with other content. Look at the adjustments of this seller before you book again.",
   },
   "payment/ADJUSTMENT_OTHER_ITEM_OPEN": {
     admin:
-      "This order has another open mismatch. Fix it first, then reconcile again.",
+      "This order has another open mismatch. Fix it first, then wait for the next nightly reconciliation.",
   },
   "payment/ADJUSTMENT_PAYOUT_OPEN": {
     admin: "The seller has an open payout. Handle it first.",
   },
   "payment/ADJUSTMENT_SELLER_ERASED": {
-    admin: "The seller erased the account, so money cannot be added.",
+    admin:
+      "The seller erased the account. You can only record a repaid debt or write off a debt, up to the current debt.",
   },
   "payment/ADJUSTMENT_TARGET_UNKNOWN": {
     admin:
-      "The seller or entry was not found, or the mismatch is not confirmed by two runs.",
+      "The seller or entry was not found, or the mismatch is gone, is not of this seller or is not confirmed by two runs. Reload the page.",
   },
   "payment/BANK_NOT_SUPPORTED": "This bank is not supported.",
   "payment/BANK_REFERENCE_TAKEN": {
@@ -660,11 +685,11 @@ export const refusalsEn: RefusalTable = {
     "The payment method of this order is not available now.",
   "payment/PAYOUT_ACCOUNT_ERASED": {
     admin: "The receiving account is erased; you can only reject.",
-    seller: "The receiving account is erased. Type the account again.",
+    seller: "Your account is erased, so money cannot be withdrawn.",
   },
   "payment/PAYOUT_ACCOUNT_NAME_INVALID": [
-    "The holder name is upper case without accents, at most {max_length} characters.",
-    "The holder name is upper case without accents. Type it again.",
+    "The holder name has at most {max_length} characters and no special letters. Type it without accents.",
+    "The holder name is too long or has a special letter. Type it without accents.",
   ],
   "payment/PAYOUT_ACCOUNT_NUMBER_INVALID": [
     "The account number has {min_digits} to {max_digits} digits.",
@@ -674,7 +699,7 @@ export const refusalsEn: RefusalTable = {
     "This request was already sent with another amount. Reload the page and check the payout history.",
   "payment/PAYOUT_MONEY_IS_BACK": {
     admin:
-      "This payout is recorded as failed and the money went back. If you already sent it, adjust the wallet.",
+      "This payout is recorded as failed. The money is back in the seller wallet, or with Agora if the seller had erased the account by then. If you already sent it and the money is back in the wallet, adjust the wallet to take this amount out again.",
   },
   "payment/PAYOUT_NOT_BOOKED": {
     admin: "This payout is not booked. Tell engineering.",
@@ -713,8 +738,8 @@ export const refusalsEn: RefusalTable = {
     "The budget cannot be below the bid.",
   ],
   "promotion.platform/AD_BUDGET_SPENT": [
-    "{spent:money} of {budget:money} is spent, not enough for a bid of {bid:money}. Raise the budget.",
-    "The ad budget is spent. Raise it.",
+    "{spent:money} of {budget:money} is spent; the rest does not pay one click of {bid:money}. Create a new campaign.",
+    "The budget left does not pay one click. Create a new campaign.",
   ],
   "promotion.platform/AD_BUDGET_TOO_HIGH": [
     "The budget is at most {max_budget:money}. Type less.",
@@ -731,16 +756,22 @@ export const refusalsEn: RefusalTable = {
     admin: "The campaign has ended. Reload the page.",
   },
   "promotion.platform/CAMPAIGN_KEY_TAKEN": {
-    admin: "This create request was used with other content. Reload the page.",
+    admin:
+      "The earlier request already created a flash sale with other content. Check the list of flash sales before you create another.",
   },
-  "promotion.platform/CAMPAIGN_NOT_SCHEDULED":
-    "The flash sale has started or was cancelled, so it cannot be changed or cancelled. Reload the page.",
+  "promotion.platform/CAMPAIGN_NOT_SCHEDULED": {
+    seller: "The flash sale has started, so it can no longer be cancelled.",
+    admin:
+      "The flash sale has started or was cancelled, so it cannot be edited. Reload the page.",
+  },
   "promotion.platform/FLASH_SALE_BUYER_LIMIT_INVALID":
-    "The limit per buyer is not valid. Type a positive whole number.",
+    "The limit per buyer must be a positive whole number. Leave it empty for no limit.",
   "promotion.platform/FLASH_SALE_END_IN_PAST":
     "The end time has passed. Choose a future time.",
-  "promotion.platform/FLASH_SALE_LISTING_NOT_FOUND":
-    "The product for the flash sale was not found. Choose another.",
+  "promotion.platform/FLASH_SALE_LISTING_NOT_FOUND": {
+    seller: "The product for the flash sale was not found. Choose another.",
+    admin: "The listing of this flash sale was not found.",
+  },
   "promotion.platform/FLASH_SALE_LISTING_REQUIRED":
     "Choose a product for the flash sale.",
   "promotion.platform/FLASH_SALE_PERIOD_INVALID":
@@ -760,6 +791,7 @@ export const refusalsEn: RefusalTable = {
   "promotion.platform/LISTING_NOT_OWNED":
     "This product is not of your shop. Choose another.",
   "promotion.platform/LISTING_UNAVAILABLE": {
+    seller: "The product could not be checked. Try again later.",
     admin: "The listing could not be checked. Try again later.",
   },
   "promotion.platform/NO_PAID_PLAN": "You have no paid plan to cancel.",
@@ -768,7 +800,7 @@ export const refusalsEn: RefusalTable = {
     "The wallet balance is not enough for the plan fee.",
   ],
   "promotion.platform/VOUCHER_BOUND": {
-    admin: "This voucher belongs to one person, so this cannot be done.",
+    admin: "This voucher belongs to one person, so it cannot be deleted.",
   },
   "promotion.platform/VOUCHER_BOUND_TO_YOU":
     "This voucher is already yours; you do not need to save it.",
@@ -795,13 +827,14 @@ export const refusalsEn: RefusalTable = {
   "promotion.platform/VOUCHER_MIN_SPEND_INVALID":
     "The minimum spend is not valid. Type it again.",
   "promotion.platform/VOUCHER_NEW_USER_RULES_FIXED": {
-    admin: "The rules of a new-user voucher cannot change. Create a new one.",
+    admin:
+      "The system issues this welcome voucher, so its limit per person and its new-customer rule cannot change.",
   },
   "promotion.platform/VOUCHER_NOTHING_TO_CHANGE": {
     admin: "Nothing changed. Edit at least one field.",
   },
   "promotion.platform/VOUCHER_OF_SHOP": {
-    admin: "This is a shop voucher and cannot be handled here.",
+    admin: "This is a shop voucher, so it cannot be deleted.",
   },
   "promotion.platform/VOUCHER_PERCENT_ABOVE_MAX": [
     "At most {max}% off. Type less.",
@@ -810,7 +843,7 @@ export const refusalsEn: RefusalTable = {
   "promotion.platform/VOUCHER_PERIOD_INVALID":
     "The end must be after the start.",
   "promotion.platform/VOUCHER_PER_USER_LIMIT_INVALID": [
-    "Each person can use it 1 to {max} times.",
+    "The limit per person is at most {max}. Type 0 for no limit.",
     "The limit per person is not valid. Type it again.",
   ],
   "promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT": {
@@ -833,7 +866,8 @@ export const refusalsEn: RefusalTable = {
   },
   "referral/ALREADY_PURCHASED":
     "Only an account without a finished order can enter a referral code.",
-  "referral/ALREADY_REDEEMED": "You already entered a referral code.",
+  "referral/ALREADY_REDEEMED":
+    "Your account already has a referral code, so you cannot enter another.",
   "referral/INVITE_LINK_NOT_DELETABLE": "The invite link cannot be deleted.",
   "referral/NOT_ELIGIBLE": [
     "Only an account younger than {max_account_age_seconds:days} days can enter a referral code.",
@@ -868,7 +902,7 @@ export const refusalsEn: RefusalTable = {
     "The shop name length is wrong. Type it again.",
   ],
   "shop/SHOP_NAME_REFUSED":
-    "The shop name has content that is not allowed. Choose another.",
+    "The shop name must not have a phone number, an email, a link or a forbidden word. Choose another.",
   "shop/SHOP_TAGLINE_CHARACTERS":
     "The tagline has characters that are not allowed. Change it.",
   "shop/SHOP_TAGLINE_LENGTH": [
@@ -876,17 +910,17 @@ export const refusalsEn: RefusalTable = {
     "The tagline is too long. Shorten it.",
   ],
   "shop/SHOP_TAGLINE_REFUSED":
-    "The tagline has content that is not allowed. Change it.",
+    "The tagline must not have a phone number, an email, a link or a forbidden word. Change it.",
   "shop/SLUG_INVALID": [
-    "The shop address has {min} to {max} characters: lower case letters, digits and hyphens.",
-    "The shop address is not valid.",
+    "The shop address has {min} to {max} characters: lower case letters without accents, digits and single hyphens between them.",
+    "The shop address is not valid. Use lower case letters without accents, digits and single hyphens between them.",
   ],
   "shop/SLUG_LIKE_ID":
     "The shop address looks like a system id. Choose another.",
   "shop/SLUG_RESERVED": "This address is reserved. Choose another.",
   "shop/SLUG_TAKEN": "Another shop uses this address. Choose another.",
   "shop/SUSPEND_NOTE_CHARACTERS": {
-    admin: "The note has characters that are not allowed. Change it.",
+    admin: "The note must not have line breaks or tabs. Write it on one line.",
   },
   "shop/SUSPEND_NOTE_LENGTH": {
     admin: [
@@ -902,20 +936,18 @@ export const refusalsEn: RefusalTable = {
   },
   "shop/WARD_NOT_IN_PROVINCE": "The ward is not in the province. Choose again.",
   "verification/DOCUMENT_CHANGED": {
-    admin: "The seller changed the documents. Reload the page and look again.",
+    admin:
+      "A document was changed or removed after it was sent, so it cannot be approved. Reject it so that the seller can send it again.",
   },
   "verification/DOCUMENT_LIMIT": [
     "At most {limit} documents. Remove some.",
     "Too many documents. Remove some.",
   ],
   "verification/DOCUMENT_MISMATCH": {
-    seller: "The uploaded file does not match. Upload it again.",
-    admin:
-      "The file does not match the submission. Reject and ask for it again.",
+    seller: "The file was not uploaded correctly. Choose it again and send.",
   },
   "verification/DOCUMENT_NOT_UPLOADED": {
     seller: "A document has not finished uploading. Upload it again.",
-    admin: "A document file is missing. Reject and ask for it again.",
   },
   "verification/OWN_SUBMISSION": {
     admin: "You cannot review your own submission. Ask a colleague.",
@@ -926,15 +958,15 @@ export const refusalsEn: RefusalTable = {
   "verification/UPLOAD_GRANT_EXPIRED":
     "The upload time ran out. Choose and upload the file again.",
   "verification/UPLOAD_GRANT_INVALID":
-    "The file was not accepted. Upload it again.",
+    "This file cannot be used or was already sent. Reload the page to see your submission.",
   "verification/UPLOAD_GRANT_LIMIT": [
-    "You reached the limit of {limit} uploads. Try again later.",
-    "Too many uploads. Try again later.",
+    "You uploaded {limit} files without sending them for review. Wait a few minutes and try again.",
+    "You uploaded many files without sending them for review. Wait a few minutes and try again.",
   ],
   "verification/UPLOAD_SIZE_INVALID": [
-    "The file must be at most {limit:mb}. Choose another.",
-    "The file size is wrong. Choose another.",
+    "The file must not be empty and must be at most {limit:mb}. Choose another.",
+    "The file is empty or too large. Choose another.",
   ],
   "verification/UPLOAD_TYPE_INVALID":
-    "This file type is not accepted. Choose a picture or a PDF.",
+    "Only JPG, PNG and PDF files are accepted. Choose another file.",
 };

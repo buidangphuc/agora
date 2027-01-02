@@ -65,14 +65,24 @@ One function SHALL turn an error into words from its `ErrorInfo` domain, reason 
 #### Scenario: Refusal words: nothing is left
 
 - **WHEN** a refusal says that zero units, bundles or flash sale items are left
-- **THEN** the words ask to remove the item and not to lower the quantity
-- **VERIFIED BY**: `packages/web/contract/src/views/refusals.test.ts` `ask to remove, not to lower, when %s has none left`
+- **THEN** the words say what is left to do and do not ask to lower the quantity
+- **VERIFIED BY**: `packages/web/contract/src/views/refusals.test.ts` `do not ask to lower the quantity when %s has none left`
 
 #### Scenario: Refusal words: unknown stays generic
 
 - **WHEN** an error has no reason with words
 - **THEN** `errorText` gives the generic text and never the server text
 - **VERIFIED BY**: `packages/web/contract/src/views/refusals.test.ts` `are the generic text for %s`
+
+### Requirement: The words state the rule of the service
+
+The words of a refusal SHALL agree with the code that raises it: when it is raised, what each metadata value means, what the reader can do next, and who the reader is.
+
+#### Scenario: Refusal words: the real rule
+
+- **WHEN** a screen shows a refusal
+- **THEN** its words name the cause that the service checks and no step that the reader cannot take
+- **VERIFIED BY**: `packages/web/contract/src/views/refusals.test.ts` `state the real rule of %s with %j`
 
 ### Requirement: The typed codes and listing attributes have words
 

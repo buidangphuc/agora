@@ -17,7 +17,7 @@ with only the campaign id and then shows the row as Đã huỷ.
 
 #### Scenario: Cancelling a campaign that started meanwhile is refused
 - **WHEN** a seller confirms "Huỷ" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION
-- **THEN** the message "Flash sale đã bắt đầu hoặc đã hủy nên không sửa hay hủy được. Hãy tải lại trang." is shown and the row refreshes to Đang chạy
+- **THEN** the message "Flash sale đã bắt đầu nên không hủy được nữa." is shown and the row refreshes to Đang chạy
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `Cancelling a campaign that started meanwhile is refused: shows the words of the refusal and still revalidates`, `contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignRefusals_ActiveForeignAndUnknown`
 
 #### Scenario: Another seller's campaign id is denied

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { join } from "node:path";
 
 import { proto3 } from "@bufbuild/protobuf";
@@ -527,8 +528,7 @@ describe("updateShopAction refusals and fields", () => {
       return save({ featured: ["a"] });
     };
     expect(await refuse("PLAN_FEATURED_LIMIT")).toMatchObject({
-      error:
-        "Chưa lưu được sản phẩm nổi bật: Gói hiện tại đã đủ sản phẩm nổi bật. Hãy bỏ bớt hoặc nâng cấp gói.",
+      error: `Chưa lưu được sản phẩm nổi bật: ${reasonText("listing/PLAN_FEATURED_LIMIT", "seller")}`,
     });
     expect(await refuse("SOMETHING_NEW")).toMatchObject({
       error: `Chưa lưu được sản phẩm nổi bật: ${GENERIC}`,
@@ -783,8 +783,10 @@ describe("marketing actions", () => {
   });
 
   it("Cancelling a campaign that started meanwhile is refused: shows the words of the refusal and still revalidates", async () => {
-    const words =
-      "Flash sale đã bắt đầu hoặc đã hủy nên không sửa hay hủy được. Hãy tải lại trang.";
+    const words = reasonText(
+      "promotion.platform/CAMPAIGN_NOT_SCHEDULED",
+      "seller",
+    );
     vi.mocked(cancelMyCampaign).mockResolvedValue({
       ok: false,
       code: "failed_precondition",

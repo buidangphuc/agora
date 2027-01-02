@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { reasonText } from "@fe-platform/contract/views/refusals";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -85,7 +86,9 @@ describe("createReturnRequestAction refusals", () => {
     const res = await request();
     expect(res).toEqual({
       ok: false,
-      error: "Đã hết thời hạn trả hàng (15 ngày kể từ khi đơn hoàn thành).",
+      error: reasonText("order/RETURN_WINDOW_CLOSED", "buyer", {
+        window_seconds: "1296000",
+      }),
     });
   });
 
@@ -101,7 +104,7 @@ describe("createReturnRequestAction refusals", () => {
       [
         "ORDER_NOT_DELIVERED",
         Code.FailedPrecondition,
-        "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng.",
+        reasonText("order/ORDER_NOT_DELIVERED", "buyer"),
       ],
       [
         "ORDER_NOT_RETURNABLE",

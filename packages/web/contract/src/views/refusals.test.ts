@@ -200,7 +200,7 @@ describe("words of a refusal", () => {
     ["order/BUNDLE_OUT_OF_STOCK", "quantity_left", "Combo đã hết hàng."],
     ["order/FLASH_BUYER_LIMIT", "allowed", "Bạn đã mua đủ"],
   ])(
-    "ask to remove, not to lower, when %s has none left",
+    "do not ask to lower the quantity when %s has none left",
     (key, name, want) => {
       const [domain, reason] = key.split("/");
       const err = refused(domain, reason, { [name]: "0" });
