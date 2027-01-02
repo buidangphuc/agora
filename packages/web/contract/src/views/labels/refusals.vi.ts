@@ -275,8 +275,7 @@ export const refusalsVi: RefusalTable = {
       "Tài khoản này chưa đủ điều kiện làm chủ sở hữu. Hãy chọn tài khoản khác.",
   },
   "identity/OWNER_SHOPS": {
-    admin:
-      "Tài khoản này có mua hoặc bán hàng nên không chuyển thành nhân viên được.",
+    admin: "Tài khoản này có mua hoặc bán hàng nên không chuyển thành nhân viên được.",
   },
   "identity/OWN_PASSWORD_RESET": {
     admin:
