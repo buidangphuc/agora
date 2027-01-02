@@ -1627,6 +1627,144 @@ features:
         - "apps/seller/src/features/seller/SellerShell.test.tsx::collapses to 64px, keeps accessible link names and remembers the choice"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ui-frames.work-nav-marks-the-current-page
+    title: "The longest matching path is current"
+    persona: seller
+    priority: P2
+    summary: "The longest matching path is current (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When the address is below two of the links"
+      - "Then only the link of the longer path is the current page"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::marks only the link of the longest matching path"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-keeps-its-folded-state
+    title: "The folded state survives a reload"
+    persona: seller
+    priority: P2
+    summary: "The folded state survives a reload (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When the menu is folded"
+      - "Then a cookie keeps it, every link keeps its name and the server draws it folded"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::folds, keeps the names and writes the cookie"
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::the server draws it folded from the cookie value"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-opens-a-drawer-on-a-phone
+    title: "A phone opens the menu in a drawer"
+    persona: seller
+    priority: P2
+    summary: "A phone opens the menu in a drawer (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When a user opens the menu on a phone and follows a link"
+      - "Then the drawer shows the same groups and closes"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::opens the same groups in a drawer and closes it on a link"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.page-header-title-follows-the-app
+    title: "The title size follows the app"
+    persona: seller
+    priority: P2
+    summary: "The title size follows the app (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping, buyer]
+    acceptance:
+      - "When a header is drawn for a work app and for the buyer app"
+      - "Then only the buyer title grows on desktop"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/PageHeader.test.tsx::the title is 24 px, and 30 px on desktop for the buyer only"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.filter-bar-shows-the-chosen-filter
+    title: "A filter kept in the URL is current"
+    persona: seller
+    priority: P2
+    summary: "A filter kept in the URL is current (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When a bar of links or of buttons has a chosen filter"
+      - "Then only that one is current or pressed and clearing is offered when the caller gives a way"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FilterBar.test.tsx::marks the chosen link and offers to clear"
+        - "packages/web/ui/src/adapters/FilterBar.test.tsx::presses the chosen button and reports a click"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.filter-bar-presses-the-chosen-button
+    title: "A filter kept in the page is pressed"
+    persona: seller
+    priority: P2
+    summary: "A filter kept in the page is pressed (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When a bar of buttons is used"
+      - "Then only the chosen button is pressed and a click reports its id"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FilterBar.test.tsx::presses the chosen button and reports a click"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.filter-bar-offers-no-clearing
+    title: "Nothing to clear"
+    persona: seller
+    priority: P2
+    summary: "Nothing to clear (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "When a bar is drawn without a way to clear"
+      - "Then it offers no clearing"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FilterBar.test.tsx::offers no clearing when nothing can be cleared"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.icon-without-a-label-is-decoration
+    title: "An icon without a label is decoration"
+    persona: seller
+    priority: P2
+    summary: "An icon without a label is decoration (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping, buyer]
+    acceptance:
+      - "When an icon is drawn with and without a label"
+      - "Then only the labelled one is an image with that name"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Icon.test.tsx::is hidden without a label and named with one"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
   - id: seller.workplace-dashboard
     title: Seller Workplace dashboard
     persona: seller

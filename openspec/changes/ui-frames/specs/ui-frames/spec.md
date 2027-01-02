@@ -7,7 +7,7 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 #### Scenario: An overlay lies over a bar and a toast over an overlay
 
 - **WHEN** the classes of the layers are compiled
-- **THEN** each layer is higher than the one before it, and dialog and drawer use `overlay` and the toast uses `toast`
+- **THEN** each layer is higher than the one before it, and dialog and drawer use `overlay` and the toast uses `toast`, so that it is never below an overlay
 - **VERIFIED BY**: `packages/web/tokens/src/tokens.test.mjs` `orders the floating layers from content to toast`
 
 ### Requirement: The bottom bar keeps the page clear
@@ -17,7 +17,7 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 #### Scenario: The height of the bar is published
 
 - **WHEN** a bar of 96 px is drawn and later removed
-- **THEN** the root holds `--bottom-bar-height: 96px` while it is drawn and no such value after
+- **THEN** the root holds `--bottom-bar-height: 96px` while it is drawn and does not keep it after
 - **VERIFIED BY**: `packages/web/ui/src/adapters/BottomBar.test.tsx` `publishes its height on the root while it is drawn`
 
 #### Scenario: The reason stands above the action
@@ -33,7 +33,7 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 #### Scenario: The longest matching path is current
 
 - **WHEN** the address is `/admin/payouts/7` and there are links to `/admin` and `/admin/payouts`
-- **THEN** only the link to `/admin/payouts` is the current page
+- **THEN** only the link to `/admin/payouts` is the current page, and the link to `/admin` is not
 - **VERIFIED BY**: `packages/web/ui/src/adapters/WorkNav.test.tsx` `marks only the link of the longest matching path`
 
 #### Scenario: The folded state survives a reload
@@ -55,7 +55,7 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 #### Scenario: The title size follows the app
 
 - **WHEN** a header is drawn for a work app and for the buyer app
-- **THEN** only the buyer title grows on desktop
+- **THEN** the buyer title grows on desktop and the work title does not
 - **VERIFIED BY**: `packages/web/ui/src/adapters/PageHeader.test.tsx` `the title is 24 px, and 30 px on desktop for the buyer only`
 
 ### Requirement: The chosen filter is visible and can be cleared
@@ -74,6 +74,12 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 - **THEN** only the chosen button is pressed and a click reports its id
 - **VERIFIED BY**: `packages/web/ui/src/adapters/FilterBar.test.tsx` `presses the chosen button and reports a click`
 
+#### Scenario: Nothing to clear
+
+- **WHEN** a bar is drawn without a way to clear
+- **THEN** it offers no "Xóa lọc"
+- **VERIFIED BY**: `packages/web/ui/src/adapters/FilterBar.test.tsx` `offers no clearing when nothing can be cleared`
+
 ### Requirement: Icons come from one fixed list
 
 `Icon` SHALL draw a `lucide-react` icon named in a fixed list, in one of three sizes, hidden from a screen reader unless it has a label.
@@ -91,7 +97,7 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 #### Scenario: Two states of one meaning look alike
 
 - **WHEN** two different states mean waiting
-- **THEN** both tags have the same tone
+- **THEN** both tags have the same tone, which a refused state does not share
 - **VERIFIED BY**: `packages/web/ui/src/adapters/StatusTag.test.tsx` `one meaning has one tone`
 
 ### Requirement: A failed read looks the same everywhere
@@ -127,7 +133,7 @@ A `Table` with `stack` SHALL show each row as a block below `md`, with the heade
 #### Scenario: A stacked row carries its labels
 
 - **WHEN** a stacked table is drawn
-- **THEN** each cell holds the name of its column and the action cell is full width
+- **THEN** each cell holds the name of its column and the action cell is full width, and a table without `stack` has no such labels
 - **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `a stacked row labels its cells and ends with the action`
 
 ### Requirement: The undo card speaks to its reader
@@ -137,7 +143,7 @@ A `Table` with `stack` SHALL show each row as a block below `md`, with the heade
 #### Scenario: Staff read their own badge
 
 - **WHEN** the same undo is drawn for a buyer and for staff
-- **THEN** the badge of staff agrees with the sentence for staff, and both show the time of the state
+- **THEN** the badge of staff agrees with the sentence for staff and the buyer does not read it, and both show the time of the state
 - **VERIFIED BY**: `packages/web/ui/src/adapters/UndoCard.test.tsx` `the badge follows the reader and the state has its time`
 
 ### Requirement: The catalogue lists what the apps import
@@ -147,5 +153,5 @@ The generated catalogue SHALL list the adapters beside the root components.
 #### Scenario: A facade is found by its name
 
 - **WHEN** the catalogue is generated
-- **THEN** it holds `Modal`, `FormItem` and `UndoCard` with their props
+- **THEN** it holds `Modal`, `FormItem` and `UndoCard` with their props, so that no facade is missing
 - **VERIFIED BY**: `packages/web/scripts/catalog.test.mjs` `lists the adapters with their props`

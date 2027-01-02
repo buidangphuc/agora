@@ -6228,6 +6228,58 @@ features:
     status: automated
     covered_by: "frontend/ui_checkout_flow.feature::Mobile summary bar and drawer"
 
+  - id: ui-frames.floating-layers-follow-one-scale
+    title: "An overlay lies over a bar and a toast over an overlay"
+    persona: guest
+    priority: P2
+    summary: "An overlay lies over a bar and a toast over an overlay (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the classes of the layers are compiled"
+      - "Then each layer is higher than the one before it and dialog, drawer and toast use theirs"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/tokens/src/tokens.test.mjs::orders the floating layers from content to toast"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.bottom-bar-publishes-its-height
+    title: "The height of the bar is published"
+    persona: guest
+    priority: P2
+    summary: "The height of the bar is published (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a bar of 96 px is drawn with a reason and later removed"
+      - "Then the root holds its height while it is drawn and the reason stands before the action"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::publishes its height on the root while it is drawn"
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::shows the reason before the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.bottom-bar-shows-its-reason
+    title: "The reason stands above the action"
+    persona: guest
+    priority: P2
+    summary: "The reason stands above the action (change ui-frames)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a bar has a reason and a disabled action"
+      - "Then the reason is shown before the action as a status"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/BottomBar.test.tsx::shows the reason before the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
   - id: uicc.button-is-disabled-while-pending
     title: "Button is disabled while pending"
     persona: buyer

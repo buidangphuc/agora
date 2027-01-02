@@ -1,11 +1,11 @@
 ## 1. Frames
 
-- [ ] 1.1 Red then green: one scale of layers
-- [ ] 1.2 Red then green: `BottomBar`
-- [ ] 1.3 Red then green: `Icon`
-- [ ] 1.4 Red then green: `WorkNav`
-- [ ] 1.5 Red then green: `PageHeader`
-- [ ] 1.6 Red then green: `FilterBar`
+- [x] 1.1 Red then green: one scale of layers
+- [x] 1.2 Red then green: `BottomBar`
+- [x] 1.3 Red then green: `Icon`
+- [x] 1.4 Red then green: `WorkNav`
+- [x] 1.5 Red then green: `PageHeader`
+- [x] 1.6 Red then green: `FilterBar`
 
 ## 2. Lists and states
 
