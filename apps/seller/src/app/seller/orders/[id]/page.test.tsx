@@ -1,3 +1,4 @@
+import { listOrderDisputes } from "@/lib/gateway/disputes";
 import { getTracking } from "@/lib/gateway/orders";
 import { getOrderStatement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -39,6 +40,9 @@ vi.mock("@/lib/gateway/orders", () => ({
   getTracking: vi.fn(),
 }));
 vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
+vi.mock("@/lib/gateway/disputes", () => ({
+  listOrderDisputes: vi.fn(async () => ({ status: "ok", disputes: [] })),
+}));
 vi.mock("@/lib/gateway/payment", () => ({
   getOrderStatement: vi.fn(),
 }));
@@ -365,6 +369,13 @@ describe("Order page returns tab", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Từ chối" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Đã trả" })).toBeNull();
+  });
+
+  it("reads the disputes of the order for the returns tab only", async () => {
+    vi.mocked(listOrderUndos).mockResolvedValue(NO_UNDOS);
+    await renderPage("returns");
+    expect(listOrderDisputes).toHaveBeenCalledTimes(1);
+    expect(listOrderDisputes).toHaveBeenCalledWith("o1234567-aaaa");
   });
 
   it("a failed read of the undos offers nothing", async () => {

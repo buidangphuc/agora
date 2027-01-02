@@ -161,7 +161,9 @@ const names = () =>
     .map((b) => b.textContent)
     .filter((t) => LABELS.includes(t ?? ""));
 
-const confirmButton = () => screen.getByTestId("return-refund-confirm");
+const inDialog = (name: string) =>
+  within(screen.getByRole("dialog")).getByRole("button", { name });
+const confirmButton = () => inDialog("Xác nhận hoàn tiền");
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -425,10 +427,24 @@ describe("SellerReturns list", () => {
 });
 
 describe("SellerReturns acts", () => {
-  it("approves through the approve action only", async () => {
+  it("approves only after a confirmation with the quote", async () => {
+    quoted();
     vi.mocked(approveReturnAction).mockResolvedValue({ ok: true });
     renderUndos([undo()]);
-    await setupUser().click(screen.getByTestId("undo-action-approve"));
+    const user = setupUser();
+    await user.click(screen.getByTestId("undo-action-approve"));
+    expect(approveReturnAction).not.toHaveBeenCalled();
+    expect(quoteUndoAction).toHaveBeenCalledWith({
+      orderId: "o1",
+      returnId: "r1",
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Người mua nhận lại75.290đ và 7.106 xu",
+      ),
+    );
+    await waitFor(() => expect(inDialog("Xác nhận duyệt")).toBeEnabled());
+    await user.click(inDialog("Xác nhận duyệt"));
     await waitFor(() =>
       expect(approveReturnAction).toHaveBeenCalledWith("r1", "o1"),
     );
@@ -446,7 +462,7 @@ describe("SellerReturns acts", () => {
       screen.getByRole("combobox"),
       "hàng đã qua sử dụng",
     );
-    await user.click(screen.getByTestId("return-reject-confirm"));
+    await user.click(inDialog("Xác nhận từ chối"));
     await waitFor(() =>
       expect(rejectReturnAction).toHaveBeenCalledWith(
         "r1",
@@ -471,7 +487,7 @@ describe("SellerReturns acts", () => {
     const dialog = screen.getByRole("dialog");
     await waitFor(() =>
       expect(dialog).toHaveTextContent(
-        "Hoàn 75.290đ và 7.106 xu cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.",
+        "Người mua nhận lại75.290đ và 7.106 xuAgora hoàn cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.",
       ),
     );
     expect(dialog).not.toHaveTextContent("voucher");
@@ -498,7 +514,7 @@ describe("SellerReturns acts", () => {
     await setupUser().click(screen.getByTestId("undo-action-refund"));
     await waitFor(() =>
       expect(screen.getByRole("dialog")).toHaveTextContent(
-        "Agora thu lại 10.377đ tiền voucher sàn.",
+        "Voucher sàn thu lại10.377đ",
       ),
     );
   });
@@ -522,13 +538,9 @@ describe("SellerReturns acts", () => {
   });
 
   it.each([
-    [
-      7106,
-      10377,
-      "Ví của bạn bị trừ thêm 17.483đ: 7.106 xu trả lại cho người mua và 10.377đ voucher sàn.",
-    ],
-    [7106, 0, "Ví của bạn bị trừ thêm 7.106đ: 7.106 xu trả lại cho người mua."],
-    [0, 10377, "Ví của bạn bị trừ thêm 10.377đ: 10.377đ voucher sàn."],
+    [7106, 10377, "Ví của bạn bị trừ thêm 17.483đ."],
+    [7106, 0, "Ví của bạn bị trừ thêm 7.106đ."],
+    [0, 10377, "Ví của bạn bị trừ thêm 10.377đ."],
   ])(
     "says what leaves the wallet of a cash refund",
     async (xu, platformVoucher, text) => {
@@ -572,9 +584,9 @@ describe("SellerReturns acts", () => {
       ),
     );
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "20.000 xu trả lại cho người mua",
+      "30.000đ và 20.000 xu",
     );
-    await user.click(screen.getByRole("button", { name: "Huỷ" }));
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
     await user.click(cash);
     await waitFor(() =>
       expect(screen.getByRole("dialog")).toHaveTextContent("200.000đ"),
@@ -645,10 +657,10 @@ describe("SellerReturns acts", () => {
       expect(dialog).not.toHaveTextContent("cho người mua. Ví");
       if (platformVoucher === 0) {
         expect(dialog).not.toHaveTextContent("Ví của bạn");
-        expect(dialog).not.toHaveTextContent("voucher sàn");
+        expect(dialog).not.toHaveTextContent("Voucher sàn");
       } else {
         expect(dialog).toHaveTextContent("9.000đ");
-        expect(dialog).toHaveTextContent("voucher sàn");
+        expect(dialog).toHaveTextContent("Voucher sàn thu lại");
       }
     },
   );
@@ -694,14 +706,18 @@ describe("SellerReturns acts", () => {
     const user = setupUser();
     const [first, second] = screen.getAllByTestId("undo-action-refund");
     await user.click(first);
-    await user.click(screen.getByRole("button", { name: "Huỷ" }));
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
     await user.click(second);
     await waitFor(() =>
-      expect(screen.getByRole("dialog")).toHaveTextContent("Hoàn 50.000đ"),
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Người mua nhận lại50.000đ",
+      ),
     );
     late({ status: "ok", quote: quote() });
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.getByRole("dialog")).toHaveTextContent("Hoàn 50.000đ");
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Người mua nhận lại50.000đ",
+    );
     expect(screen.getByRole("dialog")).not.toHaveTextContent("75.290đ");
   });
 
@@ -738,7 +754,7 @@ describe("SellerReturns acts", () => {
       "Chỉ xác nhận khi bạn đã trả 30.000đ cho người mua.",
     );
     expect(quoteUndoAction).not.toHaveBeenCalled();
-    await user.click(screen.getByTestId("return-cash-paid-confirm"));
+    await user.click(inDialog("Xác nhận đã trả"));
     await waitFor(() =>
       expect(reportCashPaidAction).toHaveBeenCalledWith("r1", "o1"),
     );
@@ -748,7 +764,7 @@ describe("SellerReturns acts", () => {
       ).toHaveTextContent("refused"),
     );
     expect(toast.error).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Huỷ" }));
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -762,7 +778,7 @@ describe("SellerReturns acts", () => {
     await user.click(screen.getByTestId("undo-action-reject"));
     const reason = String(ReturnRejectReason.GOODS_USED);
     await user.selectOptions(screen.getByLabelText("Lý do từ chối"), reason);
-    await user.click(screen.getByTestId("return-reject-confirm"));
+    await user.click(inDialog("Xác nhận từ chối"));
     await waitFor(() =>
       expect(
         within(screen.getByRole("dialog")).getByRole("alert"),
@@ -777,36 +793,59 @@ describe("SellerReturns acts", () => {
     renderUndos([owed()], PaymentMethod.COD);
     const user = setupUser();
     await user.click(screen.getByTestId("undo-action-cash-paid"));
-    await user.click(screen.getByTestId("return-cash-paid-confirm"));
+    await user.click(inDialog("Xác nhận đã trả"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("shows the refusal of an approval in its card until the next action", async () => {
-    vi.mocked(approveReturnAction)
-      .mockResolvedValueOnce({ ok: false, error: "refused" })
-      .mockReturnValue(new Promise(() => {}) as never);
-    renderUndos([undo(), undo({ key: "r2", returnId: "r2" })]);
+  it("keeps the dialog of a refused approval with the refusal inside", async () => {
+    quoted();
+    vi.mocked(approveReturnAction).mockResolvedValue({
+      ok: false,
+      error: "refused",
+    });
+    renderUndos([undo()]);
     const user = setupUser();
-    const [first, second] = screen.getAllByTestId("seller-return");
-    await user.click(within(first).getByTestId("undo-action-approve"));
+    await user.click(screen.getByTestId("undo-action-approve"));
+    await waitFor(() => expect(inDialog("Xác nhận duyệt")).toBeEnabled());
+    await user.click(inDialog("Xác nhận duyệt"));
     await waitFor(() =>
-      expect(within(first).getByRole("alert")).toHaveTextContent("refused"),
+      expect(
+        within(screen.getByRole("dialog")).getByRole("alert"),
+      ).toHaveTextContent("refused"),
     );
-    expect(within(second).queryByRole("alert")).toBeNull();
     expect(toast.error).not.toHaveBeenCalled();
-    await user.click(within(second).getByTestId("undo-action-approve"));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("reads a call that throws as a failure", async () => {
-    vi.mocked(approveReturnAction).mockRejectedValue(new Error("network"));
-    renderUndos([undo()]);
-    await setupUser().click(screen.getByTestId("undo-action-approve"));
+    vi.mocked(reportCashPaidAction).mockRejectedValue(new Error("network"));
+    renderUndos([owed()], PaymentMethod.COD);
+    const user = setupUser();
+    await user.click(screen.getByTestId("undo-action-cash-paid"));
+    await user.click(inDialog("Xác nhận đã trả"));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Chưa nhận được kết quả. Vui lòng thử lại.",
       ),
     );
+  });
+
+  it("lets the seller report the cash that a ruling made him owe", async () => {
+    vi.mocked(reportCashPaidAction).mockResolvedValue({ ok: true } as never);
+    renderUndos(
+      [owed({ stage: UndoStage.SELLER_OWES_RULED })],
+      PaymentMethod.COD,
+    );
+    expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
+      'Trả xong hãy bấm "Đã trả".',
+    );
+    const user = setupUser();
+    await user.click(screen.getByTestId("undo-action-cash-paid"));
+    await user.click(inDialog("Xác nhận đã trả"));
+    await waitFor(() =>
+      expect(reportCashPaidAction).toHaveBeenCalledWith("r1", "o1"),
+    );
+    expect(toast.success).toHaveBeenCalled();
   });
 });
 
@@ -942,50 +981,39 @@ describe("SellerReturns lines and goods back", () => {
   });
 
   it.each([
-    [
-      "cash with xu",
-      { channel: UndoChannel.SELLER_CASH, money: 75290, xu: 7106 },
-      [
-        "Bạn sẽ trả 75.290đ tiền mặt cho người mua. Agora không chuyển khoản tiền này.",
-        "Trong đó có 32.000đ phí vận chuyển.",
-        "Ví của bạn bị trừ thêm 7.106đ: 7.106 xu trả lại cho người mua.",
-      ],
-    ],
+    ["online", { money: 82396, xu: 0 }, "82.396đ"],
     [
       "cash below the fee",
       { channel: UndoChannel.SELLER_CASH, money: 20000, xu: 62396 },
-      [
-        "Bạn sẽ trả 20.000đ tiền mặt cho người mua. Agora không chuyển khoản tiền này.",
-        "Ví của bạn bị trừ thêm 62.396đ: 62.396 xu trả lại cho người mua.",
-        "Trong tổng tiền hoàn 82.396đ có 32.000đ phí vận chuyển.",
-      ],
+      "20.000đ và 62.396 xu",
     ],
-    [
-      "online with a voucher",
-      { money: 82396, xu: 0, platformVoucher: 10377 },
-      [
-        "Hoàn 82.396đ cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.",
-        "Trong đó có 32.000đ phí vận chuyển.",
-        "Agora thu lại 10.377đ tiền voucher sàn.",
-      ],
-    ],
-  ])("puts the fee next to its amount: %s", async (_, over, lines) => {
-    quoted({ shipping: 32000, ...over });
+  ])("shows the fee as its own row: %s", async (_, over, back) => {
+    quoted({ shipping: 32000, goods: 50396, ...over });
     renderUndos([approved()]);
     await setupUser().click(screen.getByTestId("undo-action-refund"));
     const dialog = screen.getByRole("dialog");
-    await waitFor(() => expect(dialog).toHaveTextContent("phí vận chuyển"));
+    await waitFor(() => expect(dialog).toHaveTextContent("Phí vận chuyển"));
     expect(
-      [...dialog.querySelectorAll("[aria-live] p")].map((p) => p.textContent),
-    ).toEqual(lines);
+      [...dialog.querySelectorAll("dt")].map((dt) => [
+        dt.textContent,
+        dt.nextElementSibling?.textContent,
+      ]),
+    ).toEqual([
+      ["Tiền hàng", "50.396đ"],
+      ["Phí vận chuyển", "32.000đ"],
+      ["Người mua nhận lại", back],
+    ]);
   });
 
   it("calls a claim without goods a request", async () => {
+    quoted();
     vi.mocked(approveReturnAction).mockResolvedValue({ ok: true });
     vi.mocked(rejectReturnAction).mockResolvedValue({ ok: true });
     renderUndos([undo({ returnKind: ReturnKind.REFUND_ONLY })]);
     const user = setupUser();
     await user.click(screen.getByTestId("undo-action-approve"));
+    await waitFor(() => expect(inDialog("Xác nhận duyệt")).toBeEnabled());
+    await user.click(inDialog("Xác nhận duyệt"));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Đã duyệt yêu cầu."),
     );
@@ -997,7 +1025,7 @@ describe("SellerReturns lines and goods back", () => {
       screen.getByRole("combobox"),
       "hàng đã qua sử dụng",
     );
-    await user.click(screen.getByTestId("return-reject-confirm"));
+    await user.click(inDialog("Xác nhận từ chối"));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Đã từ chối yêu cầu."),
     );

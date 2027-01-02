@@ -60,3 +60,30 @@ it("requestPayout refusal", async () => {
     },
   ]);
 });
+
+it("requestPayout to the account of an earlier payout", async () => {
+  const requests: RequestPayoutRequest[] = [];
+  wire.transport = createRouterTransport(({ service }) => {
+    service(PaymentService, {
+      requestPayout: (req) => {
+        requests.push(req);
+        throw new ConnectError("payout not found", Code.NotFound);
+      },
+    });
+  });
+
+  const result = await requestPayoutAction(
+    "s1",
+    { amount: 500000, fromPayoutId: "po-9" },
+    "key-2",
+  );
+  expect(result).not.toHaveProperty("unanswered");
+  expect(requests.map((r) => r.toJson())).toEqual([
+    {
+      sellerId: "s1",
+      amount: "500000",
+      accountOfPayoutId: "po-9",
+      idempotencyKey: "key-2",
+    },
+  ]);
+});

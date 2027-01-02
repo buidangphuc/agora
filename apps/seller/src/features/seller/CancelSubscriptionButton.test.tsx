@@ -83,8 +83,11 @@ describe("CancelSubscriptionButton", () => {
     open();
     fireEvent.click(confirm());
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("Hủy gia hạn thất bại."),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Hủy gia hạn thất bại.",
+      ),
     );
+    expect(toastError).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 
@@ -95,9 +98,10 @@ describe("CancelSubscriptionButton", () => {
     });
     open();
     fireEvent.click(confirm());
-    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(screen.queryByText(/Sẽ chuyển về Miễn phí ngày/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
     expect(
       screen.getByRole("button", { name: "Hủy gia hạn" }),
     ).toBeInTheDocument();

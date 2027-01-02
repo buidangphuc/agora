@@ -4,10 +4,11 @@ import {
   WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getLastPayoutAccount,
   getWalletBalance,
   listLedgerEntries,
   listPayoutHistory,
@@ -34,6 +35,7 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/payment", () => ({
   getWalletBalance: vi.fn(),
   listLedgerEntries: vi.fn(),
+  getLastPayoutAccount: vi.fn(async () => null),
   listPayoutHistory: vi.fn(async () => []),
 }));
 vi.mock("@/features/seller/actions", () => ({
@@ -302,4 +304,30 @@ describe("Wallet ledger type labels", () => {
     expect(listLedgerEntries).toHaveBeenCalledWith("seller-1", "");
     expect(listPayoutHistory).toHaveBeenCalledWith("seller-1");
   });
+});
+
+it("offers the account of the last payout in the form", async () => {
+  vi.mocked(getPrincipal).mockReturnValue({ id: "s1" } as never);
+  vi.mocked(hasScope).mockReturnValue(true);
+  vi.mocked(getWalletBalance).mockResolvedValue({
+    balance: 500000,
+    withdrawable: 500000,
+    held: 0,
+    heldForRulings: 0,
+    debt: null,
+  });
+  vi.mocked(listLedgerEntries).mockResolvedValue({
+    entries: [],
+    nextCursor: "",
+  });
+  vi.mocked(getLastPayoutAccount).mockResolvedValue({
+    payoutId: "po-9",
+    bankCode: "VCB",
+    accountNumber: "******6789",
+    accountName: "NGUYEN VAN A",
+  });
+  render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
+  fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
+  expect(getLastPayoutAccount).toHaveBeenCalledWith("s1");
+  expect(screen.getByRole("radio", { name: /\*{6}6789/ })).toBeChecked();
 });

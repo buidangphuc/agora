@@ -68,7 +68,9 @@ describe("VoucherTab", () => {
     render(<VoucherTab rows={[voucherRow({ id: "v9", code: "GIAM10" })]} />);
     fireEvent.click(screen.getByRole("button", { name: "Tắt voucher" }));
     expect(deactivateShopVoucherAction).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Xác nhận tắt" }),
+    );
     await vi.waitFor(() =>
       expect(deactivateShopVoucherAction).toHaveBeenCalledTimes(1),
     );
@@ -79,7 +81,7 @@ describe("VoucherTab", () => {
   it("cancelling the deactivate confirmation calls nothing", async () => {
     render(<VoucherTab rows={[voucherRow({ id: "v9", code: "GIAM10" })]} />);
     fireEvent.click(screen.getByRole("button", { name: "Tắt voucher" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Huỷ bỏ" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hủy" }));
     expect(deactivateShopVoucherAction).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(within(rowFor("GIAM10")).getByText("Đang chạy")).toBeInTheDocument();
@@ -108,7 +110,9 @@ describe("VoucherTab", () => {
     });
     render(<VoucherTab rows={[voucherRow({ id: "v9", code: "GIAM10" })]} />);
     fireEvent.click(screen.getByRole("button", { name: "Tắt voucher" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Xác nhận tắt" }),
+    );
     expect(
       await screen.findByText("Không có quyền hoặc voucher không tồn tại"),
     ).toBeInTheDocument();
