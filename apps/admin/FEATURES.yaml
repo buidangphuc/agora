@@ -822,6 +822,100 @@ features:
         - "apps/admin/src/app/failedReads.test.tsx::keeps its one title"
     notes: "admin-frames: VERIFIED BY the tests above; no new e2e scenario."
 
+  - id: admin.lists-go-back
+    title: "Admin lists: A later page leads back"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: A later page leads back (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff is on a later page of a list"
+      - "Then the first, previous and next page are linked with the same filter"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::offers first, previous and next on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-chosen-filter
+    title: "Admin lists: The chosen filter stands out"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: The chosen filter stands out (change admin-lists)."
+    entry_route: /admin/returns
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff opens a list with a status filter"
+      - "Then the chosen value is marked and looks different"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::marks it on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-retry
+    title: "Admin lists: A failed list is read again"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: A failed list is read again (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a read fails and the person presses Thử lại"
+      - "Then the page is read again"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::reads again on %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-states
+    title: "Admin lists: States look alike"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: States look alike (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff reads a list with a state"
+      - "Then the state is a tag with the tone of its meaning"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of an order"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a refund"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a dispute"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of an account"
+        - "apps/admin/src/app/admin/lists.test.tsx::tags the status of a payment"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.lists-loading
+    title: "Admin lists: Loading is shown"
+    persona: admin
+    priority: P2
+    summary: "Admin lists: Loading is shown (change admin-lists)."
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a list is still being read"
+      - "Then the page shows the shared skeleton"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/lists.test.tsx::has a loading state: %s"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.staff-groups-admin-guard-a-foreign-area
     title: "Admin guard: A foreign area"
     persona: admin

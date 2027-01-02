@@ -9,6 +9,9 @@ import { refundStatusText } from "@/features/admin/domain/refundParams";
 export const refundSourceText = (source: PaymentRefundSource) =>
   labelOf("paymentRefundSource", PaymentRefundSource[source]);
 
+export const hasRefundProvider = (status: ProviderRefundStatus) =>
+  status !== ProviderRefundStatus.UNSPECIFIED;
+
 export const refundProviderText = (status: ProviderRefundStatus) =>
   status === ProviderRefundStatus.UNSPECIFIED
     ? "—"

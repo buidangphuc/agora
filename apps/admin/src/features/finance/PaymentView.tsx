@@ -1,10 +1,10 @@
 import { getPaymentMethodText, getPaymentStatusText } from "@/domain/labels";
 import { formatMoney } from "@/features/finance/domain/amounts";
 import {
+  hasRefundProvider,
   refundProviderText,
   refundSourceText,
 } from "@/features/finance/domain/paymentLabels";
-import { ProviderRefundStatus } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -58,12 +58,12 @@ const columns: TableColumn<PaymentRefundRow>[] = [
     key: "provider",
     title: "Đơn vị thanh toán",
     render: (r) =>
-      r.providerStatus === ProviderRefundStatus.UNSPECIFIED ? (
-        refundProviderText(r.providerStatus)
-      ) : (
+      hasRefundProvider(r.providerStatus) ? (
         <StatusTag meaning={refundMeaning(r.providerStatus)}>
           {refundProviderText(r.providerStatus)}
         </StatusTag>
+      ) : (
+        refundProviderText(r.providerStatus)
       ),
   },
 ];
