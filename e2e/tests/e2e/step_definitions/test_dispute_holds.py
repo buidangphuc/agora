@@ -59,6 +59,8 @@ def read_before_ruling(world: World, dh: OicWorld) -> None:
         expect(card.get_by_test_id("undo-badge")).to_have_text("Đang khiếu nại")
         expect(card.get_by_test_id("undo-action-dispute")).to_have_count(0)
     expect(card).to_contain_text(HELD_SENTENCE)
+    record = world.page.get_by_test_id("seller-dispute").filter(visible=True)
+    expect(record).to_contain_text("Hàng không đúng mô tả")
     h.notice_once(dh, "seller", "DISPUTE_OPENED_SELLER")
 
 

@@ -78,7 +78,7 @@ describe("FlashSaleTab", () => {
     expect(cancelCampaignAction).toHaveBeenCalledWith("c7");
   });
 
-  it("Cancelling the confirmation changes nothing: Hủy on a campaign calls nothing", async () => {
+  it("Cancelling the confirmation changes nothing: Huỷ bỏ on a campaign calls nothing", async () => {
     render(
       <FlashSaleTab
         titles={{ "lst-1": "Áo thun" }}
@@ -105,7 +105,7 @@ describe("FlashSaleTab", () => {
     ).toBeInTheDocument();
   });
 
-  it("Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Hủy", () => {
+  it("Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Huỷ", () => {
     render(
       <FlashSaleTab
         titles={{}}

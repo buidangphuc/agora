@@ -22,7 +22,7 @@ PAGE_SIZE = 20
 
 _NEXT = re.compile(r"Trang sau|next|sau", re.I)
 _SUBMIT_VOUCHER = re.compile(r"^(tạo voucher|lưu|tạo)", re.I)
-_CONFIRM = re.compile(r"^(xác nhận|đồng ý|tắt voucher|huỷ flash sale|huỷ)$", re.I)
+_CONFIRM = re.compile(r"^(xác nhận( tắt| hủy)?|đồng ý)$", re.I)
 
 
 class SellerMarketingPage(BasePage):

@@ -32,13 +32,16 @@ class SellerOrderReturnsPage(BasePage):
         """`approve`, `reject`, `refund`, `cash-paid` or `goods-back` button of one return."""
         return self.row(return_id).get_by_test_id(f"undo-action-{name}")
 
+    def dialog_button(self, name: str) -> Locator:
+        return self.page.get_by_role("dialog").get_by_role("button", name=name, exact=True)
+
     @property
     def refund_confirm(self) -> Locator:
-        return self.page.get_by_test_id("return-refund-confirm")
+        return self.dialog_button("Xác nhận hoàn tiền")
 
     @property
     def cash_paid_confirm(self) -> Locator:
-        return self.page.get_by_test_id("return-cash-paid-confirm")
+        return self.dialog_button("Xác nhận đã trả")
 
     def cash_state(self, return_id: str) -> Locator:
         return self.row(return_id).get_by_test_id("undo-sentence")
@@ -57,7 +60,7 @@ class SellerOrderReturnsPage(BasePage):
     def reject(self, return_id: str, reason: str) -> None:
         self.click_action(return_id, "reject")
         self.page.get_by_label("Lý do từ chối").select_option(label=reason)
-        confirm = self.page.get_by_test_id("return-reject-confirm")
+        confirm = self.dialog_button("Xác nhận từ chối")
         self.wait_until_interactive(confirm)
         confirm.click()
         confirm.wait_for(state="detached")
@@ -72,6 +75,13 @@ class SellerOrderReturnsPage(BasePage):
         submit = self.page.get_by_test_id("goods-back-submit")
         submit.click()
         submit.wait_for(state="detached")
+
+    def confirm_approve(self) -> None:
+        confirm = self.dialog_button("Xác nhận duyệt")
+        confirm.wait_for(state="visible")
+        self.wait_until_interactive(confirm)
+        confirm.click()
+        confirm.wait_for(state="detached")
 
     def confirm_refund(self) -> None:
         self.refund_confirm.wait_for(state="visible")
