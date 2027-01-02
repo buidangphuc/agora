@@ -19,8 +19,9 @@ vi.mock("@/features/order/actions", () => ({
   shipOrderAction: vi.fn(),
   bulkShipOrdersAction: vi.fn(),
 }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
-  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToast: () => toast,
 }));
 
 beforeEach(() => vi.clearAllMocks());
@@ -102,6 +103,34 @@ describe("BulkShipModal", () => {
       screen.getByRole("checkbox", { name: "Chọn đơn #ord00003" }),
     ).not.toBeChecked();
     expect(screen.getByText("Đã chọn 1 đơn")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("1 đơn chưa gửi được");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("BulkShipModal refusal", () => {
+  it("keeps a refused send in the dialog, without a toast", async () => {
+    vi.mocked(bulkShipOrdersAction).mockResolvedValue({
+      ok: false,
+      error: "Bạn không có quyền gửi hàng.",
+    } as never);
+    render(
+      <BulkShipSelectionProvider>
+        <BulkShipBar orders={[order("ord00001")]} />
+        <SellerOrdersTable orders={[order("ord00001")]} />
+      </BulkShipSelectionProvider>,
+    );
+    fireEvent.click(screen.getAllByLabelText("Chọn đơn #ord00001")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Gửi hàng loạt" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Xác nhận gửi hàng loạt" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Bạn không có quyền gửi hàng.",
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 
