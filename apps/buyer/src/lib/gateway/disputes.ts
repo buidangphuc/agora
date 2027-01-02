@@ -1,3 +1,4 @@
+import { refusalText } from "@fe-platform/contract/views/refusals";
 import "server-only";
 
 import { codeOf } from "@fe-platform/contract/errors";
@@ -34,6 +35,7 @@ export type CreateDisputeResult =
         | "invalid_argument"
         | "unauthenticated"
         | "unavailable";
+      message?: string;
     };
 
 export async function createDispute(input: {
@@ -53,21 +55,22 @@ export async function createDispute(input: {
     if (!res.dispute) return { status: "unavailable" };
     return { status: "ok", dispute: mapDispute(res.dispute) };
   } catch (err) {
+    const message = refusalText(err, "buyer");
     switch (codeOf(err)) {
       case Code.FailedPrecondition:
-        return { status: "failed_precondition" };
+        return { status: "failed_precondition", message };
       case Code.AlreadyExists:
-        return { status: "already_exists" };
+        return { status: "already_exists", message };
       case Code.PermissionDenied:
-        return { status: "permission_denied" };
+        return { status: "permission_denied", message };
       case Code.NotFound:
-        return { status: "not_found" };
+        return { status: "not_found", message };
       case Code.InvalidArgument:
-        return { status: "invalid_argument" };
+        return { status: "invalid_argument", message };
       case Code.Unauthenticated:
-        return { status: "unauthenticated" };
+        return { status: "unauthenticated", message };
       default:
-        return { status: "unavailable" };
+        return { status: "unavailable", message };
     }
   }
 }

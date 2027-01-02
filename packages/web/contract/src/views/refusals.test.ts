@@ -9,7 +9,7 @@ import { ErrorInfo } from "../errors";
 import type { RefusalText, RefusalWords } from "./labels/refusals";
 import { refusalsEn } from "./labels/refusals.en";
 import { refusalsVi } from "./labels/refusals.vi";
-import { type Reader, errorText, refusalText } from "./refusals";
+import { type Reader, errorText, refusalText, refusalTexts } from "./refusals";
 
 interface Row {
   domain: string;
@@ -183,5 +183,20 @@ describe("words of a refusal", () => {
   ])("are the generic text for %s", (_name, err) => {
     expect(refusalText(err, "buyer")).toBeUndefined();
     expect(errorText(err, "buyer")).toBe(GENERIC_ERROR_MESSAGE);
+  });
+});
+
+describe("refusalTexts", () => {
+  it("gives one text for each reason it has words for", () => {
+    const err = new ConnectError("raw", Code.FailedPrecondition, undefined, [
+      new ErrorInfo({ domain: "identity", reason: "OPEN_ORDERS" }),
+      new ErrorInfo({ domain: "identity", reason: "SOMETHING_NEW" }),
+      new ErrorInfo({ domain: "identity", reason: "WALLET_BALANCE" }),
+    ]);
+    expect(refusalTexts(err, "buyer")).toEqual([
+      refusalsVi["identity/OPEN_ORDERS"],
+      refusalsVi["identity/WALLET_BALANCE"],
+    ]);
+    expect(refusalTexts(new Error("raw"), "buyer")).toEqual([]);
   });
 });

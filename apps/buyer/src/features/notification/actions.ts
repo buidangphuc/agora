@@ -1,5 +1,6 @@
 "use server";
 
+import { errorText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -25,8 +26,8 @@ export async function markNotificationReadAction(
     await markNotificationRead(id);
     revalidatePath("/notifications");
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -35,8 +36,8 @@ export async function markAllNotificationsReadAction(): Promise<ActionResult> {
     await markAllNotificationsRead();
     revalidatePath("/notifications");
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -49,10 +50,10 @@ export async function subscribeAlertAction(
     revalidatePath(`/listing/${listingId}`);
     revalidatePath("/notifications");
     return { ok: true, subscriptionId: sub?.id };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }
@@ -66,10 +67,10 @@ export async function unsubscribeAlertAction(
     if (listingId) revalidatePath(`/listing/${listingId}`);
     revalidatePath("/notifications");
     return { ok: true };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: GENERIC_ERROR_MESSAGE,
+      message: errorText(err, "buyer"),
     };
   }
 }
@@ -88,8 +89,8 @@ export async function removeAlertSubscriptionAction(
     if (listingId) revalidatePath(`/listing/${listingId}`);
     revalidatePath("/notifications");
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -100,7 +101,7 @@ export async function updateNotificationPrefsAction(
     await updateNotificationPrefs(typeEnabled);
     revalidatePath("/notifications");
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }

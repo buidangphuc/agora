@@ -1,13 +1,9 @@
 "use server";
 
+import { errorText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
-import {
-  type ActionResult,
-  GENERIC_ERROR_MESSAGE,
-  fail,
-  ok,
-} from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   type AddressInput,
   type ViewAddress,
@@ -56,8 +52,8 @@ export async function createAddressAction(
     const address = await createAddress(input);
     revalidateAddresses();
     return ok(address);
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -73,8 +69,8 @@ export async function updateAddressAction(
     const address = await updateAddress(id, input);
     revalidateAddresses();
     return ok(address);
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -83,8 +79,8 @@ export async function deleteAddressAction(id: string): Promise<ActionResult> {
     await deleteAddress(id);
     revalidateAddresses();
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -95,7 +91,7 @@ export async function setDefaultAddressAction(
     await setDefaultAddress(id);
     revalidateAddresses();
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }

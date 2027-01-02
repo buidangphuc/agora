@@ -84,21 +84,27 @@ function textFor(words: RefusalWords, reader: Reader) {
   return words[reader] ?? words.all;
 }
 
+export function refusalTexts(
+  err: unknown,
+  reader: Reader,
+  language: Language = DEFAULT_LANGUAGE,
+): string[] {
+  if (!(err instanceof ConnectError)) return [];
+  const table = TABLES[language];
+  return err.findDetails(ErrorInfo).flatMap((info) => {
+    const key = `${info.domain}/${info.reason}`;
+    if (!Object.hasOwn(table, key)) return [];
+    const text = textFor(table[key], reader);
+    return (text && filled(text, info.metadata ?? {}, language)) || [];
+  });
+}
+
 export function refusalText(
   err: unknown,
   reader: Reader,
   language: Language = DEFAULT_LANGUAGE,
 ): string | undefined {
-  if (!(err instanceof ConnectError)) return undefined;
-  const table = TABLES[language];
-  for (const info of err.findDetails(ErrorInfo)) {
-    const key = `${info.domain}/${info.reason}`;
-    if (!Object.hasOwn(table, key)) continue;
-    const text = textFor(table[key], reader);
-    const out = text && filled(text, info.metadata, language);
-    if (out) return out;
-  }
-  return undefined;
+  return refusalTexts(err, reader, language)[0];
 }
 
 export function errorText(

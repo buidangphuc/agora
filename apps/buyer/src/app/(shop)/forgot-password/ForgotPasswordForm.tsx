@@ -36,7 +36,10 @@ export function ForgotPasswordForm() {
         {state.status === "failed" && (
           <Alert
             type="error"
-            description="Chưa gửi được yêu cầu. Vui lòng thử lại sau ít phút."
+            description={
+              state.error ??
+              "Chưa gửi được yêu cầu. Vui lòng thử lại sau ít phút."
+            }
           />
         )}
         <AuthSubmitButton>Gửi liên kết đặt lại</AuthSubmitButton>

@@ -370,7 +370,7 @@ describe("registerAction", () => {
       form({ phone: "0912345678", password: "pass" }),
     );
     expect(res.fields).toEqual({
-      email: "Vui lòng nhập địa chỉ email hợp lệ.",
+      email: "Địa chỉ email không hợp lệ. Hãy nhập lại.",
     });
   });
 });

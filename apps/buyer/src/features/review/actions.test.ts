@@ -82,7 +82,7 @@ describe("createReviewAction", () => {
     expect(res).toEqual({
       ok: false,
       error:
-        "Đánh giá không được chứa số điện thoại, đường link, email hoặc từ ngữ thô tục.",
+        "Nội dung có thông tin liên hệ hoặc từ ngữ không được phép. Hãy sửa rồi gửi lại.",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

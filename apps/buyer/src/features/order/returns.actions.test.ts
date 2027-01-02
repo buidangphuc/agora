@@ -1,5 +1,5 @@
-import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,14 +18,14 @@ vi.mock("@/lib/gateway/undos", () => ({
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
 
-const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
-  { no: 1, name: "reason", kind: "scalar", T: 9 },
-  { no: 2, name: "domain", kind: "scalar", T: 9 },
-]);
-
-const refusal = (reason: string, code: Code, domain = "order") =>
+const refusal = (
+  reason: string,
+  code: Code,
+  domain = "order",
+  metadata: Record<string, string> = {},
+) =>
   new ConnectError("reworded server text", code, undefined, [
-    new ErrorInfo({ reason, domain }),
+    new ErrorInfo({ reason, domain, metadata }),
   ]);
 
 beforeEach(() => vi.clearAllMocks());
@@ -78,7 +78,9 @@ describe("createReturnRequestAction", () => {
 describe("createReturnRequestAction refusals", () => {
   it("Order lifecycle: a window-closed refusal is explained - window closed refusal is explained", async () => {
     vi.mocked(createReturnRequest).mockRejectedValue(
-      refusal("RETURN_WINDOW_CLOSED", Code.FailedPrecondition),
+      refusal("RETURN_WINDOW_CLOSED", Code.FailedPrecondition, "order", {
+        window_seconds: "1296000",
+      }),
     );
     const res = await request();
     expect(res).toEqual({
@@ -164,7 +166,7 @@ describe("confirmCashReceivedAction", () => {
     [
       "RETURN_STATUS_NOT_ALLOWED",
       Code.FailedPrecondition,
-      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
     ],
     ["", Code.PermissionDenied, "Bạn không có quyền thực hiện thao tác này."],
   ])("maps a refused cash confirmation: %s %s", async (reason, code, error) => {

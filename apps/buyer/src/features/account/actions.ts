@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -15,11 +16,7 @@ import {
   updateMyProfile,
 } from "@/lib/gateway/account";
 import { revokeSession } from "@/lib/gateway/sessions";
-import { errorReason } from "@fe-platform/contract/errors";
-import {
-  INVALID_DISPLAY_NAME,
-  validateDisplayName,
-} from "@fe-platform/session/credentials";
+import { validateDisplayName } from "@fe-platform/session/credentials";
 
 const PAGE = "/account/security";
 
@@ -34,7 +31,7 @@ const EMAIL_REFUSALS: Partial<Record<Code, string>> = {
 
 function emailRefusal(err: unknown): string {
   const known = err instanceof ConnectError && EMAIL_REFUSALS[err.code];
-  return known || GENERIC_ERROR_MESSAGE;
+  return refusalText(err, "buyer") ?? (known || GENERIC_ERROR_MESSAGE);
 }
 
 export async function setEmailAction(
@@ -58,11 +55,7 @@ export async function updateProfileAction(
   try {
     await updateMyProfile(displayName.trim());
   } catch (err) {
-    return fail(
-      errorReason(err, "identity") === "DISPLAY_NAME_INVALID"
-        ? INVALID_DISPLAY_NAME
-        : GENERIC_ERROR_MESSAGE,
-    );
+    return fail(errorText(err, "buyer"));
   }
   revalidatePath(PAGE);
   return ok();
@@ -87,7 +80,7 @@ export async function revokeSessionAction(
     await revokeSession(sessionId);
     revalidatePath(PAGE);
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }

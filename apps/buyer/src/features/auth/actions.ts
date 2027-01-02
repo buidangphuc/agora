@@ -3,6 +3,7 @@
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorReason } from "@fe-platform/contract/errors";
+import { errorText, refusalText } from "@fe-platform/contract/views/refusals";
 import { isUsableToken } from "@fe-platform/session";
 import {
   AUTH_EVENT_COOKIE,
@@ -90,12 +91,16 @@ export async function loginAction(
         return credentialFailure({ identifier }, WRONG_CREDENTIALS);
       }
       if (err.code === Code.ResourceExhausted) {
-        return credentialFailure({ identifier }, LOGIN_BACKOFF);
+        return credentialFailure(
+          { identifier },
+          refusalText(err, "buyer") ?? LOGIN_BACKOFF,
+        );
       }
       if (err.code === Code.PermissionDenied) {
         return credentialFailure(
           { identifier },
-          "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
+          refusalText(err, "buyer") ??
+            "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
         );
       }
       return credentialFailure(
@@ -175,23 +180,17 @@ export async function registerAction(
       return registerFailure(PHONE_TAKEN, { phone: PHONE_TAKEN });
     }
     const reason = errorReason(err, "identity");
-    if (reason === "TERMS_OUTDATED" || reason === "PRIVACY_POLICY_OUTDATED") {
-      return registerFailure(
-        "Điều khoản đã được cập nhật. Vui lòng tải lại trang và đồng ý lại.",
-      );
-    }
+    const text = errorText(err, "buyer");
     if (reason === "EMAIL_INVALID") {
-      return registerFailure(INVALID_EMAIL, { email: INVALID_EMAIL });
+      return registerFailure(text, { email: text });
     }
     if (reason === "PHONE_INVALID") {
-      return registerFailure(INVALID_PHONE, { phone: INVALID_PHONE });
+      return registerFailure(text, { phone: text });
     }
     if (reason === "DISPLAY_NAME_INVALID") {
-      return registerFailure(INVALID_DISPLAY_NAME, {
-        displayName: INVALID_DISPLAY_NAME,
-      });
+      return registerFailure(text, { displayName: text });
     }
-    return registerFailure(GENERIC_ERROR_MESSAGE);
+    return registerFailure(text);
   }
   if (!token) return registerFailure("Không nhận được phiên đăng nhập.");
   await setSession(token, refreshToken);

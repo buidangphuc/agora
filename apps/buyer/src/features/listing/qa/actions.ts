@@ -1,13 +1,9 @@
 "use server";
 
+import { errorText } from "@fe-platform/contract/views/refusals";
 import { revalidatePath } from "next/cache";
 
-import {
-  type ActionResult,
-  GENERIC_ERROR_MESSAGE,
-  fail,
-  ok,
-} from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { answerQuestion, askQuestion } from "@/lib/gateway/engagement";
 
 export async function askQuestionAction(
@@ -18,8 +14,8 @@ export async function askQuestionAction(
     await askQuestion(listingId, questionText.trim());
     revalidatePath(`/listing/${listingId}`);
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
 
@@ -33,7 +29,7 @@ export async function answerQuestionAction(
     await answerQuestion(questionId, answerText.trim(), isShopReply);
     revalidatePath(`/listing/${listingId}`);
     return ok();
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(errorText(err, "buyer"));
   }
 }
